@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../app/providers.dart';
+import '../../app/theme.dart';
+import '../../domain/inventory_rules.dart';
+import '../../domain/location.dart';
+import '../../domain/product.dart';
+
+/// A case drawn as its numbered slots, each showing what is in it. Empty
+/// slots are visible, so a gap in the case is a gap on screen.
+class CaseGrid extends StatelessWidget {
+  const CaseGrid({
+    required this.location,
+    required this.products,
+    required this.onSlotTap,
+    this.highlight,
+    this.shrinkWrap = false,
+    super.key,
+  });
+
+  final Location location;
+  final List<Product> products;
+  final void Function(int slot, Product? occupant) onSlotTap;
+  final int? highlight;
+  final bool shrinkWrap;
+
+  @override
+  Widget build(BuildContext context) {
+    final occupancy = slotOccupancy(location, products);
+    final count = location.slotCount ?? 0;
+    return GridView.builder(
+      shrinkWrap: shrinkWrap,
+      physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+      padding: const EdgeInsets.all(PasSpacing.page),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 116,
+        mainAxisSpacing: PasSpacing.compact,
+        crossAxisSpacing: PasSpacing.compact,
+        childAspectRatio: 1.05,
+      ),
+      itemCount: count,
+      itemBuilder: (context, index) {
+        final slot = index + 1;
+        return _SlotTile(
+          slot: slot,
+          product: occupancy[slot],
+          highlighted: slot == highlight,
+          onTap: () => onSlotTap(slot, occupancy[slot]),
+        );
+      },
+    );
+  }
+}
+
+class _SlotTile extends StatelessWidget {
+  const _SlotTile({
+    required this.slot,
+    required this.product,
+    required this.highlighted,
+    required this.onTap,
+  });
+
+  final int slot;
+  final Product? product;
+  final bool highlighted;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final aurum = context.aurum;
+    final p = product;
+    final border = highlighted
+        ? Border.all(color: colors.primaryAction, width: 2)
+        : p == null
+        ? Border.all(color: colors.divider, width: 1.2)
+        : Border.all(color: aurum.level(p.level).withValues(alpha: 0.35));
+
+    return Semantics(
+      button: true,
+      label: p == null
+          ? 'Slot $slot, empty'
+          : 'Slot $slot, ${p.title}, ${levelLabel(p.level)}',
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('slot-$slot'),
+        onTap: onTap,
+        borderRadius: PasRadius.mediumRadius,
+        child: Container(
+          padding: const EdgeInsets.all(PasSpacing.compact),
+          decoration: BoxDecoration(
+            color: p == null ? Colors.transparent : colors.elevatedSurface,
+            borderRadius: PasRadius.mediumRadius,
+            border: border,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    '$slot',
+                    style: PasTypography.caption.copyWith(
+                      color: colors.conclusionText,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (p != null)
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: aurum.level(p.level),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                ],
+              ),
+              const Spacer(),
+              if (p == null)
+                Icon(Icons.add, size: 18, color: colors.divider)
+              else ...[
+                Text(
+                  p.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.evidenceText,
+                    fontWeight: FontWeight.w600,
+                    height: 1.15,
+                  ),
+                ),
+                if (p.potency != null)
+                  Text(
+                    p.potency!.label,
+                    style: PasTypography.caption.copyWith(
+                      color: colors.primaryAction,
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks which slot of the case [locationId] to use, starting on the first
+/// free one. Returns null if dismissed.
+Future<int?> askSlot(BuildContext context, WidgetRef ref, String locationId) {
+  final location = ref.read(locationTreeProvider)[locationId];
+  if (location == null || !location.isCase) return Future.value();
+  final products = ref.read(productsProvider).value ?? const <Product>[];
+  final suggested = nextFreeSlot(location, products);
+  return showPasModalSheet<int>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.7,
+        child: Column(
+          children: [
+            PasSheetHeader(
+              title: 'Which slot in ${location.name}?',
+              leadingLabel: 'Cancel',
+              onLeading: () => Navigator.pop(context),
+              trailingLabel: suggested == null ? null : 'Slot $suggested',
+              onTrailing: suggested == null
+                  ? null
+                  : () => Navigator.pop(context, suggested),
+            ),
+            Expanded(
+              child: CaseGrid(
+                location: location,
+                products: products,
+                highlight: suggested,
+                onSlotTap: (slot, _) => Navigator.pop(context, slot),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

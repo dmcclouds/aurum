@@ -1,0 +1,84 @@
+workflows:
+  # One iOS lane: test, sign, build, upload to TestFlight.
+  #
+  # Modelled on VeraLume's codemagic.yaml (repository `pas`), whose signing
+  # sequence is proven: no `ios_signing:` block, and the explicit keychain /
+  # fetch-signing-files / use-profiles steps below instead.
+  ios-workflow:
+    name: iOS - TestFlight
+    max_build_duration: 60
+    integrations:
+      # The name given to the App Store Connect API key integration in
+      # Codemagic (Team settings > Integrations). VeraLume's is "Codemagic";
+      # the same team key works for Aurum.
+      app_store_connect: Codemagic
+    environment:
+      # REVENUECAT_IOS_API_KEY lives in this app's Environment variables
+      # tab, in a group named aurum_secrets.
+      groups:
+        - aurum_secrets
+      flutter: 3.44.4
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Verify required env vars are set
+        script: |
+          missing=""
+          for v in REVENUECAT_IOS_API_KEY; do
+            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "Missing/empty env vars:$missing"
+            echo "Add them under this app's Environment variables, group aurum_secrets."
+            exit 1
+          fi
+      - name: Write env.json for --dart-define-from-file
+        script: |
+          cat > env.json <<EOF
+          {
+            "REVENUECAT_IOS_API_KEY": "$REVENUECAT_IOS_API_KEY"
+          }
+          EOF
+      - name: Initialize keychain
+        script: |
+          keychain initialize
+      - name: Fetch signing files (create if missing)
+        script: |
+          app-store-connect fetch-signing-files com.xaleth.aurum \
+            --type=IOS_APP_STORE \
+            --create
+      - name: Add certificates to keychain
+        script: |
+          keychain add-certificates
+      - name: Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
+      - name: Get Flutter packages
+        script: |
+          set -e
+          flutter packages pub get
+      - name: Install pods
+        script: |
+          find . -name "Podfile" -maxdepth 2 -execdir pod install \;
+      - name: Flutter analyze
+        script: |
+          flutter analyze --no-pub
+      - name: Flutter test
+        script: |
+          # Nothing is signed or uploaded unless every test passes.
+          flutter test
+      - name: Flutter build ipa
+        script: |
+          # BUILD_NUMBER is Codemagic's own counter for this workflow, so every
+          # upload gets a new, higher build number without editing pubspec.
+          flutter build ipa --release \
+            --build-number=$BUILD_NUMBER \
+            --dart-define-from-file=env.json \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

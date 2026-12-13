@@ -1,0 +1,208 @@
+import 'package:collection/collection.dart';
+
+import 'potency.dart';
+import 'product.dart';
+import 'product_draft.dart';
+import 'remedy_catalog.dart';
+import 'text_normalize.dart';
+
+/// Turns the text recognised on a label photo into a draft.
+///
+/// Works from text alone, on the device: no image or text leaves the phone.
+/// Lines naming a lot, expiry or code are ignored, because "LOT C123" or
+/// "EXP 12 26" would otherwise read as potencies. Anything it cannot
+/// identify is left blank for the user rather than guessed.
+ProductDraft readLabel(
+  String recognizedText, {
+  Iterable<String> makers = knownMakers,
+  Iterable<String> ownedNames = const [],
+}) {
+  final lines = recognizedText
+      .split(RegExp(r'[\r\n]+'))
+      .map(tidy)
+      .where((line) => line.isNotEmpty && !_isCodeLine(line))
+      .toList();
+  final fullText = lines.join(' ');
+
+  final remedies = _findRemedies(lines, ownedNames);
+  final potencies = _findPotencies(fullText);
+  final maker = _findMaker(fullText, makers);
+  final (amount, unit) = _findSize(fullText);
+  final form = _findForm(fullText);
+
+  if (remedies.length >= 2) {
+    // A label naming several remedies is a combination. Pair each remedy
+    // with the potency printed after it on its own line where there is one.
+    final ingredients = [
+      for (final remedy in remedies)
+        Ingredient(name: remedy.name, potency: remedy.potency),
+    ];
+    return ProductDraft(
+      kind: ProductKind.combination,
+      ingredients: ingredients,
+      maker: maker,
+      form: form,
+      sizeAmount: amount,
+      sizeUnit: unit,
+      source: DraftSource.label,
+    );
+  }
+
+  final remedy = remedies.firstOrNull;
+  return ProductDraft(
+    kind: ProductKind.single,
+    name: remedy?.name ?? '',
+    potency: remedy?.potency ?? potencies.firstOrNull,
+    maker: maker,
+    form: form,
+    sizeAmount: amount,
+    sizeUnit: unit,
+    source: DraftSource.label,
+  );
+}
+
+bool _isCodeLine(String line) => RegExp(
+  r'\b(LOT|EXP|EXPIRES?|NDC|UPC|BATCH|USE BY|BEST BEFORE)\b',
+  caseSensitive: false,
+).hasMatch(line);
+
+class _FoundRemedy {
+  _FoundRemedy(this.name, this.potency);
+  final String name;
+  final Potency? potency;
+}
+
+/// Remedy names found on the label, in the order they appear, each with the
+/// potency printed on the same line if there is one.
+List<_FoundRemedy> _findRemedies(List<String> lines, Iterable<String> owned) {
+  final names = <String>{...remedyCatalog, ...owned};
+  final found = <_FoundRemedy>[];
+  final seen = <String>{};
+
+  for (final line in lines) {
+    final lineKey = compactKey(line);
+    final lineWords = wordsOf(line);
+    String? best;
+    var bestLength = 0;
+    for (final name in names) {
+      final nameKey = compactKey(name);
+      final full = nameKey.length >= 4 && lineKey.contains(nameKey);
+      final shortened = !full && _abbreviatedOnLine(name, lineWords);
+      if ((full || shortened) && nameKey.length > bestLength) {
+        best = name;
+        bestLength = nameKey.length;
+      }
+    }
+    if (best != null && seen.add(best)) {
+      found.add(_FoundRemedy(best, _findPotencies(line).firstOrNull));
+    }
+  }
+  return found;
+}
+
+/// Matches label shorthand such as "Nux vom." or "Rhus tox": every word of
+/// the name is present as a word of at least three letters that starts it,
+/// in order, and the name has more than one word (a single short word is
+/// too easily a coincidence).
+bool _abbreviatedOnLine(String name, List<String> lineWords) {
+  final nameWords = wordsOf(name);
+  if (nameWords.length < 2) {
+    final only = nameWords.single;
+    return only.length >= 5 && lineWords.contains(only);
+  }
+  var index = 0;
+  for (final word in lineWords) {
+    if (index < nameWords.length &&
+        word.length >= 3 &&
+        nameWords[index].startsWith(word)) {
+      index++;
+    }
+  }
+  return index == nameWords.length;
+}
+
+final _suffixPotency = RegExp(
+  r'(?<![A-Za-z0-9])(\d{1,6})\s?(CH|CK|DH|C|X|D|K|M)(?![A-Za-z0-9])',
+  caseSensitive: false,
+);
+final _prefixPotency = RegExp(
+  r'(?<![A-Za-z0-9])(LM|Q|CH|D|C)\s?(\d{1,4})(?![A-Za-z0-9])',
+  caseSensitive: false,
+);
+final _namedPotency = RegExp(r'(?<![A-Za-z0-9])(CM|MM)(?![A-Za-z0-9])');
+
+List<Potency> _findPotencies(String text) {
+  final matches = <(int, Potency)>[];
+  for (final match in _suffixPotency.allMatches(text)) {
+    final potency = Potency.tryParse('${match.group(1)}${match.group(2)}');
+    if (potency != null) matches.add((match.start, potency));
+  }
+  for (final match in _prefixPotency.allMatches(text)) {
+    final potency = Potency.tryParse('${match.group(1)}${match.group(2)}');
+    if (potency != null) matches.add((match.start, potency));
+  }
+  for (final match in _namedPotency.allMatches(text)) {
+    final potency = Potency.tryParse(match.group(1)!);
+    if (potency != null) matches.add((match.start, potency));
+  }
+  matches.sort((a, b) => a.$1.compareTo(b.$1));
+  return matches.map((m) => m.$2).toList();
+}
+
+String? _findMaker(String text, Iterable<String> makers) {
+  final textKey = compactKey(text);
+  final candidates = makers.where((maker) {
+    final key = compactKey(maker);
+    return key.length >= 3 && textKey.contains(key);
+  }).toList()..sort((a, b) => b.length.compareTo(a.length));
+  return candidates.firstOrNull;
+}
+
+(double?, String?) _findSize(String text) {
+  final weight = RegExp(
+    r'(\d+(?:[.,]\d+)?)\s?(fl\.?\s?oz|oz|ml|g|gm|grams?)(?![A-Za-z])',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (weight != null) {
+    final amount = double.tryParse(weight.group(1)!.replaceAll(',', '.'));
+    final rawUnit = weight
+        .group(2)!
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s.]'), '');
+    final unit = switch (rawUnit) {
+      'floz' => 'fl oz',
+      'oz' => 'oz',
+      'ml' => 'ml',
+      _ => 'g',
+    };
+    return (amount, unit);
+  }
+  final count = RegExp(
+    r'(\d{1,5})\s?(pellets|tablets|globules|capsules|softgels)',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (count != null) return (double.tryParse(count.group(1)!), 'count');
+  return (null, null);
+}
+
+String? _findForm(String text) {
+  final lower = text.toLowerCase();
+  const keywords = {
+    'pellet': 'Pellets',
+    'globule': 'Globules',
+    'tablet': 'Tablets',
+    'granule': 'Granules',
+    'drops': 'Drops',
+    'liquid': 'Liquid',
+    'dilution': 'Liquid',
+    'ointment': 'Ointment',
+    'cream': 'Cream',
+    'gel': 'Gel',
+    'spray': 'Spray',
+    'capsule': 'Capsules',
+  };
+  for (final entry in keywords.entries) {
+    if (RegExp('\\b${entry.key}').hasMatch(lower)) return entry.value;
+  }
+  return null;
+}

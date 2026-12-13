@@ -1,0 +1,61 @@
+﻿name: aurum
+description: "Aurum Apothecary - homeopathic remedy inventory"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # VeraLume's shared design system and domain layer, pinned to an exact
+  # commit of the `pas` repository (branch aurum/themeable-shared-ui). Pinned
+  # rather than tracking a branch so a VeraLume change can never silently
+  # change this app. Aurum applies its own palette through PasTheme.build.
+  veralume_ui:
+    git:
+      url: https://github.com/dmcclouds/pas.git
+      path: packages/veralume_ui
+      ref: d748132cb96e00cc5aa8fc768fd6fd95c0bbd3cc
+  veralume_domain:
+    git:
+      url: https://github.com/dmcclouds/pas.git
+      path: packages/veralume_domain
+      ref: d748132cb96e00cc5aa8fc768fd6fd95c0bbd3cc
+
+  collection: ^1.19.1
+  csv: ^6.0.0
+  cupertino_icons: ^1.0.8
+  drift: ^2.34.0
+  file_picker: ^12.0.0-beta.1
+  flutter_riverpod: ^3.3.2
+  go_router: ^17.3.0
+  http: ^1.5.0
+  image_picker: ^1.1.2
+  intl: ^0.20.3
+  meta: ^1.18.0
+  mobile_scanner: ^7.1.0
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  path_provider_foundation: ^2.6.0
+  purchases_flutter: ^9.9.0
+  share_plus: ^13.2.0
+  # Bundles a modern SQLite into the app through its own build hook rather
+  # than using the operating system's copy (same choice and reasoning as
+  # VeraLume: migrations must run against the SQLite the tests ran against).
+  sqlite3: ^3.3.4
+  url_launcher: ^6.3.1
+  uuid: ^4.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.15.0
+  drift_dev: ^2.34.0
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

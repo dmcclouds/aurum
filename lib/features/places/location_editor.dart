@@ -1,0 +1,213 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../app/providers.dart';
+import '../../domain/location.dart';
+import '../common/widgets.dart';
+import 'location_picker.dart';
+
+/// Creates a place, or edits [existing]. Returns the saved place.
+Future<Location?> showLocationEditor(
+  BuildContext context, {
+  Location? existing,
+  String? parentId,
+}) => showPasModalSheet<Location>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) => _LocationEditor(existing: existing, parentId: parentId),
+);
+
+class _LocationEditor extends ConsumerStatefulWidget {
+  const _LocationEditor({this.existing, this.parentId});
+
+  final Location? existing;
+  final String? parentId;
+
+  @override
+  ConsumerState<_LocationEditor> createState() => _LocationEditorState();
+}
+
+class _LocationEditorState extends ConsumerState<_LocationEditor> {
+  late final _name = TextEditingController(text: widget.existing?.name ?? '');
+  late final _slots = TextEditingController(
+    text: widget.existing?.slotCount?.toString() ?? '',
+  );
+  late bool _isCase = widget.existing?.isCase ?? false;
+  late String? _parentId = widget.existing?.parentId ?? widget.parentId;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _slots.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final name = _name.text.trim();
+    final slots = int.tryParse(_slots.text.trim());
+    if (name.isEmpty) {
+      setState(() => _error = 'Give the place a name.');
+      return;
+    }
+    if (_isCase && (slots == null || slots < 1 || slots > 500)) {
+      setState(() => _error = 'Enter the number of slots, from 1 to 500.');
+      return;
+    }
+    final service = ref.read(inventoryServiceProvider);
+    final existing = widget.existing;
+    Location saved;
+    if (existing == null) {
+      saved = await service.createLocation(
+        name: name,
+        parentId: _parentId,
+        slotCount: _isCase ? slots : null,
+      );
+    } else {
+      if (!_isCase || (slots ?? 0) < (existing.slotCount ?? 0)) {
+        final products = ref.read(productsProvider).value ?? const [];
+        final stranded = products.where(
+          (p) =>
+              p.locationId == existing.id &&
+              p.slot != null &&
+              (!_isCase || p.slot! > slots!),
+        );
+        if (stranded.isNotEmpty) {
+          setState(
+            () => _error =
+                '${stranded.length} products are in slots that would no longer '
+                'exist. Move them first.',
+          );
+          return;
+        }
+      }
+      saved = existing.copyWith(
+        name: name,
+        parentId: () => _parentId,
+        slotCount: () => _isCase ? slots : null,
+      );
+      await service.updateLocation(saved);
+    }
+    if (mounted) Navigator.pop(context, saved);
+  }
+
+  Future<void> _chooseParent() async {
+    final existing = widget.existing;
+    final tree = ref.read(locationTreeProvider);
+    final choice = await pickLocation(
+      context,
+      current: _parentId,
+      title: 'Inside',
+      exclude: existing == null ? const {} : tree.subtreeIds(existing.id),
+    );
+    if (choice != null) setState(() => _parentId = choice.locationId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final tree = ref.watch(locationTreeProvider);
+    final parentLabel = _parentId == null ? 'Top level' : tree.label(_parentId);
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PasSheetHeader(
+              title: widget.existing == null ? 'New place' : 'Edit place',
+              leadingLabel: 'Cancel',
+              onLeading: () => Navigator.pop(context),
+              trailingLabel: 'Save',
+              onTrailing: _save,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(PasSpacing.page),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PasTextField(
+                    key: const ValueKey('place-name'),
+                    controller: _name,
+                    label: 'Name',
+                    hintText: 'e.g. Office, Case B, Top shelf',
+                    autofocus: widget.existing == null,
+                    textCapitalization: TextCapitalization.sentences,
+                  ),
+                  const SizedBox(height: PasSpacing.comfortable),
+                  PasListSection(
+                    children: [
+                      PasListRow(
+                        title: 'Inside',
+                        subtitle: parentLabel,
+                        onTap: _chooseParent,
+                      ),
+                      PasListRow(
+                        title: 'Numbered slots',
+                        subtitle: 'For a case or box with numbered places',
+                        trailing: Switch.adaptive(
+                          key: const ValueKey('place-is-case'),
+                          value: _isCase,
+                          onChanged: (value) => setState(() => _isCase = value),
+                        ),
+                        showChevron: false,
+                      ),
+                    ],
+                  ),
+                  if (_isCase) ...[
+                    const SizedBox(height: PasSpacing.comfortable),
+                    PasTextField(
+                      key: const ValueKey('place-slots'),
+                      controller: _slots,
+                      label: 'How many slots',
+                      hintText: 'e.g. 50',
+                      keyboardType: TextInputType.number,
+                    ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: PasSpacing.compact),
+                    Text(
+                      _error!,
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Confirms and deletes a place, moving what it held up one level. Returns
+/// whether it was deleted, so the caller acts on what happened rather than
+/// on a re-read that may not have caught up yet.
+Future<bool> deleteLocationWithConfirm(
+  BuildContext context,
+  WidgetRef ref,
+  Location location,
+) async {
+  final tree = ref.read(locationTreeProvider);
+  final parent = location.parentId == null ? null : tree[location.parentId];
+  final ok = await confirm(
+    context,
+    title: 'Delete ${location.name}?',
+    message: parent == null
+        ? 'Anything in it will have no place. Nothing else is deleted.'
+        : 'Anything in it moves to ${parent.name}. Nothing else is deleted.',
+    action: 'Delete',
+    destructive: true,
+  );
+  if (!ok) return false;
+  await ref.read(inventoryServiceProvider).deleteLocation(location);
+  return true;
+}

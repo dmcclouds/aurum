@@ -1,0 +1,60 @@
+# Aurum Apothecary: working rules
+
+Aurum is an iOS-first Flutter app for keeping an inventory of homeopathic remedies. It is an
+**inventory tool only**. It never suggests remedies, matches symptoms or gives dosing.
+
+These rules are adapted from VeraLume (`pas`) and apply to every change.
+
+## Architecture
+
+Layering is strict. Each layer imports only the layers listed before it.
+
+1. `lib/domain/`: pure Dart. Models and rules, with no Flutter and no I/O. Allowed packages are `meta`, `collection`, `csv` and `veralume_domain`.
+2. `lib/data/`: the Drift database and `InventoryRepository`.
+3. `lib/application/`: `InventoryService`, `SyncEngine` and import preparation.
+4. `lib/infrastructure/`: the platform edges, which are CloudKit, Vision OCR, openFDA, RevenueCat and the App Group.
+5. `lib/features/`: screens and widgets.
+6. `lib/app/`: theme, providers, router and wiring (`services.dart`, `main.dart`).
+
+Shared UI and the domain come from VeraLume's packages as git dependencies pinned to a `pas`
+commit. Changes to `pas` go on a branch and are never merged without review.
+
+## Rules
+
+- **Schema migrations never lose data.** Each bump of `schemaVersion` adds a fixture to
+  `test/data/migration_test.dart` that builds the old schema and proves every row survives.
+- **Completeness sweep.** Adding or changing a product field touches all of these:
+  - `Product` JSON
+  - CSV columns and aliases (`csv_codec.dart`)
+  - search (`inventory_filter.dart`)
+  - the form and detail screens
+  - the VeraLume summary, if relevant
+  - help
+  - tests
+
+  Sync carries the whole JSON payload, so it needs no change.
+- **Sync safety.** Deletes always write a tombstone. Dirty flags clear only when the uploaded
+  content is unchanged. Conflicts are resolved last-writer-wins by `updatedAt`.
+- **Existing data is never locked.** The free limit (20 products) only gates *adding*.
+- **Help stays current.** `lib/features/help/help_content.dart` is tested against the code
+  (`test/features/help_content_test.dart`). Update both when behaviour changes.
+- **Frictionless and uncluttered UI.** Copy is plain and short. Text meets WCAG AA contrast
+  (`test/app/theme_contrast_test.dart`).
+- **Tests for every workflow and screen.** Workflow tests live in `test/workflows/`. Fix causes,
+  not symptoms. Never weaken a test to make it pass.
+- **Say what is verified and what is only believed.** The Swift files cannot be compiled on
+  Windows, so say so when they change.
+- **Manual QA.** Keep `docs/Manual_QA_Checklist.md` current for anything only a device can show
+  (camera, Vision, CloudKit, purchases).
+- **Flag regulatory concerns.** Watch for anything that reads as medical advice, App Store
+  health-claim rules, or privacy disclosures (`ios/Runner/PrivacyInfo.xcprivacy`).
+
+## Commands
+
+```
+flutter pub get
+dart run build_runner build      # after changing lib/data/database.dart
+flutter analyze
+flutter test
+flutter build ipa --dart-define-from-file=env.json   # macOS / Codemagic only
+```

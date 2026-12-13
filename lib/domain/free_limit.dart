@@ -1,0 +1,19 @@
+/// Products the free version holds. Every feature works in both versions;
+/// Pro removes only this limit.
+const freeProductLimit = 20;
+
+/// How many of [requested] new products can be added now.
+///
+/// Existing products are never locked: someone over the limit (after a
+/// refund, or leaving Family Sharing) can still view, edit, move and reorder
+/// everything they have; only adding more is held back.
+int productsAllowedToAdd({
+  required int currentCount,
+  required int requested,
+  required bool isPro,
+}) {
+  if (isPro) return requested;
+  final room = freeProductLimit - currentCount;
+  if (room <= 0) return 0;
+  return requested < room ? requested : room;
+}

@@ -1,0 +1,274 @@
+import 'package:aurum/domain/csv_codec.dart';
+import 'package:aurum/domain/free_limit.dart';
+import 'package:aurum/domain/inventory_filter.dart';
+import 'package:aurum/domain/inventory_summary.dart';
+import 'package:aurum/domain/location.dart';
+import 'package:aurum/domain/potency.dart';
+import 'package:aurum/domain/product.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _t = DateTime.utc(2026, 1, 1);
+
+Product _p(
+  String id,
+  String name, {
+  String? potency,
+  StockLevel level = StockLevel.full,
+  String? locationId,
+  int? slot,
+  String? maker,
+  CalendarDate? expiresOn,
+  ReorderState reorder = ReorderState.none,
+  ProductKind kind = ProductKind.single,
+  List<Ingredient> ingredients = const [],
+  List<String> tags = const [],
+}) => Product(
+  id: id,
+  kind: kind,
+  name: name,
+  potency: potency == null ? null : Potency.tryParse(potency),
+  ingredients: ingredients,
+  level: level,
+  locationId: locationId,
+  slot: slot,
+  maker: maker,
+  expiresOn: expiresOn,
+  reorder: reorder,
+  tags: tags,
+  createdAt: _t,
+  updatedAt: _t,
+);
+
+Location _l(String id, String name, {String? parent, int? slots}) => Location(
+  id: id,
+  name: name,
+  parentId: parent,
+  slotCount: slots,
+  createdAt: _t,
+  updatedAt: _t,
+);
+
+void main() {
+  final tree = LocationTree([
+    _l('home', 'Home'),
+    _l('office', 'Office', parent: 'home'),
+    _l('caseB', 'Case B', parent: 'office', slots: 50),
+    _l('kitchen', 'Kitchen'),
+  ]);
+  final now = DateTime(2026, 6, 1);
+  final products = [
+    _p(
+      '1',
+      'Arnica montana',
+      potency: '30C',
+      locationId: 'kitchen',
+      maker: 'Boiron',
+    ),
+    _p(
+      '2',
+      'Arnica montana',
+      potency: '1M',
+      locationId: 'caseB',
+      slot: 14,
+      level: StockLevel.low,
+    ),
+    _p(
+      '3',
+      'Nux vomica',
+      potency: '200C',
+      locationId: 'caseB',
+      slot: 2,
+      expiresOn: const CalendarDate(2026, 7),
+    ),
+    _p(
+      '4',
+      'Belladonna',
+      potency: '6X',
+      reorder: ReorderState.needed,
+      expiresOn: const CalendarDate(2025, 1),
+    ),
+    _p(
+      '5',
+      'Traumeel',
+      kind: ProductKind.combination,
+      ingredients: [
+        Ingredient(name: 'Arnica montana', potency: Potency.tryParse('2X')),
+      ],
+      tags: ['travel'],
+    ),
+  ];
+
+  List<String> ids(
+    InventoryFilter filter, {
+    InventorySort sort = InventorySort.name,
+  }) => applyInventoryFilter(
+    products,
+    filter: filter,
+    locations: tree,
+    now: now,
+    sort: sort,
+  ).map((p) => p.id).toList();
+
+  group('location tree', () {
+    test('labels a full path with the slot', () {
+      expect(tree.label('caseB', slot: 14), 'Home › Office › Case B › Slot 14');
+    });
+
+    test('a subtree includes everything nested', () {
+      expect(tree.subtreeIds('home'), {'home', 'office', 'caseB'});
+    });
+
+    test('refuses to move a place inside itself', () {
+      expect(tree.wouldCreateCycle('home', 'caseB'), isTrue);
+      expect(tree.wouldCreateCycle('caseB', 'kitchen'), isFalse);
+    });
+
+    test('survives a parent that has not synced yet, and a cycle', () {
+      final odd = LocationTree([
+        _l('a', 'A', parent: 'missing'),
+        _l('b', 'B', parent: 'c'),
+        _l('c', 'C', parent: 'b'),
+      ]);
+      expect(odd.roots.map((l) => l.id), ['a']);
+      expect(odd.pathTo('b').length, 2);
+    });
+  });
+
+  group('search and filters', () {
+    test('a potency word must match a potency', () {
+      expect(ids(const InventoryFilter(query: 'arnica 1m')), ['2']);
+    });
+
+    test('an abbreviation finds the remedy, including inside combinations', () {
+      expect(ids(const InventoryFilter(query: 'arn')), ['1', '2', '5']);
+    });
+
+    test('words can match the location and level', () {
+      expect(ids(const InventoryFilter(query: 'office low')), ['2']);
+    });
+
+    test('a location filter includes nested places', () {
+      expect(ids(const InventoryFilter(locationId: 'home')), ['2', '3']);
+    });
+
+    test('status filters', () {
+      expect(ids(const InventoryFilter(statuses: {StatusFacet.expired})), [
+        '4',
+      ]);
+      expect(ids(const InventoryFilter(statuses: {StatusFacet.expiringSoon})), [
+        '3',
+      ]);
+      expect(ids(const InventoryFilter(statuses: {StatusFacet.needed})), ['4']);
+    });
+
+    test('a potency range compares across scales', () {
+      final filter = InventoryFilter(
+        minPotency: Potency.tryParse('30C'),
+        maxPotency: Potency.tryParse('200C'),
+      );
+      expect(ids(filter), ['1', '3']);
+    });
+
+    test('sorting by level puts the emptiest first', () {
+      expect(ids(InventoryFilter.empty, sort: InventorySort.level).first, '2');
+    });
+
+    test('a filter survives a save and reload', () {
+      final filter = InventoryFilter(
+        query: 'x',
+        statuses: const {StatusFacet.low},
+        minPotency: Potency.tryParse('6C'),
+        tags: const {'travel'},
+      );
+      expect(InventoryFilter.fromJson(filter.toJson()), filter);
+    });
+  });
+
+  test('groups by remedy with the potency ladder gaps', () {
+    final group = groupByRemedy(
+      products,
+    ).firstWhere((g) => g.name == 'Arnica montana');
+    expect(group.potencyCounts.keys.map((p) => p.label), ['30C', '1M']);
+    expect(group.missingLadderSteps().map((p) => p.label), [
+      '6X',
+      '6C',
+      '200C',
+      '10M',
+    ]);
+  });
+
+  group('free limit', () {
+    test('allows up to 20, then nothing, and everything with Pro', () {
+      expect(
+        productsAllowedToAdd(currentCount: 0, requested: 5, isPro: false),
+        5,
+      );
+      expect(
+        productsAllowedToAdd(currentCount: 18, requested: 5, isPro: false),
+        2,
+      );
+      expect(
+        productsAllowedToAdd(currentCount: 25, requested: 1, isPro: false),
+        0,
+      );
+      expect(
+        productsAllowedToAdd(currentCount: 25, requested: 9, isPro: true),
+        9,
+      );
+    });
+  });
+
+  group('spreadsheet', () {
+    test('round-trips through export and import', () {
+      final csv = exportProductsCsv(products, tree);
+      final result = parseProductsCsv(csv);
+      expect(result.skipped, isEmpty);
+      expect(result.rows, hasLength(products.length));
+      final arnica = result.rows[1];
+      expect(arnica.fields['potency'], '1M');
+      expect(arnica.fields['level'], 'low');
+      expect(arnica.fields['slot'], 14);
+      expect(arnica.locationPath, ['Home', 'Office', 'Case B']);
+      final combo = result.rows[4];
+      expect(combo.fields['kind'], 'combination');
+      expect(combo.fields['ingredients'], [
+        {'name': 'Arnica montana', 'potency': '2X'},
+      ]);
+    });
+
+    test('reads a hand-made sheet with other column names', () {
+      final result = parseProductsCsv(
+        'Remedy,Potency,Manufacturer,Expiry,Shelf\n'
+        'Sepia,30c,Hylands,2027-03,Bathroom\n'
+        ',,,,\n'
+        'Sulphur,banana,,,\n',
+      );
+      expect(result.rows, hasLength(2));
+      expect(result.rows.first.fields['maker'], 'Hylands');
+      expect(result.rows.first.fields['expiresOn'], '2027-03-01');
+      expect(result.rows.first.locationPath, ['Bathroom']);
+      expect(result.skipped.single, contains('banana'));
+    });
+
+    test('explains a sheet with no name column', () {
+      final result = parseProductsCsv('Potency\n30C\n');
+      expect(result.rows, isEmpty);
+      expect(result.skipped.single, contains('Name'));
+    });
+  });
+
+  test('the VeraLume summary holds remedies only, with version and place', () {
+    final summary = buildInventorySummary(
+      products: [
+        ...products,
+        _p('6', 'Vitamin D3', kind: ProductKind.other),
+      ],
+      locations: tree,
+      generatedAt: _t,
+    );
+    expect(summary['version'], 1);
+    final items = summary['items']! as List;
+    expect(items, hasLength(5));
+    expect((items[1] as Map)['location'], 'Home › Office › Case B › Slot 14');
+  });
+}

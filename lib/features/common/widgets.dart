@@ -1,0 +1,435 @@
+import 'package:flutter/material.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../app/theme.dart';
+import '../../domain/location.dart';
+import '../../domain/product.dart';
+
+/// A product's level as a small coloured pill with its name, so level is
+/// never shown by colour alone.
+class LevelBadge extends StatelessWidget {
+  const LevelBadge(this.level, {super.key});
+
+  final StockLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    final aurum = context.aurum;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: aurum.levelTint(level),
+        borderRadius: PasRadius.pillRadius,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LevelGauge(level, size: 10),
+          const SizedBox(width: 5),
+          Text(
+            levelLabel(level),
+            style: PasTypography.caption.copyWith(
+              color: aurum.level(level),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A tiny vial filled to the product's level.
+class LevelGauge extends StatelessWidget {
+  const LevelGauge(this.level, {super.key, this.size = 14});
+
+  final StockLevel level;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.aurum.level(level);
+    final fill = switch (level) {
+      StockLevel.full => 1.0,
+      StockLevel.half => 0.55,
+      StockLevel.low => 0.25,
+      StockLevel.empty => 0.0,
+    };
+    return Container(
+      width: size * 0.62,
+      height: size,
+      decoration: BoxDecoration(
+        border: Border.all(color: color, width: 1.4),
+        borderRadius: BorderRadius.circular(size * 0.2),
+      ),
+      alignment: Alignment.bottomCenter,
+      child: FractionallySizedBox(
+        heightFactor: fill,
+        widthFactor: 1,
+        child: ColoredBox(color: color),
+      ),
+    );
+  }
+}
+
+/// Four buttons for Full, Half, Low and Empty: one tap sets the level.
+class LevelPicker extends StatelessWidget {
+  const LevelPicker({required this.value, required this.onChanged, super.key});
+
+  final StockLevel value;
+  final ValueChanged<StockLevel> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final aurum = context.aurum;
+    final colors = context.pasColors;
+    return Row(
+      children: [
+        for (final level in StockLevel.values) ...[
+          if (level != StockLevel.full)
+            const SizedBox(width: PasSpacing.compact),
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: level == value,
+              label: 'Level ${levelLabel(level)}',
+              excludeSemantics: true,
+              child: InkWell(
+                key: ValueKey('level-${level.name}'),
+                borderRadius: PasRadius.mediumRadius,
+                onTap: () => onChanged(level),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: PasSpacing.standard,
+                  ),
+                  decoration: BoxDecoration(
+                    color: level == value
+                        ? aurum.levelTint(level)
+                        : colors.secondarySurface,
+                    borderRadius: PasRadius.mediumRadius,
+                    border: Border.all(
+                      color: level == value
+                          ? aurum.level(level)
+                          : Colors.transparent,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      LevelGauge(level, size: 18),
+                      const SizedBox(height: PasSpacing.tight),
+                      Text(
+                        levelLabel(level),
+                        style: PasTypography.label.copyWith(
+                          color: level == value
+                              ? aurum.level(level)
+                              : colors.conclusionText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One product in a list: what it is, where it is, how full it is.
+class ProductRow extends StatelessWidget {
+  const ProductRow({
+    required this.product,
+    required this.locations,
+    required this.now,
+    this.onTap,
+    this.onLongPress,
+    this.selected,
+    this.showLocation = true,
+    super.key,
+  });
+
+  final Product product;
+  final LocationTree locations;
+  final DateTime now;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// Non-null in selection mode.
+  final bool? selected;
+  final bool showLocation;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final where = locations.label(product.locationId, slot: product.slot);
+    final details = [
+      if (product.detailLine.isNotEmpty) product.detailLine,
+      if (product.kind == ProductKind.combination &&
+          product.ingredients.isNotEmpty)
+        '${product.ingredients.length} remedies',
+    ].join(' · ');
+    final expiry = product.expiryStatus(now);
+
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: PasSpacing.page,
+          vertical: PasSpacing.standard,
+        ),
+        child: Row(
+          children: [
+            if (selected != null) ...[
+              Icon(
+                selected! ? Icons.check_circle : Icons.radio_button_unchecked,
+                color: selected! ? colors.primaryAction : colors.divider,
+              ),
+              const SizedBox(width: PasSpacing.standard),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.title,
+                    style: PasTypography.bodyLarge.copyWith(
+                      color: colors.evidenceText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (details.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        details,
+                        style: PasTypography.bodySmall.copyWith(
+                          color: colors.conclusionText,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  if (showLocation && where.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.place_outlined,
+                            size: 14,
+                            color: colors.conclusionText,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              where,
+                              style: PasTypography.bodySmall.copyWith(
+                                color: colors.conclusionText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: PasSpacing.compact),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                LevelBadge(product.level),
+                if (product.reorder != ReorderState.none ||
+                    expiry == ExpiryStatus.expired ||
+                    expiry == ExpiryStatus.soon)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      switch ((product.reorder, expiry)) {
+                        (_, ExpiryStatus.expired) => 'Expired',
+                        (ReorderState.ordered, _) => 'Ordered',
+                        (ReorderState.needed, _) => 'To buy',
+                        _ => 'Expires soon',
+                      },
+                      style: PasTypography.caption.copyWith(
+                        color: expiry == ExpiryStatus.expired
+                            ? context.aurum.empty
+                            : colors.conclusionText,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A plain section heading inside a scrolling page.
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key, this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      PasSpacing.page,
+      PasSpacing.generous,
+      PasSpacing.page,
+      PasSpacing.compact,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text.toUpperCase(),
+            style: PasTypography.caption.copyWith(
+              color: context.pasColors.conclusionText,
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// Shows a short message at the bottom of the screen, optionally with Undo.
+void showMessage(BuildContext context, String text, {VoidCallback? onUndo}) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        behavior: SnackBarBehavior.floating,
+        action: onUndo == null
+            ? null
+            : SnackBarAction(label: 'Undo', onPressed: onUndo),
+      ),
+    );
+}
+
+/// Asks a yes/no question. Returns true only for the confirming answer.
+Future<bool> confirm(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String action,
+  bool destructive = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog.adaptive(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: destructive
+              ? TextButton.styleFrom(
+                  foregroundColor: context.pasColors.destructiveAction,
+                )
+              : null,
+          child: Text(action),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// Asks for one line of text, such as a name.
+Future<String?> askText(
+  BuildContext context, {
+  required String title,
+  String initial = '',
+  String action = 'Save',
+  String? hint,
+}) async {
+  final result = await showDialog<String>(
+    context: context,
+    builder: (context) => _AskTextDialog(
+      title: title,
+      initial: initial,
+      action: action,
+      hint: hint,
+    ),
+  );
+  final trimmed = result?.trim();
+  return trimmed == null || trimmed.isEmpty ? null : trimmed;
+}
+
+/// Owns its controller, so the field outlives the dialog's closing
+/// animation rather than being disposed while still on screen.
+class _AskTextDialog extends StatefulWidget {
+  const _AskTextDialog({
+    required this.title,
+    required this.initial,
+    required this.action,
+    this.hint,
+  });
+
+  final String title;
+  final String initial;
+  final String action;
+  final String? hint;
+
+  @override
+  State<_AskTextDialog> createState() => _AskTextDialogState();
+}
+
+class _AskTextDialogState extends State<_AskTextDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog.adaptive(
+    title: Text(widget.title),
+    content: Material(
+      type: MaterialType.transparency,
+      child: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(hintText: widget.hint),
+        onSubmitted: (value) => Navigator.pop(context, value),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context, _controller.text),
+        child: Text(widget.action),
+      ),
+    ],
+  );
+}

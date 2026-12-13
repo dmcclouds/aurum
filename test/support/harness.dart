@@ -1,0 +1,164 @@
+import 'dart:convert';
+
+import 'package:aurum/app/app.dart';
+import 'package:aurum/app/providers.dart';
+import 'package:aurum/app/services.dart';
+import 'package:aurum/data/inventory_repository.dart';
+import 'package:aurum/infrastructure/app_group_summary.dart';
+import 'package:aurum/infrastructure/open_fda_client.dart';
+import 'package:aurum/infrastructure/text_recognition.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'fakes.dart';
+
+class FakeTextRecognizer implements TextRecognizer {
+  String? text;
+
+  @override
+  Future<String?> recognize(String imagePath) async => text;
+}
+
+class RecordingSummaryWriter implements SummaryWriter {
+  Map<String, Object?>? last;
+
+  @override
+  Future<void> write(Map<String, Object?> summary) async => last = summary;
+}
+
+/// The real app on an in-memory database, with fake iCloud, App Store, FDA
+/// directory and camera text.
+class TestApp {
+  TestApp._(this.services, this.purchases, this.cloud, this.clock);
+
+  final AppServices services;
+  final FakePurchases purchases;
+  final FakeCloud cloud;
+  final TestClock clock;
+
+  InventoryRepository get repo => services.repository;
+
+  static TestApp create({
+    bool pro = false,
+    Map<String, Map<String, Object?>> fda = const {},
+  }) {
+    final clock = TestClock(DateTime(2026, 3, 1, 9));
+    final db = memoryDatabase();
+    final purchases = FakePurchases(isPro: pro);
+    final cloud = FakeCloud();
+    final services = AppServices(
+      database: db,
+      repository: InventoryRepository(db, clock: clock.call),
+      purchases: purchases,
+      transport: cloud,
+      openFda: OpenFdaClient(
+        client: MockClient((request) async {
+          final search = request.url.queryParameters['search'] ?? '';
+          for (final entry in fda.entries) {
+            if (search.contains(entry.key)) {
+              return http.Response.bytes(
+                _json({
+                  'results': [entry.value],
+                }),
+                200,
+                headers: {'content-type': 'application/json; charset=utf-8'},
+              );
+            }
+          }
+          return http.Response('{"error":{"code":"NOT_FOUND"}}', 404);
+        }),
+      ),
+      textRecognizer: FakeTextRecognizer(),
+      summaryWriter: RecordingSummaryWriter(),
+    );
+    return TestApp._(services, purchases, cloud, clock);
+  }
+
+  Future<void> launch(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appServicesProvider.overrideWithValue(services),
+          clockProvider.overrideWithValue(clock.call),
+        ],
+        child: const AurumApp(),
+      ),
+    );
+    await settle(tester);
+  }
+
+  /// Unmounts the app and closes the database, so no stream or timer
+  /// outlives the test.
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await services.database.close();
+  }
+}
+
+List<int> _json(Object value) => utf8.encode(jsonEncode(value));
+
+/// Drift does its work off the test's fake clock; let it finish, then
+/// settle the frames that follow.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
+  await reveal(tester, finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await settle(tester);
+}
+
+Future<void> enter(WidgetTester tester, Finder finder, String text) async {
+  await reveal(tester, finder);
+  await tester.enterText(finder, text);
+  await settle(tester);
+}
+
+/// The editable text inside a field found by key.
+Finder fieldIn(Key key) =>
+    find.descendant(of: find.byKey(key), matching: find.byType(EditableText));
+
+/// An input currently holding exactly [text].
+Finder fieldWithText(String text) => find.byWidgetPredicate(
+  (widget) => widget is EditableText && widget.controller.text == text,
+  description: 'input holding "$text"',
+);
+
+/// Aurum ships on iOS first, so workflows run with the iOS look and widgets.
+final ios = TargetPlatformVariant.only(TargetPlatform.iOS);
+
+/// Scrolls [finder] into view the way a user would, including items a lazy
+/// list has not built yet.
+Future<void> reveal(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) {
+    final vertical = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    );
+    try {
+      await tester.scrollUntilVisible(finder, 200, scrollable: vertical.first);
+    } on StateError {
+      await tester.scrollUntilVisible(finder, -200, scrollable: vertical.first);
+    }
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Taps the app bar's back button.
+Future<void> goBack(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Back').last);
+  await settle(tester);
+}

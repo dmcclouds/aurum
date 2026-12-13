@@ -1,0 +1,47 @@
+import 'package:aurum/domain/free_limit.dart';
+import 'package:aurum/domain/product.dart';
+import 'package:aurum/features/help/help_content.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The guide must stay true to the app. These check the facts it states
+/// against the code that decides them.
+void main() {
+  final text = helpSections
+      .expand((s) => [s.title, ...s.paragraphs])
+      .join('\n');
+
+  test('covers every main feature', () {
+    for (final topic in [
+      'Adding a remedy',
+      'Levels and the shopping list',
+      'Places and cases',
+      'Finding things',
+      'iCloud',
+      'Free and Pro',
+      'Spreadsheets',
+      'Privacy',
+    ]) {
+      expect(helpSections.map((s) => s.title), contains(topic));
+    }
+  });
+
+  test('states the real free limit and expiry window', () {
+    expect(text, contains('holds $freeProductLimit products'));
+    expect(expiringSoonDays, 90, reason: 'help says "within three months"');
+    expect(text, contains('within three months'));
+  });
+
+  test('never strays into medical advice', () {
+    final lower = text.toLowerCase();
+    for (final word in [
+      'treat',
+      'cure',
+      'symptom',
+      'dose ',
+      'dosage',
+      'diagnos',
+    ]) {
+      expect(lower, isNot(contains(word)), reason: word);
+    }
+  });
+}

@@ -1,0 +1,426 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../app/providers.dart';
+import '../../app/theme.dart';
+import '../../domain/case_template.dart';
+import '../../domain/inventory_rules.dart';
+import '../../domain/location.dart';
+import '../../domain/product.dart';
+import '../common/widgets.dart';
+import '../paywall/paywall.dart';
+import '../product/product_form_screen.dart';
+import 'case_grid.dart';
+import 'location_editor.dart';
+
+/// Counts what is in [location] and everything inside it.
+int _countIn(LocationTree tree, Location location, List<Product> products) {
+  final scope = tree.subtreeIds(location.id);
+  return products.where((p) => scope.contains(p.locationId)).length;
+}
+
+class PlacesScreen extends ConsumerWidget {
+  const PlacesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    final tree = ref.watch(locationTreeProvider);
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final templates =
+        ref.watch(templatesProvider).value ?? const <CaseTemplate>[];
+    final unplaced = products
+        .where((p) => p.locationId == null || tree[p.locationId] == null)
+        .length;
+
+    return Scaffold(
+      backgroundColor: colors.pageGround,
+      appBar: AppBar(
+        title: const Text('Places'),
+        actions: [
+          IconButton(
+            key: const ValueKey('new-place'),
+            tooltip: 'New place',
+            icon: const Icon(Icons.add),
+            onPressed: () => showLocationEditor(context),
+          ),
+        ],
+      ),
+      body: tree.roots.isEmpty
+          ? Center(
+              child: PasEmptyState(
+                icon: Icons.place_outlined,
+                title: 'No places yet',
+                message:
+                    'Add where you keep remedies: a cabinet, a shelf, or a '
+                    'case with numbered slots.',
+                primaryActionLabel: 'Add a place',
+                onPrimaryAction: () => showLocationEditor(context),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.only(bottom: PasSpacing.section),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.page,
+                    PasSpacing.compact,
+                    PasSpacing.page,
+                    0,
+                  ),
+                  child: PasListSection(
+                    children: [
+                      for (final location in tree.roots)
+                        _placeRow(context, tree, location, products),
+                    ],
+                  ),
+                ),
+                if (unplaced > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PasSpacing.page,
+                      PasSpacing.standard,
+                      PasSpacing.page,
+                      0,
+                    ),
+                    child: Text(
+                      unplaced == 1
+                          ? '1 product has no place.'
+                          : '$unplaced products have no place.',
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ),
+                if (templates.isNotEmpty) ...[
+                  const SectionLabel('Case templates'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PasSpacing.page,
+                    ),
+                    child: PasListSection(
+                      footer:
+                          'Save a case as a template from the case itself. '
+                          'Use one to fill another case slot by slot.',
+                      children: [
+                        for (final template in templates)
+                          PasListRow(
+                            title: template.name,
+                            subtitle:
+                                '${template.slots.length} remedies · ${template.slotCount} slots',
+                            onTap: () =>
+                                _templateActions(context, ref, template),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Future<void> _templateActions(
+    BuildContext context,
+    WidgetRef ref,
+    CaseTemplate template,
+  ) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(template.name, style: PasTypography.title)),
+            for (final slot in template.slots.take(6))
+              ListTile(dense: true, title: Text('${slot.slot}. ${slot.title}')),
+            if (template.slots.length > 6)
+              ListTile(
+                dense: true,
+                title: Text('and ${template.slots.length - 6} more'),
+              ),
+            ListTile(
+              leading: Icon(
+                Icons.delete_outline,
+                color: context.pasColors.destructiveAction,
+              ),
+              title: Text(
+                'Delete template',
+                style: TextStyle(color: context.pasColors.destructiveAction),
+              ),
+              onTap: () => Navigator.pop(context, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == 'delete') {
+      await ref.read(repositoryProvider).deleteTemplate(template.id);
+    }
+  }
+}
+
+Widget _placeRow(
+  BuildContext context,
+  LocationTree tree,
+  Location location,
+  List<Product> products,
+) {
+  final count = _countIn(tree, location, products);
+  final children = tree.childrenOf(location.id).length;
+  final parts = [
+    if (location.isCase) '${location.slotCount} slots',
+    if (children > 0)
+      children == 1 ? '1 place inside' : '$children places inside',
+    count == 1 ? '1 product' : '$count products',
+  ];
+  return PasListRow(
+    key: ValueKey('place-${location.id}'),
+    title: location.name,
+    subtitle: parts.join(' · '),
+    leading: Icon(
+      location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
+      color: context.pasColors.primaryAction,
+    ),
+    onTap: () => context.push('/places/${location.id}'),
+  );
+}
+
+/// One place: what is inside it, and, for a case, its slots.
+class LocationScreen extends ConsumerWidget {
+  const LocationScreen({required this.locationId, super.key});
+
+  final String locationId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    final tree = ref.watch(locationTreeProvider);
+    final location = tree[locationId];
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final now = ref.watch(clockProvider)();
+
+    if (location == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('This place was deleted.')),
+      );
+    }
+
+    final here = products.where((p) => p.locationId == location.id).toList()
+      ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    final children = tree.childrenOf(location.id);
+    final path = tree.pathTo(location.id);
+    final parentLabel = path.length > 1
+        ? path.sublist(0, path.length - 1).map((l) => l.name).join(' › ')
+        : null;
+    final free = location.isCase
+        ? (location.slotCount! - slotOccupancy(location, products).length)
+        : 0;
+
+    return Scaffold(
+      backgroundColor: colors.pageGround,
+      appBar: AppBar(
+        title: Text(location.name),
+        actions: [
+          PopupMenuButton<String>(
+            key: const ValueKey('place-menu'),
+            onSelected: (choice) => _onMenu(context, ref, location, choice),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'edit', child: Text('Edit place')),
+              const PopupMenuItem(
+                value: 'inside',
+                child: Text('Add a place inside'),
+              ),
+              if (location.isCase) ...[
+                const PopupMenuItem(
+                  value: 'save-template',
+                  child: Text('Save as template'),
+                ),
+                const PopupMenuItem(
+                  value: 'fill',
+                  child: Text('Fill from a template'),
+                ),
+              ],
+              const PopupMenuItem(value: 'delete', child: Text('Delete place')),
+            ],
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        key: const ValueKey('add-here'),
+        tooltip: 'Add here',
+        backgroundColor: colors.primaryAction,
+        foregroundColor: context.aurum.onAccent,
+        onPressed: () =>
+            context.push('/add', extra: AddRequest(locationId: location.id)),
+        child: const Icon(Icons.add),
+      ),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PasSpacing.page,
+                0,
+                PasSpacing.page,
+                PasSpacing.compact,
+              ),
+              child: Text(
+                [
+                  ?parentLabel,
+                  if (location.isCase)
+                    '$free of ${location.slotCount} slots free',
+                  here.length == 1 ? '1 product' : '${here.length} products',
+                ].join(' · '),
+                style: PasTypography.bodySmall.copyWith(
+                  color: colors.conclusionText,
+                ),
+              ),
+            ),
+          ),
+          if (children.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PasSpacing.page,
+                ),
+                child: PasListSection(
+                  children: [
+                    for (final child in children)
+                      _placeRow(context, tree, child, products),
+                  ],
+                ),
+              ),
+            ),
+          if (location.isCase)
+            SliverToBoxAdapter(
+              child: CaseGrid(
+                location: location,
+                products: products,
+                shrinkWrap: true,
+                onSlotTap: (slot, occupant) => occupant == null
+                    ? context.push(
+                        '/add',
+                        extra: AddRequest(locationId: location.id, slot: slot),
+                      )
+                    : context.push('/product/${occupant.id}'),
+              ),
+            ),
+          if (!location.isCase || here.any((p) => p.slot == null))
+            SliverList.list(
+              children: [
+                if (location.isCase) const SectionLabel('Not in a slot'),
+                for (final product in here.where(
+                  (p) => !location.isCase || p.slot == null,
+                ))
+                  ProductRow(
+                    product: product,
+                    locations: tree,
+                    now: now,
+                    showLocation: false,
+                    onTap: () => context.push('/product/${product.id}'),
+                  ),
+              ],
+            ),
+          if (here.isEmpty && children.isEmpty && !location.isCase)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Text(
+                  'Nothing here yet.',
+                  style: PasTypography.bodyStandard.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              ),
+            ),
+          const SliverToBoxAdapter(
+            child: SizedBox(height: PasSpacing.fabClearance),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _onMenu(
+    BuildContext context,
+    WidgetRef ref,
+    Location location,
+    String choice,
+  ) async {
+    final service = ref.read(inventoryServiceProvider);
+    switch (choice) {
+      case 'edit':
+        await showLocationEditor(context, existing: location);
+      case 'inside':
+        await showLocationEditor(context, parentId: location.id);
+      case 'delete':
+        if (await deleteLocationWithConfirm(context, ref, location) &&
+            context.mounted) {
+          context.pop();
+        }
+      case 'save-template':
+        final name = await askText(
+          context,
+          title: 'Name this template',
+          initial: location.name,
+          hint: 'e.g. Travel case',
+        );
+        if (name == null) return;
+        final template = await service.saveCaseAsTemplate(location, name);
+        if (context.mounted) {
+          showMessage(
+            context,
+            'Saved ${template.name} with ${template.slots.length} remedies.',
+          );
+        }
+      case 'fill':
+        final templates =
+            ref.read(templatesProvider).value ?? const <CaseTemplate>[];
+        if (templates.isEmpty) {
+          showMessage(
+            context,
+            'No templates yet. Save a filled case as a template first.',
+          );
+          return;
+        }
+        final template = await showModalBottomSheet<CaseTemplate>(
+          context: context,
+          builder: (context) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const ListTile(title: Text('Fill empty slots from')),
+                for (final t in templates)
+                  ListTile(
+                    title: Text(t.name),
+                    subtitle: Text('${t.slots.length} remedies'),
+                    onTap: () => Navigator.pop(context, t),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (template == null || !context.mounted) return;
+        final added = await addWithPaywall(
+          context,
+          ({partial = false}) => service.fillCaseFromTemplate(
+            template,
+            location,
+            partial: partial,
+          ),
+        );
+        if (added != null && context.mounted) {
+          showMessage(
+            context,
+            added.isEmpty
+                ? 'Every slot in the template is already filled.'
+                : 'Added ${added.length} remedies.',
+          );
+        }
+    }
+  }
+}

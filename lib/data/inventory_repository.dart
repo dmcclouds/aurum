@@ -1,0 +1,363 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../domain/barcode_entry.dart';
+import '../domain/case_template.dart';
+import '../domain/location.dart';
+import '../domain/product.dart';
+import '../domain/saved_view.dart';
+import 'database.dart';
+
+/// The kinds of synced record. [cloudName] is the record type in iCloud and
+/// must never change once shipped.
+enum RecordType {
+  product('Product'),
+  location('Location'),
+  barcode('Barcode'),
+  caseTemplate('CaseTemplate'),
+  savedView('SavedView');
+
+  const RecordType(this.cloudName);
+
+  final String cloudName;
+
+  static RecordType? fromCloudName(String name) {
+    for (final type in values) {
+      if (type.cloudName == name) return type;
+    }
+    return null;
+  }
+}
+
+/// One row as the sync engine sees it.
+class StoredRecord {
+  StoredRecord({
+    required this.type,
+    required this.id,
+    required this.payload,
+    required this.updatedAt,
+    required this.deleted,
+    required this.dirty,
+    this.changeTag,
+  });
+
+  factory StoredRecord._fromRow(RecordRow row) => StoredRecord(
+    type: RecordType.values.byName(row.recordType),
+    id: row.id,
+    payload: row.payload,
+    updatedAt: row.updatedAt,
+    deleted: row.deleted,
+    dirty: row.dirty,
+    changeTag: row.changeTag,
+  );
+
+  final RecordType type;
+  final String id;
+  final String payload;
+  final DateTime updatedAt;
+  final bool deleted;
+  final bool dirty;
+  final String? changeTag;
+}
+
+/// Reads and writes every entity. All writes mark the row for upload; the
+/// sync engine is the only caller of the methods below "Sync support".
+class InventoryRepository {
+  InventoryRepository(this._db, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final AurumDatabase _db;
+  final DateTime Function() _clock;
+
+  DateTime now() => _clock();
+
+  // ---------------------------------------------------------------- reads
+
+  Stream<List<Product>> watchProducts() =>
+      _watch(RecordType.product, Product.fromJson);
+  Stream<List<Location>> watchLocations() =>
+      _watch(RecordType.location, Location.fromJson);
+  Stream<List<BarcodeEntry>> watchBarcodes() =>
+      _watch(RecordType.barcode, BarcodeEntry.fromJson);
+  Stream<List<CaseTemplate>> watchTemplates() =>
+      _watch(RecordType.caseTemplate, CaseTemplate.fromJson);
+  Stream<List<SavedView>> watchSavedViews() =>
+      _watch(RecordType.savedView, SavedView.fromJson);
+
+  Future<List<Product>> products() =>
+      _all(RecordType.product, Product.fromJson);
+  Future<List<Location>> locations() =>
+      _all(RecordType.location, Location.fromJson);
+  Future<List<BarcodeEntry>> barcodes() =>
+      _all(RecordType.barcode, BarcodeEntry.fromJson);
+  Future<List<CaseTemplate>> templates() =>
+      _all(RecordType.caseTemplate, CaseTemplate.fromJson);
+  Future<List<SavedView>> savedViews() =>
+      _all(RecordType.savedView, SavedView.fromJson);
+
+  Future<Product?> product(String id) =>
+      _one(RecordType.product, id, Product.fromJson);
+  Future<BarcodeEntry?> barcode(String code) =>
+      _one(RecordType.barcode, code, BarcodeEntry.fromJson);
+
+  /// Products that count toward the free limit: every one not deleted,
+  /// empty ones included.
+  Future<int> productCount() async {
+    final count = _db.records.id.count();
+    final query = _db.selectOnly(_db.records)
+      ..addColumns([count])
+      ..where(
+        _db.records.recordType.equals(RecordType.product.name) &
+            _db.records.deleted.equals(false),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  // --------------------------------------------------------------- writes
+
+  Future<void> saveProduct(Product product) =>
+      _put(RecordType.product, product.id, product.toJson());
+  Future<void> saveProducts(Iterable<Product> products) =>
+      _db.transaction(() async {
+        for (final product in products) {
+          await saveProduct(product);
+        }
+      });
+  Future<void> deleteProducts(Iterable<String> ids) =>
+      _db.transaction(() async {
+        for (final id in ids) {
+          await _delete(RecordType.product, id);
+        }
+      });
+
+  Future<void> saveLocation(Location location) =>
+      _put(RecordType.location, location.id, location.toJson());
+  Future<void> deleteLocation(String id) => _delete(RecordType.location, id);
+
+  Future<void> saveBarcode(BarcodeEntry entry) =>
+      _put(RecordType.barcode, entry.code, entry.toJson());
+  Future<void> deleteBarcode(String code) => _delete(RecordType.barcode, code);
+
+  Future<void> saveTemplate(CaseTemplate template) =>
+      _put(RecordType.caseTemplate, template.id, template.toJson());
+  Future<void> deleteTemplate(String id) =>
+      _delete(RecordType.caseTemplate, id);
+
+  Future<void> saveView(SavedView view) =>
+      _put(RecordType.savedView, view.id, view.toJson());
+  Future<void> deleteView(String id) => _delete(RecordType.savedView, id);
+
+  /// Runs [action] as one transaction, so a multi-step change (moving a
+  /// place's contents, then deleting it) is never half applied.
+  Future<T> transaction<T>(Future<T> Function() action) =>
+      _db.transaction(action);
+
+  /// Fires after any change to synced records, local or from iCloud.
+  Stream<void> get changes =>
+      _db.tableUpdates(TableUpdateQuery.onTable(_db.records)).map((_) {});
+
+  // ------------------------------------------------------------- settings
+
+  Future<String?> setting(String key) async {
+    final row = await (_db.select(
+      _db.settings,
+    )..where((s) => s.key.equals(key))).getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> setSetting(String key, String? value) async {
+    if (value == null) {
+      await (_db.delete(_db.settings)..where((s) => s.key.equals(key))).go();
+    } else {
+      await _db
+          .into(_db.settings)
+          .insertOnConflictUpdate(SettingRow(key: key, value: value));
+    }
+  }
+
+  Stream<String?> watchSetting(String key) =>
+      (_db.select(_db.settings)..where((s) => s.key.equals(key)))
+          .watchSingleOrNull()
+          .map((row) => row?.value);
+
+  // --------------------------------------------------------- sync support
+
+  Future<List<StoredRecord>> dirtyRecords() async {
+    final rows = await (_db.select(
+      _db.records,
+    )..where((r) => r.dirty.equals(true))).get();
+    return rows.map(StoredRecord._fromRow).toList();
+  }
+
+  Future<StoredRecord?> stored(RecordType type, String id) async {
+    final row = await _row(type, id);
+    return row == null ? null : StoredRecord._fromRow(row);
+  }
+
+  /// Records a successful upload of [sent]: stores iCloud's new change tag
+  /// and clears the dirty mark, unless the row changed again while the
+  /// upload was in flight, in which case it stays dirty for the next pass.
+  Future<void> markUploaded(StoredRecord sent, String? changeTag) =>
+      _db.transaction(() async {
+        final row = await _row(sent.type, sent.id);
+        if (row == null) return;
+        final unchanged =
+            row.payload == sent.payload && row.deleted == sent.deleted;
+        if (unchanged && row.deleted) {
+          await _deleteRow(sent.type, sent.id);
+          return;
+        }
+        await (_db.update(_db.records)..where(
+              (r) => r.recordType.equals(sent.type.name) & r.id.equals(sent.id),
+            ))
+            .write(
+              RecordsCompanion(
+                changeTag: Value(changeTag),
+                dirty: unchanged ? const Value(false) : const Value.absent(),
+              ),
+            );
+      });
+
+  /// Applies a record fetched from iCloud. The most recent edit wins: a
+  /// local edit newer than the incoming one is kept (and stays dirty, so it
+  /// is uploaded next), but always takes iCloud's change tag so that upload
+  /// is accepted.
+  Future<void> applyRemote({
+    required RecordType type,
+    required String id,
+    required String payload,
+    required DateTime updatedAt,
+    required String? changeTag,
+  }) => _db.transaction(() async {
+    final local = await _row(type, id);
+    final localWins =
+        local != null && local.dirty && local.updatedAt.isAfter(updatedAt);
+    if (localWins) {
+      await (_db.update(_db.records)
+            ..where((r) => r.recordType.equals(type.name) & r.id.equals(id)))
+          .write(RecordsCompanion(changeTag: Value(changeTag)));
+      return;
+    }
+    await _db
+        .into(_db.records)
+        .insertOnConflictUpdate(
+          RecordsCompanion.insert(
+            recordType: type.name,
+            id: id,
+            payload: payload,
+            updatedAt: updatedAt,
+            deleted: const Value(false),
+            dirty: const Value(false),
+            changeTag: Value(changeTag),
+          ),
+        );
+  });
+
+  /// Applies a deletion made on another device. A local edit not yet
+  /// uploaded is dropped too: a deletion is deliberate and final.
+  Future<void> applyRemoteDelete(RecordType type, String id) =>
+      _deleteRow(type, id);
+
+  /// Clears every change tag and marks every live row for upload, for when
+  /// iCloud's data was reset or this device signed into another account.
+  Future<void> markAllForReupload() async {
+    await (_db.delete(_db.records)..where((r) => r.deleted.equals(true))).go();
+    await _db
+        .update(_db.records)
+        .write(
+          const RecordsCompanion(changeTag: Value(null), dirty: Value(true)),
+        );
+  }
+
+  // ------------------------------------------------------------ internals
+
+  Stream<List<T>> _watch<T>(
+    RecordType type,
+    T Function(Map<String, Object?>) decode,
+  ) => _liveQuery(type).watch().map((rows) => _decodeAll(rows, decode));
+
+  Future<List<T>> _all<T>(
+    RecordType type,
+    T Function(Map<String, Object?>) decode,
+  ) async => _decodeAll(await _liveQuery(type).get(), decode);
+
+  Future<T?> _one<T>(
+    RecordType type,
+    String id,
+    T Function(Map<String, Object?>) decode,
+  ) async {
+    final row = await _row(type, id);
+    if (row == null || row.deleted) return null;
+    return _decodeAll([row], decode).firstOrNull;
+  }
+
+  SimpleSelectStatement<$RecordsTable, RecordRow> _liveQuery(RecordType type) =>
+      _db.select(
+        _db.records,
+      )..where((r) => r.recordType.equals(type.name) & r.deleted.equals(false));
+
+  /// Decodes rows, skipping any that cannot be read (a record a newer app
+  /// version wrote in a shape this one cannot parse) rather than failing the
+  /// whole list. Skipped rows are kept untouched in the database.
+  List<T> _decodeAll<T>(
+    List<RecordRow> rows,
+    T Function(Map<String, Object?>) decode,
+  ) {
+    final result = <T>[];
+    for (final row in rows) {
+      try {
+        result.add(
+          decode((jsonDecode(row.payload) as Map).cast<String, Object?>()),
+        );
+      } on Object {
+        continue;
+      }
+    }
+    return result;
+  }
+
+  Future<RecordRow?> _row(RecordType type, String id) =>
+      (_db.select(_db.records)
+            ..where((r) => r.recordType.equals(type.name) & r.id.equals(id)))
+          .getSingleOrNull();
+
+  Future<void> _put(RecordType type, String id, Map<String, Object?> json) =>
+      _db.transaction(() async {
+        final existing = await _row(type, id);
+        await _db
+            .into(_db.records)
+            .insertOnConflictUpdate(
+              RecordsCompanion.insert(
+                recordType: type.name,
+                id: id,
+                payload: jsonEncode(json),
+                updatedAt: _clock().toUtc(),
+                deleted: const Value(false),
+                dirty: const Value(true),
+                changeTag: Value(existing?.changeTag),
+              ),
+            );
+      });
+
+  Future<void> _delete(RecordType type, String id) => _db.transaction(() async {
+    // Always a tombstone, even for a row that seems never to have reached
+    // iCloud: its first upload may be in flight right now, and the
+    // tombstone is what makes sure iCloud ends up without it.
+    final existing = await _row(type, id);
+    if (existing == null) return;
+    await (_db.update(
+      _db.records,
+    )..where((r) => r.recordType.equals(type.name) & r.id.equals(id))).write(
+      RecordsCompanion(
+        deleted: const Value(true),
+        dirty: const Value(true),
+        updatedAt: Value(_clock().toUtc()),
+      ),
+    );
+  });
+
+  Future<void> _deleteRow(RecordType type, String id) => (_db.delete(
+    _db.records,
+  )..where((r) => r.recordType.equals(type.name) & r.id.equals(id))).go();
+}

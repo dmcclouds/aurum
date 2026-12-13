@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	iCloud sync between the user's own devices. The container must match
+	CloudKitChannel.swift's containerIdentifier exactly, and must be created
+	in the Apple Developer portal (Identifiers > iCloud Containers) and
+	assigned to the com.xaleth.aurum App ID before a device build can use it.
+	-->
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.xaleth.aurum</string>
+	</array>
+	<!--
+	The App Group Aurum writes its inventory summary into for VeraLume
+	(lib/infrastructure/app_group_summary.dart, appGroupId). VeraLume must
+	also list this group in its own entitlements before it can read it.
+	-->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.xaleth.aurum</string>
+	</array>
+</dict>
+</plist>

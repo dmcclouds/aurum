@@ -1,0 +1,187 @@
+import 'package:collection/collection.dart';
+
+import 'potency.dart';
+import 'product.dart';
+import 'product_draft.dart';
+import 'remedy_catalog.dart';
+import 'text_normalize.dart';
+
+/// The 10-digit NDC inside a US drug barcode, or null when [barcode] is not
+/// one.
+///
+/// A UPC-A drug barcode is "3", the 10 NDC digits, then a check digit. An
+/// EAN-13 is the same code with a leading 0.
+String? ndcDigitsFromBarcode(String barcode) {
+  var digits = barcode.replaceAll(RegExp(r'\D'), '');
+  if (digits.length == 13 && digits.startsWith('0')) {
+    digits = digits.substring(1);
+  }
+  if (digits.length != 12 || !digits.startsWith('3')) return null;
+  return digits.substring(1, 11);
+}
+
+/// The three ways ten NDC digits can be split (4-4-2, 5-3-2, 5-4-1). The
+/// barcode does not say which one the labeler uses, so each is tried.
+List<String> packageNdcCandidates(String tenDigits) {
+  if (tenDigits.length != 10) return const [];
+  final d = tenDigits;
+  return [
+    '${d.substring(0, 4)}-${d.substring(4, 8)}-${d.substring(8)}',
+    '${d.substring(0, 5)}-${d.substring(5, 8)}-${d.substring(8)}',
+    '${d.substring(0, 5)}-${d.substring(5, 9)}-${d.substring(9)}',
+  ];
+}
+
+/// Reads one openFDA NDC result into a draft.
+///
+/// Strengths arrive in UCUM homeopathic units: "30 [hp_C]/1" is 30C,
+/// "6 [hp_X]/1" is 6X, "1 [hp_Q]/1" is LM1. "[hp_M]" is read as the M
+/// shorthand (1M = 1000C), which is how such labels are almost always meant;
+/// the user confirms every field before saving.
+ProductDraft? draftFromOpenFdaResult(
+  Map<String, Object?> result, {
+  required String barcode,
+  required String packageNdc,
+  Iterable<String> makers = knownMakers,
+}) {
+  final ingredients = [
+    for (final raw in (result['active_ingredients'] as List<Object?>? ?? []))
+      if (raw is Map) raw.cast<String, Object?>(),
+  ];
+  final parsed = [
+    for (final ingredient in ingredients)
+      Ingredient(
+        name: _remedyName(ingredient['name'] as String? ?? ''),
+        potency: potencyFromFdaStrength(ingredient['strength'] as String?),
+      ),
+  ].where((ingredient) => ingredient.name.isNotEmpty).toList();
+
+  final brand = tidy(result['brand_name'] as String? ?? '');
+  final labeler = result['labeler_name'] as String?;
+  final maker = _maker(labeler, makers);
+  final form = _form(result['dosage_form'] as String?);
+  final packaging = (result['packaging'] as List<Object?>? ?? [])
+      .whereType<Map<Object?, Object?>>()
+      .map((p) => p.cast<String, Object?>())
+      .firstWhereOrNull((p) => p['package_ndc'] == packageNdc);
+  final (amount, unit) = _size(packaging?['description'] as String?);
+
+  if (parsed.isEmpty && brand.isEmpty) return null;
+
+  if (parsed.length >= 2) {
+    return ProductDraft(
+      kind: ProductKind.combination,
+      name: _titleCase(brand),
+      ingredients: parsed,
+      maker: maker,
+      form: form,
+      sizeAmount: amount,
+      sizeUnit: unit,
+      barcode: barcode,
+      source: DraftSource.openFda,
+    );
+  }
+  final single = parsed.firstOrNull;
+  return ProductDraft(
+    kind: ProductKind.single,
+    name: single?.name ?? _remedyName(brand),
+    potency: single?.potency,
+    maker: maker,
+    form: form,
+    sizeAmount: amount,
+    sizeUnit: unit,
+    barcode: barcode,
+    source: DraftSource.openFda,
+  );
+}
+
+/// "30 [hp_C]/1" to 30C; null when the strength is not a homeopathic one.
+Potency? potencyFromFdaStrength(String? strength) {
+  if (strength == null) return null;
+  final match = RegExp(
+    r'(\d+(?:\.\d+)?)\s*\[hp_(X|C|M|Q|K)\]',
+    caseSensitive: false,
+  ).firstMatch(strength);
+  if (match == null) return null;
+  final value = double.parse(match.group(1)!).round();
+  if (value <= 0) return null;
+  return switch (match.group(2)!.toUpperCase()) {
+    'X' => Potency(PotencyScale.decimal, value),
+    'C' => Potency(PotencyScale.centesimal, value),
+    'M' => Potency(PotencyScale.centesimal, value * 1000),
+    'K' => Potency(PotencyScale.korsakovian, value),
+    'Q' => Potency(PotencyScale.fiftyMillesimal, value),
+    _ => null,
+  };
+}
+
+/// Prefers the catalog's spelling ("ARNICA MONTANA" becomes
+/// "Arnica montana"); otherwise sentence case.
+String _remedyName(String raw) {
+  final cleaned = tidy(raw.replaceAll(RegExp(r'\s*\(.*?\)'), ''));
+  if (cleaned.isEmpty) return '';
+  final key = compactKey(cleaned);
+  final exact = remedyCatalog.firstWhereOrNull((n) => compactKey(n) == key);
+  if (exact != null) return exact;
+  final lower = cleaned.toLowerCase();
+  return lower[0].toUpperCase() + lower.substring(1);
+}
+
+String _titleCase(String raw) => raw
+    .toLowerCase()
+    .split(' ')
+    .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
+    .join(' ');
+
+String? _maker(String? labeler, Iterable<String> makers) {
+  if (labeler == null || labeler.trim().isEmpty) return null;
+  final key = compactKey(labeler);
+  final known = makers.firstWhereOrNull((m) {
+    final makerKey = compactKey(m);
+    return makerKey.length >= 3 && key.contains(makerKey);
+  });
+  return known ?? _titleCase(tidy(labeler));
+}
+
+String? _form(String? dosageForm) {
+  if (dosageForm == null) return null;
+  final lower = dosageForm.toLowerCase();
+  if (lower.contains('pellet')) return 'Pellets';
+  if (lower.contains('globule')) return 'Globules';
+  if (lower.contains('granule')) return 'Granules';
+  if (lower.contains('tablet')) return 'Tablets';
+  if (lower.contains('spray')) return 'Spray';
+  if (lower.contains('ointment')) return 'Ointment';
+  if (lower.contains('cream')) return 'Cream';
+  if (lower.contains('gel')) return 'Gel';
+  if (lower.contains('drop')) return 'Drops';
+  if (lower.contains('liquid') || lower.contains('solution')) return 'Liquid';
+  if (lower.contains('capsule')) return 'Capsules';
+  return null;
+}
+
+/// "4 g in 1 TUBE", "80 PELLET in 1 TUBE", "30 mL in 1 BOTTLE, DROPPER".
+(double?, String?) _size(String? description) {
+  if (description == null) return (null, null);
+  final first = description
+      .split(RegExp(r'\bin\b', caseSensitive: false))
+      .first;
+  final match = RegExp(r'(\d+(?:\.\d+)?)\s*([A-Za-z]+)').firstMatch(first);
+  if (match == null) return (null, null);
+  final amount = double.tryParse(match.group(1)!);
+  final unit = switch (match.group(2)!.toLowerCase()) {
+    'g' => 'g',
+    'ml' => 'ml',
+    'oz' => 'oz',
+    'pellet' ||
+    'pellets' ||
+    'tablet' ||
+    'tablets' ||
+    'globule' ||
+    'globules' ||
+    'capsule' ||
+    'capsules' => 'count',
+    _ => null,
+  };
+  return unit == null ? (null, null) : (amount, unit);
+}

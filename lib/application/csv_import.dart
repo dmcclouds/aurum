@@ -1,0 +1,99 @@
+import '../domain/csv_codec.dart';
+import '../domain/location.dart';
+import '../domain/product.dart';
+import 'inventory_service.dart';
+
+/// Products ready to add, plus anything the user should know about.
+class PreparedImport {
+  PreparedImport(this.products, this.notes);
+
+  final List<Product> products;
+  final List<String> notes;
+}
+
+/// Turns spreadsheet rows into products, finding each row's place by name
+/// path ("Office > Case B") and creating any place that does not exist yet.
+/// A new place given slot numbers becomes a case big enough to hold them.
+///
+/// Places are created before the free limit is checked: a place is not a
+/// product, and having them ready costs nothing if the import is cut short.
+Future<PreparedImport> prepareImport(
+  List<ImportedRow> rows, {
+  required InventoryService service,
+  required List<Location> existingLocations,
+  required DateTime now,
+}) async {
+  final known = [...existingLocations];
+  final cache = <String, String>{};
+  final notes = <String>[];
+
+  String keyOf(List<String> path) =>
+      path.map((p) => p.toLowerCase()).join('\u0000');
+
+  // The highest slot each place path is given, so a new case is created
+  // with enough slots.
+  final maxSlot = <String, int>{};
+  for (final row in rows) {
+    final slot = row.fields['slot'];
+    if (slot is int && row.locationPath.isNotEmpty) {
+      final key = keyOf(row.locationPath);
+      if (slot > (maxSlot[key] ?? 0)) maxSlot[key] = slot;
+    }
+  }
+
+  Future<String?> resolve(List<String> path) async {
+    if (path.isEmpty) return null;
+    String? parentId;
+    for (var depth = 1; depth <= path.length; depth++) {
+      final key = keyOf(path.sublist(0, depth));
+      final cached = cache[key];
+      if (cached != null) {
+        parentId = cached;
+        continue;
+      }
+      final name = path[depth - 1];
+      final match = known
+          .where(
+            (l) =>
+                l.parentId == parentId &&
+                l.name.toLowerCase() == name.toLowerCase(),
+          )
+          .firstOrNull;
+      final location =
+          match ??
+          await service.createLocation(
+            name: name,
+            parentId: parentId,
+            slotCount: maxSlot[key],
+          );
+      if (match == null) known.add(location);
+      cache[key] = location.id;
+      parentId = location.id;
+    }
+    return parentId;
+  }
+
+  final products = <Product>[];
+  for (final row in rows) {
+    final locationId = await resolve(row.locationPath);
+    var product = Product.fromJson({
+      ...row.fields,
+      'id': service.newId(),
+      'locationId': locationId,
+      'createdAt': now.toUtc().toIso8601String(),
+      'updatedAt': now.toUtc().toIso8601String(),
+    });
+    final location = known.where((l) => l.id == locationId).firstOrNull;
+    final slot = product.slot;
+    if (slot != null &&
+        (location == null || !location.isCase || slot > location.slotCount!)) {
+      notes.add(
+        'Row ${row.rowNumber}: slot $slot was left out because '
+        '${location?.name ?? 'the place'} has no slot $slot.',
+      );
+      product = product.copyWith(slot: () => null);
+    }
+    products.add(product);
+  }
+  return PreparedImport(products, notes);
+}
