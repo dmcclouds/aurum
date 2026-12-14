@@ -5,7 +5,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 /// The RevenueCat entitlement the one-time unlock grants. Must match the
 /// entitlement identifier set up in RevenueCat exactly.
-const proEntitlementId = 'pro';
+const proEntitlementId = 'aurum_apothecary_pro';
 
 /// The RevenueCat API key, from `env.json` at build time
 /// (`--dart-define-from-file=env.json`). Empty in tests and local runs.

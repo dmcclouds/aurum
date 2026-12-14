@@ -14,7 +14,7 @@ An inventory app for homeopathic remedies. It keeps track of what you have, wher
   "where is it" scanning.
 - **iCloud sync** across your own devices through CloudKit's private database.
 - **Free and Pro.** Free holds 20 products with every feature. Pro is a one-time unlock through
-  RevenueCat (entitlement `pro`).
+  RevenueCat (entitlement `aurum_apothecary_pro`).
 - **VeraLume link.** A summary JSON is written to the App Group `group.com.xaleth.aurum`.
   `aurum://app/find?q=` opens the inventory already searched.
 
