@@ -169,7 +169,7 @@ class RemedyScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(
                     horizontal: PasSpacing.page,
                   ),
-                  child: PasOutlinedButton.icon(
+                  child: MainButton.icon(
                     key: const ValueKey('add-to-remedy'),
                     icon: Icons.add,
                     label: 'Add',

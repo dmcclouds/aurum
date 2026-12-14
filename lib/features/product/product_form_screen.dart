@@ -705,7 +705,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ..._moreFields(),
             if (!_isEdit) ...[
               const SizedBox(height: PasSpacing.generous),
-              PasButton(
+              MainButton(
                 key: const ValueKey('save-add-another'),
                 onPressed: _saving ? null : () => _save(another: true),
                 child: const Text('Save and add another'),

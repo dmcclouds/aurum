@@ -261,6 +261,14 @@ void main() {
     expect(find.text('Bellis perennis 30C'), findsOneWidget);
     expect(await app.repo.setting(caseAsListKey), 'true');
 
+    // Press and hold works in List too, on each product of a shared slot.
+    await tester.longPress(find.text('Bellis perennis 30C'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('menu-move')), findsOneWidget);
+    expect(find.text('Bellis perennis 30C'), findsWidgets);
+    await tester.tapAt(const Offset(10, 10));
+    await settle(tester);
+
     // An empty slot adds to that slot.
     await reveal(tester, find.byKey(const ValueKey('slot-row-50')));
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-row-50')));

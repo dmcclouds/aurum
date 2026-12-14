@@ -221,7 +221,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             ],
             if (rows.isNotEmpty) ...[
               const SizedBox(height: PasSpacing.generous),
-              PasButton(
+              MainButton(
                 key: const ValueKey('import'),
                 onPressed: _busy ? null : _import,
                 child: Text(

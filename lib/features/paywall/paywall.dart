@@ -8,6 +8,7 @@ import '../../application/inventory_service.dart';
 import '../../domain/free_limit.dart';
 import '../../domain/product.dart';
 import '../../infrastructure/purchases.dart';
+import '../common/widgets.dart';
 
 enum PaywallResult { unlocked, addAllowedOnly, dismissed }
 
@@ -171,7 +172,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                   ),
                 ),
               const SizedBox(height: PasSpacing.comfortable),
-              PasButton(
+              MainButton(
                 key: const ValueKey('paywall-buy'),
                 onPressed: _busy ? null : _buy,
                 child: _busy

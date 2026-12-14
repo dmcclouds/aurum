@@ -90,7 +90,7 @@ class ProductDetailScreen extends ConsumerWidget {
               product.ingredients.isNotEmpty) ...[
             const SectionLabel('Remedies in it'),
             _padded(
-              PasListSection(
+              _Section(
                 children: [
                   // One row per remedy, with a chip for each potency.
                   for (final MapEntry(key: name, value: potencies) in _byRemedy(
@@ -150,7 +150,7 @@ class ProductDetailScreen extends ConsumerWidget {
           ),
           const SectionLabel('Location'),
           _padded(
-            PasListSection(
+            _Section(
               children: [
                 PasListRow(
                   key: const ValueKey('detail-location'),
@@ -187,7 +187,7 @@ class ProductDetailScreen extends ConsumerWidget {
           if (_hasDetails(product)) ...[
             const SectionLabel('Details'),
             _padded(
-              PasListSection(
+              _Section(
                 children: [
                   if (product.expiresOn != null)
                     PasListRow(
@@ -389,4 +389,34 @@ Map<String, List<Potency>> _byRemedy(List<Ingredient> ingredients) {
     out.putIfAbsent(ingredient.name, () => []).addAll([?ingredient.potency]);
   }
   return out;
+}
+
+/// Rows in a card as wide as the page's other cards. iOS's inset-grouped
+/// list adds its own margin, which made these narrower than Quantity and
+/// Reorder.
+class _Section extends StatelessWidget {
+  const _Section({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => PasCard(
+    padding: EdgeInsets.zero,
+    child: ClipRRect(
+      borderRadius: PasRadius.largeRadius,
+      child: Column(
+        children: [
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: PasSpacing.page,
+                color: context.pasColors.divider,
+              ),
+            child,
+          ],
+        ],
+      ),
+    ),
+  );
 }

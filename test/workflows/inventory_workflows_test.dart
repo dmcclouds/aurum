@@ -75,8 +75,14 @@ void main() {
     // Each product of the remedy, each in its own place.
     expect(find.byKey(const ValueKey('product-a')), findsOneWidget);
     expect(find.byKey(const ValueKey('product-a2')), findsOneWidget);
-    expect(find.text('Kitchen'), findsOneWidget);
-    expect(find.text('Travel kit'), findsOneWidget);
+    // With no maker, form or size, where it is leads: the potency is
+    // already the heading above it.
+    expect(find.text('Kitchen', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('Travel kit', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Arnica montana 30C'), findsNothing);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('add-to-remedy')));
     expect(fieldWithText('Arnica montana'), findsOneWidget);

@@ -298,7 +298,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                 ],
                 const SizedBox(height: PasSpacing.generous),
                 _pad(
-                  PasButton(
+                  MainButton(
                     key: const ValueKey('filter-show'),
                     onPressed: () {
                       ref

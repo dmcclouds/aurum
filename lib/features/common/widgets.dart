@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
@@ -174,7 +175,15 @@ class ProductRow extends StatelessWidget {
     final colors = context.pasColors;
     final where = locations.label(product.locationId, slot: product.slot);
     final leadsWithDetails = underRemedy && product.detailLine.isNotEmpty;
-    final headline = leadsWithDetails ? product.detailLine : product.title;
+    // Under its remedy and potency the title would only repeat them: with
+    // no maker, form or size, where it is tells two 30Cs apart.
+    final leadsWithPlace =
+        underRemedy && !leadsWithDetails && showLocation && where.isNotEmpty;
+    final headline = leadsWithDetails
+        ? product.detailLine
+        : leadsWithPlace
+        ? where
+        : product.title;
     final details = [
       if (product.detailLine.isNotEmpty && !leadsWithDetails)
         product.detailLine,
@@ -238,7 +247,7 @@ class ProductRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  if (showLocation && where.isNotEmpty)
+                  if (showLocation && where.isNotEmpty && !leadsWithPlace)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Row(
@@ -770,6 +779,65 @@ class _SwipeActionState extends State<SwipeAction>
           child: widget.child,
         ),
       ),
+    );
+  }
+}
+
+/// The main action of a screen: filled gold, with the theme's onAccent
+/// label. Used instead of the shared PasButton, whose
+/// label on a light fill takes the text colour, which is near white in
+/// dark mode, on dark mode's light gold.
+class MainButton extends StatelessWidget {
+  const MainButton({
+    required this.onPressed,
+    required Widget this.child,
+    super.key,
+  }) : icon = null,
+       label = null;
+
+  const MainButton.icon({
+    required this.onPressed,
+    required IconData this.icon,
+    required String this.label,
+    super.key,
+  }) : child = null;
+
+  final VoidCallback? onPressed;
+  final Widget? child;
+  final IconData? icon;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = context.pasColors.primaryAction;
+    // AA on primaryAction in both themes: theme_contrast_test.
+    final ink = context.aurum.onAccent;
+    final content =
+        child ??
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 20, color: ink),
+            const SizedBox(width: PasSpacing.tight),
+            Text(label!),
+          ],
+        );
+    if (isApplePlatform) {
+      return CupertinoButton.filled(
+        onPressed: onPressed,
+        color: fill,
+        foregroundColor: ink,
+        borderRadius: PasRadius.mediumRadius,
+        child: content,
+      );
+    }
+    return FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: fill,
+        foregroundColor: ink,
+      ),
+      child: content,
     );
   }
 }

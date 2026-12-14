@@ -771,7 +771,7 @@ class _FoundSheetState extends ConsumerState<_FoundSheet> {
             ),
           Padding(
             padding: const EdgeInsets.all(PasSpacing.page),
-            child: PasButton(
+            child: MainButton(
               onPressed: () {
                 Navigator.pop(context);
                 context.push(
