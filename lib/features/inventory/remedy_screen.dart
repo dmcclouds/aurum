@@ -112,16 +112,19 @@ class RemedyScreen extends ConsumerWidget {
                               in byPotency[potency]!.indexed) ...[
                             if (i > 0)
                               Divider(height: 1, color: colors.divider),
-                            ProductRow(
-                              key: ValueKey('product-${product.id}'),
+                            SwipeToDelete(
                               product: product,
-                              locations: tree,
-                              now: now,
-                              underRemedy: true,
-                              onTap: () =>
-                                  context.push('/product/${product.id}'),
-                              onLongPress: () =>
-                                  showProductMenu(context, ref, product),
+                              child: ProductRow(
+                                key: ValueKey('product-${product.id}'),
+                                product: product,
+                                locations: tree,
+                                now: now,
+                                underRemedy: true,
+                                onTap: () =>
+                                    context.push('/product/${product.id}'),
+                                onLongPress: () =>
+                                    showProductMenu(context, ref, product),
+                              ),
                             ),
                           ],
                         ],
@@ -142,15 +145,18 @@ class RemedyScreen extends ConsumerWidget {
                           for (final (i, product) in alsoIn.indexed) ...[
                             if (i > 0)
                               Divider(height: 1, color: colors.divider),
-                            ProductRow(
-                              key: ValueKey('also-in-${product.id}'),
+                            SwipeToDelete(
                               product: product,
-                              locations: tree,
-                              now: now,
-                              onTap: () =>
-                                  context.push('/product/${product.id}'),
-                              onLongPress: () =>
-                                  showProductMenu(context, ref, product),
+                              child: ProductRow(
+                                key: ValueKey('also-in-${product.id}'),
+                                product: product,
+                                locations: tree,
+                                now: now,
+                                onTap: () =>
+                                    context.push('/product/${product.id}'),
+                                onLongPress: () =>
+                                    showProductMenu(context, ref, product),
+                              ),
                             ),
                           ],
                         ],

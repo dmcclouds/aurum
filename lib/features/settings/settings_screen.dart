@@ -125,6 +125,8 @@ class SettingsScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: PasSpacing.generous),
+          const _DeleteAllData(),
+          const SizedBox(height: PasSpacing.generous),
           Text(
             'Aurum Apothecary keeps track of what you have. It does not give '
             'medical advice.',
@@ -260,6 +262,102 @@ class _RemindersSection extends ConsumerWidget {
             onChanged: turn,
           ),
           onTap: () => turn(!on),
+        ),
+      ],
+    );
+  }
+}
+
+/// Starts over. Typing ERASE is the confirmation, as in VeraLume: harder to
+/// do by accident than a tap.
+class _DeleteAllData extends ConsumerWidget {
+  const _DeleteAllData();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return PasListSection(
+      children: [
+        PasListRow(
+          key: const ValueKey('delete-all-data'),
+          title: 'Delete all data',
+          subtitle: 'Everything, on every device',
+          isDestructive: true,
+          showChevron: false,
+          onTap: () async {
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (context) => const _EraseDialog(),
+            );
+            if (ok != true || !context.mounted) return;
+            await ref.read(inventoryServiceProvider).deleteAllData();
+            // A filter on a deleted location would show nothing.
+            ref.read(inventoryViewProvider.notifier).clear();
+            if (context.mounted) showMessage(context, 'Everything deleted');
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _EraseDialog extends StatefulWidget {
+  const _EraseDialog();
+
+  static const phrase = 'ERASE';
+
+  @override
+  State<_EraseDialog> createState() => _EraseDialogState();
+}
+
+class _EraseDialogState extends State<_EraseDialog> {
+  final _typed = TextEditingController();
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  bool get _ready => _typed.text.trim().toUpperCase() == _EraseDialog.phrase;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return AlertDialog(
+      title: const Text('Delete everything?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "Every product, location and template, on all your devices. "
+            "This can't be undone. Export first to keep a copy.",
+          ),
+          const SizedBox(height: PasSpacing.comfortable),
+          TextField(
+            key: const ValueKey('erase-phrase'),
+            controller: _typed,
+            autocorrect: false,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(
+              labelText: 'Type ${_EraseDialog.phrase} to confirm',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          key: const ValueKey('erase-confirm'),
+          onPressed: _ready ? () => Navigator.pop(context, true) : null,
+          style: TextButton.styleFrom(
+            foregroundColor: colors.destructiveAction,
+          ),
+          child: const Text('Delete'),
         ),
       ],
     );

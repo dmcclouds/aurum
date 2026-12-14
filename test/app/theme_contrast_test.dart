@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:aurum/app/theme.dart';
 import 'package:aurum/domain/potency.dart';
+import 'package:aurum/features/common/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,6 +26,18 @@ void main() {
     ('dark', AurumTheme.darkTokens, AurumColors.dark),
   ]) {
     group('$name palette', () {
+      test('swipe buttons label their colour legibly', () {
+        for (final background in [
+          tokens.destructiveAction,
+          tokens.primaryAction,
+        ]) {
+          expect(
+            contrast(labelOn(background), background),
+            greaterThanOrEqualTo(aa),
+          );
+        }
+      });
+
       test('text reads on every surface', () {
         for (final surface in [
           tokens.pageGround,

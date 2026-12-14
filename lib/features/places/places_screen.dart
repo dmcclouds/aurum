@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
@@ -74,7 +77,7 @@ class PlacesScreen extends ConsumerWidget {
                 CardList(
                   children: [
                     for (final location in tree.roots)
-                      _placeRow(context, tree, location, products),
+                      _placeRow(context, ref, tree, location, products),
                   ],
                 ),
                 if (unplaced > 0)
@@ -170,6 +173,7 @@ class PlacesScreen extends ConsumerWidget {
 
 Widget _placeRow(
   BuildContext context,
+  WidgetRef ref,
   LocationTree tree,
   Location location,
   List<Product> products,
@@ -188,6 +192,7 @@ Widget _placeRow(
     subtitle: parts.join(' · '),
     icon: location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
     onTap: () => context.push('/places/${location.id}'),
+    onLongPress: () => showLocationMenu(context, ref, location),
   );
 }
 
@@ -230,37 +235,22 @@ class LocationScreen extends ConsumerWidget {
         actions: [
           PopupMenuButton<String>(
             key: const ValueKey('place-menu'),
-            onSelected: (choice) => _onMenu(context, ref, location, choice),
+            onSelected: (choice) async {
+              final deleted = await locationAction(
+                context,
+                ref,
+                location,
+                choice,
+              );
+              if (deleted && context.mounted) context.pop();
+            },
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'edit', child: Text('Edit location')),
-              const PopupMenuItem(
-                value: 'inside',
-                child: Text('Add a location inside'),
-              ),
-              const PopupMenuItem(
-                key: ValueKey('kit-here'),
-                value: 'kit-here',
-                child: Text('Add a kit here'),
-              ),
-              const PopupMenuItem(
-                key: ValueKey('move-contents'),
-                value: 'move-contents',
-                child: Text('Move contents'),
-              ),
-              if (location.isCase) ...[
-                const PopupMenuItem(
-                  value: 'save-template',
-                  child: Text('Save as template'),
+              for (final (value, label) in _locationActions(location))
+                PopupMenuItem(
+                  key: ValueKey(value),
+                  value: value,
+                  child: Text(label),
                 ),
-                const PopupMenuItem(
-                  value: 'fill',
-                  child: Text('Fill from a template'),
-                ),
-              ],
-              const PopupMenuItem(
-                value: 'delete',
-                child: Text('Delete location'),
-              ),
             ],
           ),
         ],
@@ -299,7 +289,7 @@ class LocationScreen extends ConsumerWidget {
               child: CardList(
                 children: [
                   for (final child in children)
-                    _placeRow(context, tree, child, products),
+                    _placeRow(context, ref, tree, child, products),
                 ],
               ),
             ),
@@ -309,6 +299,8 @@ class LocationScreen extends ConsumerWidget {
                 location: location,
                 products: products,
                 shrinkWrap: true,
+                onSlotLongPress: (occupant) =>
+                    showProductMenu(context, ref, occupant),
                 onSlotTap: (slot, occupant) => occupant == null
                     ? context.push(
                         '/add',
@@ -333,15 +325,18 @@ class LocationScreen extends ConsumerWidget {
                       for (final product in here.where(
                         (p) => !location.isCase || p.slot == null,
                       ))
-                        ProductRow(
-                          key: ValueKey('product-${product.id}'),
+                        SwipeToDelete(
                           product: product,
-                          locations: tree,
-                          now: now,
-                          showLocation: false,
-                          onTap: () => context.push('/product/${product.id}'),
-                          onLongPress: () =>
-                              showProductMenu(context, ref, product),
+                          child: ProductRow(
+                            key: ValueKey('product-${product.id}'),
+                            product: product,
+                            locations: tree,
+                            now: now,
+                            showLocation: false,
+                            onTap: () => context.push('/product/${product.id}'),
+                            onLongPress: () =>
+                                showProductMenu(context, ref, product),
+                          ),
                         ),
                     ],
                   ),
@@ -367,102 +362,145 @@ class LocationScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _onMenu(
-    BuildContext context,
-    WidgetRef ref,
-    Location location,
-    String choice,
-  ) async {
-    final service = ref.read(inventoryServiceProvider);
-    switch (choice) {
-      case 'edit':
-        await showLocationEditor(context, existing: location);
-      case 'inside':
-        await showLocationEditor(context, parentId: location.id);
-      case 'kit-here':
-        await addMakerKit(context, ref, parentId: location.id);
-      case 'move-contents':
-        await _moveContents(context, ref, location);
-      case 'delete':
-        if (await deleteLocationWithConfirm(context, ref, location) &&
-            context.mounted) {
-          context.pop();
-        }
-      case 'save-template':
-        final name = await askText(
+/// What can be done to a location: its ••• menu, and the sheet a press and
+/// hold on its row opens.
+List<(String, String)> _locationActions(Location location) => [
+  ('edit', 'Edit location'),
+  ('inside', 'Add a location inside'),
+  ('kit-here', 'Add a kit here'),
+  ('move-contents', 'Move contents'),
+  if (location.isCase) ...[
+    ('save-template', 'Save as template'),
+    ('fill', 'Fill from a template'),
+  ],
+  ('delete', 'Delete location'),
+];
+
+/// The actions of [location] as a sheet, for a press and hold on its row.
+Future<void> showLocationMenu(
+  BuildContext context,
+  WidgetRef ref,
+  Location location,
+) async {
+  unawaited(HapticFeedback.mediumImpact());
+  final choice = await showPasModalSheet<String>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(title: Text(location.name, style: PasTypography.title)),
+          for (final (value, label) in _locationActions(location))
+            ListTile(
+              key: ValueKey('location-menu-$value'),
+              title: Text(
+                label,
+                style: value == 'delete'
+                    ? TextStyle(color: context.pasColors.destructiveAction)
+                    : null,
+              ),
+              onTap: () => Navigator.pop(context, value),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (choice == null || !context.mounted) return;
+  await locationAction(context, ref, location, choice);
+}
+
+/// Does [choice] to [location]. True when the location was deleted.
+Future<bool> locationAction(
+  BuildContext context,
+  WidgetRef ref,
+  Location location,
+  String choice,
+) async {
+  final service = ref.read(inventoryServiceProvider);
+  switch (choice) {
+    case 'edit':
+      await showLocationEditor(context, existing: location);
+    case 'inside':
+      await showLocationEditor(context, parentId: location.id);
+    case 'kit-here':
+      await addMakerKit(context, ref, parentId: location.id);
+    case 'move-contents':
+      await _moveContents(context, ref, location);
+    case 'delete':
+      return deleteLocationWithConfirm(context, ref, location);
+    case 'save-template':
+      final name = await askText(
+        context,
+        title: 'Name this template',
+        initial: location.name,
+        hint: 'e.g. Travel case',
+      );
+      if (name == null) return false;
+      final template = await service.saveCaseAsTemplate(location, name);
+      if (context.mounted) {
+        showMessage(
           context,
-          title: 'Name this template',
-          initial: location.name,
-          hint: 'e.g. Travel case',
+          'Saved ${template.name} with ${template.slots.length} remedies.',
         );
-        if (name == null) return;
-        final template = await service.saveCaseAsTemplate(location, name);
-        if (context.mounted) {
-          showMessage(
-            context,
-            'Saved ${template.name} with ${template.slots.length} remedies.',
-          );
-        }
-      case 'fill':
-        final templates =
-            ref.read(templatesProvider).value ?? const <CaseTemplate>[];
-        final template = await showModalBottomSheet<CaseTemplate>(
-          context: context,
-          isScrollControlled: true,
-          builder: (context) => SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-              ),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  const ListTile(title: Text('Fill empty slots from')),
-                  for (final t in templates)
-                    ListTile(
-                      title: Text(t.name),
-                      subtitle: Text('${t.slots.length} remedies'),
-                      onTap: () => Navigator.pop(context, t),
-                    ),
+      }
+    case 'fill':
+      final templates =
+          ref.read(templatesProvider).value ?? const <CaseTemplate>[];
+      final template = await showModalBottomSheet<CaseTemplate>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const ListTile(title: Text('Fill empty slots from')),
+                for (final t in templates)
                   ListTile(
-                    key: const ValueKey('fill-from-kit'),
-                    leading: const Icon(Icons.medical_services_outlined),
-                    title: const Text("A maker's kit"),
-                    onTap: () async {
-                      final kit = await pickMakerKit(
-                        context,
-                        title: 'Fill from a kit',
-                      );
-                      if (kit != null && context.mounted) {
-                        Navigator.pop(context, kit.template);
-                      }
-                    },
+                    title: Text(t.name),
+                    subtitle: Text('${t.slots.length} remedies'),
+                    onTap: () => Navigator.pop(context, t),
                   ),
-                ],
-              ),
+                ListTile(
+                  key: const ValueKey('fill-from-kit'),
+                  leading: const Icon(Icons.medical_services_outlined),
+                  title: const Text("A maker's kit"),
+                  onTap: () async {
+                    final kit = await pickMakerKit(
+                      context,
+                      title: 'Fill from a kit',
+                    );
+                    if (kit != null && context.mounted) {
+                      Navigator.pop(context, kit.template);
+                    }
+                  },
+                ),
+              ],
             ),
           ),
-        );
-        if (template == null || !context.mounted) return;
-        final added = await addWithPaywall(
+        ),
+      );
+      if (template == null || !context.mounted) return false;
+      final added = await addWithPaywall(
+        context,
+        ({partial = false}) =>
+            service.fillCaseFromTemplate(template, location, partial: partial),
+      );
+      if (added != null && context.mounted) {
+        showMessage(
           context,
-          ({partial = false}) => service.fillCaseFromTemplate(
-            template,
-            location,
-            partial: partial,
-          ),
+          added.isEmpty
+              ? 'No empty slots to fill.'
+              : 'Added ${added.length} remedies.',
         );
-        if (added != null && context.mounted) {
-          showMessage(
-            context,
-            added.isEmpty
-                ? 'No empty slots to fill.'
-                : 'Added ${added.length} remedies.',
-          );
-        }
-    }
+      }
   }
+  return false;
 }
 
 /// Moves everything in [location] to another place, then offers to delete

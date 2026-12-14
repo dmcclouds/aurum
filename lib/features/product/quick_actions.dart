@@ -247,11 +247,7 @@ Future<void> showProductMenu(
         onUndo: () => service.updateProduct(product),
       );
     case _Delete():
-      await service.deleteProducts([product.id]);
-      say(
-        'Deleted ${product.title}',
-        onUndo: () => service.restoreProducts([product]),
-      );
+      await deleteWithUndo(context, ref, product, tell: say);
     case _Open():
       if (onOpen != null) {
         onOpen();
@@ -408,4 +404,44 @@ class _ProductMenu extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Deletes [product] and offers Undo: from the quick menu and from a swipe.
+Future<void> deleteWithUndo(
+  BuildContext context,
+  WidgetRef ref,
+  Product product, {
+  Tell? tell,
+}) async {
+  final say = _tellFor(context, tell);
+  final service = ref.read(inventoryServiceProvider);
+  unawaited(HapticFeedback.mediumImpact());
+  await service.deleteProducts([product.id]);
+  say(
+    'Deleted ${product.title}',
+    onUndo: () => service.restoreProducts([product]),
+  );
+}
+
+/// A product row that slides left to Delete, with Undo.
+class SwipeToDelete extends ConsumerWidget {
+  const SwipeToDelete({
+    required this.product,
+    required this.child,
+    this.enabled = true,
+    super.key,
+  });
+
+  final Product product;
+  final Widget child;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SwipeAction(
+    actionKey: ValueKey('swipe-delete-${product.id}'),
+    label: 'Delete',
+    enabled: enabled,
+    onAction: () => deleteWithUndo(context, ref, product),
+    child: child,
+  );
 }

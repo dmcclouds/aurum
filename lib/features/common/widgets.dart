@@ -586,6 +586,7 @@ class CardRow extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.onTap,
+    this.onLongPress,
     super.key,
   });
 
@@ -593,12 +594,14 @@ class CardRow extends StatelessWidget {
   final String? subtitle;
   final IconData? icon;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: PasSpacing.comfortable,
@@ -636,6 +639,135 @@ class CardRow extends StatelessWidget {
             if (onTap != null)
               Icon(Icons.chevron_right, color: colors.conclusionText),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The label colour for text on [background]: white where it meets WCAG AA,
+/// otherwise charcoal.
+Color labelOn(Color background) {
+  double lum(Color c) => c.computeLuminance();
+  final white = (1.05) / (lum(background) + 0.05);
+  return white >= 4.5 ? const Color(0xFFFFFFFF) : const Color(0xFF1E1E20);
+}
+
+/// A row that slides left to show one action button, as in iOS Mail. Tapping
+/// the button is the confirmation; a swipe never acts by itself. Tapping the
+/// row or sliding it back closes it.
+class SwipeAction extends StatefulWidget {
+  const SwipeAction({
+    required this.child,
+    required this.label,
+    required this.onAction,
+    this.destructive = true,
+    this.enabled = true,
+    this.actionKey,
+    super.key,
+  });
+
+  final Widget child;
+  final String label;
+  final VoidCallback onAction;
+  final bool destructive;
+  final bool enabled;
+  final Key? actionKey;
+
+  @override
+  State<SwipeAction> createState() => _SwipeActionState();
+}
+
+class _SwipeActionState extends State<SwipeAction>
+    with SingleTickerProviderStateMixin {
+  static const _width = 88.0;
+  // Made in initState, not lazily: dispose must never be the first use.
+  late final AnimationController _open;
+
+  @override
+  void initState() {
+    super.initState();
+    _open = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    );
+  }
+
+  @override
+  void dispose() {
+    _open.dispose();
+    super.dispose();
+  }
+
+  void _close() => _open.animateTo(0, curve: Curves.easeOut);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    final colors = context.pasColors;
+    final background = widget.destructive
+        ? colors.destructiveAction
+        : colors.primaryAction;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragUpdate: (details) =>
+          _open.value -= (details.primaryDelta ?? 0) / _width,
+      onHorizontalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        final opening =
+            velocity < -300 || (velocity <= 300 && _open.value > 0.5);
+        _open.animateTo(opening ? 1 : 0, curve: Curves.easeOut);
+      },
+      child: ClipRect(
+        child: AnimatedBuilder(
+          animation: _open,
+          builder: (context, child) => Stack(
+            children: [
+              if (_open.value > 0)
+                Positioned.fill(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      width: _width * _open.value,
+                      child: Material(
+                        color: background,
+                        child: InkWell(
+                          key: widget.actionKey,
+                          onTap: () {
+                            _open.value = 0;
+                            widget.onAction();
+                          },
+                          child: Center(
+                            child: Text(
+                              widget.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.clip,
+                              style: PasTypography.bodyStandard.copyWith(
+                                color: labelOn(background),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Transform.translate(
+                offset: Offset(-_width * _open.value, 0),
+                child: _open.value > 0
+                    // While open, a tap on the row closes it rather than
+                    // opening the product.
+                    ? GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _close,
+                        child: IgnorePointer(child: child),
+                      )
+                    : child,
+              ),
+            ],
+          ),
+          child: widget.child,
         ),
       ),
     );

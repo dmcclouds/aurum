@@ -231,7 +231,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           );
                         }
                         final product = visible[index - 1];
-                        return ProductRow(
+                        final row = ProductRow(
                           key: ValueKey('product-${product.id}'),
                           product: product,
                           locations: tree,
@@ -243,6 +243,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                               ? () => _toggleSelect(product)
                               : () => context.push('/product/${product.id}'),
                           onLongPress: () => _toggleSelect(product),
+                        );
+                        return SwipeToDelete(
+                          product: product,
+                          enabled: !_selecting,
+                          child: row,
                         );
                       },
                     ),

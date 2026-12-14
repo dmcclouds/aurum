@@ -131,6 +131,20 @@ class InventoryRepository {
         }
       });
 
+  /// Deletes every record of [types], each with a tombstone so iCloud and
+  /// the other devices delete it too. One transaction: all or nothing.
+  Future<int> deleteAllOf(Iterable<RecordType> types) =>
+      _db.transaction(() async {
+        var count = 0;
+        for (final type in types) {
+          for (final row in await _liveQuery(type).get()) {
+            await _delete(type, row.id);
+            count++;
+          }
+        }
+        return count;
+      });
+
   Future<void> saveLocation(Location location) =>
       _put(RecordType.location, location.id, location.toJson());
   Future<void> deleteLocation(String id) => _delete(RecordType.location, id);

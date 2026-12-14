@@ -30,6 +30,9 @@ class LimitReached extends AddOutcome {
 /// Inventory operations that span more than one record or carry a rule.
 /// Screens call these rather than the repository, so every rule (the free
 /// limit, learning barcodes, auto-reorder) holds wherever a change is made.
+/// Where the Add screen keeps the last-used maker, form and location.
+const entryDefaultsKey = 'entry.defaults';
+
 class InventoryService {
   InventoryService(this._repo, {required this._isPro, Uuid? uuid})
     : _uuid = uuid ?? const Uuid();
@@ -106,6 +109,20 @@ class InventoryService {
 
   Future<void> deleteProducts(Iterable<String> ids) =>
       _repo.deleteProducts(ids);
+
+  /// Starts over: deletes every product, location, template and saved view,
+  /// here, in iCloud and on the other devices. Learned barcodes stay, so
+  /// adding things again is still quick; so do settings and Pro.
+  Future<void> deleteAllData() async {
+    await _repo.deleteAllOf(const [
+      RecordType.product,
+      RecordType.location,
+      RecordType.caseTemplate,
+      RecordType.savedView,
+    ]);
+    // The last-used location and maker would point at deleted things.
+    await _repo.setSetting(entryDefaultsKey, null);
+  }
 
   /// Puts back products just deleted, for Undo. Undo restores what was
   /// there, so it is not held back by the free limit.

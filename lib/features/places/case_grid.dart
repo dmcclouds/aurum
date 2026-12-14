@@ -15,6 +15,7 @@ class CaseGrid extends StatelessWidget {
     required this.location,
     required this.products,
     required this.onSlotTap,
+    this.onSlotLongPress,
     this.highlight,
     this.shrinkWrap = false,
     super.key,
@@ -23,6 +24,9 @@ class CaseGrid extends StatelessWidget {
   final Location location;
   final List<Product> products;
   final void Function(int slot, Product? occupant) onSlotTap;
+
+  /// A press and hold on a filled slot, for the product's quick menu.
+  final void Function(Product occupant)? onSlotLongPress;
   final int? highlight;
   final bool shrinkWrap;
 
@@ -48,6 +52,9 @@ class CaseGrid extends StatelessWidget {
           product: occupancy[slot],
           highlighted: slot == highlight,
           onTap: () => onSlotTap(slot, occupancy[slot]),
+          onLongPress: occupancy[slot] == null || onSlotLongPress == null
+              ? null
+              : () => onSlotLongPress!(occupancy[slot]!),
         );
       },
     );
@@ -60,12 +67,14 @@ class _SlotTile extends StatelessWidget {
     required this.product,
     required this.highlighted,
     required this.onTap,
+    this.onLongPress,
   });
 
   final int slot;
   final Product? product;
   final bool highlighted;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +104,7 @@ class _SlotTile extends StatelessWidget {
       child: InkWell(
         key: ValueKey('slot-$slot'),
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: PasRadius.mediumRadius,
         child: Container(
           padding: const EdgeInsets.all(PasSpacing.compact),

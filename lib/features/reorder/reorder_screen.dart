@@ -9,6 +9,7 @@ import '../../app/providers.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
+import '../product/quick_actions.dart';
 import 'receive.dart';
 
 class ReorderScreen extends ConsumerStatefulWidget {
@@ -157,53 +158,70 @@ class _ListItem extends ConsumerWidget {
     final url = Uri.tryParse(product.vendorUrl ?? '');
     final needed = product.reorder == ReorderState.needed;
 
-    return InkWell(
-      onTap: () => context.push('/product/${product.id}'),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          PasSpacing.page,
-          PasSpacing.compact,
-          PasSpacing.compact,
-          PasSpacing.compact,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.title,
-                    style: PasTypography.bodyLarge.copyWith(
-                      color: colors.evidenceText,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (product.detailLine.isNotEmpty)
+    return SwipeAction(
+      actionKey: ValueKey('swipe-off-list-${product.id}'),
+      label: 'Off list',
+      onAction: () async {
+        await service.setReorder([product], ReorderState.none);
+        if (context.mounted) {
+          showMessage(
+            context,
+            'Off the list',
+            onUndo: () => service.updateProduct(product),
+          );
+        }
+      },
+      child: InkWell(
+        onTap: () => context.push('/product/${product.id}'),
+        onLongPress: () => showProductMenu(context, ref, product),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PasSpacing.page,
+            PasSpacing.compact,
+            PasSpacing.compact,
+            PasSpacing.compact,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      product.detailLine,
-                      style: PasTypography.bodySmall.copyWith(
-                        color: colors.conclusionText,
+                      product.title,
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                ],
+                    if (product.detailLine.isNotEmpty)
+                      Text(
+                        product.detailLine,
+                        style: PasTypography.bodySmall.copyWith(
+                          color: colors.conclusionText,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (url != null && url.hasScheme)
-              IconButton(
-                tooltip: 'Buy again',
-                icon: const Icon(Icons.open_in_new),
-                onPressed: () =>
-                    launchUrl(url, mode: LaunchMode.externalApplication),
+              if (url != null && url.hasScheme)
+                IconButton(
+                  tooltip: 'Buy again',
+                  icon: const Icon(Icons.open_in_new),
+                  onPressed: () =>
+                      launchUrl(url, mode: LaunchMode.externalApplication),
+                ),
+              TextButton(
+                key: ValueKey(
+                  '${needed ? 'ordered' : 'received'}-${product.id}',
+                ),
+                onPressed: () => needed
+                    ? service.setReorder([product], ReorderState.ordered)
+                    : receiveProducts(context, ref, [product]),
+                child: Text(needed ? 'Ordered' : 'Received'),
               ),
-            TextButton(
-              key: ValueKey('${needed ? 'ordered' : 'received'}-${product.id}'),
-              onPressed: () => needed
-                  ? service.setReorder([product], ReorderState.ordered)
-                  : receiveProducts(context, ref, [product]),
-              child: Text(needed ? 'Ordered' : 'Received'),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

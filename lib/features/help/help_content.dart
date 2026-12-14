@@ -121,11 +121,16 @@ const helpSections = <HelpSection>[
   HelpSection('Changing and deleting', [
     'Open a product and tap Edit to change it. Delete is at the bottom of '
         'its page.',
-    'Press and hold a product for a quick menu: level, quantity, move, the '
-        'shopping list, or delete.',
+    'Swipe a product left and tap Delete. On the shopping list, the same '
+        'swipe takes it off the list.',
+    'Press and hold a product, a filled slot or a location for a quick '
+        'menu: level, quantity, move, the shopping list, or delete.',
     'To change or delete several at once, tap Select on the Inventory tab, '
         'tap each one, then choose what to do.',
     'After a delete, Undo puts it back.',
+    'To start over, Settings › Delete all data deletes every product, '
+        'location and template on all your devices. Type ERASE to confirm. '
+        'Barcodes Aurum has learned are kept.',
   ]),
   HelpSection('iCloud', [
     'Your inventory is kept on your iPhone or iPad and copied through your '

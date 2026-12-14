@@ -80,6 +80,12 @@ before each release.
       one in the case under Not in a slot.
 - [ ] Messages read short: the duplicate note says "Already have 1 · Kitchen".
 - [ ] Adding from the + inside a location opens Add with no glitch in the transition.
+- [ ] Swipe a product left: a red Delete shows; a swipe alone deletes nothing; Undo restores. It
+      doesn't fight the iOS back swipe or vertical scrolling. Works in Inventory, a location and a
+      remedy page; on the shopping list it reads Off list.
+- [ ] Press and hold a location row, a filled slot and a shopping list row: each opens its menu.
+- [ ] Settings › Delete all data: Delete stays off until ERASE is typed. After it, a second device
+      empties at its next sync; learned barcodes still fill a scan.
 - [ ] Settings shows Help first; Help's contents jump to each section.
 - [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
 

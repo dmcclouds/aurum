@@ -274,7 +274,7 @@ class EntryDefaults {
   );
 }
 
-const _defaultsKey = 'entry.defaults';
+const _defaultsKey = entryDefaultsKey;
 
 Future<EntryDefaults> readEntryDefaults(InventoryRepository repo) async {
   final raw = await repo.setting(_defaultsKey);
