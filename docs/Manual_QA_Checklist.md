@@ -16,6 +16,10 @@ before each release.
 - [ ] A barcode saved once is recognised instantly the next time, even offline.
 - [ ] Read label works on a curved tube and on a flat box. Lot and expiry lines are ignored.
 - [ ] Read label from a photo-library image works.
+- [ ] Read label on "Calcarea 30C" asks Which remedy? with each Calcarea listed. Choosing one
+      fills the name; Other lets you type it; Skip leaves it blank.
+- [ ] Read label reads a European name (Natrium chloratum D6) and an abbreviation (Nat-m. 30C)
+      as Natrum muriaticum.
 - [ ] In airplane mode, a scan falls back to typing with no hang longer than about 8 s.
 
 - [ ] On the add screen, Form → Other: type "suppositories". It saves as "Suppositories" and

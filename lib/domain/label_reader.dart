@@ -4,6 +4,7 @@ import 'potency.dart';
 import 'product.dart';
 import 'product_draft.dart';
 import 'remedy_catalog.dart';
+import 'remedy_matcher.dart';
 import 'text_normalize.dart';
 
 /// Turns the text recognised on a label photo into a draft.
@@ -11,7 +12,8 @@ import 'text_normalize.dart';
 /// Works from text alone, on the device: no image or text leaves the phone.
 /// Lines naming a lot, expiry or code are ignored, because "LOT C123" or
 /// "EXP 12 26" would otherwise read as potencies. Anything it cannot
-/// identify is left blank for the user rather than guessed.
+/// identify is left blank for the user rather than guessed; a name that
+/// could be several remedies comes back as [ProductDraft.nameChoices].
 ProductDraft readLabel(
   String recognizedText, {
   Iterable<String> makers = knownMakers,
@@ -24,7 +26,7 @@ ProductDraft readLabel(
       .toList();
   final fullText = lines.join(' ');
 
-  final remedies = _findRemedies(lines, ownedNames);
+  final (remedies, unclear) = _findRemedies(lines, ownedNames);
   final potencies = _findPotencies(fullText);
   final maker = _findMaker(fullText, makers);
   final (amount, unit) = _findSize(fullText);
@@ -58,6 +60,8 @@ ProductDraft readLabel(
     sizeAmount: amount,
     sizeUnit: unit,
     source: DraftSource.label,
+    nameChoices: unclear?.choices ?? const [],
+    nameRead: unclear?.read,
   );
 }
 
@@ -72,53 +76,29 @@ class _FoundRemedy {
   final Potency? potency;
 }
 
-/// Remedy names found on the label, in the order they appear, each with the
-/// potency printed on the same line if there is one.
-List<_FoundRemedy> _findRemedies(List<String> lines, Iterable<String> owned) {
-  final names = <String>{...remedyCatalog, ...owned};
+/// Remedy names the label states clearly, in the order they appear, each
+/// with the potency printed on the same line if there is one; and, when it
+/// states none clearly, the first line that could mean several.
+(List<_FoundRemedy>, RemedyLineMatch?) _findRemedies(
+  List<String> lines,
+  Iterable<String> owned,
+) {
   final found = <_FoundRemedy>[];
   final seen = <String>{};
+  RemedyLineMatch? unclear;
 
   for (final line in lines) {
-    final lineKey = compactKey(line);
-    final lineWords = wordsOf(line);
-    String? best;
-    var bestLength = 0;
-    for (final name in names) {
-      final nameKey = compactKey(name);
-      final full = nameKey.length >= 4 && lineKey.contains(nameKey);
-      final shortened = !full && _abbreviatedOnLine(name, lineWords);
-      if ((full || shortened) && nameKey.length > bestLength) {
-        best = name;
-        bestLength = nameKey.length;
+    final match = matchRemedyLine(line, owned: owned);
+    if (match == null) continue;
+    if (match.isClear) {
+      if (seen.add(match.name!)) {
+        found.add(_FoundRemedy(match.name!, _findPotencies(line).firstOrNull));
       }
-    }
-    if (best != null && seen.add(best)) {
-      found.add(_FoundRemedy(best, _findPotencies(line).firstOrNull));
-    }
-  }
-  return found;
-}
-
-/// Matches label shorthand such as "Nux vom." or "Rhus tox": every word of
-/// the name is present as a word of at least three letters that starts it,
-/// in order, and the name has more than one word (a single short word is
-/// too easily a coincidence).
-bool _abbreviatedOnLine(String name, List<String> lineWords) {
-  final nameWords = wordsOf(name);
-  if (nameWords.length < 2) {
-    final only = nameWords.single;
-    return only.length >= 5 && lineWords.contains(only);
-  }
-  var index = 0;
-  for (final word in lineWords) {
-    if (index < nameWords.length &&
-        word.length >= 3 &&
-        nameWords[index].startsWith(word)) {
-      index++;
+    } else {
+      unclear ??= match;
     }
   }
-  return index == nameWords.length;
+  return (found, found.isEmpty ? unclear : null);
 }
 
 final _suffixPotency = RegExp(

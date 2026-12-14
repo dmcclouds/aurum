@@ -81,11 +81,104 @@ Future<ProductDraft?> readLabelPhoto(
     }
     return null;
   }
-  return readLabel(
+  final draft = readLabel(
     text,
     makers: {...ownMakers, ...knownMakers},
     ownedNames: ownNames,
   );
+  if (draft.nameChoices.isEmpty || !context.mounted) return draft;
+  return chooseRemedyName(context, draft);
+}
+
+/// When a label could mean several remedies, asks which one. Offers what
+/// was read, best first, and "Other" for a name the reader missed.
+/// Dismissing leaves the name blank to type.
+Future<ProductDraft> chooseRemedyName(
+  BuildContext context,
+  ProductDraft draft,
+) async {
+  final read = draft.nameRead;
+  final chosen = await showPasModalSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) =>
+        _RemedyChoiceSheet(read: read, choices: draft.nameChoices),
+  );
+  return draft.copyWith(name: chosen ?? '', nameChoices: const []);
+}
+
+class _RemedyChoiceSheet extends StatelessWidget {
+  const _RemedyChoiceSheet({required this.read, required this.choices});
+
+  final String? read;
+  final List<String> choices;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PasSheetHeader(
+              title: 'Which remedy?',
+              leadingLabel: 'Skip',
+              onLeading: () => Navigator.pop(context),
+            ),
+            if (read != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  0,
+                  PasSpacing.page,
+                  PasSpacing.compact,
+                ),
+                child: Text(
+                  'Label reads "$read".',
+                  key: const ValueKey('label-read'),
+                  style: PasTypography.bodyStandard.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final name in choices)
+                    ListTile(
+                      key: ValueKey('choice-$name'),
+                      title: Text(name),
+                      onTap: () => Navigator.pop(context, name),
+                    ),
+                  ListTile(
+                    key: const ValueKey('choice-other'),
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text('Other'),
+                    onTap: () async {
+                      final typed = await askText(
+                        context,
+                        title: 'Remedy',
+                        initial: read ?? '',
+                        action: 'Use',
+                      );
+                      if (typed != null && context.mounted) {
+                        Navigator.pop(context, typed);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class ScanScreen extends StatefulWidget {

@@ -23,6 +23,8 @@ class ProductDraft {
     this.sizeUnit,
     this.barcode,
     this.source = DraftSource.typed,
+    this.nameChoices = const [],
+    this.nameRead,
   });
 
   factory ProductDraft.fromBarcodeEntry(BarcodeEntry entry) => ProductDraft(
@@ -67,6 +69,13 @@ class ProductDraft {
   final String? barcode;
   final DraftSource source;
 
+  /// Remedies a label could mean when it names none for certain, best
+  /// first. The user picks one; [name] is blank until then.
+  final List<String> nameChoices;
+
+  /// The text on the label that [nameChoices] were read from ("Calcarea").
+  final String? nameRead;
+
   bool get hasName => name.trim().isNotEmpty;
 
   ProductDraft copyWith({
@@ -81,6 +90,7 @@ class ProductDraft {
     String? Function()? sizeUnit,
     String? Function()? barcode,
     DraftSource? source,
+    List<String>? nameChoices,
   }) => ProductDraft(
     kind: kind ?? this.kind,
     name: name ?? this.name,
@@ -93,5 +103,7 @@ class ProductDraft {
     sizeUnit: sizeUnit == null ? this.sizeUnit : sizeUnit(),
     barcode: barcode == null ? this.barcode : barcode(),
     source: source ?? this.source,
+    nameChoices: nameChoices ?? this.nameChoices,
+    nameRead: nameRead,
   );
 }

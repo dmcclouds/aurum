@@ -54,6 +54,26 @@ Tablets
       expect(draft.form, 'Tablets');
     });
 
+    test('offers choices when the name could be several remedies', () {
+      final draft = readLabel('BOIRON\nCalcarea\n30C\n80 pellets');
+      expect(draft.name, '');
+      expect(draft.nameRead, 'Calcarea');
+      expect(draft.nameChoices, contains('Calcarea carbonica'));
+      expect(draft.potency?.label, '30C');
+      expect(draft.maker, 'Boiron');
+    });
+
+    test('a clear name elsewhere on the label wins over an unclear line', () {
+      final draft = readLabel('Calcarea\nCalcarea fluorica 6X');
+      expect(draft.name, 'Calcarea fluorica');
+      expect(draft.nameChoices, isEmpty);
+    });
+
+    test('reads European and abbreviated names', () {
+      expect(readLabel('Natrium chloratum D12').name, 'Natrum muriaticum');
+      expect(readLabel('Nat-m. 30C').name, 'Natrum muriaticum');
+    });
+
     test('leaves the name blank rather than guessing', () {
       final draft = readLabel('Organic\n100% natural');
       expect(draft.name, '');

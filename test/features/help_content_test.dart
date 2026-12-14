@@ -1,5 +1,6 @@
 import 'package:aurum/domain/free_limit.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/domain/remedy_catalog.dart';
 import 'package:aurum/features/help/help_content.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,6 +31,14 @@ void main() {
     expect(text, contains('holds $freeProductLimit products'));
     expect(expiringSoonDays, 90, reason: 'help says "within three months"');
     expect(text, contains('within three months'));
+  });
+
+  test('the name examples it gives really work', () {
+    expect(text, contains('"arn"'));
+    expect(searchRemedyNames('arn').first, 'Arnica montana');
+    expect(text, contains('"nat-m" or "Natrium chloratum"'));
+    expect(searchRemedyNames('nat-m').first, 'Natrum muriaticum');
+    expect(searchRemedyNames('Natrium chloratum').first, 'Natrum muriaticum');
   });
 
   test('never strays into medical advice', () {

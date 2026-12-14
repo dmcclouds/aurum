@@ -1,6 +1,7 @@
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/quick_entry.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
+import 'package:aurum/domain/text_normalize.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:veralume_domain/domain/observation/name_catalog.dart';
 
@@ -18,6 +19,29 @@ void main() {
         expect(entry.key, matches(RegExp(r'^[a-z0-9]+$')), reason: entry.key);
       }
     });
+
+    test('is a full dispensary list, not just the common remedies', () {
+      expect(remedyCatalog.length, greaterThan(400));
+      expect(remedyCatalog.length, remedyCatalog.toSet().length);
+    });
+
+    test('every other name resolves to a name in the catalog', () {
+      for (final entry in remedyOtherNames.entries) {
+        expect(remedyCatalog, contains(entry.value), reason: entry.key);
+      }
+    });
+
+    test('no short form or other name points at a different remedy than '
+        'a full name spelled the same', () {
+      final byKey = {for (final name in remedyCatalog) compactKey(name): name};
+      for (final entry in {
+        ...remedyAbbreviations,
+        ...remedyOtherNames,
+      }.entries) {
+        final same = byKey[entry.key];
+        if (same != null) expect(entry.value, same, reason: entry.key);
+      }
+    });
   });
 
   group('searchRemedyNames', () {
@@ -30,6 +54,12 @@ void main() {
     test('matches the start of each word in order', () {
       expect(searchRemedyNames('rhus tox'), contains('Rhus toxicodendron'));
       expect(searchRemedyNames('kali bi').first, 'Kali bichromicum');
+    });
+
+    test('finds a remedy by another name it is sold under', () {
+      expect(searchRemedyNames('Natrium chloratum').first, 'Natrum muriaticum');
+      expect(searchRemedyNames('silica').first, 'Silicea');
+      expect(searchRemedyNames('Actaea racemosa').first, 'Cimicifuga racemosa');
     });
 
     test('offers the user\'s own names, ahead of catalog ties', () {

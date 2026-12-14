@@ -18,15 +18,18 @@ const helpSections = <HelpSection>[
         'is, and how much is left. It does not suggest remedies or doses.',
   ]),
   HelpSection('Adding a remedy', [
-    'Tap + and type the name. Abbreviations work: "arn" finds Arnica montana '
-        'and "nat-m" finds Natrum muriaticum.',
+    'Tap + and type the name. Abbreviations and other names work: "arn" '
+        'finds Arnica montana, and "nat-m" or "Natrium chloratum" finds Natrum '
+        'muriaticum.',
     'Type it all in one line to save time: "arn 200 boi" fills Arnica '
         'montana, 200C and Boiron. A number on its own reads as C.',
     'Scan barcode fills the details from a barcode you have saved before, or '
         'from the FDA directory. Many remedies are not listed there; fill it in '
         'once and Aurum knows that barcode from then on.',
-    'Read label takes a photo of the label and reads it on your phone. Check '
-        'each field before saving.',
+    'Read label takes a photo of the label and reads it on your phone. It '
+        'knows full names, other names and abbreviations. If the name could be '
+        'more than one remedy, choose it from the list or tap Other. Check each '
+        'field before saving.',
     'Save and add another keeps the maker, form, size and place, and moves to '
         'the next free slot, so a shelf or a case goes in quickly.',
     'Not seeing the form or unit you need? Choose Other and type it. Aurum '

@@ -221,7 +221,7 @@ bool _wordMatches(
   final key = compactKey(word);
   if (key.isEmpty) return true;
 
-  final abbreviated = remedyAbbreviations[key];
+  final abbreviated = remedyAbbreviations[key] ?? remedyOtherNames[key];
   if (abbreviated != null && product.remedyNames.contains(abbreviated)) {
     return true;
   }
