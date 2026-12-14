@@ -74,6 +74,10 @@ const helpSections = <HelpSection>[
     'When you add to a case, Aurum suggests the first free slot.',
     'Save a filled case as a template, then use Fill from a template on '
         'another case to fill its empty slots in one step.',
+    "Have a kit from Boiron, Helios or Washington Homeopathic? The kit button "
+        'in Places adds it as a case with every remedy in place. Slots follow '
+        "the maker's list, which may differ from your case; move any remedy "
+        'to its real slot. Check the contents against your kit.',
     'Deleting a place moves what was in it up one level. Nothing else is '
         'deleted.',
   ]),

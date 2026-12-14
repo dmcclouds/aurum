@@ -13,6 +13,7 @@ import '../paywall/paywall.dart';
 import '../product/product_form_screen.dart';
 import 'case_grid.dart';
 import 'location_editor.dart';
+import 'maker_kits_sheet.dart';
 
 /// Counts what is in [location] and everything inside it.
 int _countIn(LocationTree tree, Location location, List<Product> products) {
@@ -40,6 +41,12 @@ class PlacesScreen extends ConsumerWidget {
         title: const Text('Places'),
         actions: [
           IconButton(
+            key: const ValueKey('add-kit'),
+            tooltip: "Add a maker's kit",
+            icon: const Icon(Icons.medical_services_outlined),
+            onPressed: () => addMakerKit(context, ref),
+          ),
+          IconButton(
             key: const ValueKey('new-place'),
             tooltip: 'New place',
             icon: const Icon(Icons.add),
@@ -52,7 +59,9 @@ class PlacesScreen extends ConsumerWidget {
               child: PasEmptyState(
                 icon: Icons.place_outlined,
                 title: 'No places yet',
-                message: 'Cabinets, shelves, and cases with numbered slots.',
+                message:
+                    'Cabinets, shelves, and cases with numbered slots. Have a '
+                    "maker's kit? Tap the kit button to add it filled.",
                 primaryActionLabel: 'Add a place',
                 onPrimaryAction: () => showLocationEditor(context),
               ),
@@ -374,24 +383,40 @@ class LocationScreen extends ConsumerWidget {
       case 'fill':
         final templates =
             ref.read(templatesProvider).value ?? const <CaseTemplate>[];
-        if (templates.isEmpty) {
-          showMessage(context, 'No templates yet.');
-          return;
-        }
         final template = await showModalBottomSheet<CaseTemplate>(
           context: context,
+          isScrollControlled: true,
           builder: (context) => SafeArea(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                const ListTile(title: Text('Fill empty slots from')),
-                for (final t in templates)
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+              ),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  const ListTile(title: Text('Fill empty slots from')),
+                  for (final t in templates)
+                    ListTile(
+                      title: Text(t.name),
+                      subtitle: Text('${t.slots.length} remedies'),
+                      onTap: () => Navigator.pop(context, t),
+                    ),
                   ListTile(
-                    title: Text(t.name),
-                    subtitle: Text('${t.slots.length} remedies'),
-                    onTap: () => Navigator.pop(context, t),
+                    key: const ValueKey('fill-from-kit'),
+                    leading: const Icon(Icons.medical_services_outlined),
+                    title: const Text("A maker's kit"),
+                    onTap: () async {
+                      final kit = await pickMakerKit(
+                        context,
+                        title: 'Fill from a kit',
+                      );
+                      if (kit != null && context.mounted) {
+                        Navigator.pop(context, kit.template);
+                      }
+                    },
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         );

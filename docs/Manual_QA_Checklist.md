@@ -67,6 +67,13 @@ before each release.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
 - [ ] Switching Apple ID re-uploads local data to the new account and leaves nothing behind.
 
+## Maker kits
+
+- [ ] Places › kit button lists Boiron, Helios and Washington Homeopathic kits. Adding one creates a
+      case with a slot per bottle, fills it, and opens it.
+- [ ] On the free version, a large kit offers Pro, or adding only what fits.
+- [ ] Compare one real kit you own against its list. Note any slot-order differences.
+
 ## Expiry reminders
 
 - [ ] Reminders are off on a fresh install. Turning them on asks for notification permission once.
