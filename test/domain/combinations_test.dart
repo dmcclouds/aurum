@@ -81,6 +81,20 @@ void main() {
       expect(knownCombinationFormulas('Calms Forté'), hasLength(1));
     });
 
+    test('forms match by their basic word, so custom forms still match', () {
+      final coldCalm = knownCombinationNamed('ColdCalm')!;
+      expect(coldCalm.comesAs('Tablets'), isTrue);
+      expect(coldCalm.comesAs('tablet'), isTrue);
+      expect(coldCalm.comesAs('Chewable tablets'), isTrue);
+      expect(coldCalm.comesAs('Liquid'), isFalse);
+      expect(coldCalm.comesAs(null), isFalse);
+      expect(formWords('Suppositories'), {'suppositor'});
+      expect(
+        knownCombinationNamed('HemCalm', form: 'suppository')?.form,
+        'Suppositories',
+      );
+    });
+
     test('a label naming the form picks that formula', () {
       expect(
         knownCombinationOnLabel(['BOIRON', 'HemCalm', 'Ointment'])?.form,

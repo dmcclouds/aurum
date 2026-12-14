@@ -43,7 +43,9 @@ const helpSections = <HelpSection>[
     'Type a known combination, such as ColdCalm, Calms Forté or Traumeel, '
         'and Aurum fills in its remedies, as its maker lists them with the '
         "FDA. Where a brand's forms differ, such as HemCalm pellets and "
-        'ointment, the form you choose picks the right list.',
+        'ointment, the form you choose picks the right list. If Aurum only '
+        'knows another form, such as Traumeel ointment for your tablets, it '
+        'says so.',
     'Check them against your label.',
     'Where a label gives one remedy at several potencies, type them '
         'together: 4X, 10X, 30X.',

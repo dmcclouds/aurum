@@ -95,6 +95,8 @@ before each release.
       more". The choice stays after leaving.
 - [ ] Type HemCalm, pick the Pellets suggestion, then choose Ointment: the remedies change to the
       ointment's.
+- [ ] Choose Tablets, then type Traumeel: the button reads "Fill in Traumeel's ointment remedies
+      (14)", the form stays Tablets, and a note says the list is for the ointment.
 - [ ] Settings shows Help first; Help's contents jump to each section.
 - [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
 

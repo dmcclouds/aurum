@@ -220,4 +220,67 @@ void main() {
     expect(saved.ingredients.first.potency?.label, '30C');
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('Traumeel tablets: the list is for the ointment, and Aurum says '
+      'so until the user edits it', (tester) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await enter(tester, fieldIn(const ValueKey('name')), 'traumeel');
+    await tapAndSettle(tester, find.textContaining('Traumeel · Heel'));
+    final note = find.byKey(const ValueKey('formula-other-form'));
+    expect(note, findsNothing, reason: 'filled as Ointment, which it is');
+
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Tablets').last);
+    // It sits with the remedies, above the form: scroll back to it.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('formula-other-form'), skipOffstage: false),
+    );
+    await settle(tester);
+    expect(
+      find.text(
+        'This list is for Traumeel ointment. Check it against your '
+        'label.',
+      ),
+      findsOneWidget,
+    );
+
+    // Once the user corrects the list, it is theirs: no note.
+    await enter(tester, fieldIn(const ValueKey('ingredient-potency-0')), '6X');
+    expect(note, findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('with Tablets chosen first, the fill button names the form its '
+      'list is for and keeps Tablets', (tester) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Tablets').last);
+    await enter(tester, fieldIn(const ValueKey('name')), 'Traumeel');
+    final fill = find.byKey(const ValueKey('make-combination'));
+    await reveal(tester, fill);
+    expect(
+      find.descendant(
+        of: fill,
+        matching: find.text("Fill in Traumeel's ointment remedies (14)"),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, fill);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('formula-other-form'), skipOffstage: false),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey('formula-other-form')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final saved = (await app.repo.products()).single;
+    expect(saved.form, 'Tablets');
+    expect(saved.ingredients, hasLength(14));
+    await app.close(tester);
+  }, variant: ios);
 }

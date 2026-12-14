@@ -31,10 +31,13 @@ class KnownCombination {
   /// per formula, all with the same [name].
   final List<String> forms;
 
-  /// True when [form] is one this formula comes in.
-  bool comesAs(String? form) =>
-      form != null &&
-      forms.any((f) => f.toLowerCase() == form.trim().toLowerCase());
+  /// True when [form] is one this formula comes in, by its basic word:
+  /// "Tablet", "Tablets" and "Chewable tablets" are all tablets.
+  bool comesAs(String? form) {
+    if (form == null) return false;
+    final words = formWords(form);
+    return forms.any((f) => formWords(f).any(words.contains));
+  }
 
   /// Each remedy and its potency, in the maker's order.
   final List<(String, String)> ingredients;
@@ -115,20 +118,27 @@ KnownCombination? knownCombinationOnLabel(Iterable<String> lines) {
   }
   if (best == null) return null;
   // The label's own form word picks the formula: "HemCalm Ointment".
+  final printed = formWords(text);
   final formulas = knownCombinationFormulas(best.name);
   return formulas.firstWhereOrNull(
-        (c) => c.forms.any((form) => text.contains(' ${_formWord(form)}')),
+        (c) => c.forms.any((form) => formWords(form).any(printed.contains)),
       ) ??
       best;
 }
 
-/// "Ointment" → "ointment", "Pellets" → "pellet": the word a label prints,
-/// singular or plural.
-String _formWord(String form) {
-  final word = compactWords(form);
-  if (word.endsWith('ies')) return word.substring(0, word.length - 3);
-  return word.endsWith('s') ? word.substring(0, word.length - 1) : word;
-}
+/// The basic words of a form, singular: "Chewable tablets" → {chewable,
+/// tablet}, "Suppositories" and "Suppository" → {suppositor}. Forms match when they share
+/// one, so a custom form still finds its formula. Used for typed forms
+/// and for the words a label prints.
+Set<String> formWords(String text) => {
+  for (final word in compactWords(text).split(' '))
+    if (word.length >= 3)
+      word.endsWith('ies')
+          ? word.substring(0, word.length - 3)
+          : word.endsWith('s') || word.endsWith('y')
+          ? word.substring(0, word.length - 1)
+          : word,
+};
 
 /// Lower case, letters and digits only, single-spaced: "Calms Forté" →
 /// "calms forte".

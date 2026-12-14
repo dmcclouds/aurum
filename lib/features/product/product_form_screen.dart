@@ -192,20 +192,38 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   void _matchFormulaToForm() {
     if (_kind != ProductKind.combination) return;
     final formulas = knownCombinationFormulas(_name.text);
-    if (formulas.length < 2) return;
+    if (formulas.length < 2 || _untouchedFormula() == null) return;
+    final target = formulas.firstWhereOrNull((c) => c.comesAs(_form));
+    if (target == null || _isFormula(target)) return;
+    _setIngredients(target.parsedIngredients);
+  }
+
+  /// True when the remedies are exactly [formula]'s, as filled in.
+  bool _isFormula(KnownCombination formula) {
     List<(String, String)> rows(Iterable<(String, String)> list) => [
       for (final (name, potency) in list)
         (name.trim().toLowerCase(), potency.replaceAll(' ', '').toUpperCase()),
     ];
-    final current = rows([
-      for (final row in _ingredients) (row.name.text, row.potency.text),
-    ]);
-    bool same(KnownCombination c) => const ListEquality<(String, String)>()
-        .equals(rows(_groupedRows(c.parsedIngredients)), current);
-    if (!formulas.any(same)) return;
-    final target = formulas.firstWhereOrNull((c) => c.comesAs(_form));
-    if (target == null || same(target)) return;
-    _setIngredients(target.parsedIngredients);
+    return const ListEquality<(String, String)>().equals(
+      rows(_groupedRows(formula.parsedIngredients)),
+      rows([for (final row in _ingredients) (row.name.text, row.potency.text)]),
+    );
+  }
+
+  /// The known formula the remedies still are, untouched, or null.
+  KnownCombination? _untouchedFormula() =>
+      knownCombinationFormulas(_name.text).firstWhereOrNull(_isFormula);
+
+  /// Fills a known combination picked from the suggestions. A form the user
+  /// already chose stays, unless the suggestion named its own (HemCalm ·
+  /// Ointment): the user knows their bottle, and a note says when the list
+  /// is for another form.
+  void _applyKnownCombination(ProductDraft draft) {
+    final chosen = _form;
+    _applyDraft(draft);
+    if (chosen != null && knownCombinationFormulas(draft.name).length < 2) {
+      _form = chosen;
+    }
   }
 
   /// Fills what a draft knows; never blanks what it does not.
@@ -739,7 +757,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             onDraft: (draft) => setState(() {
               _nameError = null;
               if (draft.kind == ProductKind.combination) {
-                _applyDraft(draft);
+                _applyKnownCombination(draft);
                 return;
               }
               if (draft.potency != null) _potency.text = draft.potency!.label;
@@ -753,7 +771,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ownNames: ownNames,
             onCombination: (known) => setState(() {
               if (known != null) {
+                final chosen = _form;
                 _applyDraft(known.draft);
+                if (chosen != null) _form = chosen;
               } else {
                 _kind = ProductKind.combination;
               }
@@ -805,7 +825,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             quickEntry: false,
             onDraft: (draft) => setState(() {
               _nameError = null;
-              _applyDraft(draft);
+              _applyKnownCombination(draft);
             }),
           ),
           ?error,
@@ -860,6 +880,35 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 style: PasTypography.bodySmall.copyWith(color: colors.error),
               ),
             ),
+          // A maker's list for another form than this bottle's (Traumeel is
+          // listed only as an ointment): say so while it is untouched.
+          ListenableBuilder(
+            listenable: Listenable.merge([
+              _name,
+              for (final row in _ingredients) ...[row.name, row.potency],
+            ]),
+            builder: (context, _) {
+              final formula = _untouchedFormula();
+              if (formula == null ||
+                  _form == null ||
+                  formula.form == null ||
+                  formula.comesAs(_form)) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsets.only(bottom: PasSpacing.tight),
+                child: Text(
+                  'This list is for ${formula.name} '
+                  '${formula.form!.toLowerCase()}. Check it against your '
+                  'label.',
+                  key: const ValueKey('formula-other-form'),
+                  style: PasTypography.bodySmall.copyWith(
+                    color: context.aurum.half,
+                  ),
+                ),
+              );
+            },
+          ),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
@@ -1437,7 +1486,11 @@ class _NotARemedyNote extends StatelessWidget {
           label: Text(
             known == null
                 ? 'Combination remedy'
-                : "Fill in ${known.name}'s ${known.ingredients.length} remedies",
+                : known.comesAs(form) || form == null
+                ? "Fill in ${known.name}'s ${known.ingredients.length} remedies"
+                // Not listed in the chosen form: say which form it is.
+                : "Fill in ${known.name}'s ${known.form?.toLowerCase() ?? ''} "
+                      'remedies (${known.ingredients.length})',
           ),
         ),
       );
