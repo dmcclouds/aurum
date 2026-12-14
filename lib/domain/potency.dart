@@ -138,17 +138,6 @@ class Potency implements Comparable<Potency> {
   String toString() => label;
 }
 
-/// The potencies most collections are built on, used to show which steps of
-/// a remedy's range are present and which are missing.
-const commonPotencyLadder = <Potency>[
-  Potency(PotencyScale.decimal, 6),
-  Potency(PotencyScale.centesimal, 6),
-  Potency(PotencyScale.centesimal, 30),
-  Potency(PotencyScale.centesimal, 200),
-  Potency(PotencyScale.centesimal, 1000),
-  Potency(PotencyScale.centesimal, 10000),
-];
-
 /// Suggestions for the potency field before anything is typed.
 const potencySuggestions = <String>[
   '6X',

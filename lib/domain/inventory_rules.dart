@@ -1,13 +1,30 @@
+import 'package:collection/collection.dart';
+
 import 'case_template.dart';
 import 'location.dart';
 import 'product.dart';
 
-/// Sets [product]'s level. Dropping to Low or Empty puts it on the reorder
-/// list, unless it is already there or already ordered; going back up never
-/// takes it off, because the user may still want a spare.
+/// Sets [product]'s level.
+///
+/// With more than one, Empty means the one in use is finished: the next is
+/// opened, so the quantity drops by one and the level is Full again.
+///
+/// Dropping to Low or Empty puts the last one on the reorder list, unless
+/// it is already there or already ordered; spares mean nothing is needed
+/// yet. Going back up never takes it off, because the user may still want
+/// a spare.
 Product withLevel(Product product, StockLevel level, DateTime now) {
+  if (level == StockLevel.empty && product.quantity > 1) {
+    return product.copyWith(
+      quantity: product.quantity - 1,
+      level: StockLevel.full,
+      openedOn: () => null,
+      updatedAt: now,
+    );
+  }
   final falling =
       (level == StockLevel.low || level == StockLevel.empty) &&
+      product.quantity <= 1 &&
       product.reorder == ReorderState.none;
   return product.copyWith(
     level: level,
@@ -16,21 +33,58 @@ Product withLevel(Product product, StockLevel level, DateTime now) {
   );
 }
 
-/// The product as it is after an order of it arrives: full, off the
-/// reorder list, and wherever the user says it now lives.
+/// The product as it is after an order of it arrives: off the reorder list
+/// and wherever the user says it now lives. An empty one is replaced, so it
+/// is Full again; otherwise the new one joins it and the quantity grows.
 Product received(
   Product product, {
   required DateTime now,
   String? locationId,
   int? slot,
-}) => product.copyWith(
-  level: StockLevel.full,
-  reorder: ReorderState.none,
-  locationId: () => locationId ?? product.locationId,
-  slot: () => locationId == null ? product.slot : slot,
-  openedOn: () => null,
-  updatedAt: now,
-);
+}) {
+  final replaces = product.level == StockLevel.empty;
+  return product.copyWith(
+    level: replaces ? StockLevel.full : product.level,
+    quantity: replaces ? product.quantity : product.quantity + 1,
+    reorder: ReorderState.none,
+    locationId: () => locationId ?? product.locationId,
+    slot: () => locationId == null ? product.slot : slot,
+    openedOn: replaces ? () => null : null,
+    updatedAt: now,
+  );
+}
+
+/// Every bottle across [products], counting each product's quantity.
+int totalQuantity(Iterable<Product> products) =>
+    products.fold(0, (sum, p) => sum + p.quantity);
+
+/// The product [candidate] would duplicate: the same thing, from the same
+/// maker, in the same form and size, kept in the same place and slot, with
+/// no lot or expiry that tells them apart. Adding [candidate] should add to
+/// its quantity instead of making a second entry.
+Product? sameStock(Iterable<Product> products, Product candidate) {
+  String? norm(String? text) => text?.trim().toLowerCase();
+  bool same(Product p) =>
+      p.id != candidate.id &&
+      p.kind == candidate.kind &&
+      norm(p.name) == norm(candidate.name) &&
+      p.potency == candidate.potency &&
+      const ListEquality<Ingredient>().equals(
+        p.ingredients,
+        candidate.ingredients,
+      ) &&
+      norm(p.strength) == norm(candidate.strength) &&
+      norm(p.maker) == norm(candidate.maker) &&
+      norm(p.form) == norm(candidate.form) &&
+      p.sizeAmount == candidate.sizeAmount &&
+      (p.sizeAmount == null || p.sizeUnit == candidate.sizeUnit) &&
+      norm(p.pelletSize) == norm(candidate.pelletSize) &&
+      p.locationId == candidate.locationId &&
+      p.slot == candidate.slot &&
+      norm(p.lot) == norm(candidate.lot) &&
+      p.expiresOn == candidate.expiresOn;
+  return products.firstWhereOrNull(same);
+}
 
 /// Which product sits in each slot of [caseLocation].
 Map<int, Product> slotOccupancy(

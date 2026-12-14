@@ -162,3 +162,8 @@ Future<void> goBack(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Back').last);
   await settle(tester);
 }
+
+/// Switches the Inventory tab to Products, the flat list. It opens on
+/// Remedies.
+Future<void> showProducts(WidgetTester tester) =>
+    tapAndSettle(tester, find.byKey(const ValueKey('view-products')));

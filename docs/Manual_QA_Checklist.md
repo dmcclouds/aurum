@@ -5,7 +5,8 @@ before each release.
 
 ## First run
 - [ ] The app opens to an empty inventory with "Add a remedy" and "Import a spreadsheet".
-- [ ] Light and dark mode both read clearly, and the gold accent looks right on both.
+- [ ] Light and dark mode both read clearly. Green text and buttons, and the + button reads as
+      metallic gold (not mustard or brown) in both.
 - [ ] Dynamic Type at the largest size: no clipped text on the inventory, product, or reorder screens.
 
 ## Capture
@@ -21,8 +22,20 @@ before each release.
       shows as a chip on the next product. Size unit → Other works the same way.
 - [ ] **[REGRESSION]** Right after saving a product, the "Saved" message sits above the + button,
       not over it, so + can be tapped straight away.
-- [ ] The home-screen icon is the gold "Au" tile and stays clear at the smallest size (Settings
-      and Spotlight).
+- [ ] The home-screen icon is the gold apothecary bottle with "Au" on green. It still reads as a
+      bottle at the smallest size (Settings and Spotlight).
+
+## Quantity and the two views
+- [ ] The Inventory tab opens on Remedies. Each remedy shows only the potencies held, coloured by
+      level. Tapping one opens its page, grouped by potency, with each product's place.
+- [ ] Products lists every product and sorts. The choice is remembered after quitting the app.
+- [ ] On a product, − and + change the quantity; tapping the number lets you type 40.
+- [ ] With a quantity of 3, tap Empty: "Opened the next one. 2 left." appears, and Undo puts it
+      back.
+- [ ] Add a product identical to one in the same place: "You already have this" offers Add to it.
+      The same product in a different place is saved separately, with no question.
+- [ ] The count at the top includes quantities: three products of five show "15 products".
+- [ ] VoiceOver reads a product with a quantity as "…, 3 of them".
 
 ## Places and cases
 - [ ] Create a case with 50 slots. The grid is readable, and tapping an empty slot adds into it.

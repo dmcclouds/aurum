@@ -13,6 +13,7 @@ void main() {
   test('covers every main feature', () {
     for (final topic in [
       'Adding a remedy',
+      'Quantity',
       'Levels and the shopping list',
       'Places and cases',
       'Finding things',

@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
-import '../../app/theme.dart';
 import '../../domain/inventory_filter.dart';
+import '../../domain/inventory_rules.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/saved_view.dart';
@@ -14,7 +14,7 @@ import '../common/widgets.dart';
 import '../places/location_picker.dart';
 import '../product/product_form_screen.dart';
 import 'filter_sheet.dart';
-import 'potency_view.dart';
+import 'remedy_list.dart';
 
 class InventoryScreen extends ConsumerStatefulWidget {
   const InventoryScreen({this.initialQuery, super.key});
@@ -125,13 +125,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             ),
       floatingActionButton: _selecting || (all.value?.isEmpty ?? true)
           ? null
-          : FloatingActionButton(
+          : GoldFab(
               key: const ValueKey('add'),
               tooltip: 'Add',
-              backgroundColor: colors.primaryAction,
-              foregroundColor: context.aurum.onAccent,
               onPressed: () => context.push('/add'),
-              child: const Icon(Icons.add),
             ),
       bottomNavigationBar: _selecting
           ? _BulkBar(
@@ -158,6 +155,28 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     ref.read(inventoryViewProvider.notifier).setQuery(text),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PasSpacing.page,
+                0,
+                PasSpacing.page,
+                PasSpacing.compact,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: PasSegmentedControl<bool>(
+                  key: const ValueKey('view-switch'),
+                  groupValue: view.grouped,
+                  children: const {
+                    true: Text('Remedies', key: ValueKey('view-remedies')),
+                    false: Text('Products', key: ValueKey('view-products')),
+                  },
+                  onValueChanged: ref
+                      .read(inventoryViewProvider.notifier)
+                      .setGrouped,
+                ),
+              ),
+            ),
             _ViewBar(view: view),
             Expanded(
               child: visible.isEmpty
@@ -168,7 +187,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       },
                     )
                   : view.grouped
-                  ? PotencyView(products: visible, locations: tree, now: now)
+                  ? RemedyList(
+                      products: visible,
+                      header: _CountLine(
+                        shown: totalQuantity(visible),
+                        total: totalQuantity(all.value),
+                      ),
+                    )
                   : ListView.separated(
                       key: const ValueKey('inventory-list'),
                       padding: const EdgeInsets.only(
@@ -185,8 +210,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       itemBuilder: (context, index) {
                         if (index == 0) {
                           return _CountLine(
-                            shown: visible.length,
-                            total: all.value.length,
+                            shown: totalQuantity(visible),
+                            total: totalQuantity(all.value),
                           );
                         }
                         final product = visible[index - 1];
@@ -217,6 +242,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 }
 
+/// How many products there are, every bottle counted: three entries of
+/// five make 15.
 class _CountLine extends StatelessWidget {
   const _CountLine({required this.shown, required this.total});
 
@@ -232,7 +259,10 @@ class _CountLine extends StatelessWidget {
       PasSpacing.tight,
     ),
     child: Text(
-      shown == total ? '$total products' : '$shown of $total products',
+      key: const ValueKey('count-line'),
+      shown == total
+          ? productsLabel(total)
+          : '$shown of ${productsLabel(total)}',
       style: PasTypography.caption.copyWith(
         color: context.pasColors.conclusionText,
       ),
@@ -240,7 +270,7 @@ class _CountLine extends StatelessWidget {
   );
 }
 
-/// Filters, saved views, sort and the potency view, in one scrolling row.
+/// Filters, sort (Products only) and saved views, in one scrolling row.
 class _ViewBar extends ConsumerWidget {
   const _ViewBar({required this.view});
 
@@ -267,28 +297,23 @@ class _ViewBar extends ConsumerWidget {
             onSelected: (_) => showFilterSheet(context),
           ),
           const SizedBox(width: PasSpacing.compact),
-          FilterChip(
-            key: const ValueKey('potency-view'),
-            avatar: const Icon(Icons.view_week_outlined, size: 18),
-            label: const Text('By remedy'),
-            selected: view.grouped,
-            showCheckmark: false,
-            onSelected: controller.setGrouped,
-          ),
-          const SizedBox(width: PasSpacing.compact),
-          PopupMenuButton<InventorySort>(
-            tooltip: 'Sort',
-            initialValue: view.sort,
-            onSelected: controller.setSort,
-            itemBuilder: (_) => [
-              for (final sort in InventorySort.values)
-                PopupMenuItem(value: sort, child: Text(sortLabel(sort))),
-            ],
-            child: Chip(
-              avatar: const Icon(Icons.swap_vert, size: 18),
-              label: Text(sortLabel(view.sort)),
+          // Remedies are always in name order; sorting is for products.
+          if (!view.grouped) ...[
+            const SizedBox(width: PasSpacing.compact),
+            PopupMenuButton<InventorySort>(
+              tooltip: 'Sort',
+              initialValue: view.sort,
+              onSelected: controller.setSort,
+              itemBuilder: (_) => [
+                for (final sort in InventorySort.values)
+                  PopupMenuItem(value: sort, child: Text(sortLabel(sort))),
+              ],
+              child: Chip(
+                avatar: const Icon(Icons.swap_vert, size: 18),
+                label: Text(sortLabel(view.sort)),
+              ),
             ),
-          ),
+          ],
           for (final (name, filter) in builtInViews) ...[
             const SizedBox(width: PasSpacing.compact),
             FilterChip(

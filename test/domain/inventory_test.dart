@@ -184,17 +184,15 @@ void main() {
     });
   });
 
-  test('groups by remedy with the potency ladder gaps', () {
-    final group = groupByRemedy(
-      products,
-    ).firstWhere((g) => g.name == 'Arnica montana');
+  test('groups by remedy and counts bottles at each potency held', () {
+    final group = groupByRemedy([
+      ...products,
+      products.first.copyWith(id: 'more', quantity: 4),
+    ]).firstWhere((g) => g.name == 'Arnica montana');
+    // Only potencies held: no outlines for the ones missing.
     expect(group.potencyCounts.keys.map((p) => p.label), ['30C', '1M']);
-    expect(group.missingLadderSteps().map((p) => p.label), [
-      '6X',
-      '6C',
-      '200C',
-      '10M',
-    ]);
+    expect(group.potencyCounts[Potency.tryParse('30C')], 5);
+    expect(group.quantity, 6);
   });
 
   group('free limit', () {

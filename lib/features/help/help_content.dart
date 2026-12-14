@@ -34,13 +34,26 @@ const helpSections = <HelpSection>[
     'Choose Combination for a product with several remedies, and Other for '
         'supplements, flower essences, tinctures and oils.',
   ]),
+  HelpSection('Quantity', [
+    'Identical bottles in the same place are one product with a quantity. '
+        'Set it with − and + on the product, or tap the number to type it.',
+    'Adding something you already have in the same place asks whether to add '
+        'to it, so you do not end up with two entries for one thing. Keep the '
+        'same remedy in different places as separate products.',
+    'The level is for the one you are using. When you have more than one, '
+        'setting it to Empty opens the next: the quantity drops by one and the '
+        'level goes back to Full.',
+    'The count at the top of the Inventory tab includes every bottle: three '
+        'products with a quantity of five each make 15.',
+  ]),
   HelpSection('Levels and the shopping list', [
     'Each product is Full, Half, Low or Empty. Change it on the product with '
         'one tap.',
-    'Setting a product to Low or Empty adds it to the shopping list in the '
-        'Reorder tab. You can also add anything by hand.',
-    'On the list, tap Ordered when you order it and Received when it arrives. '
-        'Received sets it to Full and asks where it is going.',
+    'Setting the last one of a product to Low or Empty adds it to the '
+        'shopping list in the Reorder tab. You can also add anything by hand.',
+    'On the list, tap Ordered when you order it and Received when it arrives, '
+        'and say where it is going. An empty one is replaced and set to Full; '
+        'otherwise the new one adds one to the quantity.',
     'The list is grouped by shop. Share sends it as text. Add a "Link to buy '
         'again" to a product to open its shop page from the list.',
     'Products expiring within three months are shown under Expiring.',
@@ -64,8 +77,10 @@ const helpSections = <HelpSection>[
         'place includes everything inside it.',
     'Save a filter as a view to come back to it with one tap. Press and hold a '
         'view to rename or delete it.',
-    'By remedy shows each remedy once, with every potency you hold in a row. '
-        'Outlined potencies are common steps you do not have; tap one to add it.',
+    'Remedies, at the top of the Inventory tab, shows each remedy once, with '
+        'a coloured chip for each potency you have. Tap a remedy to see every '
+        'product of it and where each one is. Products lists them all, in the '
+        'order you choose.',
     'The scan button on the Inventory tab finds where a product is from its '
         'barcode.',
     'Press and hold a product to select several, then change their level, '
@@ -82,8 +97,9 @@ const helpSections = <HelpSection>[
     'The free version holds $freeProductLimit products, with every feature. '
         'Pro is a single payment that removes the limit, on all your devices '
         'and for your Family Sharing group.',
-    'Deleted products do not count. Empty ones do, because they are still on '
-        'your shelf and your list.',
+    'A product counts once, whatever its quantity. Deleted products do not '
+        'count. Empty ones do, because they are still on your shelf and your '
+        'list.',
     'Without Pro, you can still view, edit, move and reorder everything you '
         'have, however many that is.',
   ]),

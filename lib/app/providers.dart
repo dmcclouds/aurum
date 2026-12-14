@@ -123,14 +123,15 @@ class InventoryViewState {
   const InventoryViewState({
     this.filter = InventoryFilter.empty,
     this.sort = InventorySort.name,
-    this.grouped = false,
+    this.grouped = true,
     this.activeViewId,
   });
 
   final InventoryFilter filter;
   final InventorySort sort;
 
-  /// Shows one row per remedy with its potencies (the potency view).
+  /// Shows one card per remedy with its potencies (Remedies), rather than
+  /// every product (Products). Remedies is the default.
   final bool grouped;
 
   /// The saved view currently applied, if the filter still matches it.
@@ -167,7 +168,7 @@ class InventoryViewController extends Notifier<InventoryViewState> {
     final grouped = await repo.setting(_groupedKey);
     state = state.copyWith(
       sort: InventorySort.values.where((s) => s.name == sort).firstOrNull,
-      grouped: grouped == 'true',
+      grouped: grouped != 'false',
     );
   }
 

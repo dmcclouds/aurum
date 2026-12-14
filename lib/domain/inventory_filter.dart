@@ -313,22 +313,21 @@ class RemedyGroup {
   final String name;
   final List<Product> products;
 
-  /// Each potency held, with how many products hold it, in ladder order.
+  /// Each potency held, with how many bottles of it (each product's
+  /// quantity), lowest potency first.
   Map<Potency, int> get potencyCounts {
     final counts = <Potency, int>{};
-    for (final potency in products.expand((p) => p.potencies)) {
-      counts[potency] = (counts[potency] ?? 0) + 1;
+    for (final product in products) {
+      for (final potency in product.potencies) {
+        counts[potency] = (counts[potency] ?? 0) + product.quantity;
+      }
     }
     final ordered = counts.keys.toList()..sort();
     return {for (final potency in ordered) potency: counts[potency]!};
   }
 
-  /// Steps of the common ladder this remedy is not held at, shown hollow.
-  List<Potency> missingLadderSteps() {
-    final held = potencyCounts.keys.toSet();
-    if (held.isEmpty) return const [];
-    return commonPotencyLadder.where((p) => !held.contains(p)).toList();
-  }
+  /// Every bottle of this remedy.
+  int get quantity => products.fold(0, (sum, p) => sum + p.quantity);
 }
 
 /// Groups single remedies by remedy name; combinations and other products

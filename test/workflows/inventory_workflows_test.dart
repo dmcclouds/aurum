@@ -1,3 +1,4 @@
+import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ void main() {
       testProduct('c', 'Sepia', potency: '30C'),
     ]);
     await app.launch(tester);
+    await showProducts(tester);
 
     await enter(tester, find.byType(EditableText).first, 'arn 1m');
     expect(find.text('Arnica montana 1M'), findsOneWidget);
@@ -26,12 +28,24 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('the potency view shows each remedy once, with gaps to add', (
-    tester,
-  ) async {
+  testWidgets('Remedies shows each remedy once with chips for the potencies '
+      'held, and opens a remedy page grouped by potency', (tester) async {
     final app = TestApp.create();
+    final t = DateTime.utc(2026);
+    await app.repo.saveLocation(
+      Location(id: 'k', name: 'Kitchen', createdAt: t, updatedAt: t),
+    );
+    await app.repo.saveLocation(
+      Location(id: 'tr', name: 'Travel kit', createdAt: t, updatedAt: t),
+    );
     await app.repo.saveProducts([
-      testProduct('a', 'Arnica montana', potency: '30C'),
+      testProduct('a', 'Arnica montana', potency: '30C', locationId: 'k'),
+      testProduct(
+        'a2',
+        'Arnica montana',
+        potency: '30C',
+        locationId: 'tr',
+      ).copyWith(quantity: 4),
       testProduct(
         'b',
         'Arnica montana',
@@ -41,15 +55,30 @@ void main() {
     ]);
     await app.launch(tester);
 
-    await tapAndSettle(tester, find.byKey(const ValueKey('potency-view')));
+    // Remedies is where the tab opens.
+    expect(find.byKey(const ValueKey('remedy-list')), findsOneWidget);
     expect(find.text('Arnica montana'), findsOneWidget);
-    expect(find.text('30C'), findsOneWidget);
+    // A chip for each potency held, counting every bottle; none for the
+    // potencies not held.
+    expect(find.text('30C ×5'), findsOneWidget);
     expect(find.text('200C'), findsOneWidget);
+    expect(find.text('6C'), findsNothing);
+    expect(find.text('1M'), findsNothing);
+    expect(find.text('6 products'), findsOneWidget);
 
-    // 6C is a ladder step not held: tapping it starts adding exactly that.
-    await tapAndSettle(tester, find.text('6C'));
+    await tapAndSettle(tester, find.text('Arnica montana'));
+    expect(find.byKey(const ValueKey('remedy-screen')), findsOneWidget);
+    expect(find.text('6 products in 2 places'), findsOneWidget);
+    expect(find.text('30C · 5'), findsOneWidget);
+    expect(find.text('200C'), findsOneWidget);
+    // Each product of the remedy, each in its own place.
+    expect(find.byKey(const ValueKey('product-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-a2')), findsOneWidget);
+    expect(find.text('Kitchen'), findsOneWidget);
+    expect(find.text('Travel kit'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-to-remedy')));
     expect(fieldWithText('Arnica montana'), findsOneWidget);
-    expect(fieldWithText('6C'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -61,6 +90,7 @@ void main() {
       testProduct('c', 'Silicea'),
     ]);
     await app.launch(tester);
+    await showProducts(tester);
 
     await tester.longPress(find.byKey(const ValueKey('product-a')));
     await settle(tester);
@@ -82,6 +112,7 @@ void main() {
     final app = TestApp.create();
     await app.repo.saveProduct(testProduct('a', 'Sepia', potency: '30C'));
     await app.launch(tester);
+    await showProducts(tester);
 
     await tapAndSettle(tester, find.text('Sepia 30C'));
     await tapAndSettle(tester, find.byKey(const ValueKey('delete')));
@@ -107,6 +138,7 @@ void main() {
       tester.element(find.byType(Scaffold).first),
     ).go('/find?q=Arnica');
     await settle(tester);
+    await showProducts(tester);
 
     expect(find.text('Arnica montana 30C'), findsOneWidget);
     expect(find.text('Sepia 30C'), findsNothing);
@@ -125,6 +157,7 @@ void main() {
         ).copyWith(vendor: () => 'Shop A'),
       );
       await app.launch(tester);
+      await showProducts(tester);
 
       await tapAndSettle(tester, find.text('Sepia 30C'));
       await tapAndSettle(tester, find.byKey(const ValueKey('level-low')));
@@ -145,8 +178,10 @@ void main() {
         find.byKey(const ValueKey('receive-same-place')),
       );
 
+      // The low one is still there; the new one joins it.
       final received = (await app.repo.product('a'))!;
-      expect(received.level, StockLevel.full);
+      expect(received.quantity, 2);
+      expect(received.level, StockLevel.low);
       expect(received.reorder, ReorderState.none);
       await app.close(tester);
     },

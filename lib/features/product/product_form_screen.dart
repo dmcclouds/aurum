@@ -80,6 +80,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   final List<_IngredientRow> _ingredients = [];
   String? _form;
   String? _sizeUnit;
+  int _quantity = 1;
   StockLevel _level = StockLevel.full;
   String? _locationId;
   CalendarDate? _expiresOn;
@@ -138,6 +139,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _sizeAmount.text = p.sizeLabel == null ? '' : _number(p.sizeAmount!);
     _sizeUnit = p.sizeUnit;
     _pelletSize.text = p.pelletSize ?? '';
+    _quantity = p.quantity;
     _level = p.level;
     _locationId = p.locationId;
     _slot.text = p.slot?.toString() ?? '';
@@ -341,6 +343,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       sizeAmount: double.tryParse(_sizeAmount.text.trim().replaceAll(',', '.')),
       sizeUnit: _sizeAmount.text.trim().isEmpty ? null : (_sizeUnit ?? 'g'),
       pelletSize: text(_pelletSize),
+      quantity: _quantity,
       level: _level,
       locationId: _locationId,
       slot: isCase ? int.tryParse(_slot.text.trim()) : null,
@@ -361,7 +364,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               _level,
               now,
             ).reorder
-          : (_level == StockLevel.low || _level == StockLevel.empty
+          : ((_level == StockLevel.low || _level == StockLevel.empty) &&
+                    _quantity <= 1
                 ? ReorderState.needed
                 : ReorderState.none),
       createdAt: original?.createdAt ?? now,
@@ -382,6 +386,29 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         if (mounted) context.pop();
         return;
       }
+      // The same thing in the same place is one entry with a quantity, not
+      // two entries.
+      final existing = sameStock(
+        ref.read(productsProvider).value ?? const [],
+        product,
+      );
+      if (existing != null) {
+        final merge = await _askMerge(existing, product.quantity);
+        if (merge == null || !mounted) return;
+        if (merge) {
+          final total = existing.quantity + product.quantity;
+          await service.updateProduct(existing.copyWith(quantity: total));
+          if (!mounted) return;
+          showMessage(context, 'Added to ${existing.title}. You have $total.');
+          if (another) {
+            _startAnother(product);
+          } else {
+            context.pop();
+          }
+          return;
+        }
+      }
+      if (!mounted) return;
       final added = await addWithPaywall(
         context,
         ({partial = false}) => service.addProducts([product], partial: partial),
@@ -408,6 +435,39 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
   }
 
+  /// True to add to [existing], false to keep a separate entry, null to go
+  /// back to the form.
+  Future<bool?> _askMerge(Product existing, int adding) {
+    final where = ref
+        .read(locationTreeProvider)
+        .label(existing.locationId, slot: existing.slot);
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog.adaptive(
+        title: const Text('You already have this'),
+        content: Text(
+          '${existing.title}${where.isEmpty ? '' : ' in $where'}: '
+          '${existing.quantity}. Add $adding to it?',
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('keep-separate'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep separate'),
+          ),
+          TextButton(
+            key: const ValueKey('add-to-it'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text(
+              'Add to it',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Keeps what a run of entries shares (kind, maker, form, size, place)
   /// and clears what each bottle has of its own. A case moves to the next
   /// free slot.
@@ -421,6 +481,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _notes.clear();
       _expiresOn = null;
       _openedOn = null;
+      _quantity = 1;
       _level = StockLevel.full;
       _source = null;
       _setIngredients(const []);
@@ -526,6 +587,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ),
             const SizedBox(height: PasSpacing.comfortable),
             _sizeRow(),
+            const SizedBox(height: PasSpacing.comfortable),
+            Row(
+              children: [
+                Expanded(child: _label('Quantity')),
+                QuantityStepper(
+                  value: _quantity,
+                  onChanged: (quantity) => setState(() => _quantity = quantity),
+                ),
+              ],
+            ),
             const SizedBox(height: PasSpacing.generous),
             _label('Level'),
             LevelPicker(
@@ -1107,9 +1178,8 @@ class _DuplicateNote extends ConsumerWidget {
             .toSet()
             .take(2)
             .join('; ');
-        final count = same.length == 1
-            ? 'one of these'
-            : '${same.length} of these';
+        final held = totalQuantity(same);
+        final count = held == 1 ? 'one of these' : '$held of these';
         return Padding(
           padding: const EdgeInsets.only(top: PasSpacing.compact),
           child: Text(

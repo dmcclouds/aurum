@@ -96,11 +96,48 @@ class ProductDetailScreen extends ConsumerWidget {
               ),
             ),
           ],
-          const SectionLabel('Level'),
+          const SectionLabel('Quantity'),
+          _padded(
+            PasCard(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'How many you have',
+                      style: PasTypography.bodyStandard.copyWith(
+                        color: colors.evidenceText,
+                      ),
+                    ),
+                  ),
+                  QuantityStepper(
+                    value: product.quantity,
+                    onChanged: (quantity) => service.updateProduct(
+                      product.copyWith(quantity: quantity),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SectionLabel(
+            product.quantity > 1 ? 'Level of the open one' : 'Level',
+          ),
           _padded(
             LevelPicker(
               value: product.level,
-              onChanged: (level) => service.setLevel(product, level),
+              onChanged: (level) async {
+                // With spares, Empty opens the next one (see withLevel).
+                final opensNext =
+                    level == StockLevel.empty && product.quantity > 1;
+                await service.setLevel(product, level);
+                if (opensNext && context.mounted) {
+                  showMessage(
+                    context,
+                    'Opened the next one. ${product.quantity - 1} left.',
+                    onUndo: () => service.updateProduct(product),
+                  );
+                }
+              },
             ),
           ),
           const SectionLabel('Where it is'),

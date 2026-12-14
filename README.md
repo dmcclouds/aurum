@@ -8,9 +8,12 @@ An inventory app for homeopathic remedies. It keeps track of what you have, wher
   where shorthand such as `arn 200 boi` works. Every route ends on a confirm screen.
 - **Places and cases.** Places nest to any depth. Cases have numbered slots, and you can save a
   case as a template and fill another case from it.
-- **Levels, not counts.** Each remedy is Full, Half, Low or Empty. Low and Empty go on the
-  shopping list, which is grouped by vendor and moves from To buy to Ordered to Received.
-- **Finding things.** Search, filters, saved views, a potency view that shows ladder gaps, and
+- **Quantity and level.** Identical bottles in one place are one product with a quantity; adding
+  a duplicate offers to add to it. Each product's open bottle is Full, Half, Low or Empty; Empty
+  with spares opens the next. The last one going Low or Empty goes on the shopping list, which
+  is grouped by vendor and moves from To buy to Ordered to Received.
+- **Finding things.** Remedies (one card per remedy with a coloured chip per potency held, opening
+  a remedy page) or Products (every product, sortable). Search, filters, saved views, and
   "where is it" scanning.
 - **iCloud sync** across your own devices through CloudKit's private database.
 - **Free and Pro.** Free holds 20 products with every feature. Pro is a one-time unlock through

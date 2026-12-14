@@ -34,6 +34,7 @@ Map<String, Object?> buildInventorySummary({
               {'name': ingredient.name, 'potency': ingredient.potency?.label},
           ],
           'form': product.form,
+          'quantity': product.quantity,
           'level': product.level.name,
           'location': locations.label(product.locationId, slot: product.slot),
         },

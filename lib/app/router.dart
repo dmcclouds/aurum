@@ -6,6 +6,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../domain/product.dart';
 import '../features/help/help_screen.dart';
 import '../features/inventory/inventory_screen.dart';
+import '../features/inventory/remedy_screen.dart';
 import '../features/places/places_screen.dart';
 import '../features/product/product_detail_screen.dart';
 import '../features/product/product_form_screen.dart';
@@ -76,6 +77,11 @@ GoRouter buildRouter() => GoRouter(
               : const AddRequest(),
         ),
       ),
+    ),
+    GoRoute(
+      path: '/remedy/:name',
+      builder: (context, state) =>
+          RemedyScreen(name: state.pathParameters['name']!),
     ),
     GoRoute(
       path: '/product/:id',

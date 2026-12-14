@@ -24,7 +24,10 @@ void main() {
     final saved = (await app.repo.products()).single;
     expect(saved.title, 'Arnica montana 200C');
     expect(saved.maker, 'Boiron');
-    expect(find.text('Arnica montana 200C'), findsOneWidget);
+    // Listed under Remedies, with its potency.
+    expect(find.text('Arnica montana'), findsOneWidget);
+    expect(find.text('200C'), findsOneWidget);
+    expect(find.text('1 product'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 
@@ -157,7 +159,9 @@ enum ExpiryStatus { none, ok, soon, expired }
 /// Days before expiry at which a product counts as expiring soon.
 const expiringSoonDays = 90;
 
-/// One physical bottle, tube or vial.
+/// One product as it is kept: what it is, where it is and how many of it
+/// there are. Identical bottles in the same place are one product with a
+/// [quantity]; the same remedy kept in two places is two products.
 @immutable
 class Product {
   const Product({
@@ -174,6 +178,7 @@ class Product {
     this.sizeAmount,
     this.sizeUnit,
     this.pelletSize,
+    this.quantity = 1,
     this.level = StockLevel.full,
     this.locationId,
     this.slot,
@@ -210,6 +215,11 @@ class Product {
   final double? sizeAmount;
   final String? sizeUnit;
   final String? pelletSize;
+
+  /// How many identical bottles, tubes or vials: at least 1.
+  final int quantity;
+
+  /// How full the one in use is.
   final StockLevel level;
   final String? locationId;
 
@@ -289,6 +299,7 @@ class Product {
     double? Function()? sizeAmount,
     String? Function()? sizeUnit,
     String? Function()? pelletSize,
+    int? quantity,
     StockLevel? level,
     String? Function()? locationId,
     int? Function()? slot,
@@ -318,6 +329,7 @@ class Product {
       sizeAmount: sizeAmount == null ? this.sizeAmount : sizeAmount(),
       sizeUnit: sizeUnit == null ? this.sizeUnit : sizeUnit(),
       pelletSize: pelletSize == null ? this.pelletSize : pelletSize(),
+      quantity: quantity ?? this.quantity,
       level: level ?? this.level,
       locationId: locationId == null ? this.locationId : locationId(),
       slot: slot == null ? this.slot : slot(),
@@ -350,6 +362,7 @@ class Product {
     'sizeAmount': sizeAmount,
     'sizeUnit': sizeUnit,
     'pelletSize': pelletSize,
+    'quantity': quantity,
     'level': level.name,
     'locationId': locationId,
     'slot': slot,
@@ -385,6 +398,8 @@ class Product {
     sizeAmount: (json['sizeAmount'] as num?)?.toDouble(),
     sizeUnit: json['sizeUnit'] as String?,
     pelletSize: json['pelletSize'] as String?,
+    // Absent in data written before quantities existed: one bottle.
+    quantity: math.max(1, (json['quantity'] as num?)?.toInt() ?? 1),
     level: _enumByName(StockLevel.values, json['level'], StockLevel.full),
     locationId: json['locationId'] as String?,
     slot: (json['slot'] as num?)?.toInt(),
