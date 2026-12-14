@@ -11,6 +11,7 @@ const syncZoneName = 'AurumZone';
 const _tokenKey = 'sync.changeToken';
 const _accountKey = 'sync.accountId';
 const _lastSyncKey = 'sync.lastSuccess';
+const _offKey = 'sync.off';
 const _batchSize = 200;
 
 /// What the settings screen shows about iCloud.
@@ -25,6 +26,12 @@ class SyncIdle extends SyncState {
 
 class SyncRunning extends SyncState {
   const SyncRunning();
+}
+
+/// The user turned iCloud sync off on this device. Changes keep their
+/// upload marks, so turning it back on sends them.
+class SyncOff extends SyncState {
+  const SyncOff();
 }
 
 /// iCloud cannot be used on this device right now; [status] says why.
@@ -65,7 +72,7 @@ class SyncEngine {
   /// Syncs now, and again shortly after each local change.
   Future<void> start() async {
     final last = await _lastSuccess();
-    _emit(SyncIdle(last));
+    _emit(await isOn() ? SyncIdle(last) : const SyncOff());
     _changes = _repo.changes.listen((_) => unawaited(_onLocalChange()));
     await syncNow();
   }
@@ -107,7 +114,26 @@ class SyncEngine {
     _debounce = Timer(const Duration(seconds: 2), () => unawaited(syncNow()));
   }
 
+  /// Whether iCloud sync is on for this device. On unless turned off.
+  Future<bool> isOn() async => await _repo.setting(_offKey) == null;
+
+  /// Turns iCloud sync on or off for this device only. Off never deletes
+  /// anything, here or in iCloud; on catches up both ways.
+  Future<void> setOn(bool on) async {
+    await _repo.setSetting(_offKey, on ? null : 'true');
+    if (on) {
+      await syncNow();
+    } else {
+      _debounce?.cancel();
+      _emit(const SyncOff());
+    }
+  }
+
   Future<void> _syncOnce() async {
+    if (!await isOn()) {
+      _emit(const SyncOff());
+      return;
+    }
     final status = await _transport.accountStatus();
     if (status != CloudKitAccountStatus.available) {
       _emit(SyncUnavailable(status));

@@ -57,4 +57,33 @@ void main() {
     expect(tester.getTopLeft(heading).dy, lessThan(200));
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('iCloud sync is on by default; turning it off asks first and '
+      'stays off', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    await reveal(tester, find.byKey(const ValueKey('sync-switch')));
+    Switch toggle() =>
+        tester.widget<Switch>(find.byKey(const ValueKey('sync-switch')));
+    expect(toggle().value, isTrue);
+
+    // Cancelling keeps it on.
+    await tapAndSettle(tester, find.byKey(const ValueKey('sync-switch')));
+    expect(find.text('Turn off iCloud sync?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Cancel'));
+    expect(toggle().value, isTrue);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('sync-switch')));
+    await tapAndSettle(tester, find.text('Turn off'));
+    expect(toggle().value, isFalse);
+    expect(find.byKey(const ValueKey('sync-row')), findsNothing);
+    expect(await app.services.sync.isOn(), isFalse);
+
+    // On again needs no question.
+    await tapAndSettle(tester, find.byKey(const ValueKey('sync-switch')));
+    expect(toggle().value, isTrue);
+    expect(await app.services.sync.isOn(), isTrue);
+    await app.close(tester);
+  }, variant: ios);
 }

@@ -136,8 +136,10 @@ const helpSections = <HelpSection>[
     'Your inventory is kept on your iPhone or iPad and copied through your '
         'own iCloud account to your other devices signed in to the same '
         'account. There is no Aurum account and no Aurum server.',
-    'Settings shows when your devices last synced. If iCloud is off, '
-        'everything still works on this device and catches up when it is on.',
+    'Settings shows when your devices last synced. iCloud sync is on '
+        'unless you turn it off there. Off, this device stops syncing; your '
+        'iCloud copy and other devices keep everything, and turning it on '
+        'again catches up.',
     'Deleting Aurum from this device leaves the copy in iCloud. Install it '
         'again, signed in to the same account, and everything returns. '
         'Without iCloud, export a spreadsheet first.',

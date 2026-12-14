@@ -196,6 +196,37 @@ void main() {
   });
 
   group('sync', () {
+    test('with sync off, nothing goes to iCloud or comes back; on again, '
+        'both catch up', () async {
+      final cloud = FakeCloud();
+      final clock = TestClock();
+      final (phone, db1) = memoryRepository(clock);
+      final (ipad, db2) = memoryRepository(clock);
+      addTearDown(db1.close);
+      addTearDown(db2.close);
+      final phoneSync = SyncEngine(cloud, phone);
+      final ipadSync = SyncEngine(cloud, ipad);
+
+      await ipad.saveProduct(testProduct('i', 'Sepia'));
+      await ipadSync.syncNow();
+
+      await phoneSync.setOn(false);
+      expect(await phoneSync.isOn(), isFalse);
+      expect(phoneSync.state, isA<SyncOff>());
+      await phone.saveProduct(testProduct('p', 'Arnica montana'));
+      await phoneSync.syncNow();
+      expect(cloud.records, hasLength(1), reason: 'only the iPad product');
+      expect(await phone.product('i'), isNull);
+      // Off keeps the upload mark: nothing is forgotten.
+      expect(await phone.dirtyRecords(), isNotEmpty);
+
+      await phoneSync.setOn(true);
+      expect(await phone.product('i'), isNotNull);
+      expect(await phone.dirtyRecords(), isEmpty);
+      await ipadSync.syncNow();
+      expect(await ipad.product('p'), isNotNull);
+    });
+
     test('a product made on one device appears on another', () async {
       final cloud = FakeCloud();
       final clock = TestClock();

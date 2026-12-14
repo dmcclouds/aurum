@@ -86,6 +86,8 @@ before each release.
 - [ ] Press and hold a location row, a filled slot and a shopping list row: each opens its menu.
 - [ ] Settings › Delete all data: Delete stays off until ERASE is typed. After it, a second device
       empties at its next sync; learned barcodes still fill a scan.
+- [ ] Settings › iCloud sync: on after a fresh install. Off asks first; edits made while off don't
+      reach the other device, and appear there after turning it back on.
 - [ ] Settings shows Help first; Help's contents jump to each section.
 - [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
 

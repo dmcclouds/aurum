@@ -89,22 +89,35 @@ class SettingsScreen extends ConsumerWidget {
             header: 'iCloud',
             children: [
               PasListRow(
-                key: const ValueKey('sync-row'),
-                title: _syncTitle(sync),
-                subtitle: _syncDetail(sync),
-                trailing: sync is SyncRunning
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator.adaptive(
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : null,
+                key: const ValueKey('sync-switch-row'),
+                title: 'iCloud sync',
+                subtitle: 'Keeps your devices the same',
                 showChevron: false,
-                onTap: sync is SyncRunning
-                    ? null
-                    : () => ref.read(appServicesProvider).sync.syncNow(),
+                trailing: Switch.adaptive(
+                  key: const ValueKey('sync-switch'),
+                  value: sync is! SyncOff,
+                  onChanged: (on) => _setSync(context, ref, on),
+                ),
+                onTap: () => _setSync(context, ref, sync is SyncOff),
               ),
+              if (sync is! SyncOff)
+                PasListRow(
+                  key: const ValueKey('sync-row'),
+                  title: _syncTitle(sync),
+                  subtitle: _syncDetail(sync),
+                  trailing: sync is SyncRunning
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator.adaptive(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : null,
+                  showChevron: false,
+                  onTap: sync is SyncRunning
+                      ? null
+                      : () => ref.read(appServicesProvider).sync.syncNow(),
+                ),
             ],
           ),
           const SizedBox(height: PasSpacing.generous),
@@ -142,6 +155,7 @@ class SettingsScreen extends ConsumerWidget {
 
   String _syncTitle(SyncState? state) => switch (state) {
     SyncRunning() => 'Syncing…',
+    SyncOff() => 'Off',
     SyncUnavailable(status: CloudKitAccountStatus.noAccount) =>
       'Not signed in to iCloud',
     SyncUnavailable(status: CloudKitAccountStatus.restricted) =>
@@ -362,4 +376,22 @@ class _EraseDialogState extends State<_EraseDialog> {
       ],
     );
   }
+}
+
+/// Turning sync off asks first and says what stays where; on needs no
+/// question.
+Future<void> _setSync(BuildContext context, WidgetRef ref, bool on) async {
+  final sync = ref.read(appServicesProvider).sync;
+  if (!on) {
+    final ok = await confirm(
+      context,
+      title: 'Turn off iCloud sync?',
+      message:
+          'This device stops syncing. Your iCloud copy and other devices '
+          'keep everything. Turn it on again to catch up.',
+      action: 'Turn off',
+    );
+    if (!ok) return;
+  }
+  await sync.setOn(on);
 }
