@@ -42,7 +42,9 @@ const helpSections = <HelpSection>[
         'name is needed; adding the remedies in it is optional.',
     'Type a known combination, such as ColdCalm, Calms Forté or Traumeel, '
         'and Aurum fills in its remedies, as its maker lists them with the '
-        'FDA. Check them against your label.',
+        "FDA. Where a brand's forms differ, such as HemCalm pellets and "
+        'ointment, the form you choose picks the right list.',
+    'Check them against your label.',
     'Where a label gives one remedy at several potencies, type them '
         'together: 4X, 10X, 30X.',
     'A remedy page lists the combinations it is also in, under Also in.',
@@ -87,6 +89,8 @@ const helpSections = <HelpSection>[
     'Turn on Numbered slots for a case or box. The case shows every slot, with '
         'the remedy in each and the empty ones marked. Tap an empty slot to '
         'add a remedy to it. Aurum suggests the first free slot.',
+    'List shows a case one slot per row, with full names; Grid shows it as '
+        'the box looks. Aurum remembers your choice.',
     'A slot can hold more than one. Saving or moving into a filled slot '
         'asks: Keep '
         'both, Replace (the other stays in the case, out of its slot) or the '

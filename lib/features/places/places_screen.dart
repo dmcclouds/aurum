@@ -209,6 +209,7 @@ class LocationScreen extends ConsumerWidget {
     final location = tree[locationId];
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final now = ref.watch(clockProvider)();
+    final asList = ref.watch(caseAsListProvider).value ?? false;
 
     if (location == null) {
       return Scaffold(
@@ -293,22 +294,43 @@ class LocationScreen extends ConsumerWidget {
                 ],
               ),
             ),
-          if (location.isCase)
+          if (location.isCase) ...[
             SliverToBoxAdapter(
-              child: CaseGrid(
-                location: location,
-                products: products,
-                shrinkWrap: true,
-                onSlotLongPress: (occupant) =>
-                    showProductMenu(context, ref, occupant),
-                onSlotTap: (slot, occupant) => occupant == null
-                    ? context.push(
-                        '/add',
-                        extra: AddRequest(locationId: location.id, slot: slot),
-                      )
-                    : context.push('/product/${occupant.id}'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.compact,
+                  PasSpacing.page,
+                  0,
+                ),
+                child: PasSegmentedControl<bool>(
+                  key: const ValueKey('case-view'),
+                  groupValue: asList,
+                  children: const {
+                    true: Text('List', key: ValueKey('case-as-list')),
+                    false: Text('Grid', key: ValueKey('case-as-grid')),
+                  },
+                  onValueChanged: (list) => ref
+                      .read(repositoryProvider)
+                      .setSetting(caseAsListKey, list ? 'true' : null),
+                ),
               ),
             ),
+            SliverToBoxAdapter(
+              child: asList
+                  ? _CaseList(location: location, products: products, now: now)
+                  : CaseGrid(
+                      location: location,
+                      products: products,
+                      shrinkWrap: true,
+                      onSlotLongPress: (occupant) =>
+                          showProductMenu(context, ref, occupant),
+                      onSlotTap: (slot, occupant) => occupant == null
+                          ? _addToSlot(context, location, slot)
+                          : context.push('/product/${occupant.id}'),
+                    ),
+            ),
+          ],
           if (here.any((p) => !location.isCase || p.slot == null))
             SliverToBoxAdapter(
               child: Column(
@@ -549,6 +571,118 @@ Future<void> _moveContents(
       count == 1
           ? 'Moved 1 product to ${target.name}'
           : 'Moved $count products to ${target.name}',
+    );
+  }
+}
+
+void _addToSlot(BuildContext context, Location location, int slot) =>
+    context.push(
+      '/add',
+      extra: AddRequest(locationId: location.id, slot: slot),
+    );
+
+/// A case as a list: one row per slot in order, with full names, so a big
+/// case reads easily on a phone. A slot holding more than one shows each;
+/// an empty slot is a row that adds to it.
+class _CaseList extends ConsumerWidget {
+  const _CaseList({
+    required this.location,
+    required this.products,
+    required this.now,
+  });
+
+  final Location location;
+  final List<Product> products;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    final tree = ref.watch(locationTreeProvider);
+    final bySlot = <int, List<Product>>{};
+    for (final p in products) {
+      if (p.locationId == location.id && p.slot != null) {
+        bySlot.putIfAbsent(p.slot!, () => []).add(p);
+      }
+    }
+    Widget number(int slot) => SizedBox(
+      width: 44,
+      child: Padding(
+        padding: const EdgeInsets.only(left: PasSpacing.comfortable),
+        child: Text(
+          '$slot',
+          style: PasTypography.bodySmall.copyWith(
+            color: colors.conclusionText,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: PasSpacing.compact),
+      child: CardList(
+        children: [
+          for (var slot = 1; slot <= (location.slotCount ?? 0); slot++)
+            if (bySlot[slot] case final held?)
+              for (final product in held)
+                SwipeToDelete(
+                  product: product,
+                  child: Row(
+                    children: [
+                      number(slot),
+                      Expanded(
+                        child: ProductRow(
+                          key: ValueKey('product-${product.id}'),
+                          product: product,
+                          locations: tree,
+                          now: now,
+                          showLocation: false,
+                          onTap: () => context.push('/product/${product.id}'),
+                          onLongPress: () =>
+                              showProductMenu(context, ref, product),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+            else
+              InkWell(
+                key: ValueKey('slot-row-$slot'),
+                onTap: () => _addToSlot(context, location, slot),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: PasSpacing.standard,
+                  ),
+                  child: Row(
+                    children: [
+                      number(slot),
+                      // Lined up with the names: a ProductRow's own inset.
+                      const SizedBox(width: PasSpacing.page),
+                      Expanded(
+                        child: Text(
+                          'Empty',
+                          style: PasTypography.bodyStandard.copyWith(
+                            color: colors.conclusionText,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          right: PasSpacing.comfortable,
+                        ),
+                        child: Icon(
+                          Icons.add,
+                          size: 20,
+                          color: colors.primaryAction,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      ),
     );
   }
 }

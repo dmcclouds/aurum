@@ -150,6 +150,8 @@ const fdaSubstanceNames = <String, String>{
   'PULSATILLA VULGARIS': 'Pulsatilla nigricans',
   'QUININE SULFATE': 'Chininum sulphuricum',
   'RADISH': 'Raphanus sativus',
+  'DAIKON': 'Raphanus sativus',
+  'KRAMERIA LAPPACEA ROOT': 'Ratanhia',
   'RHUBARB': 'Rheum',
   'SCHOENOCAULON OFFICINALE': 'Sabadilla',
   'SEPIA OFFICINALIS': 'Sepia',

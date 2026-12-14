@@ -88,22 +88,35 @@ def main():
         if not records:
             missing.append(brand)
             continue
-        # Prefer the pellets or tablets most people keep, then the newest.
-        def oral(r):
-            form = r.get('dosage_form', '').upper()
-            return any(word in form for word in ('PELLET', 'TABLET', 'GLOBULE'))
-        latest = max(
-            records,
-            key=lambda r: (oral(r), r.get('marketing_start_date', '')),
-        )
+        # The newest listing of each dosage form: a brand's pellets and its
+        # ointment can hold different remedies.
+        newest = {}
+        for r in records:
+            form = r.get('dosage_form', '').strip().upper()
+            if form not in newest or r.get('marketing_start_date', '') > newest[form].get('marketing_start_date', ''):
+                newest[form] = r
+
+        def oral(form):
+            return any(w in form for w in ('PELLET', 'TABLET', 'GLOBULE'))
+
+        # Pellets and tablets first: the form most people keep is the
+        # default when the form is not known. Whether two forms share a
+        # formula is decided by tool/known_combinations.dart, after the
+        # FDA's substance names are mapped to remedy names (DAIKON and
+        # RADISH are both Raphanus sativus).
         out.append({
             'brand': brand,
             'maker': maker,
-            'form': latest.get('dosage_form'),
-            'since': latest.get('marketing_start_date'),
-            'ingredients': [
-                [a['name'], a.get('strength', '')]
-                for a in latest['active_ingredients']
+            'forms': [
+                {
+                    'form': form,
+                    'since': newest[form].get('marketing_start_date'),
+                    'ingredients': [
+                        [a['name'], a.get('strength', '')]
+                        for a in newest[form]['active_ingredients']
+                    ],
+                }
+                for form in sorted(newest, key=lambda f: (not oral(f), f))
             ],
         })
     with open('tool/combinations_fda.json', 'w', encoding='utf-8', newline='\n') as f:

@@ -2,1521 +2,2381 @@
  {
   "brand": "Coldcalm",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20260215",
-  "ingredients": [
-   [
-    "PULSATILLA VULGARIS",
-    "6 [hp_C]/1"
-   ],
-   [
-    "ONION",
-    "3 [hp_C]/1"
-   ],
-   [
-    "PHYTOLACCA AMERICANA ROOT",
-    "6 [hp_C]/1"
-   ],
-   [
-    "GELSEMIUM SEMPERVIRENS ROOT",
-    "6 [hp_C]/1"
-   ],
-   [
-    "EUPATORIUM PERFOLIATUM FLOWERING TOP",
-    "3 [hp_C]/1"
-   ],
-   [
-    "POTASSIUM DICHROMATE",
-    "6 [hp_C]/1"
-   ],
-   [
-    "ATROPA BELLADONNA",
-    "6 [hp_C]/1"
-   ],
-   [
-    "APIS MELLIFERA",
-    "6 [hp_C]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "3 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20220315",
+    "ingredients": [
+     [
+      "PHYTOLACCA AMERICANA ROOT",
+      "6 [hp_C]/1"
+     ],
+     [
+      "APIS MELLIFERA",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ONION",
+      "3 [hp_C]/1"
+     ],
+     [
+      "PULSATILLA VULGARIS",
+      "6 [hp_C]/1"
+     ],
+     [
+      "POTASSIUM DICHROMATE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "EUPATORIUM PERFOLIATUM FLOWERING TOP",
+      "3 [hp_C]/1"
+     ],
+     [
+      "GELSEMIUM SEMPERVIRENS ROOT",
+      "6 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "3 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20260215",
+    "ingredients": [
+     [
+      "PULSATILLA VULGARIS",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ONION",
+      "3 [hp_C]/1"
+     ],
+     [
+      "PHYTOLACCA AMERICANA ROOT",
+      "6 [hp_C]/1"
+     ],
+     [
+      "GELSEMIUM SEMPERVIRENS ROOT",
+      "6 [hp_C]/1"
+     ],
+     [
+      "EUPATORIUM PERFOLIATUM FLOWERING TOP",
+      "3 [hp_C]/1"
+     ],
+     [
+      "POTASSIUM DICHROMATE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "6 [hp_C]/1"
+     ],
+     [
+      "APIS MELLIFERA",
+      "6 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "3 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "LIQUID",
+    "since": "20170501",
+    "ingredients": [
+     [
+      "ONION",
+      "3 [hp_C]/1"
+     ],
+     [
+      "APIS MELLIFERA",
+      "15 [hp_C]/1"
+     ],
+     [
+      "EUPATORIUM PERFOLIATUM FLOWERING TOP",
+      "3 [hp_C]/1"
+     ],
+     [
+      "GELSEMIUM SEMPERVIRENS ROOT",
+      "6 [hp_C]/1"
+     ],
+     [
+      "POTASSIUM DICHROMATE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "3 [hp_C]/1"
+     ],
+     [
+      "PHYTOLACCA AMERICANA ROOT",
+      "6 [hp_C]/1"
+     ],
+     [
+      "PULSATILLA VULGARIS",
+      "6 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Chestal Cold and Cough",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20260320",
-  "ingredients": [
-   [
-    "POTASSIUM DICHROMATE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "9 [hp_C]/1"
-   ],
-   [
-    "FERROSOFERRIC PHOSPHATE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "SOLANUM DULCAMARA TOP",
-    "5 [hp_C]/1"
-   ],
-   [
-    "GOLDENSEAL",
-    "9 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20250116",
+    "ingredients": [
+     [
+      "SOLANUM DULCAMARA TOP",
+      "5 [hp_C]/1"
+     ],
+     [
+      "POTASSIUM DICHROMATE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "9 [hp_C]/1"
+     ],
+     [
+      "FERROSOFERRIC PHOSPHATE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "GOLDENSEAL",
+      "9 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20260320",
+    "ingredients": [
+     [
+      "POTASSIUM DICHROMATE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "9 [hp_C]/1"
+     ],
+     [
+      "FERROSOFERRIC PHOSPHATE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "SOLANUM DULCAMARA TOP",
+      "5 [hp_C]/1"
+     ],
+     [
+      "GOLDENSEAL",
+      "9 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Chestal Kids Cold and Cough",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20250116",
-  "ingredients": [
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "9 [hp_C]/1"
-   ],
-   [
-    "GOLDENSEAL",
-    "9 [hp_C]/1"
-   ],
-   [
-    "POTASSIUM DICHROMATE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "FERROSOFERRIC PHOSPHATE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "SOLANUM DULCAMARA TOP",
-    "5 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20250116",
+    "ingredients": [
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "9 [hp_C]/1"
+     ],
+     [
+      "GOLDENSEAL",
+      "9 [hp_C]/1"
+     ],
+     [
+      "POTASSIUM DICHROMATE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "FERROSOFERRIC PHOSPHATE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "SOLANUM DULCAMARA TOP",
+      "5 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Camilia",
   "maker": "Boiron",
-  "form": "LIQUID",
-  "since": "20101201",
-  "ingredients": [
-   [
-    "MATRICARIA RECUTITA",
-    "9 [hp_C]/1"
-   ],
-   [
-    "RHUBARB",
-    "5 [hp_C]/1"
-   ],
-   [
-    "PHYTOLACCA AMERICANA ROOT",
-    "5 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "LIQUID",
+    "since": "20101201",
+    "ingredients": [
+     [
+      "MATRICARIA RECUTITA",
+      "9 [hp_C]/1"
+     ],
+     [
+      "RHUBARB",
+      "5 [hp_C]/1"
+     ],
+     [
+      "PHYTOLACCA AMERICANA ROOT",
+      "5 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "SinusCalm",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20260215",
-  "ingredients": [
-   [
-    "SPIGELIA ANTHELMIA",
-    "3 [hp_C]/1"
-   ],
-   [
-    "ATROPA BELLADONNA",
-    "3 [hp_C]/1"
-   ],
-   [
-    "SANGUINARIA CANADENSIS ROOT",
-    "3 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20191201",
+    "ingredients": [
+     [
+      "SANGUINARIA CANADENSIS ROOT",
+      "3 [hp_C]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "3 [hp_C]/1"
+     ],
+     [
+      "SPIGELIA ANTHELMIA",
+      "3 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20260215",
+    "ingredients": [
+     [
+      "SPIGELIA ANTHELMIA",
+      "3 [hp_C]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "3 [hp_C]/1"
+     ],
+     [
+      "SANGUINARIA CANADENSIS ROOT",
+      "3 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "AllergyCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20220510",
-  "ingredients": [
-   [
-    "SOLIDAGO VIRGAUREA FLOWERING TOP",
-    "5 [hp_C]/1"
-   ],
-   [
-    "ONION",
-    "5 [hp_C]/1"
-   ],
-   [
-    "AMBROSIA ARTEMISIIFOLIA",
-    "5 [hp_C]/1"
-   ],
-   [
-    "EUPHRASIA STRICTA",
-    "5 [hp_C]/1"
-   ],
-   [
-    "HISTAMINE DIHYDROCHLORIDE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "SCHOENOCAULON OFFICINALE SEED",
-    "5 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20220510",
+    "ingredients": [
+     [
+      "SOLIDAGO VIRGAUREA FLOWERING TOP",
+      "5 [hp_C]/1"
+     ],
+     [
+      "ONION",
+      "5 [hp_C]/1"
+     ],
+     [
+      "AMBROSIA ARTEMISIIFOLIA",
+      "5 [hp_C]/1"
+     ],
+     [
+      "EUPHRASIA STRICTA",
+      "5 [hp_C]/1"
+     ],
+     [
+      "HISTAMINE DIHYDROCHLORIDE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "SCHOENOCAULON OFFICINALE SEED",
+      "5 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20220301",
+    "ingredients": [
+     [
+      "SCHOENOCAULON OFFICINALE SEED",
+      "5 [hp_C]/1"
+     ],
+     [
+      "HISTAMINE DIHYDROCHLORIDE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "EUPHRASIA STRICTA",
+      "5 [hp_C]/1"
+     ],
+     [
+      "AMBROSIA ARTEMISIIFOLIA",
+      "5 [hp_C]/1"
+     ],
+     [
+      "SOLIDAGO VIRGAUREA FLOWERING TOP",
+      "5 [hp_C]/1"
+     ],
+     [
+      "ONION",
+      "5 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "SleepCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20220502",
-  "ingredients": [
-   [
-    "GELSEMIUM SEMPERVIRENS ROOT",
-    "9 [hp_C]/1"
-   ],
-   [
-    "POTASSIUM BROMIDE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "HYOSCYAMUS NIGER",
-    "9 [hp_C]/1"
-   ],
-   [
-    "PASSIFLORA INCARNATA FLOWERING TOP",
-    "3 [hp_C]/1"
-   ],
-   [
-    "MATRICARIA CHAMOMILLA WHOLE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "DATURA STRAMONIUM",
-    "9 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20220502",
+    "ingredients": [
+     [
+      "GELSEMIUM SEMPERVIRENS ROOT",
+      "9 [hp_C]/1"
+     ],
+     [
+      "POTASSIUM BROMIDE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "HYOSCYAMUS NIGER",
+      "9 [hp_C]/1"
+     ],
+     [
+      "PASSIFLORA INCARNATA FLOWERING TOP",
+      "3 [hp_C]/1"
+     ],
+     [
+      "MATRICARIA CHAMOMILLA WHOLE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "DATURA STRAMONIUM",
+      "9 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20200401",
+    "ingredients": [
+     [
+      "HYOSCYAMUS NIGER",
+      "3 [hp_C]/1"
+     ],
+     [
+      "PASSIFLORA INCARNATA TOP",
+      "3 [hp_X]/1"
+     ],
+     [
+      "DATURA STRAMONIUM",
+      "6 [hp_X]/1"
+     ],
+     [
+      "NUTMEG",
+      "4 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "StressCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20220429",
-  "ingredients": [
-   [
-    "ACONITUM NAPELLUS",
-    "6 [hp_C]/1"
-   ],
-   [
-    "ATROPA BELLADONNA",
-    "6 [hp_C]/1"
-   ],
-   [
-    "CHELIDONIUM MAJUS",
-    "6 [hp_C]/1"
-   ],
-   [
-    "CALENDULA OFFICINALIS FLOWERING TOP",
-    "6 [hp_C]/1"
-   ],
-   [
-    "ABRUS PRECATORIUS SEED",
-    "6 [hp_C]/1"
-   ],
-   [
-    "VIBURNUM OPULUS BARK",
-    "6 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20220429",
+    "ingredients": [
+     [
+      "ACONITUM NAPELLUS",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "6 [hp_C]/1"
+     ],
+     [
+      "CHELIDONIUM MAJUS",
+      "6 [hp_C]/1"
+     ],
+     [
+      "CALENDULA OFFICINALIS FLOWERING TOP",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ABRUS PRECATORIUS SEED",
+      "6 [hp_C]/1"
+     ],
+     [
+      "VIBURNUM OPULUS BARK",
+      "6 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20200914",
+    "ingredients": [
+     [
+      "VIBURNUM OPULUS BARK",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ACONITUM NAPELLUS WHOLE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ABRUS PRECATORIUS SEED",
+      "6 [hp_C]/1"
+     ],
+     [
+      "CALENDULA OFFICINALIS FLOWERING TOP",
+      "6 [hp_C]/1"
+     ],
+     [
+      "CHELIDONIUM MAJUS WHOLE",
+      "6 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "ThroatCalm",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20260215",
-  "ingredients": [
-   [
-    "SPONGIA OFFICINALIS SKELETON, ROASTED",
-    "3 [hp_C]/1"
-   ],
-   [
-    "BROMINE",
-    "3 [hp_C]/1"
-   ],
-   [
-    "MERCURIUS SOLUBILIS",
-    "4 [hp_C]/1"
-   ],
-   [
-    "PULSATILLA VULGARIS",
-    "3 [hp_C]/1"
-   ],
-   [
-    "ARNICA MONTANA",
-    "3 [hp_C]/1"
-   ],
-   [
-    "PHYTOLACCA AMERICANA ROOT",
-    "3 [hp_C]/1"
-   ],
-   [
-    "ARISAEMA TRIPHYLLUM ROOT",
-    "3 [hp_C]/1"
-   ],
-   [
-    "ATROPA BELLADONNA",
-    "3 [hp_C]/1"
-   ],
-   [
-    "BRYONIA ALBA ROOT",
-    "3 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20220509",
+    "ingredients": [
+     [
+      "ARISAEMA TRIPHYLLUM ROOT",
+      "3 [hp_C]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "3 [hp_C]/1"
+     ],
+     [
+      "MERCURIUS SOLUBILIS",
+      "4 [hp_C]/1"
+     ],
+     [
+      "BROMINE",
+      "3 [hp_C]/1"
+     ],
+     [
+      "BRYONIA ALBA ROOT",
+      "3 [hp_C]/1"
+     ],
+     [
+      "SPONGIA OFFICINALIS SKELETON, ROASTED",
+      "3 [hp_C]/1"
+     ],
+     [
+      "PHYTOLACCA AMERICANA ROOT",
+      "3 [hp_C]/1"
+     ],
+     [
+      "PULSATILLA VULGARIS",
+      "3 [hp_C]/1"
+     ],
+     [
+      "ARNICA MONTANA",
+      "3 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20260215",
+    "ingredients": [
+     [
+      "SPONGIA OFFICINALIS SKELETON, ROASTED",
+      "3 [hp_C]/1"
+     ],
+     [
+      "BROMINE",
+      "3 [hp_C]/1"
+     ],
+     [
+      "MERCURIUS SOLUBILIS",
+      "4 [hp_C]/1"
+     ],
+     [
+      "PULSATILLA VULGARIS",
+      "3 [hp_C]/1"
+     ],
+     [
+      "ARNICA MONTANA",
+      "3 [hp_C]/1"
+     ],
+     [
+      "PHYTOLACCA AMERICANA ROOT",
+      "3 [hp_C]/1"
+     ],
+     [
+      "ARISAEMA TRIPHYLLUM ROOT",
+      "3 [hp_C]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "3 [hp_C]/1"
+     ],
+     [
+      "BRYONIA ALBA ROOT",
+      "3 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "SPRAY",
+    "since": "20230224",
+    "ingredients": [
+     [
+      "ECHINACEA ANGUSTIFOLIA WHOLE",
+      "1 [hp_X]/mL"
+     ],
+     [
+      "PLANTAGO MAJOR WHOLE",
+      "1 [hp_X]/mL"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "VoiceCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20260223",
-  "ingredients": [
-   [
-    "ARISAEMA TRIPHYLLUM ROOT",
-    "9 [hp_C]/1"
-   ],
-   [
-    "FERROSOFERRIC PHOSPHATE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "ARNICA MONTANA WHOLE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "TOXICODENDRON PUBESCENS LEAF",
-    "9 [hp_C]/1"
-   ],
-   [
-    "SPONGIA OFFICINALIS SKELETON, ROASTED",
-    "9 [hp_C]/1"
-   ],
-   [
-    "CALCIUM SULFIDE",
-    "30 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20260223",
+    "ingredients": [
+     [
+      "ARISAEMA TRIPHYLLUM ROOT",
+      "9 [hp_C]/1"
+     ],
+     [
+      "FERROSOFERRIC PHOSPHATE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "ARNICA MONTANA WHOLE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "9 [hp_C]/1"
+     ],
+     [
+      "SPONGIA OFFICINALIS SKELETON, ROASTED",
+      "9 [hp_C]/1"
+     ],
+     [
+      "CALCIUM SULFIDE",
+      "30 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20260216",
+    "ingredients": [
+     [
+      "CALCIUM SULFIDE",
+      "30 [hp_C]/1"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "9 [hp_C]/1"
+     ],
+     [
+      "ARNICA MONTANA WHOLE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "ARISAEMA TRIPHYLLUM ROOT",
+      "9 [hp_C]/1"
+     ],
+     [
+      "SPONGIA OFFICINALIS SKELETON, ROASTED",
+      "9 [hp_C]/1"
+     ],
+     [
+      "FERROSOFERRIC PHOSPHATE",
+      "9 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "GasCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20260921",
-  "ingredients": [
-   [
-    "ACTIVATED CHARCOAL",
-    "6 [hp_C]/1"
-   ],
-   [
-    "LYCOPODIUM CLAVATUM SPORE",
-    "6 [hp_C]/1"
-   ],
-   [
-    "NUTMEG",
-    "6 [hp_C]/1"
-   ],
-   [
-    "RADISH",
-    "6 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20260921",
+    "ingredients": [
+     [
+      "ACTIVATED CHARCOAL",
+      "6 [hp_C]/1"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "NUTMEG",
+      "6 [hp_C]/1"
+     ],
+     [
+      "RADISH",
+      "6 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20241114",
+    "ingredients": [
+     [
+      "NUTMEG",
+      "6 [hp_C]/1"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ACTIVATED CHARCOAL",
+      "6 [hp_C]/1"
+     ],
+     [
+      "RADISH",
+      "6 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "AcidCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20250212",
-  "ingredients": [
-   [
-    "ROBINIA PSEUDOACACIA BARK",
-    "4 [hp_C]/1"
-   ],
-   [
-    "ACTIVATED CHARCOAL",
-    "4 [hp_C]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "4 [hp_C]/1"
-   ],
-   [
-    "PICEA MARIANA RESIN",
-    "4 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20250212",
+    "ingredients": [
+     [
+      "ROBINIA PSEUDOACACIA BARK",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ACTIVATED CHARCOAL",
+      "4 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "PICEA MARIANA RESIN",
+      "4 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20241028",
+    "ingredients": [
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ROBINIA PSEUDOACACIA BARK",
+      "4 [hp_C]/1"
+     ],
+     [
+      "PICEA MARIANA RESIN",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ACTIVATED CHARCOAL",
+      "4 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "NauseaCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20240731",
-  "ingredients": [
-   [
-    "TOBACCO LEAF",
-    "4 [hp_C]/1"
-   ],
-   [
-    "KEROSENE",
-    "4 [hp_C]/1"
-   ],
-   [
-    "IPECAC",
-    "4 [hp_C]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "4 [hp_C]/1"
-   ],
-   [
-    "ANAMIRTA COCCULUS SEED",
-    "4 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20240731",
+    "ingredients": [
+     [
+      "TOBACCO LEAF",
+      "4 [hp_C]/1"
+     ],
+     [
+      "KEROSENE",
+      "4 [hp_C]/1"
+     ],
+     [
+      "IPECAC",
+      "4 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ANAMIRTA COCCULUS SEED",
+      "4 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20210729",
+    "ingredients": [
+     [
+      "ANAMIRTA COCCULUS SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "KEROSENE",
+      "4 [hp_C]/1"
+     ],
+     [
+      "TOBACCO LEAF",
+      "4 [hp_C]/1"
+     ],
+     [
+      "IPECAC",
+      "4 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "4 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "MotionCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20240801",
-  "ingredients": [
-   [
-    "IPECAC",
-    "4 [hp_C]/1"
-   ],
-   [
-    "ANAMIRTA COCCULUS SEED",
-    "4 [hp_C]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "4 [hp_C]/1"
-   ],
-   [
-    "TOBACCO LEAF",
-    "4 [hp_C]/1"
-   ],
-   [
-    "KEROSENE",
-    "4 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20240801",
+    "ingredients": [
+     [
+      "IPECAC",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ANAMIRTA COCCULUS SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "TOBACCO LEAF",
+      "4 [hp_C]/1"
+     ],
+     [
+      "KEROSENE",
+      "4 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20210723",
+    "ingredients": [
+     [
+      "IPECAC",
+      "4 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "KEROSENE",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ANAMIRTA COCCULUS SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "TOBACCO LEAF",
+      "4 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "DiarrheaCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20250312",
-  "ingredients": [
-   [
-    "PODOPHYLLUM",
-    "9 [hp_C]/1"
-   ],
-   [
-    "CINCHONA OFFICINALIS BARK",
-    "5 [hp_C]/1"
-   ],
-   [
-    "ARSENIC TRIOXIDE",
-    "9 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20250312",
+    "ingredients": [
+     [
+      "PODOPHYLLUM",
+      "9 [hp_C]/1"
+     ],
+     [
+      "CINCHONA OFFICINALIS BARK",
+      "5 [hp_C]/1"
+     ],
+     [
+      "ARSENIC TRIOXIDE",
+      "9 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20250312",
+    "ingredients": [
+     [
+      "CINCHONA OFFICINALIS BARK",
+      "5 [hp_C]/1"
+     ],
+     [
+      "PODOPHYLLUM",
+      "9 [hp_C]/1"
+     ],
+     [
+      "ARSENIC TRIOXIDE",
+      "9 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "HemCalm",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20220510",
-  "ingredients": [
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "12 [hp_X]/1"
-   ],
-   [
-    "HORSE CHESTNUT",
-    "6 [hp_X]/1"
-   ],
-   [
-    "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
-    "6 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20220510",
+    "ingredients": [
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "12 [hp_X]/1"
+     ],
+     [
+      "HORSE CHESTNUT",
+      "6 [hp_X]/1"
+     ],
+     [
+      "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
+      "6 [hp_X]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "20191201",
+    "ingredients": [
+     [
+      "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
+      "6 [hp_X]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "12 [hp_X]/1"
+     ],
+     [
+      "HORSE CHESTNUT",
+      "6 [hp_X]/1"
+     ]
+    ]
+   },
+   {
+    "form": "OINTMENT",
+    "since": "20200101",
+    "ingredients": [
+     [
+      "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
+      "1 [hp_X]/1"
+     ],
+     [
+      "COLLINSONIA CANADENSIS ROOT",
+      "1 [hp_X]/1"
+     ],
+     [
+      "HORSE CHESTNUT",
+      "1 [hp_X]/1"
+     ]
+    ]
+   },
+   {
+    "form": "SUPPOSITORY",
+    "since": "20200101",
+    "ingredients": [
+     [
+      "PAEONIA OFFICINALIS ROOT",
+      "2 [hp_X]/1"
+     ],
+     [
+      "HORSE CHESTNUT",
+      "7 [hp_X]/1"
+     ],
+     [
+      "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
+      "2 [hp_X]/1"
+     ],
+     [
+      "KRAMERIA LAPPACEA ROOT",
+      "7 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "WartCalm",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20211015",
-  "ingredients": [
-   [
-    "ANTIMONY TRISULFIDE",
-    "9 [hp_C]/1"
-   ],
-   [
-    "THUJA OCCIDENTALIS LEAFY TWIG",
-    "9 [hp_C]/1"
-   ],
-   [
-    "NITRIC ACID",
-    "9 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20211015",
+    "ingredients": [
+     [
+      "ANTIMONY TRISULFIDE",
+      "9 [hp_C]/1"
+     ],
+     [
+      "THUJA OCCIDENTALIS LEAFY TWIG",
+      "9 [hp_C]/1"
+     ],
+     [
+      "NITRIC ACID",
+      "9 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Arnicare Leg Cramps",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20230911",
-  "ingredients": [
-   [
-    "PASSIFLORA INCARNATA TOP",
-    "3 [hp_X]/1"
-   ],
-   [
-    "COPPER",
-    "4 [hp_C]/1"
-   ],
-   [
-    "ARNICA MONTANA",
-    "6 [hp_C]/1"
-   ],
-   [
-    "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
-    "6 [hp_C]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "6 [hp_C]/1"
-   ],
-   [
-    "CLAVICEPS PURPUREA SCLEROTIUM",
-    "9 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20230911",
+    "ingredients": [
+     [
+      "PASSIFLORA INCARNATA TOP",
+      "3 [hp_X]/1"
+     ],
+     [
+      "COPPER",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ARNICA MONTANA",
+      "6 [hp_C]/1"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "6 [hp_C]/1"
+     ],
+     [
+      "CLAVICEPS PURPUREA SCLEROTIUM",
+      "9 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Arnicare Arthritis",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20071123",
-  "ingredients": [
-   [
-    "ARNICA MONTANA",
-    "3 [hp_C]/1"
-   ],
-   [
-    "BENZOIC ACID",
-    "6 [hp_C]/1"
-   ],
-   [
-    "BRYONIA ALBA ROOT",
-    "6 [hp_C]/1"
-   ],
-   [
-    "MATRICARIA RECUTITA",
-    "12 [hp_C]/1"
-   ],
-   [
-    "SOLANUM DULCAMARA TOP",
-    "6 [hp_C]/1"
-   ],
-   [
-    "POTASSIUM IODIDE",
-    "12 [hp_C]/1"
-   ],
-   [
-    "PULSATILLA VULGARIS",
-    "3 [hp_C]/1"
-   ],
-   [
-    "RHODODENDRON AUREUM LEAF",
-    "12 [hp_C]/1"
-   ],
-   [
-    "TOXICODENDRON PUBESCENS LEAF",
-    "6 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20071123",
+    "ingredients": [
+     [
+      "ARNICA MONTANA",
+      "3 [hp_C]/1"
+     ],
+     [
+      "BENZOIC ACID",
+      "6 [hp_C]/1"
+     ],
+     [
+      "BRYONIA ALBA ROOT",
+      "6 [hp_C]/1"
+     ],
+     [
+      "MATRICARIA RECUTITA",
+      "12 [hp_C]/1"
+     ],
+     [
+      "SOLANUM DULCAMARA TOP",
+      "6 [hp_C]/1"
+     ],
+     [
+      "POTASSIUM IODIDE",
+      "12 [hp_C]/1"
+     ],
+     [
+      "PULSATILLA VULGARIS",
+      "3 [hp_C]/1"
+     ],
+     [
+      "RHODODENDRON AUREUM LEAF",
+      "12 [hp_C]/1"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "6 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "CREAM",
+    "since": "20220317",
+    "ingredients": [
+     [
+      "HARPAGOPHYTUM PROCUMBENS ROOT",
+      "1 [hp_X]/g"
+     ],
+     [
+      "HARPAGOPHYTUM ZEYHERI ROOT",
+      "1 [hp_X]/g"
+     ],
+     [
+      "ARNICA MONTANA",
+      "1 [hp_X]/g"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Cyclease Cramps",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "19920708",
-  "ingredients": [
-   [
-    "BLACK COHOSH",
-    "6 [hp_C]/1"
-   ],
-   [
-    "CITRULLUS COLOCYNTHIS FRUIT PULP",
-    "6 [hp_C]/1"
-   ],
-   [
-    "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
-    "6 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "19920708",
+    "ingredients": [
+     [
+      "BLACK COHOSH",
+      "6 [hp_C]/1"
+     ],
+     [
+      "CITRULLUS COLOCYNTHIS FRUIT PULP",
+      "6 [hp_C]/1"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "6 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Cyclease Menopause",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20200401",
-  "ingredients": [
-   [
-    "NITROGLYCERIN",
-    "4 [hp_C]/1"
-   ],
-   [
-    "BLACK COHOSH",
-    "4 [hp_C]/1"
-   ],
-   [
-    "LACHESIS MUTA VENOM",
-    "5 [hp_C]/1"
-   ],
-   [
-    "SANGUINARIA CANADENSIS ROOT",
-    "4 [hp_C]/1"
-   ],
-   [
-    "ARNICA MONTANA WHOLE",
-    "4 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20200401",
+    "ingredients": [
+     [
+      "NITROGLYCERIN",
+      "4 [hp_C]/1"
+     ],
+     [
+      "BLACK COHOSH",
+      "4 [hp_C]/1"
+     ],
+     [
+      "LACHESIS MUTA VENOM",
+      "5 [hp_C]/1"
+     ],
+     [
+      "SANGUINARIA CANADENSIS ROOT",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ARNICA MONTANA WHOLE",
+      "4 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Cyclease PMS",
   "maker": "Boiron",
-  "form": "TABLET",
-  "since": "20020812",
-  "ingredients": [
-   [
-    "ESTRONE",
-    "15 [hp_C]/1"
-   ],
-   [
-    "SODIUM CHLORIDE",
-    "12 [hp_C]/1"
-   ],
-   [
-    "SEPIA OFFICINALIS JUICE",
-    "12 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20020812",
+    "ingredients": [
+     [
+      "ESTRONE",
+      "15 [hp_C]/1"
+     ],
+     [
+      "SODIUM CHLORIDE",
+      "12 [hp_C]/1"
+     ],
+     [
+      "SEPIA OFFICINALIS JUICE",
+      "12 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Jet Lag Relief",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20170101",
-  "ingredients": [
-   [
-    "ANAMIRTA COCCULUS SEED",
-    "6 [hp_C]/1"
-   ],
-   [
-    "ARNICA MONTANA",
-    "6 [hp_C]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA WHOLE",
-    "30 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20170101",
+    "ingredients": [
+     [
+      "ANAMIRTA COCCULUS SEED",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ARNICA MONTANA",
+      "6 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA WHOLE",
+      "30 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Gasalia",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20220509",
-  "ingredients": [
-   [
-    "RADISH",
-    "6 [hp_C]/1"
-   ],
-   [
-    "LYCOPODIUM CLAVATUM SPORE",
-    "6 [hp_C]/1"
-   ],
-   [
-    "ACTIVATED CHARCOAL",
-    "6 [hp_C]/1"
-   ],
-   [
-    "NUTMEG",
-    "6 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20220509",
+    "ingredients": [
+     [
+      "RADISH",
+      "6 [hp_C]/1"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "ACTIVATED CHARCOAL",
+      "6 [hp_C]/1"
+     ],
+     [
+      "NUTMEG",
+      "6 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "19970805",
+    "ingredients": [
+     [
+      "ACTIVATED CHARCOAL",
+      "6 [hp_C]/1"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "6 [hp_C]/1"
+     ],
+     [
+      "NUTMEG",
+      "6 [hp_C]/1"
+     ],
+     [
+      "DAIKON",
+      "6 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Acidil",
   "maker": "Boiron",
-  "form": "PELLET",
-  "since": "20220429",
-  "ingredients": [
-   [
-    "PICEA MARIANA RESIN",
-    "4 [hp_C]/1"
-   ],
-   [
-    "ACTIVATED CHARCOAL",
-    "4 [hp_C]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "4 [hp_C]/1"
-   ],
-   [
-    "ROBINIA PSEUDOACACIA BARK",
-    "4 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "PELLET",
+    "since": "20220429",
+    "ingredients": [
+     [
+      "PICEA MARIANA RESIN",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ACTIVATED CHARCOAL",
+      "4 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ROBINIA PSEUDOACACIA BARK",
+      "4 [hp_C]/1"
+     ]
+    ]
+   },
+   {
+    "form": "TABLET",
+    "since": "19970805",
+    "ingredients": [
+     [
+      "PICEA MARIANA RESIN",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ACTIVATED CHARCOAL",
+      "4 [hp_C]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "4 [hp_C]/1"
+     ],
+     [
+      "ROBINIA PSEUDOACACIA BARK",
+      "4 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "ColicComfort",
   "maker": "Boiron",
-  "form": "LIQUID",
-  "since": "20180915",
-  "ingredients": [
-   [
-    "ACTIVATED CHARCOAL",
-    "5 [hp_C]/1"
-   ],
-   [
-    "COPPER",
-    "5 [hp_C]/1"
-   ],
-   [
-    "CITRULLUS COLOCYNTHIS FRUIT",
-    "9 [hp_C]/1"
-   ]
+  "forms": [
+   {
+    "form": "LIQUID",
+    "since": "20180915",
+    "ingredients": [
+     [
+      "ACTIVATED CHARCOAL",
+      "5 [hp_C]/1"
+     ],
+     [
+      "COPPER",
+      "5 [hp_C]/1"
+     ],
+     [
+      "CITRULLUS COLOCYNTHIS FRUIT",
+      "9 [hp_C]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Leg Cramps",
   "maker": "Hyland's",
-  "form": "TABLET, SOLUBLE",
-  "since": "19951204",
-  "ingredients": [
-   [
-    "CINCHONA OFFICINALIS BARK",
-    "3 [hp_X]/1"
-   ],
-   [
-    "ACONITUM NAPELLUS",
-    "6 [hp_X]/1"
-   ],
-   [
-    "PSEUDOGNAPHALIUM OBTUSIFOLIUM",
-    "3 [hp_X]/1"
-   ],
-   [
-    "LEDUM PALUSTRE TWIG",
-    "6 [hp_X]/1"
-   ],
-   [
-    "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "TOXICODENDRON PUBESCENS LEAF",
-    "6 [hp_X]/1"
-   ],
-   [
-    "VISCUM ALBUM FRUITING TOP",
-    "3 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET, SOLUBLE",
+    "since": "19951204",
+    "ingredients": [
+     [
+      "CINCHONA OFFICINALIS BARK",
+      "3 [hp_X]/1"
+     ],
+     [
+      "ACONITUM NAPELLUS",
+      "6 [hp_X]/1"
+     ],
+     [
+      "PSEUDOGNAPHALIUM OBTUSIFOLIUM",
+      "3 [hp_X]/1"
+     ],
+     [
+      "LEDUM PALUSTRE TWIG",
+      "6 [hp_X]/1"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "6 [hp_X]/1"
+     ],
+     [
+      "VISCUM ALBUM FRUITING TOP",
+      "3 [hp_X]/1"
+     ]
+    ]
+   },
+   {
+    "form": "OINTMENT",
+    "since": "20150512",
+    "ingredients": [
+     [
+      "ACONITUM NAPELLUS",
+      "3 [hp_X]/g"
+     ],
+     [
+      "ARNICA MONTANA",
+      "3 [hp_X]/g"
+     ],
+     [
+      "LEDUM PALUSTRE TWIG",
+      "3 [hp_X]/g"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "10 [hp_X]/g"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "6 [hp_X]/g"
+     ],
+     [
+      "VISCUM ALBUM FRUITING TOP",
+      "3 [hp_X]/g"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Leg Cramps PM",
   "maker": "Hyland's",
-  "form": "TABLET, SOLUBLE",
-  "since": "20100101",
-  "ingredients": [
-   [
-    "OYSTER SHELL CALCIUM CARBONATE, CRUDE",
-    "12 [hp_X]/1"
-   ],
-   [
-    "CAUSTICUM",
-    "12 [hp_X]/1"
-   ],
-   [
-    "MATRICARIA RECUTITA",
-    "6 [hp_X]/1"
-   ],
-   [
-    "CINCHONA OFFICINALIS BARK",
-    "3 [hp_X]/1"
-   ],
-   [
-    "COPPER",
-    "12 [hp_X]/1"
-   ],
-   [
-    "LYCOPODIUM CLAVATUM SPORE",
-    "12 [hp_X]/1"
-   ],
-   [
-    "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "TOXICODENDRON PUBESCENS LEAF",
-    "6 [hp_X]/1"
-   ],
-   [
-    "SILICON DIOXIDE",
-    "12 [hp_X]/1"
-   ],
-   [
-    "SULFUR",
-    "6 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET, SOLUBLE",
+    "since": "20100101",
+    "ingredients": [
+     [
+      "OYSTER SHELL CALCIUM CARBONATE, CRUDE",
+      "12 [hp_X]/1"
+     ],
+     [
+      "CAUSTICUM",
+      "12 [hp_X]/1"
+     ],
+     [
+      "MATRICARIA RECUTITA",
+      "6 [hp_X]/1"
+     ],
+     [
+      "CINCHONA OFFICINALIS BARK",
+      "3 [hp_X]/1"
+     ],
+     [
+      "COPPER",
+      "12 [hp_X]/1"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "12 [hp_X]/1"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "6 [hp_X]/1"
+     ],
+     [
+      "SILICON DIOXIDE",
+      "12 [hp_X]/1"
+     ],
+     [
+      "SULFUR",
+      "6 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Calms Forte",
   "maker": "Hyland's",
-  "form": "TABLET",
-  "since": "20160429",
-  "ingredients": [
-   [
-    "AVENA SATIVA FLOWERING TOP",
-    "4 [hp_X]/1"
-   ],
-   [
-    "TRIBASIC CALCIUM PHOSPHATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "MATRICARIA RECUTITA",
-    "4 [hp_X]/1"
-   ],
-   [
-    "FERROSOFERRIC PHOSPHATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "HOPS",
-    "4 [hp_X]/1"
-   ],
-   [
-    "POTASSIUM PHOSPHATE, DIBASIC",
-    "3 [hp_X]/1"
-   ],
-   [
-    "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "SODIUM PHOSPHATE, DIBASIC, HEPTAHYDRATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "PASSIFLORA INCARNATA FLOWER",
-    "4 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20160429",
+    "ingredients": [
+     [
+      "AVENA SATIVA FLOWERING TOP",
+      "4 [hp_X]/1"
+     ],
+     [
+      "TRIBASIC CALCIUM PHOSPHATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "MATRICARIA RECUTITA",
+      "4 [hp_X]/1"
+     ],
+     [
+      "FERROSOFERRIC PHOSPHATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "HOPS",
+      "4 [hp_X]/1"
+     ],
+     [
+      "POTASSIUM PHOSPHATE, DIBASIC",
+      "3 [hp_X]/1"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "SODIUM PHOSPHATE, DIBASIC, HEPTAHYDRATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "PASSIFLORA INCARNATA FLOWER",
+      "4 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Restful Legs",
   "maker": "Hyland's",
-  "form": "TABLET, SOLUBLE",
-  "since": "20060717",
-  "ingredients": [
-   [
-    "ARSENIC TRIOXIDE",
-    "12 [hp_X]/1"
-   ],
-   [
-    "LYCOPODIUM CLAVATUM SPORE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "PULSATILLA VULGARIS",
-    "6 [hp_X]/1"
-   ],
-   [
-    "TOXICODENDRON PUBESCENS LEAF",
-    "6 [hp_X]/1"
-   ],
-   [
-    "SULFUR",
-    "6 [hp_X]/1"
-   ],
-   [
-    "ZINC",
-    "12 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET, SOLUBLE",
+    "since": "20060717",
+    "ingredients": [
+     [
+      "ARSENIC TRIOXIDE",
+      "12 [hp_X]/1"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "PULSATILLA VULGARIS",
+      "6 [hp_X]/1"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "6 [hp_X]/1"
+     ],
+     [
+      "SULFUR",
+      "6 [hp_X]/1"
+     ],
+     [
+      "ZINC",
+      "12 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Restful Legs PM",
   "maker": "Hyland's",
-  "form": "TABLET",
-  "since": "20180314",
-  "ingredients": [
-   [
-    "ARSENIC TRIOXIDE",
-    "12 [hp_X]/1"
-   ],
-   [
-    "MATRICARIA CHAMOMILLA",
-    "3 [hp_X]/1"
-   ],
-   [
-    "SULFUR",
-    "6 [hp_X]/1"
-   ],
-   [
-    "ZINC",
-    "12 [hp_X]/1"
-   ],
-   [
-    "ARABICA COFFEE BEAN",
-    "3 [hp_X]/1"
-   ],
-   [
-    "LYCOPODIUM CLAVATUM SPORE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "PULSATILLA PATENS WHOLE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "TOXICODENDRON PUBESCENS LEAF",
-    "6 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20180314",
+    "ingredients": [
+     [
+      "ARSENIC TRIOXIDE",
+      "12 [hp_X]/1"
+     ],
+     [
+      "MATRICARIA CHAMOMILLA",
+      "3 [hp_X]/1"
+     ],
+     [
+      "SULFUR",
+      "6 [hp_X]/1"
+     ],
+     [
+      "ZINC",
+      "12 [hp_X]/1"
+     ],
+     [
+      "ARABICA COFFEE BEAN",
+      "3 [hp_X]/1"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "PULSATILLA PATENS WHOLE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "6 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Bioplasma",
   "maker": "Hyland's",
-  "form": "TABLET, SOLUBLE",
-  "since": "20211206",
-  "ingredients": [
-   [
-    "SILICON DIOXIDE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "TRIBASIC CALCIUM PHOSPHATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "FERROSOFERRIC PHOSPHATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "SODIUM PHOSPHATE, DIBASIC, HEPTAHYDRATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "POTASSIUM CHLORIDE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "POTASSIUM PHOSPHATE, DIBASIC",
-    "3 [hp_X]/1"
-   ],
-   [
-    "POTASSIUM SULFATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "SODIUM CHLORIDE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "CALCIUM SULFATE ANHYDROUS",
-    "3 [hp_X]/1"
-   ],
-   [
-    "CALCIUM FLUORIDE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "SODIUM SULFATE",
-    "3 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET, SOLUBLE",
+    "since": "20211206",
+    "ingredients": [
+     [
+      "SILICON DIOXIDE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "TRIBASIC CALCIUM PHOSPHATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "FERROSOFERRIC PHOSPHATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "SODIUM PHOSPHATE, DIBASIC, HEPTAHYDRATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "POTASSIUM CHLORIDE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "POTASSIUM PHOSPHATE, DIBASIC",
+      "3 [hp_X]/1"
+     ],
+     [
+      "POTASSIUM SULFATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "SODIUM CHLORIDE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "CALCIUM SULFATE ANHYDROUS",
+      "3 [hp_X]/1"
+     ],
+     [
+      "CALCIUM FLUORIDE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "SODIUM SULFATE",
+      "3 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Nerve Tonic",
   "maker": "Hyland's",
-  "form": "TABLET",
-  "since": "19700101",
-  "ingredients": [
-   [
-    "CALCIUM PHOSPHATE, UNSPECIFIED FORM",
-    "3 [hp_X]/1"
-   ],
-   [
-    "IRON",
-    "3 [hp_X]/1"
-   ],
-   [
-    "POTASSIUM PHOSPHATE, UNSPECIFIED FORM",
-    "3 [hp_X]/1"
-   ],
-   [
-    "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
-    "3 [hp_X]/1"
-   ],
-   [
-    "SODIUM PHOSPHATE",
-    "3 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "19700101",
+    "ingredients": [
+     [
+      "CALCIUM PHOSPHATE, UNSPECIFIED FORM",
+      "3 [hp_X]/1"
+     ],
+     [
+      "IRON",
+      "3 [hp_X]/1"
+     ],
+     [
+      "POTASSIUM PHOSPHATE, UNSPECIFIED FORM",
+      "3 [hp_X]/1"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "3 [hp_X]/1"
+     ],
+     [
+      "SODIUM PHOSPHATE",
+      "3 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Backache Relief",
   "maker": "Hyland's",
-  "form": "TABLET",
-  "since": "20200330",
-  "ingredients": [
-   [
-    "ARNICA MONTANA",
-    "6 [hp_X]/1"
-   ],
-   [
-    "BELLIS PERENNIS",
-    "6 [hp_X]/1"
-   ],
-   [
-    "ACONITUM NAPELLUS",
-    "6 [hp_X]/1"
-   ],
-   [
-    "BRYONIA ALBA ROOT",
-    "6 [hp_X]/1"
-   ],
-   [
-    "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "TOXICODENDRON PUBESCENS LEAF",
-    "6 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20200330",
+    "ingredients": [
+     [
+      "ARNICA MONTANA",
+      "6 [hp_X]/1"
+     ],
+     [
+      "BELLIS PERENNIS",
+      "6 [hp_X]/1"
+     ],
+     [
+      "ACONITUM NAPELLUS",
+      "6 [hp_X]/1"
+     ],
+     [
+      "BRYONIA ALBA ROOT",
+      "6 [hp_X]/1"
+     ],
+     [
+      "MAGNESIUM PHOSPHATE, DIBASIC TRIHYDRATE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "6 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Seasonal Allergy Relief",
   "maker": "Hyland's",
-  "form": "TABLET, SOLUBLE",
-  "since": "20020529",
-  "ingredients": [
-   [
-    "ONION",
-    "6 [hp_X]/1"
-   ],
-   [
-    "SODIUM CHLORIDE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "HISTAMINE DIHYDROCHLORIDE",
-    "12 [hp_X]/1"
-   ],
-   [
-    "CUCUMBER",
-    "12 [hp_X]/1"
-   ],
-   [
-    "GALPHIMIA GLAUCA FLOWERING TOP",
-    "12 [hp_X]/1"
-   ],
-   [
-    "STRYCHNOS NUX-VOMICA SEED",
-    "6 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET, SOLUBLE",
+    "since": "20020529",
+    "ingredients": [
+     [
+      "ONION",
+      "6 [hp_X]/1"
+     ],
+     [
+      "SODIUM CHLORIDE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "HISTAMINE DIHYDROCHLORIDE",
+      "12 [hp_X]/1"
+     ],
+     [
+      "CUCUMBER",
+      "12 [hp_X]/1"
+     ],
+     [
+      "GALPHIMIA GLAUCA FLOWERING TOP",
+      "12 [hp_X]/1"
+     ],
+     [
+      "STRYCHNOS NUX-VOMICA SEED",
+      "6 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Defend Cold and Mucus",
   "maker": "Hyland's",
-  "form": "LIQUID",
-  "since": "20140701",
-  "ingredients": [
-   [
-    "BRYONIA ALBA ROOT",
-    "6 [hp_X]/mL"
-   ],
-   [
-    "EUPHRASIA STRICTA",
-    "6 [hp_X]/mL"
-   ],
-   [
-    "CALCIUM SULFIDE",
-    "12 [hp_X]/mL"
-   ],
-   [
-    "SODIUM CHLORIDE",
-    "30 [hp_X]/mL"
-   ],
-   [
-    "PHOSPHORUS",
-    "30 [hp_X]/mL"
-   ],
-   [
-    "PULSATILLA PATENS WHOLE",
-    "6 [hp_X]/mL"
-   ],
-   [
-    "RUMEX CRISPUS ROOT",
-    "6 [hp_X]/mL"
-   ],
-   [
-    "SILICON DIOXIDE",
-    "12 [hp_X]/mL"
-   ]
+  "forms": [
+   {
+    "form": "LIQUID",
+    "since": "20140701",
+    "ingredients": [
+     [
+      "BRYONIA ALBA ROOT",
+      "6 [hp_X]/mL"
+     ],
+     [
+      "EUPHRASIA STRICTA",
+      "6 [hp_X]/mL"
+     ],
+     [
+      "CALCIUM SULFIDE",
+      "12 [hp_X]/mL"
+     ],
+     [
+      "SODIUM CHLORIDE",
+      "30 [hp_X]/mL"
+     ],
+     [
+      "PHOSPHORUS",
+      "30 [hp_X]/mL"
+     ],
+     [
+      "PULSATILLA PATENS WHOLE",
+      "6 [hp_X]/mL"
+     ],
+     [
+      "RUMEX CRISPUS ROOT",
+      "6 [hp_X]/mL"
+     ],
+     [
+      "SILICON DIOXIDE",
+      "12 [hp_X]/mL"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Cold and Cough 4 Kids",
   "maker": "Hyland's",
-  "form": "LIQUID",
-  "since": "20080801",
-  "ingredients": [
-   [
-    "ONION",
-    "6 [hp_X]/mL"
-   ],
-   [
-    "CALCIUM SULFIDE",
-    "12 [hp_X]/mL"
-   ],
-   [
-    "SODIUM CHLORIDE",
-    "6 [hp_X]/mL"
-   ],
-   [
-    "PHOSPHORUS",
-    "12 [hp_X]/mL"
-   ],
-   [
-    "ANEMONE PULSATILLA",
-    "6 [hp_X]/mL"
-   ],
-   [
-    "SULFUR",
-    "12 [hp_X]/mL"
-   ],
-   [
-    "GOLDENSEAL",
-    "6 [hp_X]/mL"
-   ]
+  "forms": [
+   {
+    "form": "LIQUID",
+    "since": "20080801",
+    "ingredients": [
+     [
+      "ONION",
+      "6 [hp_X]/mL"
+     ],
+     [
+      "CALCIUM SULFIDE",
+      "12 [hp_X]/mL"
+     ],
+     [
+      "SODIUM CHLORIDE",
+      "6 [hp_X]/mL"
+     ],
+     [
+      "PHOSPHORUS",
+      "12 [hp_X]/mL"
+     ],
+     [
+      "ANEMONE PULSATILLA",
+      "6 [hp_X]/mL"
+     ],
+     [
+      "SULFUR",
+      "12 [hp_X]/mL"
+     ],
+     [
+      "GOLDENSEAL",
+      "6 [hp_X]/mL"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Sniffles N Sneezes 4 Kids",
   "maker": "Hyland's",
-  "form": "TABLET",
-  "since": "20130610",
-  "ingredients": [
-   [
-    "ACONITUM NAPELLUS ROOT",
-    "6 [hp_X]/1"
-   ],
-   [
-    "ONION",
-    "6 [hp_X]/1"
-   ],
-   [
-    "GELSEMIUM SEMPERVIRENS ROOT",
-    "6 [hp_X]/1"
-   ],
-   [
-    "ZINC GLUCONATE",
-    "2 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20130610",
+    "ingredients": [
+     [
+      "ACONITUM NAPELLUS ROOT",
+      "6 [hp_X]/1"
+     ],
+     [
+      "ONION",
+      "6 [hp_X]/1"
+     ],
+     [
+      "GELSEMIUM SEMPERVIRENS ROOT",
+      "6 [hp_X]/1"
+     ],
+     [
+      "ZINC GLUCONATE",
+      "2 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Baby Oral Pain Relief",
   "maker": "Hyland's",
-  "form": "TABLET",
-  "since": "20170817",
-  "ingredients": [
-   [
-    "OYSTER SHELL CALCIUM CARBONATE, CRUDE",
-    "12 [hp_X]/g"
-   ],
-   [
-    "TRIBASIC CALCIUM PHOSPHATE",
-    "12 [hp_X]/g"
-   ],
-   [
-    "ARABICA COFFEE BEAN",
-    "6 [hp_X]/g"
-   ],
-   [
-    "ARNICA MONTANA",
-    "30 [hp_X]/g"
-   ],
-   [
-    "MATRICARIA CHAMOMILLA",
-    "12 [hp_X]/g"
-   ],
-   [
-    "FERRUM PHOSPHORICUM",
-    "12 [hp_X]/g"
-   ]
+  "forms": [
+   {
+    "form": "TABLET",
+    "since": "20170817",
+    "ingredients": [
+     [
+      "OYSTER SHELL CALCIUM CARBONATE, CRUDE",
+      "12 [hp_X]/g"
+     ],
+     [
+      "TRIBASIC CALCIUM PHOSPHATE",
+      "12 [hp_X]/g"
+     ],
+     [
+      "ARABICA COFFEE BEAN",
+      "6 [hp_X]/g"
+     ],
+     [
+      "ARNICA MONTANA",
+      "30 [hp_X]/g"
+     ],
+     [
+      "MATRICARIA CHAMOMILLA",
+      "12 [hp_X]/g"
+     ],
+     [
+      "FERRUM PHOSPHORICUM",
+      "12 [hp_X]/g"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Hylands Naturals Earache Drops",
   "maker": "Hyland's",
-  "form": "LIQUID",
-  "since": "20230727",
-  "ingredients": [
-   [
-    "CHAMOMILE",
-    "30 [hp_C]/mL"
-   ],
-   [
-    "LYCOPODIUM CLAVATUM SPORE",
-    "30 [hp_C]/mL"
-   ],
-   [
-    "PULSATILLA PATENS WHOLE",
-    "30 [hp_C]/mL"
-   ],
-   [
-    "SULFUR",
-    "30 [hp_C]/mL"
-   ],
-   [
-    "CALCIUM CARBONATE",
-    "30 [hp_C]/mL"
-   ],
-   [
-    "BELLADONNA LEAF",
-    "30 [hp_C]/mL"
-   ]
+  "forms": [
+   {
+    "form": "LIQUID",
+    "since": "20230727",
+    "ingredients": [
+     [
+      "CHAMOMILE",
+      "30 [hp_C]/mL"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "30 [hp_C]/mL"
+     ],
+     [
+      "PULSATILLA PATENS WHOLE",
+      "30 [hp_C]/mL"
+     ],
+     [
+      "SULFUR",
+      "30 [hp_C]/mL"
+     ],
+     [
+      "CALCIUM CARBONATE",
+      "30 [hp_C]/mL"
+     ],
+     [
+      "BELLADONNA LEAF",
+      "30 [hp_C]/mL"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Tiny Cold",
   "maker": "Hyland's",
-  "form": "TABLET, SOLUBLE",
-  "since": "20111228",
-  "ingredients": [
-   [
-    "POTASSIUM IODIDE",
-    "6 [hp_X]/1"
-   ],
-   [
-    "EUPATORIUM PERFOLIATUM FLOWERING TOP",
-    "6 [hp_X]/1"
-   ],
-   [
-    "EUPHRASIA STRICTA",
-    "6 [hp_X]/1"
-   ],
-   [
-    "GELSEMIUM SEMPERVIRENS ROOT",
-    "6 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET, SOLUBLE",
+    "since": "20111228",
+    "ingredients": [
+     [
+      "POTASSIUM IODIDE",
+      "6 [hp_X]/1"
+     ],
+     [
+      "EUPATORIUM PERFOLIATUM FLOWERING TOP",
+      "6 [hp_X]/1"
+     ],
+     [
+      "EUPHRASIA STRICTA",
+      "6 [hp_X]/1"
+     ],
+     [
+      "GELSEMIUM SEMPERVIRENS ROOT",
+      "6 [hp_X]/1"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Earache Relief",
   "maker": "Similasan",
-  "form": "SOLUTION",
-  "since": "20130702",
-  "ingredients": [
-   [
-    "CHAMOMILE",
-    "10 [hp_X]/10mL"
-   ],
-   [
-    "MERCURIUS SOLUBILIS",
-    "15 [hp_X]/10mL"
-   ],
-   [
-    "SULFUR",
-    "12 [hp_X]/10mL"
-   ]
+  "forms": [
+   {
+    "form": "SOLUTION",
+    "since": "20130702",
+    "ingredients": [
+     [
+      "CHAMOMILE",
+      "10 [hp_X]/10mL"
+     ],
+     [
+      "MERCURIUS SOLUBILIS",
+      "15 [hp_X]/10mL"
+     ],
+     [
+      "SULFUR",
+      "12 [hp_X]/10mL"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Ear Wax Relief",
   "maker": "Similasan",
-  "form": "SOLUTION",
-  "since": "20030601",
-  "ingredients": [
-   [
-    "CAUSTICUM",
-    "12 [hp_X]/10mL"
-   ],
-   [
-    "GRAPHITE",
-    "15 [hp_X]/10mL"
-   ],
-   [
-    "LACHESIS MUTA VENOM",
-    "12 [hp_X]/10mL"
-   ],
-   [
-    "LYCOPODIUM CLAVATUM SPORE",
-    "12 [hp_X]/10mL"
-   ]
+  "forms": [
+   {
+    "form": "SOLUTION",
+    "since": "20030601",
+    "ingredients": [
+     [
+      "CAUSTICUM",
+      "12 [hp_X]/10mL"
+     ],
+     [
+      "GRAPHITE",
+      "15 [hp_X]/10mL"
+     ],
+     [
+      "LACHESIS MUTA VENOM",
+      "12 [hp_X]/10mL"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "12 [hp_X]/10mL"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Ear Ringing Remedy",
   "maker": "Similasan",
-  "form": "SOLUTION",
-  "since": "20180101",
-  "ingredients": [
-   [
-    "ARNICA MONTANA FLOWER",
-    "15 [hp_X]/10mL"
-   ],
-   [
-    "QUININE SULFATE",
-    "12 [hp_X]/10mL"
-   ],
-   [
-    "ERIODICTYON CALIFORNICUM LEAF",
-    "12 [hp_X]/10mL"
-   ],
-   [
-    "CALCIUM SULFIDE",
-    "12 [hp_X]/10mL"
-   ],
-   [
-    "LACHESIS MUTA VENOM",
-    "15 [hp_X]/10mL"
-   ],
-   [
-    "LYCOPODIUM CLAVATUM SPORE",
-    "12 [hp_X]/10mL"
-   ],
-   [
-    "SILICA DIMETHYL SILYLATE",
-    "15 [hp_X]/10mL"
-   ],
-   [
-    "ALLYLTHIOUREA",
-    "15 [hp_X]/10mL"
-   ]
+  "forms": [
+   {
+    "form": "SOLUTION",
+    "since": "20180101",
+    "ingredients": [
+     [
+      "ARNICA MONTANA FLOWER",
+      "15 [hp_X]/10mL"
+     ],
+     [
+      "QUININE SULFATE",
+      "12 [hp_X]/10mL"
+     ],
+     [
+      "ERIODICTYON CALIFORNICUM LEAF",
+      "12 [hp_X]/10mL"
+     ],
+     [
+      "CALCIUM SULFIDE",
+      "12 [hp_X]/10mL"
+     ],
+     [
+      "LACHESIS MUTA VENOM",
+      "15 [hp_X]/10mL"
+     ],
+     [
+      "LYCOPODIUM CLAVATUM SPORE",
+      "12 [hp_X]/10mL"
+     ],
+     [
+      "SILICA DIMETHYL SILYLATE",
+      "15 [hp_X]/10mL"
+     ],
+     [
+      "ALLYLTHIOUREA",
+      "15 [hp_X]/10mL"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Traumeel",
   "maker": "Heel",
-  "form": "OINTMENT",
-  "since": "20210920",
-  "ingredients": [
-   [
-    "ACONITUM NAPELLUS",
-    "1 [hp_X]/g"
-   ],
-   [
-    "ARNICA MONTANA ROOT",
-    "3 [hp_X]/g"
-   ],
-   [
-    "ATROPA BELLADONNA",
-    "1 [hp_X]/g"
-   ],
-   [
-    "BELLIS PERENNIS",
-    "1 [hp_X]/g"
-   ],
-   [
-    "CALENDULA OFFICINALIS FLOWERING TOP",
-    "1 [hp_X]/g"
-   ],
-   [
-    "MATRICARIA RECUTITA",
-    "1 [hp_X]/g"
-   ],
-   [
-    "ECHINACEA, UNSPECIFIED",
-    "1 [hp_X]/g"
-   ],
-   [
-    "ECHINACEA PURPUREA",
-    "1 [hp_X]/g"
-   ],
-   [
-    "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
-    "1 [hp_X]/g"
-   ],
-   [
-    "CALCIUM SULFIDE",
-    "6 [hp_X]/g"
-   ],
-   [
-    "HYPERICUM PERFORATUM",
-    "6 [hp_X]/g"
-   ],
-   [
-    "MERCURIUS SOLUBILIS",
-    "6 [hp_X]/g"
-   ],
-   [
-    "ACHILLEA MILLEFOLIUM",
-    "1 [hp_X]/g"
-   ],
-   [
-    "COMFREY ROOT",
-    "4 [hp_X]/g"
-   ]
+  "forms": [
+   {
+    "form": "OINTMENT",
+    "since": "20210920",
+    "ingredients": [
+     [
+      "ACONITUM NAPELLUS",
+      "1 [hp_X]/g"
+     ],
+     [
+      "ARNICA MONTANA ROOT",
+      "3 [hp_X]/g"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "1 [hp_X]/g"
+     ],
+     [
+      "BELLIS PERENNIS",
+      "1 [hp_X]/g"
+     ],
+     [
+      "CALENDULA OFFICINALIS FLOWERING TOP",
+      "1 [hp_X]/g"
+     ],
+     [
+      "MATRICARIA RECUTITA",
+      "1 [hp_X]/g"
+     ],
+     [
+      "ECHINACEA, UNSPECIFIED",
+      "1 [hp_X]/g"
+     ],
+     [
+      "ECHINACEA PURPUREA",
+      "1 [hp_X]/g"
+     ],
+     [
+      "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
+      "1 [hp_X]/g"
+     ],
+     [
+      "CALCIUM SULFIDE",
+      "6 [hp_X]/g"
+     ],
+     [
+      "HYPERICUM PERFORATUM",
+      "6 [hp_X]/g"
+     ],
+     [
+      "MERCURIUS SOLUBILIS",
+      "6 [hp_X]/g"
+     ],
+     [
+      "ACHILLEA MILLEFOLIUM",
+      "1 [hp_X]/g"
+     ],
+     [
+      "COMFREY ROOT",
+      "4 [hp_X]/g"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "Zeel",
   "maker": "Heel",
-  "form": "OINTMENT",
-  "since": "20210922",
-  "ingredients": [
-   [
-    "ALPHA LIPOIC ACID",
-    "6 [hp_X]/g"
-   ],
-   [
-    "ARNICA MONTANA WHOLE",
-    "2 [hp_X]/g"
-   ],
-   [
-    "SUS SCROFA CARTILAGE",
-    "2 [hp_X]/g"
-   ],
-   [
-    "COENZYME A",
-    "6 [hp_X]/g"
-   ],
-   [
-    "SOLANUM DULCAMARA TOP",
-    "2 [hp_X]/g"
-   ],
-   [
-    "SUS SCROFA EMBRYO",
-    "2 [hp_X]/g"
-   ],
-   [
-    "SUS SCROFA UMBILICAL CORD",
-    "2 [hp_X]/g"
-   ],
-   [
-    "NADIDE",
-    "6 [hp_X]/g"
-   ],
-   [
-    "SODIUM DIETHYL OXALACETATE",
-    "6 [hp_X]/g"
-   ],
-   [
-    "SUS SCROFA PLACENTA",
-    "2 [hp_X]/g"
-   ],
-   [
-    "TOXICODENDRON PUBESCENS LEAF",
-    "2 [hp_X]/g"
-   ],
-   [
-    "SANGUINARIA CANADENSIS ROOT",
-    "2 [hp_X]/g"
-   ],
-   [
-    "SILICON DIOXIDE",
-    "6 [hp_X]/g"
-   ],
-   [
-    "SULFUR",
-    "6 [hp_X]/g"
-   ],
-   [
-    "CORIANDER",
-    "8 [hp_X]/g"
-   ]
+  "forms": [
+   {
+    "form": "OINTMENT",
+    "since": "20210922",
+    "ingredients": [
+     [
+      "ALPHA LIPOIC ACID",
+      "6 [hp_X]/g"
+     ],
+     [
+      "ARNICA MONTANA WHOLE",
+      "2 [hp_X]/g"
+     ],
+     [
+      "SUS SCROFA CARTILAGE",
+      "2 [hp_X]/g"
+     ],
+     [
+      "COENZYME A",
+      "6 [hp_X]/g"
+     ],
+     [
+      "SOLANUM DULCAMARA TOP",
+      "2 [hp_X]/g"
+     ],
+     [
+      "SUS SCROFA EMBRYO",
+      "2 [hp_X]/g"
+     ],
+     [
+      "SUS SCROFA UMBILICAL CORD",
+      "2 [hp_X]/g"
+     ],
+     [
+      "NADIDE",
+      "6 [hp_X]/g"
+     ],
+     [
+      "SODIUM DIETHYL OXALACETATE",
+      "6 [hp_X]/g"
+     ],
+     [
+      "SUS SCROFA PLACENTA",
+      "2 [hp_X]/g"
+     ],
+     [
+      "TOXICODENDRON PUBESCENS LEAF",
+      "2 [hp_X]/g"
+     ],
+     [
+      "SANGUINARIA CANADENSIS ROOT",
+      "2 [hp_X]/g"
+     ],
+     [
+      "SILICON DIOXIDE",
+      "6 [hp_X]/g"
+     ],
+     [
+      "SULFUR",
+      "6 [hp_X]/g"
+     ],
+     [
+      "CORIANDER",
+      "8 [hp_X]/g"
+     ]
+    ]
+   }
   ]
  },
  {
   "brand": "T-Relief",
   "maker": "MediNatura",
-  "form": "TABLET, CHEWABLE",
-  "since": "20151201",
-  "ingredients": [
-   [
-    "ACONITUM NAPELLUS",
-    "3 [hp_M]/1"
-   ],
-   [
-    "MATRICARIA RECUTITA",
-    "2 [hp_X]/1"
-   ],
-   [
-    "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
-    "2 [hp_X]/1"
-   ],
-   [
-    "HYPERICUM PERFORATUM",
-    "3 [hp_X]/1"
-   ],
-   [
-    "RUTA GRAVEOLENS FLOWERING TOP",
-    "4 [hp_X]/1"
-   ],
-   [
-    "COMFREY ROOT",
-    "8 [hp_X]/1"
-   ],
-   [
-    "BAPTISIA TINCTORIA ROOT",
-    "2 [hp_X]/1"
-   ],
-   [
-    "ATROPA BELLADONNA",
-    "3 [hp_X]/1"
-   ],
-   [
-    "BELLIS PERENNIS",
-    "2 [hp_X]/1"
-   ],
-   [
-    "CALENDULA OFFICINALIS FLOWERING TOP",
-    "2 [hp_X]/1"
-   ],
-   [
-    "ECHINACEA ANGUSTIFOLIA",
-    "2 [hp_X]/1"
-   ],
-   [
-    "ARNICA MONTANA",
-    "3 [hp_X]/1"
-   ],
-   [
-    "ACHILLEA MILLEFOLIUM WHOLE",
-    "2 [hp_X]/1"
-   ]
+  "forms": [
+   {
+    "form": "TABLET, CHEWABLE",
+    "since": "20151201",
+    "ingredients": [
+     [
+      "ACONITUM NAPELLUS",
+      "3 [hp_M]/1"
+     ],
+     [
+      "MATRICARIA RECUTITA",
+      "2 [hp_X]/1"
+     ],
+     [
+      "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
+      "2 [hp_X]/1"
+     ],
+     [
+      "HYPERICUM PERFORATUM",
+      "3 [hp_X]/1"
+     ],
+     [
+      "RUTA GRAVEOLENS FLOWERING TOP",
+      "4 [hp_X]/1"
+     ],
+     [
+      "COMFREY ROOT",
+      "8 [hp_X]/1"
+     ],
+     [
+      "BAPTISIA TINCTORIA ROOT",
+      "2 [hp_X]/1"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "3 [hp_X]/1"
+     ],
+     [
+      "BELLIS PERENNIS",
+      "2 [hp_X]/1"
+     ],
+     [
+      "CALENDULA OFFICINALIS FLOWERING TOP",
+      "2 [hp_X]/1"
+     ],
+     [
+      "ECHINACEA ANGUSTIFOLIA",
+      "2 [hp_X]/1"
+     ],
+     [
+      "ARNICA MONTANA",
+      "3 [hp_X]/1"
+     ],
+     [
+      "ACHILLEA MILLEFOLIUM WHOLE",
+      "2 [hp_X]/1"
+     ]
+    ]
+   },
+   {
+    "form": "GEL",
+    "since": "20160731",
+    "ingredients": [
+     [
+      "ACONITUM NAPELLUS",
+      "1 [hp_X]/g"
+     ],
+     [
+      "ARNICA MONTANA",
+      "1 [hp_X]/g"
+     ],
+     [
+      "BAPTISIA TINCTORIA ROOT",
+      "4 [hp_X]/g"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "2 [hp_X]/g"
+     ],
+     [
+      "BELLIS PERENNIS",
+      "2 [hp_X]/g"
+     ],
+     [
+      "CALENDULA OFFICINALIS FLOWERING TOP",
+      "1 [hp_X]/g"
+     ],
+     [
+      "MATRICARIA RECUTITA",
+      "2 [hp_X]/g"
+     ],
+     [
+      "ECHINACEA, UNSPECIFIED",
+      "1 [hp_X]/g"
+     ],
+     [
+      "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
+      "2 [hp_X]/g"
+     ],
+     [
+      "HYPERICUM PERFORATUM",
+      "6 [hp_X]/g"
+     ],
+     [
+      "ACHILLEA MILLEFOLIUM",
+      "2 [hp_X]/g"
+     ],
+     [
+      "RUTA GRAVEOLENS FLOWERING TOP",
+      "2 [hp_X]/g"
+     ],
+     [
+      "COMFREY ROOT",
+      "4 [hp_X]/g"
+     ]
+    ]
+   },
+   {
+    "form": "OINTMENT",
+    "since": "20151201",
+    "ingredients": [
+     [
+      "ARNICA MONTANA",
+      "1 [hp_X]/g"
+     ],
+     [
+      "BAPTISIA TINCTORIA ROOT",
+      "4 [hp_X]/g"
+     ],
+     [
+      "ATROPA BELLADONNA",
+      "2 [hp_X]/g"
+     ],
+     [
+      "BELLIS PERENNIS",
+      "2 [hp_X]/g"
+     ],
+     [
+      "CALENDULA OFFICINALIS FLOWERING TOP",
+      "1 [hp_X]/g"
+     ],
+     [
+      "MATRICARIA RECUTITA",
+      "2 [hp_X]/g"
+     ],
+     [
+      "ECHINACEA, UNSPECIFIED",
+      "1 [hp_X]/g"
+     ],
+     [
+      "HAMAMELIS VIRGINIANA ROOT BARK/STEM BARK",
+      "2 [hp_X]/g"
+     ],
+     [
+      "HYPERICUM PERFORATUM",
+      "6 [hp_X]/g"
+     ],
+     [
+      "RUTA GRAVEOLENS FLOWERING TOP",
+      "4 [hp_X]/g"
+     ],
+     [
+      "ACONITUM NAPELLUS",
+      "1 [hp_X]/g"
+     ],
+     [
+      "COMFREY ROOT",
+      "4 [hp_X]/g"
+     ],
+     [
+      "ACHILLEA MILLEFOLIUM",
+      "2 [hp_X]/g"
+     ]
+    ]
+   }
   ]
  }
 ]

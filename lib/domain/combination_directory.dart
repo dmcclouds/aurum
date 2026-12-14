@@ -16,12 +16,25 @@ class KnownCombination {
     required this.maker,
     required this.ingredients,
     this.form,
+    this.forms = const [],
   });
 
   /// As the maker writes it: ColdCalm, Calms Forté.
   final String name;
   final String maker;
+
+  /// The form this formula is filled in with: the first of [forms].
   final String? form;
+
+  /// Every form the maker lists with this formula. A brand whose forms
+  /// hold different remedies (HemCalm pellets and ointment) has one entry
+  /// per formula, all with the same [name].
+  final List<String> forms;
+
+  /// True when [form] is one this formula comes in.
+  bool comesAs(String? form) =>
+      form != null &&
+      forms.any((f) => f.toLowerCase() == form.trim().toLowerCase());
 
   /// Each remedy and its potency, in the maker's order.
   final List<(String, String)> ingredients;
@@ -46,12 +59,24 @@ const knownCombinationsSource =
     'Formulas change: check against your label. Not affiliated with any '
     'maker.';
 
+/// Every entry named [name]: one per formula. More than one when the
+/// brand's forms hold different remedies.
+List<KnownCombination> knownCombinationFormulas(String name) {
+  final key = _key(name);
+  if (key.isEmpty) return const [];
+  return [
+    for (final c in knownCombinations)
+      if (_key(c.name) == key) c,
+  ];
+}
+
 /// The known combination named exactly [text], ignoring case, spaces and
-/// punctuation, or null.
-KnownCombination? knownCombinationNamed(String text) {
-  final key = _key(text);
-  if (key.isEmpty) return null;
-  return knownCombinations.firstWhereOrNull((c) => _key(c.name) == key);
+/// punctuation, or null. With [form], the formula that form comes in;
+/// otherwise, or for a form not listed, the pellets or tablets.
+KnownCombination? knownCombinationNamed(String text, {String? form}) {
+  final formulas = knownCombinationFormulas(text);
+  return formulas.firstWhereOrNull((c) => c.comesAs(form)) ??
+      formulas.firstOrNull;
 }
 
 /// Known combinations whose name starts with [query], or contains it as a
@@ -88,7 +113,21 @@ KnownCombination? knownCombinationOnLabel(Iterable<String> lines) {
       best = combination;
     }
   }
-  return best;
+  if (best == null) return null;
+  // The label's own form word picks the formula: "HemCalm Ointment".
+  final formulas = knownCombinationFormulas(best.name);
+  return formulas.firstWhereOrNull(
+        (c) => c.forms.any((form) => text.contains(' ${_formWord(form)}')),
+      ) ??
+      best;
+}
+
+/// "Ointment" → "ointment", "Pellets" → "pellet": the word a label prints,
+/// singular or plural.
+String _formWord(String form) {
+  final word = compactWords(form);
+  if (word.endsWith('ies')) return word.substring(0, word.length - 3);
+  return word.endsWith('s') ? word.substring(0, word.length - 1) : word;
 }
 
 /// Lower case, letters and digits only, single-spaced: "Calms Forté" →

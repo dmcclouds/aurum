@@ -150,6 +150,7 @@ String? formFromFdaDosage(String? dosageForm) {
   if (lower.contains('drop')) return 'Drops';
   if (lower.contains('liquid') || lower.contains('solution')) return 'Liquid';
   if (lower.contains('capsule')) return 'Capsules';
+  if (lower.contains('suppositor')) return 'Suppositories';
   return null;
 }
 

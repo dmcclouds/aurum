@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -176,17 +177,35 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     for (final row in _ingredients) {
       row.dispose();
     }
-    // One row per remedy, its potencies together: "Belladonna  4X, 30X".
-    final potencies = <String, List<String>>{};
-    for (final i in ingredients) {
-      potencies.putIfAbsent(i.name, () => []).addAll([?i.potency?.label]);
-    }
     _ingredients
       ..clear()
       ..addAll([
-        for (final MapEntry(key: name, value: labels) in potencies.entries)
-          _IngredientRow(name: name, potency: labels.join(', ')),
+        for (final (name, potency) in _groupedRows(ingredients))
+          _IngredientRow(name: name, potency: potency),
       ]);
+  }
+
+  /// A known combination's remedies differ by form (HemCalm pellets and
+  /// ointment). When the form changes and the remedies are still exactly
+  /// one formula of that name, as filled in, they follow the form. Remedies
+  /// the user has edited are never replaced.
+  void _matchFormulaToForm() {
+    if (_kind != ProductKind.combination) return;
+    final formulas = knownCombinationFormulas(_name.text);
+    if (formulas.length < 2) return;
+    List<(String, String)> rows(Iterable<(String, String)> list) => [
+      for (final (name, potency) in list)
+        (name.trim().toLowerCase(), potency.replaceAll(' ', '').toUpperCase()),
+    ];
+    final current = rows([
+      for (final row in _ingredients) (row.name.text, row.potency.text),
+    ]);
+    bool same(KnownCombination c) => const ListEquality<(String, String)>()
+        .equals(rows(_groupedRows(c.parsedIngredients)), current);
+    if (!formulas.any(same)) return;
+    final target = formulas.firstWhereOrNull((c) => c.comesAs(_form));
+    if (target == null || same(target)) return;
+    _setIngredients(target.parsedIngredients);
   }
 
   /// Fills what a draft knows; never blanks what it does not.
@@ -628,7 +647,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               quick: ref.watch(quickFormsProvider),
               choices: ref.watch(formChoicesProvider),
               value: _form,
-              onChanged: (form) => setState(() => _form = form),
+              onChanged: (form) => setState(() {
+                _form = form;
+                _matchFormulaToForm();
+              }),
             ),
             const SizedBox(height: PasSpacing.comfortable),
             _sizeRow(),
@@ -727,6 +749,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           ?error,
           _NotARemedyNote(
             name: _name,
+            form: _form,
             ownNames: ownNames,
             onCombination: (known) => setState(() {
               if (known != null) {
@@ -1382,6 +1405,7 @@ const _otherForm = '\u0000other';
 class _NotARemedyNote extends StatelessWidget {
   const _NotARemedyNote({
     required this.name,
+    required this.form,
     required this.ownNames,
     required this.onCombination,
   });
@@ -1392,12 +1416,15 @@ class _NotARemedyNote extends StatelessWidget {
   /// With the known combination, or null to switch with the name as typed.
   final ValueChanged<KnownCombination?> onCombination;
 
+  /// The form chosen so far, which picks the formula where it differs.
+  final String? form;
+
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: name,
     builder: (context, value, _) {
       final text = tidy(value.text);
-      final known = knownCombinationNamed(text);
+      final known = knownCombinationNamed(text, form: form);
       if (known == null && !_unknownRemedy(text)) {
         return const SizedBox.shrink();
       }
@@ -1431,4 +1458,16 @@ class _NotARemedyNote extends StatelessWidget {
         !remedyAbbreviations.containsKey(key) &&
         !ownNames.any((n) => compactKey(n) == key);
   }
+}
+
+/// One row per remedy, its potencies together: "Belladonna  4X, 30X".
+List<(String, String)> _groupedRows(List<Ingredient> ingredients) {
+  final potencies = <String, List<String>>{};
+  for (final i in ingredients) {
+    potencies.putIfAbsent(i.name, () => []).addAll([?i.potency?.label]);
+  }
+  return [
+    for (final MapEntry(key: name, value: labels) in potencies.entries)
+      (name, labels.join(', ')),
+  ];
 }

@@ -22,7 +22,14 @@ class NameSuggestion {
     final d = draft;
     if (d == null) return name;
     if (d.kind == ProductKind.combination) {
-      return [d.name, ?d.maker, '${d.ingredients.length} remedies'].join(' · ');
+      // The form only where it changes the formula: HemCalm Ointment.
+      final byForm = knownCombinationFormulas(d.name).length > 1;
+      return [
+        d.name,
+        ?d.maker,
+        if (byForm) ?d.form,
+        '${d.ingredients.length} remedies',
+      ].join(' · ');
     }
     return [
       if (d.potency == null) d.name else '${d.name} ${d.potency!.label}',

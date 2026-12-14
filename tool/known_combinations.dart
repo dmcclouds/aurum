@@ -31,37 +31,62 @@ void main() {
     ..writeln()
     ..writeln('/// Well-known combination products and their contents.')
     ..writeln('const knownCombinations = <KnownCombination>[');
+  var entries = 0;
+  final split = <String>[];
   for (final entry in raw.cast<Map<String, Object?>>()) {
     final brand = entry['brand']! as String;
     final name = _displayNames[brand] ?? brand;
-    final form = formFromFdaDosage(entry['form'] as String?);
-    out
-      ..writeln('  KnownCombination(')
-      ..writeln('    name: ${_quote(name)},')
-      ..writeln('    maker: ${_quote(entry['maker']! as String)},');
-    if (form != null) out.writeln('    form: ${_quote(form)},');
-    out.writeln('    ingredients: [');
-    // A to Z, as labels list them.
-    final pairs = [
-      for (final pair in (entry['ingredients']! as List<Object?>))
-        if (pair case [final String fdaName, final String strength])
-          (
-            remedyNameFromFda(fdaName),
-            potencyFromFdaStrength(strength)?.label ?? '',
-            fdaName,
-          ),
-    ]..sort((a, b) => a.$1.toLowerCase().compareTo(b.$1.toLowerCase()));
-    for (final (remedy, potency, fdaName) in pairs) {
-      if (!remedyCatalog.contains(remedy)) unknown.add('$fdaName → $remedy');
-      out.writeln('      (${_quote(remedy)}, ${_quote(potency)}),');
+
+    // Forms that share a formula, once the FDA's names are mapped to
+    // remedy names, are one entry; a form with other contents is its own.
+    final variants = <String, (List<String>, List<(String, String)>)>{};
+    for (final listing
+        in (entry['forms']! as List<Object?>).cast<Map<String, Object?>>()) {
+      final form = formFromFdaDosage(listing['form'] as String?);
+      // A to Z, as labels list them.
+      final pairs = [
+        for (final pair in (listing['ingredients']! as List<Object?>))
+          if (pair case [final String fdaName, final String strength])
+            (
+              remedyNameFromFda(fdaName),
+              potencyFromFdaStrength(strength)?.label ?? '',
+              fdaName,
+            ),
+      ]..sort((a, b) => a.$1.toLowerCase().compareTo(b.$1.toLowerCase()));
+      for (final (remedy, _, fdaName) in pairs) {
+        if (!remedyCatalog.contains(remedy)) unknown.add('$fdaName → $remedy');
+      }
+      final ingredients = [for (final (r, p, _) in pairs) (r, p)];
+      final key = ingredients.map((i) => '${i.$1}|${i.$2}').join(';');
+      final variant = variants.putIfAbsent(key, () => (<String>[], ingredients));
+      if (form != null && !variant.$1.contains(form)) variant.$1.add(form);
     }
-    out
-      ..writeln('    ],')
-      ..writeln('  ),');
+    if (variants.length > 1) split.add(name);
+
+    for (final (forms, ingredients) in variants.values) {
+      entries++;
+      out
+        ..writeln('  KnownCombination(')
+        ..writeln('    name: ${_quote(name)},')
+        ..writeln('    maker: ${_quote(entry['maker']! as String)},');
+      if (forms.isNotEmpty) {
+        out
+          ..writeln('    form: ${_quote(forms.first)},')
+          ..writeln('    forms: [${forms.map(_quote).join(', ')}],');
+      }
+      out.writeln('    ingredients: [');
+      for (final (remedy, potency) in ingredients) {
+        out.writeln('      (${_quote(remedy)}, ${_quote(potency)}),');
+      }
+      out
+        ..writeln('    ],')
+        ..writeln('  ),');
+    }
   }
   out.writeln('];');
   File('lib/domain/known_combinations.dart').writeAsStringSync(out.toString());
-  stdout.writeln('${raw.length} combinations written.');
+  stdout.writeln('${raw.length} products, $entries entries written.');
+  stdout.writeln('Formula differs by form: ${split.join(', ')}');
   if (unknown.isNotEmpty) {
     stdout.writeln('Not in the remedy list:\n  ${unknown.join('\n  ')}');
   }

@@ -1,3 +1,4 @@
+import 'package:aurum/app/providers.dart';
 import 'package:aurum/domain/location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -207,4 +208,73 @@ void main() {
       await app.close(tester);
     }, variant: ios);
   }
+
+  testWidgets('List | Grid: a case as a list of slots, with full names, '
+      'empty slots that add, and the choice remembered', (tester) async {
+    final app = TestApp.create();
+    final t = DateTime.utc(2026);
+    await app.repo.saveLocation(
+      Location(
+        id: 'c1',
+        name: 'Container 1',
+        slotCount: 50,
+        createdAt: t,
+        updatedAt: t,
+      ),
+    );
+    await app.repo.saveProducts([
+      testProduct(
+        'n',
+        'Natrum muriaticum',
+        potency: '30C',
+        locationId: 'c1',
+        slot: 1,
+      ),
+      testProduct(
+        'a',
+        'Arnica montana',
+        potency: '200C',
+        locationId: 'c1',
+        slot: 2,
+      ),
+      testProduct(
+        'b',
+        'Bellis perennis',
+        potency: '30C',
+        locationId: 'c1',
+        slot: 2,
+      ),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Container 1'));
+
+    // A grid until chosen.
+    expect(find.byKey(const ValueKey('slot-1')), findsOneWidget);
+    // A shared slot says so in the grid.
+    expect(find.textContaining('+1 more'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('case-as-list')));
+    expect(find.byKey(const ValueKey('slot-1')), findsNothing);
+    expect(find.text('Natrum muriaticum 30C'), findsOneWidget);
+    // Two in one slot: both listed.
+    expect(find.text('Arnica montana 200C'), findsOneWidget);
+    expect(find.text('Bellis perennis 30C'), findsOneWidget);
+    expect(await app.repo.setting(caseAsListKey), 'true');
+
+    // An empty slot adds to that slot.
+    await reveal(tester, find.byKey(const ValueKey('slot-row-50')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-row-50')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final sepia = (await app.repo.products()).firstWhere(
+      (p) => p.name == 'Sepia',
+    );
+    expect((sepia.locationId, sepia.slot), ('c1', 50));
+
+    // Still a list after leaving and coming back.
+    await goBack(tester);
+    await tapAndSettle(tester, find.text('Container 1'));
+    expect(find.byKey(const ValueKey('slot-row-3')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 }

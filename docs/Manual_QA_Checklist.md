@@ -91,6 +91,10 @@ before each release.
 - [ ] Import a CSV saved by Excel with semicolons (European region) and US dates like 12/2027: rows
       and expiry dates come in. Import the same file again: Skip changes nothing.
 - [ ] Move a product into a filled slot: Keep both, Replace or Use slot N; Undo puts both back.
+- [ ] A 50-slot case: List shows one slot per row with full names; Grid marks a shared slot "+1
+      more". The choice stays after leaving.
+- [ ] Type HemCalm, pick the Pellets suggestion, then choose Ointment: the remedies change to the
+      ointment's.
 - [ ] Settings shows Help first; Help's contents jump to each section.
 - [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
 

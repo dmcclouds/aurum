@@ -8,7 +8,8 @@ const knownCombinations = <KnownCombination>[
   KnownCombination(
     name: 'ColdCalm',
     maker: 'Boiron',
-    form: 'Tablets',
+    form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Allium cepa', '3C'),
       ('Apis mellifica', '6C'),
@@ -22,9 +23,26 @@ const knownCombinations = <KnownCombination>[
     ],
   ),
   KnownCombination(
+    name: 'ColdCalm',
+    maker: 'Boiron',
+    form: 'Liquid',
+    forms: ['Liquid'],
+    ingredients: [
+      ('Allium cepa', '3C'),
+      ('Apis mellifica', '15C'),
+      ('Eupatorium perfoliatum', '3C'),
+      ('Gelsemium sempervirens', '6C'),
+      ('Kali bichromicum', '6C'),
+      ('Nux vomica', '3C'),
+      ('Phytolacca decandra', '6C'),
+      ('Pulsatilla nigricans', '6C'),
+    ],
+  ),
+  KnownCombination(
     name: 'Chestal Cold and Cough',
     maker: 'Boiron',
-    form: 'Tablets',
+    form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Dulcamara', '5C'),
       ('Ferrum phosphoricum', '9C'),
@@ -37,6 +55,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Chestal Kids Cold and Cough',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets'],
     ingredients: [
       ('Dulcamara', '5C'),
       ('Ferrum phosphoricum', '9C'),
@@ -49,6 +68,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Camilia',
     maker: 'Boiron',
     form: 'Liquid',
+    forms: ['Liquid'],
     ingredients: [
       ('Chamomilla', '9C'),
       ('Phytolacca decandra', '5C'),
@@ -58,7 +78,8 @@ const knownCombinations = <KnownCombination>[
   KnownCombination(
     name: 'SinusCalm',
     maker: 'Boiron',
-    form: 'Tablets',
+    form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Belladonna', '3C'),
       ('Sanguinaria canadensis', '3C'),
@@ -69,6 +90,7 @@ const knownCombinations = <KnownCombination>[
     name: 'AllergyCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Allium cepa', '5C'),
       ('Ambrosia artemisiaefolia', '5C'),
@@ -82,6 +104,7 @@ const knownCombinations = <KnownCombination>[
     name: 'SleepCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets'],
     ingredients: [
       ('Chamomilla', '9C'),
       ('Gelsemium sempervirens', '9C'),
@@ -92,9 +115,22 @@ const knownCombinations = <KnownCombination>[
     ],
   ),
   KnownCombination(
+    name: 'SleepCalm',
+    maker: 'Boiron',
+    form: 'Tablets',
+    forms: ['Tablets'],
+    ingredients: [
+      ('Hyoscyamus niger', '3C'),
+      ('Nux moschata', '4C'),
+      ('Passiflora incarnata', '3X'),
+      ('Stramonium', '6X'),
+    ],
+  ),
+  KnownCombination(
     name: 'StressCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Abrus precatorius', '6C'),
       ('Aconitum napellus', '6C'),
@@ -107,7 +143,8 @@ const knownCombinations = <KnownCombination>[
   KnownCombination(
     name: 'ThroatCalm',
     maker: 'Boiron',
-    form: 'Tablets',
+    form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Arnica montana', '3C'),
       ('Arum triphyllum', '3C'),
@@ -121,9 +158,17 @@ const knownCombinations = <KnownCombination>[
     ],
   ),
   KnownCombination(
+    name: 'ThroatCalm',
+    maker: 'Boiron',
+    form: 'Spray',
+    forms: ['Spray'],
+    ingredients: [('Echinacea angustifolia', '1X'), ('Plantago major', '1X')],
+  ),
+  KnownCombination(
     name: 'VoiceCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Arnica montana', '9C'),
       ('Arum triphyllum', '9C'),
@@ -137,6 +182,7 @@ const knownCombinations = <KnownCombination>[
     name: 'GasCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Carbo vegetabilis', '6C'),
       ('Lycopodium clavatum', '6C'),
@@ -148,6 +194,7 @@ const knownCombinations = <KnownCombination>[
     name: 'AcidCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Abies nigra', '4C'),
       ('Carbo vegetabilis', '4C'),
@@ -159,6 +206,7 @@ const knownCombinations = <KnownCombination>[
     name: 'NauseaCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Cocculus indicus', '4C'),
       ('Ipecacuanha', '4C'),
@@ -171,6 +219,7 @@ const knownCombinations = <KnownCombination>[
     name: 'MotionCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Cocculus indicus', '4C'),
       ('Ipecacuanha', '4C'),
@@ -183,6 +232,7 @@ const knownCombinations = <KnownCombination>[
     name: 'DiarrheaCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Arsenicum album', '9C'),
       ('China officinalis', '5C'),
@@ -193,6 +243,7 @@ const knownCombinations = <KnownCombination>[
     name: 'HemCalm',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Aesculus hippocastanum', '6X'),
       ('Hamamelis virginiana', '6X'),
@@ -200,9 +251,33 @@ const knownCombinations = <KnownCombination>[
     ],
   ),
   KnownCombination(
+    name: 'HemCalm',
+    maker: 'Boiron',
+    form: 'Ointment',
+    forms: ['Ointment'],
+    ingredients: [
+      ('Aesculus hippocastanum', '1X'),
+      ('Collinsonia canadensis', '1X'),
+      ('Hamamelis virginiana', '1X'),
+    ],
+  ),
+  KnownCombination(
+    name: 'HemCalm',
+    maker: 'Boiron',
+    form: 'Suppositories',
+    forms: ['Suppositories'],
+    ingredients: [
+      ('Aesculus hippocastanum', '7X'),
+      ('Hamamelis virginiana', '2X'),
+      ('Paeonia officinalis', '2X'),
+      ('Ratanhia', '7X'),
+    ],
+  ),
+  KnownCombination(
     name: 'WartCalm',
     maker: 'Boiron',
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Antimonium crudum', '9C'),
       ('Nitricum acidum', '9C'),
@@ -213,6 +288,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Arnicare Leg Cramps',
     maker: 'Boiron',
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Arnica montana', '6C'),
       ('Cuprum metallicum', '4C'),
@@ -226,6 +302,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Arnicare Arthritis',
     maker: 'Boiron',
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Arnica montana', '3C'),
       ('Benzoicum acidum', '6C'),
@@ -239,9 +316,21 @@ const knownCombinations = <KnownCombination>[
     ],
   ),
   KnownCombination(
+    name: 'Arnicare Arthritis',
+    maker: 'Boiron',
+    form: 'Cream',
+    forms: ['Cream'],
+    ingredients: [
+      ('Arnica montana', '1X'),
+      ('Harpagophytum procumbens', '1X'),
+      ('Harpagophytum zeyheri', '1X'),
+    ],
+  ),
+  KnownCombination(
     name: 'Cyclease Cramps',
     maker: 'Boiron',
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Cimicifuga racemosa', '6C'),
       ('Colocynthis', '6C'),
@@ -252,6 +341,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Cyclease Menopause',
     maker: 'Boiron',
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Arnica montana', '4C'),
       ('Cimicifuga racemosa', '4C'),
@@ -264,6 +354,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Cyclease PMS',
     maker: 'Boiron',
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Folliculinum', '15C'),
       ('Natrum muriaticum', '12C'),
@@ -274,6 +365,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Jet Lag Relief',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets'],
     ingredients: [
       ('Arnica montana', '6C'),
       ('Cocculus indicus', '6C'),
@@ -284,6 +376,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Gasalia',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Carbo vegetabilis', '6C'),
       ('Lycopodium clavatum', '6C'),
@@ -295,6 +388,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Acidil',
     maker: 'Boiron',
     form: 'Pellets',
+    forms: ['Pellets', 'Tablets'],
     ingredients: [
       ('Abies nigra', '4C'),
       ('Carbo vegetabilis', '4C'),
@@ -306,6 +400,7 @@ const knownCombinations = <KnownCombination>[
     name: 'ColicComfort',
     maker: 'Boiron',
     form: 'Liquid',
+    forms: ['Liquid'],
     ingredients: [
       ('Carbo vegetabilis', '5C'),
       ('Colocynthis', '9C'),
@@ -316,6 +411,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Leg Cramps',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Aconitum napellus', '6X'),
       ('China officinalis', '3X'),
@@ -327,9 +423,24 @@ const knownCombinations = <KnownCombination>[
     ],
   ),
   KnownCombination(
+    name: 'Leg Cramps',
+    maker: "Hyland's",
+    form: 'Ointment',
+    forms: ['Ointment'],
+    ingredients: [
+      ('Aconitum napellus', '3X'),
+      ('Arnica montana', '3X'),
+      ('Ledum palustre', '3X'),
+      ('Magnesia phosphorica', '10X'),
+      ('Rhus toxicodendron', '6X'),
+      ('Viscum album', '3X'),
+    ],
+  ),
+  KnownCombination(
     name: 'Leg Cramps PM',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Calcarea carbonica', '12X'),
       ('Causticum', '12X'),
@@ -347,6 +458,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Calms Forté',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Avena sativa', '4X'),
       ('Calcarea phosphorica', '3X'),
@@ -363,6 +475,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Restful Legs',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Arsenicum album', '12X'),
       ('Lycopodium clavatum', '6X'),
@@ -376,6 +489,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Restful Legs PM',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Arsenicum album', '12X'),
       ('Chamomilla', '3X'),
@@ -391,6 +505,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Bioplasma',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Calcarea fluorica', '6X'),
       ('Calcarea phosphorica', '3X'),
@@ -410,6 +525,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Nerve Tonic',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Calcarea phosphorica', '3X'),
       ('Ferrum metallicum', '3X'),
@@ -422,6 +538,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Backache Relief',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Aconitum napellus', '6X'),
       ('Arnica montana', '6X'),
@@ -435,6 +552,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Seasonal Allergy Relief',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Allium cepa', '6X'),
       ('Cucumis sativus', '12X'),
@@ -448,6 +566,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Defend Cold and Mucus',
     maker: "Hyland's",
     form: 'Liquid',
+    forms: ['Liquid'],
     ingredients: [
       ('Bryonia alba', '6X'),
       ('Euphrasia officinalis', '6X'),
@@ -463,6 +582,7 @@ const knownCombinations = <KnownCombination>[
     name: "Cold 'n Cough 4 Kids",
     maker: "Hyland's",
     form: 'Liquid',
+    forms: ['Liquid'],
     ingredients: [
       ('Allium cepa', '6X'),
       ('Hepar sulphuris calcareum', '12X'),
@@ -477,6 +597,7 @@ const knownCombinations = <KnownCombination>[
     name: "Sniffles 'n Sneezes 4 Kids",
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Aconitum napellus', '6X'),
       ('Allium cepa', '6X'),
@@ -488,6 +609,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Baby Oral Pain Relief',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Arnica montana', '30X'),
       ('Calcarea carbonica', '12X'),
@@ -501,6 +623,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Earache Drops',
     maker: "Hyland's",
     form: 'Liquid',
+    forms: ['Liquid'],
     ingredients: [
       ('Belladonna', '30C'),
       ('Calcarea carbonica', '30C'),
@@ -514,6 +637,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Tiny Cold',
     maker: "Hyland's",
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Eupatorium perfoliatum', '6X'),
       ('Euphrasia officinalis', '6X'),
@@ -525,6 +649,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Earache Relief',
     maker: 'Similasan',
     form: 'Liquid',
+    forms: ['Liquid'],
     ingredients: [
       ('Chamomilla', '10X'),
       ('Mercurius solubilis', '15X'),
@@ -535,6 +660,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Ear Wax Relief',
     maker: 'Similasan',
     form: 'Liquid',
+    forms: ['Liquid'],
     ingredients: [
       ('Causticum', '12X'),
       ('Graphites', '15X'),
@@ -546,6 +672,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Ear Ringing Remedy',
     maker: 'Similasan',
     form: 'Liquid',
+    forms: ['Liquid'],
     ingredients: [
       ('Arnica montana', '15X'),
       ('Chininum sulphuricum', '12X'),
@@ -561,6 +688,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Traumeel',
     maker: 'Heel',
     form: 'Ointment',
+    forms: ['Ointment'],
     ingredients: [
       ('Aconitum napellus', '1X'),
       ('Arnica montana', '3X'),
@@ -582,6 +710,7 @@ const knownCombinations = <KnownCombination>[
     name: 'Zeel',
     maker: 'Heel',
     form: 'Ointment',
+    forms: ['Ointment'],
     ingredients: [
       ('Alpha-lipoicum acidum', '6X'),
       ('Arnica montana', '2X'),
@@ -604,6 +733,7 @@ const knownCombinations = <KnownCombination>[
     name: 'T-Relief',
     maker: 'MediNatura',
     form: 'Tablets',
+    forms: ['Tablets'],
     ingredients: [
       ('Aconitum napellus', '3M'),
       ('Arnica montana', '3X'),
@@ -618,6 +748,48 @@ const knownCombinations = <KnownCombination>[
       ('Millefolium', '2X'),
       ('Ruta graveolens', '4X'),
       ('Symphytum officinale', '8X'),
+    ],
+  ),
+  KnownCombination(
+    name: 'T-Relief',
+    maker: 'MediNatura',
+    form: 'Gel',
+    forms: ['Gel'],
+    ingredients: [
+      ('Aconitum napellus', '1X'),
+      ('Arnica montana', '1X'),
+      ('Baptisia tinctoria', '4X'),
+      ('Belladonna', '2X'),
+      ('Bellis perennis', '2X'),
+      ('Calendula officinalis', '1X'),
+      ('Chamomilla', '2X'),
+      ('Echinacea angustifolia', '1X'),
+      ('Hamamelis virginiana', '2X'),
+      ('Hypericum perforatum', '6X'),
+      ('Millefolium', '2X'),
+      ('Ruta graveolens', '2X'),
+      ('Symphytum officinale', '4X'),
+    ],
+  ),
+  KnownCombination(
+    name: 'T-Relief',
+    maker: 'MediNatura',
+    form: 'Ointment',
+    forms: ['Ointment'],
+    ingredients: [
+      ('Aconitum napellus', '1X'),
+      ('Arnica montana', '1X'),
+      ('Baptisia tinctoria', '4X'),
+      ('Belladonna', '2X'),
+      ('Bellis perennis', '2X'),
+      ('Calendula officinalis', '1X'),
+      ('Chamomilla', '2X'),
+      ('Echinacea angustifolia', '1X'),
+      ('Hamamelis virginiana', '2X'),
+      ('Hypericum perforatum', '6X'),
+      ('Millefolium', '2X'),
+      ('Ruta graveolens', '4X'),
+      ('Symphytum officinale', '4X'),
     ],
   ),
 ];

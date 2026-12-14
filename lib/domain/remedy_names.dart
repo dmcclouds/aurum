@@ -249,6 +249,8 @@ Graphites | graph | Graphites naturalis
 Grindelia robusta | grin |
 Guaiacum | guaj | Guaiacum officinale
 Hamamelis virginiana | ham | Hamamelis
+Harpagophytum procumbens | harp | Devil's claw
+Harpagophytum zeyheri | harp-z |
 Hedera helix | hed |
 Hekla lava | hecla |
 Helleborus niger | hell | Helleborus
@@ -398,7 +400,7 @@ Radium bromatum | rad-br |
 Ranunculus bulbosus | ran-b |
 Ranunculus sceleratus | ran-s |
 Raphanus sativus | raph |
-Ratanhia | rat | Krameria triandra
+Ratanhia | rat | Krameria triandra; Krameria lappacea
 Rauwolfia serpentina | rauw |
 Rheum | rheum | Rheum palmatum
 Rhododendron chrysanthum | rhod |

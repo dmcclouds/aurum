@@ -46,8 +46,18 @@ void main() {
     test('each has a unique name, a maker and at least two remedies, all '
         'spelled as Aurum spells them, with potencies that read', () {
       expect(knownCombinations.length, greaterThanOrEqualTo(40));
-      final names = knownCombinations.map((c) => c.name.toLowerCase());
-      expect(names.toSet(), hasLength(knownCombinations.length));
+      // One entry per formula: a name repeats only with other forms, and
+      // no form of a name is in two of its entries.
+      final byName = <String, List<String>>{};
+      for (final c in knownCombinations) {
+        expect(c.forms, isNotEmpty, reason: c.name);
+        expect(c.form, c.forms.first, reason: c.name);
+        final forms = byName.putIfAbsent(c.name.toLowerCase(), () => []);
+        for (final form in c.forms) {
+          expect(forms, isNot(contains(form)), reason: '${c.name} $form');
+          forms.add(form);
+        }
+      }
       for (final c in knownCombinations) {
         expect(c.maker, isNotEmpty, reason: c.name);
         expect(c.ingredients.length, greaterThanOrEqualTo(2), reason: c.name);
@@ -56,6 +66,34 @@ void main() {
           expect(Potency.tryParse(potency), isNotNull, reason: c.name);
         }
       }
+    });
+
+    test('where forms hold different remedies, the form picks the '
+        'formula; pellets or tablets when the form is unknown', () {
+      final pellets = knownCombinationNamed('HemCalm')!;
+      expect(pellets.form, anyOf('Pellets', 'Tablets'));
+      expect(knownCombinationNamed('hemcalm', form: 'Tablets'), same(pellets));
+      final ointment = knownCombinationNamed('HemCalm', form: 'ointment')!;
+      expect(ointment.form, 'Ointment');
+      expect(ointment.ingredients, isNot(pellets.ingredients));
+      expect(knownCombinationNamed('HemCalm', form: 'Spray'), same(pellets));
+      expect(knownCombinationFormulas('ColdCalm'), hasLength(2));
+      expect(knownCombinationFormulas('Calms Forté'), hasLength(1));
+    });
+
+    test('a label naming the form picks that formula', () {
+      expect(
+        knownCombinationOnLabel(['BOIRON', 'HemCalm', 'Ointment'])?.form,
+        'Ointment',
+      );
+      expect(
+        knownCombinationOnLabel(['BOIRON', 'HemCalm', '96 tablets'])?.form,
+        anyOf('Pellets', 'Tablets'),
+      );
+      expect(
+        knownCombinationOnLabel(['HemCalm', 'Suppositories'])?.form,
+        'Suppositories',
+      );
     });
 
     test('found by name, ignoring case, spaces and accents', () {

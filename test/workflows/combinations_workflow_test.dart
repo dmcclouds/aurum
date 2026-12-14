@@ -1,3 +1,4 @@
+import 'package:aurum/domain/combination_directory.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:flutter/material.dart';
@@ -31,7 +32,12 @@ void main() {
     await _openAdd(app, tester);
 
     await enter(tester, fieldIn(const ValueKey('name')), 'coldc');
-    await tapAndSettle(tester, find.textContaining('ColdCalm · Boiron'));
+    // Its forms differ, so each formula is its own suggestion.
+    expect(find.textContaining('ColdCalm · Boiron · Liquid'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.textContaining('ColdCalm · Boiron · Pellets'),
+    );
     expect(fieldWithText('Allium cepa'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
@@ -159,6 +165,59 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('edit')));
     expect(fieldWithText('4X, 30X'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a brand whose forms differ: choosing the form switches the '
+      'remedies, until the user edits them', (tester) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await enter(tester, fieldIn(const ValueKey('name')), 'hemcalm');
+    await tapAndSettle(
+      tester,
+      find.textContaining('HemCalm · Boiron · Pellets'),
+    );
+    final pellets = knownCombinationNamed('HemCalm', form: 'Pellets')!;
+    final ointment = knownCombinationNamed('HemCalm', form: 'Ointment')!;
+    expect(fieldWithText(pellets.ingredients.first.$2), findsWidgets);
+
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Ointment').last);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.products()).single;
+    expect(saved.form, 'Ointment');
+    expect(saved.ingredients.map((i) => (i.name, i.potency?.label)).toList(), [
+      for (final (n, p) in ointment.ingredients) (n, p),
+    ]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('remedies the user edited stay when the form changes', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await enter(tester, fieldIn(const ValueKey('name')), 'hemcalm');
+    await tapAndSettle(
+      tester,
+      find.textContaining('HemCalm · Boiron · Pellets'),
+    );
+    await enter(tester, fieldIn(const ValueKey('ingredient-potency-0')), '30C');
+
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Ointment').last);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.products()).single;
+    final pellets = knownCombinationNamed('HemCalm')!;
+    expect(saved.form, 'Ointment');
+    expect(saved.ingredients, hasLength(pellets.ingredients.length));
+    expect(saved.ingredients.first.potency?.label, '30C');
     await app.close(tester);
   }, variant: ios);
 }

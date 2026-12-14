@@ -38,6 +38,17 @@ final expiryRemindersOnProvider = StreamProvider<bool>(
       .map((value) => value == 'true'),
 );
 
+/// Where cases show as a list of slots instead of a grid, on this device.
+const caseAsListKey = 'cases.asList';
+
+/// True when cases show their slots as a list. A grid unless chosen.
+final caseAsListProvider = StreamProvider<bool>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(caseAsListKey)
+      .map((value) => value == 'true'),
+);
+
 final productsProvider = StreamProvider<List<Product>>(
   (ref) => ref.watch(repositoryProvider).watchProducts(),
 );

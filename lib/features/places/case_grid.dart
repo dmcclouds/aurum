@@ -33,6 +33,13 @@ class CaseGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final occupancy = slotOccupancy(location, products);
+    // A slot can hold more than one (Keep both); the tile says so.
+    final held = <int, int>{};
+    for (final p in products) {
+      if (p.locationId == location.id && p.slot != null) {
+        held[p.slot!] = (held[p.slot!] ?? 0) + 1;
+      }
+    }
     final count = location.slotCount ?? 0;
     return GridView.builder(
       shrinkWrap: shrinkWrap,
@@ -50,6 +57,7 @@ class CaseGrid extends StatelessWidget {
         return _SlotTile(
           slot: slot,
           product: occupancy[slot],
+          others: (held[slot] ?? 1) - 1,
           highlighted: slot == highlight,
           onTap: () => onSlotTap(slot, occupancy[slot]),
           onLongPress: occupancy[slot] == null || onSlotLongPress == null
@@ -67,11 +75,15 @@ class _SlotTile extends StatelessWidget {
     required this.product,
     required this.highlighted,
     required this.onTap,
+    this.others = 0,
     this.onLongPress,
   });
 
   final int slot;
   final Product? product;
+
+  /// How many more products share this slot.
+  final int others;
   final bool highlighted;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
@@ -98,6 +110,7 @@ class _SlotTile extends StatelessWidget {
           : [
               'Slot $slot',
               p.title,
+              if (others > 0) 'and $others more',
               if (p.level != null) levelLabel(p.level!),
             ].join(', '),
       excludeSemantics: true,
@@ -151,13 +164,17 @@ class _SlotTile extends StatelessWidget {
                     height: 1.15,
                   ),
                 ),
-                if (p.potency != null)
-                  Text(
-                    p.potency!.label,
-                    style: PasTypography.caption.copyWith(
-                      color: colors.primaryAction,
-                    ),
+                Text(
+                  [
+                    ?p.potency?.label,
+                    if (others > 0) '+$others more',
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PasTypography.caption.copyWith(
+                    color: colors.primaryAction,
                   ),
+                ),
               ],
             ],
           ),
