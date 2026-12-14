@@ -10,6 +10,7 @@ import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
+import '../product/quick_actions.dart';
 import 'remedy_list.dart';
 
 /// Everything held of one remedy: its products grouped by potency, each
@@ -111,6 +112,8 @@ class RemedyScreen extends ConsumerWidget {
                               underRemedy: true,
                               onTap: () =>
                                   context.push('/product/${product.id}'),
+                              onLongPress: () =>
+                                  showProductMenu(context, ref, product),
                             ),
                           ],
                         ],

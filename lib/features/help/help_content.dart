@@ -85,7 +85,10 @@ const helpSections = <HelpSection>[
         'product of it and where each one is. Products lists them all, in the '
         'order you choose.',
     'The scan button on the Inventory tab finds where a product is from its '
-        'barcode.',
+        'barcode. Then tap Empty, Low or Add to list right there; with spares, '
+        'Used one opens the next.',
+    'Press and hold a product on a remedy page, or after a scan, to set its '
+        'level or quantity, move it, or change the list without opening it.',
     'Press and hold a product to select several, then change their level, '
         'move them, add them to the list or delete them together.',
   ]),

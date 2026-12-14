@@ -12,6 +12,7 @@ import '../places/case_grid.dart';
 import '../places/location_picker.dart';
 import '../reorder/receive.dart';
 import 'product_form_screen.dart';
+import 'quick_actions.dart';
 
 class ProductDetailScreen extends ConsumerWidget {
   const ProductDetailScreen({required this.productId, super.key});
@@ -122,19 +123,8 @@ class ProductDetailScreen extends ConsumerWidget {
           _padded(
             LevelPicker(
               value: product.level,
-              onChanged: (level) async {
-                // With spares, Empty opens the next one (see withLevel).
-                final opensNext =
-                    level == StockLevel.empty && product.quantity > 1;
-                await service.setLevel(product, level);
-                if (opensNext && context.mounted) {
-                  showMessage(
-                    context,
-                    'Next one opened · ${product.quantity - 1} left',
-                    onUndo: () => service.updateProduct(product),
-                  );
-                }
-              },
+              onChanged: (level) =>
+                  setLevelAndTell(context, service, product, level),
             ),
           ),
           const SectionLabel('Location'),

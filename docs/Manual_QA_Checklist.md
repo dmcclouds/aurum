@@ -18,6 +18,9 @@ before each release.
 - [ ] Read label from a photo-library image works (Photos, on the label camera).
 - [ ] The label camera shows a frame with dimmed surroundings. Text outside the frame (a second
       label, a shelf tag) is not read; text slightly over the edge still is.
+- [ ] Scan a product you own: Empty / Used one, Low and Add to list work from the sheet, and the
+      result shows in the sheet with Undo. Press and hold the row for the full menu.
+- [ ] Press and hold a product on a remedy page opens the menu (with a haptic), not the product.
 - [ ] The barcode scanner only scans a barcode inside its frame: hold two tubes so one code is
       outside the frame and check the inside one is the one found.
 - [ ] Light toggles the torch on both camera screens.

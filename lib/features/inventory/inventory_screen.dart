@@ -13,6 +13,7 @@ import '../capture/capture.dart';
 import '../common/widgets.dart';
 import '../places/location_picker.dart';
 import '../product/product_form_screen.dart';
+import '../product/quick_actions.dart';
 import 'filter_sheet.dart';
 import 'remedy_list.dart';
 
@@ -590,13 +591,32 @@ Future<void> showFoundSheet(BuildContext context, BarcodeMatch match) =>
       builder: (context) => _FoundSheet(match: match),
     );
 
-class _FoundSheet extends ConsumerWidget {
+class _FoundSheet extends ConsumerStatefulWidget {
   const _FoundSheet({required this.match});
 
   final BarcodeMatch match;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_FoundSheet> createState() => _FoundSheetState();
+}
+
+class _FoundSheetState extends ConsumerState<_FoundSheet> {
+  // What the last action did, shown in the sheet: a message at the bottom
+  // of the screen would be drawn behind it.
+  String? _note;
+  VoidCallback? _undo;
+
+  void _tell(String text, {VoidCallback? onUndo}) {
+    if (!mounted) return;
+    setState(() {
+      _note = text;
+      _undo = onUndo;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final match = widget.match;
     final products = ref.watch(productsProvider).value ?? const [];
     final tree = ref.watch(locationTreeProvider);
     final now = ref.watch(clockProvider)();
@@ -649,7 +669,7 @@ class _FoundSheet extends ConsumerWidget {
             child: ListView(
               shrinkWrap: true,
               children: [
-                for (final product in owned)
+                for (final product in owned) ...[
                   ProductRow(
                     product: product,
                     locations: tree,
@@ -658,10 +678,54 @@ class _FoundSheet extends ConsumerWidget {
                       Navigator.pop(context);
                       context.push('/product/${product.id}');
                     },
+                    key: ValueKey('found-${product.id}'),
+                    onLongPress: () => showProductMenu(
+                      context,
+                      ref,
+                      product,
+                      tell: _tell,
+                      onOpen: () {
+                        Navigator.pop(context);
+                        context.push('/product/${product.id}');
+                      },
+                    ),
                   ),
+                  QuickActions(product: product, tell: _tell),
+                ],
               ],
             ),
           ),
+          if (_note != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+              child: Row(
+                children: [
+                  Icon(Icons.check, size: 18, color: colors.success),
+                  const SizedBox(width: PasSpacing.compact),
+                  Expanded(
+                    child: Text(
+                      _note!,
+                      key: const ValueKey('found-note'),
+                      style: PasTypography.bodyStandard.copyWith(
+                        color: colors.evidenceText,
+                      ),
+                    ),
+                  ),
+                  if (_undo != null)
+                    TextButton(
+                      key: const ValueKey('found-undo'),
+                      onPressed: () {
+                        _undo!();
+                        setState(() {
+                          _note = 'Undone';
+                          _undo = null;
+                        });
+                      },
+                      child: const Text('Undo'),
+                    ),
+                ],
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(PasSpacing.page),
             child: PasButton(
