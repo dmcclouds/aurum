@@ -105,6 +105,8 @@ const helpSections = <HelpSection>[
         'list.',
     'Without Pro, you can still view, edit, move and reorder everything you '
         'have, however many that is.',
+    'Need help with a purchase? The Customer ID at the bottom of Settings '
+        'identifies it. Tap it to copy.',
   ]),
   HelpSection('Spreadsheets', [
     'Settings › Export makes a CSV file of everything, which opens in Excel, '

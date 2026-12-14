@@ -80,6 +80,9 @@ class FakePurchases implements PurchaseService {
   Future<bool> restore() async => isPro;
 
   @override
+  Future<String?> customerId() async => r'$RCAnonymousID:test-customer';
+
+  @override
   Future<void> dispose() => _changes.close();
 }
 

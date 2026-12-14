@@ -40,6 +40,10 @@ abstract interface class PurchaseService {
   /// Returns whether Pro is unlocked afterwards.
   Future<bool> restore();
 
+  /// This install's customer ID in RevenueCat, for finding a purchase when
+  /// helping someone with it. Null when the store is not set up.
+  Future<String?> customerId();
+
   Future<void> dispose();
 }
 
@@ -105,6 +109,16 @@ class RevenueCatPurchaseService implements PurchaseService {
     _isPro = pro;
     unawaited(_saveCache(pro));
     if (!_changes.isClosed) _changes.add(pro);
+  }
+
+  @override
+  Future<String?> customerId() async {
+    if (!_configured) return null;
+    try {
+      return await Purchases.appUserID;
+    } on Object {
+      return null;
+    }
   }
 
   Future<Package?> _package() async {

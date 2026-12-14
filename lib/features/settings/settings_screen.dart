@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:veralume_domain/domain/sync/sync_transport.dart';
@@ -129,6 +130,7 @@ class SettingsScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: PasTypography.caption.copyWith(color: colors.conclusionText),
           ),
+          const _CustomerId(),
           const SizedBox(height: PasSpacing.section),
         ],
       ),
@@ -165,5 +167,58 @@ class SettingsScreen extends ConsumerWidget {
     if (hours < 24) return hours == 1 ? '1 hour ago' : '$hours hours ago';
     final days = hours ~/ 24;
     return days == 1 ? 'yesterday' : '$days days ago';
+  }
+}
+
+/// The purchase record's ID, for support: kept small at the very bottom,
+/// where it is out of the way but can be found and copied when someone
+/// needs help with their purchase.
+class _CustomerId extends ConsumerWidget {
+  const _CustomerId();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    return FutureBuilder<String?>(
+      future: ref.watch(appServicesProvider).purchases.customerId(),
+      builder: (context, snapshot) {
+        final id = snapshot.data;
+        if (id == null || id.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: PasSpacing.generous),
+          child: Semantics(
+            button: true,
+            label: 'Customer ID $id. Copy',
+            excludeSemantics: true,
+            child: GestureDetector(
+              key: const ValueKey('customer-id'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () async {
+                await Clipboard.setData(ClipboardData(text: id));
+                if (context.mounted) showMessage(context, 'Customer ID copied');
+              },
+              child: Column(
+                children: [
+                  Text(
+                    'Customer ID',
+                    style: PasTypography.caption.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                  const SizedBox(height: PasSpacing.extraTight),
+                  Text(
+                    id,
+                    textAlign: TextAlign.center,
+                    style: PasTypography.caption.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
