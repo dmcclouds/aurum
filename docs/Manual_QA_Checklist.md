@@ -76,7 +76,9 @@ before each release.
 
 - [ ] Places › kit button lists Boiron, Helios and Washington Homeopathic kits. Adding one creates a
       case with a slot per bottle, fills it, and opens it.
-- [ ] On the free version, a large kit offers Pro, or adding only what fits.
+- [ ] On the free version, a large kit offers Pro, or adding only what fits. Not now adds nothing,
+      not even the case.
+- [ ] Deleting a place that holds anything offers Delete everything, Keep contents, or Cancel.
 - [ ] Compare one real kit you own against its list. Note any slot-order differences.
 
 ## Expiry reminders

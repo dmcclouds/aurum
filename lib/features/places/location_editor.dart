@@ -4,6 +4,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../domain/location.dart';
+import '../../domain/product.dart';
 import '../common/widgets.dart';
 import 'location_picker.dart';
 
@@ -188,26 +189,80 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
   }
 }
 
-/// Confirms and deletes a place, moving what it held up one level. Returns
-/// whether it was deleted, so the caller acts on what happened rather than
-/// on a re-read that may not have caught up yet.
+enum _DeleteChoice { everything, placeOnly }
+
+/// Confirms and deletes a place. If anything is in it, the user chooses
+/// between deleting it all and keeping the contents, which move up one
+/// level. Returns whether it was deleted, so the caller acts on what
+/// happened rather than on a re-read that may not have caught up yet.
 Future<bool> deleteLocationWithConfirm(
   BuildContext context,
   WidgetRef ref,
   Location location,
 ) async {
   final tree = ref.read(locationTreeProvider);
+  final service = ref.read(inventoryServiceProvider);
+  final inside = tree.subtreeIds(location.id);
+  final products = (ref.read(productsProvider).value ?? const <Product>[])
+      .where((p) => inside.contains(p.locationId))
+      .length;
+  final places = inside.length - 1;
+
+  if (products == 0 && places == 0) {
+    final ok = await confirm(
+      context,
+      title: 'Delete ${location.name}?',
+      message: 'It is empty.',
+      action: 'Delete',
+      destructive: true,
+    );
+    if (!ok) return false;
+    await service.deleteLocation(location);
+    return true;
+  }
+
   final parent = location.parentId == null ? null : tree[location.parentId];
-  final ok = await confirm(
-    context,
-    title: 'Delete ${location.name}?',
-    message: parent == null
-        ? 'Its contents will have no location.'
-        : 'Its contents move to ${parent.name}.',
-    action: 'Delete',
-    destructive: true,
+  final holds = [
+    if (products > 0) products == 1 ? '1 product' : '$products products',
+    if (places > 0) places == 1 ? '1 place' : '$places places',
+  ].join(' and ');
+  final keptWhere = parent == null ? 'with no place' : 'in ${parent.name}';
+  final colors = context.pasColors;
+  final choice = await showDialog<_DeleteChoice>(
+    context: context,
+    builder: (context) => AlertDialog.adaptive(
+      title: Text('Delete ${location.name}?'),
+      content: Text(
+        'It holds $holds. Delete everything, or keep the contents $keptWhere?',
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('delete-everything'),
+          onPressed: () => Navigator.pop(context, _DeleteChoice.everything),
+          style: TextButton.styleFrom(
+            foregroundColor: colors.destructiveAction,
+          ),
+          child: const Text('Delete everything'),
+        ),
+        TextButton(
+          key: const ValueKey('delete-place-only'),
+          onPressed: () => Navigator.pop(context, _DeleteChoice.placeOnly),
+          child: const Text('Keep contents'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ],
+    ),
   );
-  if (!ok) return false;
-  await ref.read(inventoryServiceProvider).deleteLocation(location);
+  switch (choice) {
+    case null:
+      return false;
+    case _DeleteChoice.everything:
+      await service.deleteLocationWithContents(location);
+    case _DeleteChoice.placeOnly:
+      await service.deleteLocation(location);
+  }
   return true;
 }

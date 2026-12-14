@@ -82,8 +82,8 @@ const helpSections = <HelpSection>[
         'in Places adds it as a case with every remedy in place. Slots follow '
         "the maker's list, which may differ from your case; move any remedy "
         'to its real slot. Check the contents against your kit.',
-    'Deleting a place moves what was in it up one level. Nothing else is '
-        'deleted.',
+    'Deleting a place that holds anything asks first: delete everything in '
+        'it too, or keep the contents, which move up one level.',
   ]),
   HelpSection('Finding things', [
     'Search by any mix of words: "arnica 1m", "kitchen low" or "boiron 30c". '

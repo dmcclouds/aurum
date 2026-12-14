@@ -51,6 +51,34 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('declining Pro for a kit over the limit adds nothing, not even '
+      'the case', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+
+    await _addHeliosBasic36(tester);
+    expect(find.text('Aurum Pro'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Not now'));
+
+    expect(await app.repo.productCount(), 0);
+    expect(await app.repo.locations(), isEmpty);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('adding only the first 20 of a kit keeps the case', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+
+    await _addHeliosBasic36(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('paywall-partial')));
+
+    expect(await app.repo.productCount(), 20);
+    expect((await app.repo.locations()).single.slotCount, 36);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('fill an existing case from a maker kit', (tester) async {
     final app = TestApp.create(pro: true);
     final travel = await app.services.inventory.createLocation(

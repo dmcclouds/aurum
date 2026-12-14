@@ -159,6 +159,23 @@ class InventoryService {
     });
   }
 
+  /// Deletes [location], the places inside it, and every product in any of
+  /// them. Returns how many products were deleted.
+  Future<int> deleteLocationWithContents(Location location) async {
+    final ids = LocationTree(await _repo.locations()).subtreeIds(location.id);
+    final productIds = [
+      for (final product in await _repo.products())
+        if (ids.contains(product.locationId)) product.id,
+    ];
+    await _repo.transaction(() async {
+      await _repo.deleteProducts(productIds);
+      for (final id in ids) {
+        await _repo.deleteLocation(id);
+      }
+    });
+    return productIds.length;
+  }
+
   /// Moves everything directly in [from] into [to] (see
   /// contentsAfterMoving). Returns how many products moved.
   Future<int> moveContents(Location from, Location to) async {

@@ -107,12 +107,12 @@ Future<void> addMakerKit(BuildContext context, WidgetRef ref) async {
     ({partial = false}) =>
         service.fillCaseFromTemplate(kit.template, location, partial: partial),
   );
+  if (added == null || added.isEmpty) {
+    // Declined: leave nothing behind, not even the empty case.
+    await service.deleteLocation(location);
+    return;
+  }
   if (!context.mounted) return;
-  showMessage(
-    context,
-    added == null || added.isEmpty
-        ? 'Added ${location.name}, empty.'
-        : 'Added ${location.name} · ${added.length} remedies',
-  );
+  showMessage(context, 'Added ${location.name} · ${added.length} remedies');
   await context.push('/places/${location.id}');
 }

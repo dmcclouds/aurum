@@ -104,11 +104,68 @@ void main() {
     await tapAndSettle(tester, find.text('Cabinet'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
     await tapAndSettle(tester, find.text('Delete place'));
-    expect(find.text('Its contents move to Office.'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Delete').last);
+    expect(
+      find.text(
+        'It holds 1 product. Delete everything, or keep the contents in Office?',
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete-place-only')));
 
     expect((await app.repo.product('a'))!.locationId, office.id);
     expect(find.text('Office'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('deleting a place with everything in it deletes the places and '
+      'products inside, and nothing else', (tester) async {
+    final app = TestApp.create();
+    final service = app.services.inventory;
+    final kit = await service.createLocation(name: 'Kit');
+    final pocket = await service.createLocation(
+      name: 'Pocket',
+      parentId: kit.id,
+    );
+    final drawer = await service.createLocation(name: 'Drawer');
+    await app.repo.saveProducts([
+      testProduct('a', 'Sepia', locationId: kit.id),
+      testProduct('b', 'Arnica montana', locationId: pocket.id),
+      testProduct('c', 'Sulphur', locationId: drawer.id),
+    ]);
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Kit'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
+    await tapAndSettle(tester, find.text('Delete place'));
+    expect(
+      find.text(
+        'It holds 2 products and 1 place. Delete everything, or keep the '
+        'contents with no place?',
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete-everything')));
+
+    expect((await app.repo.products()).map((p) => p.id), ['c']);
+    expect((await app.repo.locations()).map((l) => l.id), [drawer.id]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('cancelling the delete keeps everything', (tester) async {
+    final app = TestApp.create();
+    final kit = await app.services.inventory.createLocation(name: 'Kit');
+    await app.repo.saveProduct(testProduct('a', 'Sepia', locationId: kit.id));
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Kit'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
+    await tapAndSettle(tester, find.text('Delete place'));
+    await tapAndSettle(tester, find.text('Cancel').last);
+
+    expect(await app.repo.productCount(), 1);
+    expect(await app.repo.locations(), hasLength(1));
     await app.close(tester);
   }, variant: ios);
 }
