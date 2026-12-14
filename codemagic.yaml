@@ -13,8 +13,8 @@ workflows:
       # the same team key works for Aurum.
       app_store_connect: Codemagic
     environment:
-      # REVENUECAT_IOS_API_KEY lives in this app's Environment variables
-      # tab, in a group named aurum_secrets.
+      # REVENUECAT_IOS_API_KEY and PAS_READ_TOKEN live in this app's
+      # Environment variables tab, in a group named aurum_secrets.
       groups:
         - aurum_secrets
       flutter: 3.44.4
@@ -24,7 +24,7 @@ workflows:
       - name: Verify required env vars are set
         script: |
           missing=""
-          for v in REVENUECAT_IOS_API_KEY; do
+          for v in REVENUECAT_IOS_API_KEY PAS_READ_TOKEN; do
             if [ -z "${!v}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
@@ -56,6 +56,11 @@ workflows:
       - name: Get Flutter packages
         script: |
           set -e
+          # The shared VeraLume packages come from the private dmcclouds/pas
+          # repository, which Codemagic's own checkout cannot read. A
+          # read-only, fine-grained GitHub token for that one repository is
+          # used for it alone; every other GitHub URL is left untouched.
+          git config --global             url."https://x-access-token:${PAS_READ_TOKEN}@github.com/dmcclouds/pas.git".insteadOf             "https://github.com/dmcclouds/pas.git"
           flutter packages pub get
       - name: Install pods
         script: |
