@@ -22,6 +22,10 @@ before each release.
 - [ ] "Save and add another" moves on to the next free slot.
 
 ## Sync (two devices, same Apple ID)
+- [ ] Check the CloudKit Console's **Production** environment, not Development: it lists Product,
+      Location, Barcode, CaseTemplate and SavedView, each with a `payloadJSON` String field. If
+      any is missing, every save of that type fails with "Cannot create new type X in production
+      schema".
 - [ ] An edit on device A shows on B after B is opened. Deletes sync too.
 - [ ] Editing the same product on both while offline keeps the later edit on both devices.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.

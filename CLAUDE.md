@@ -35,6 +35,11 @@ commit. Changes to `pas` go on a branch and are never merged without review.
   Sync carries the whole JSON payload, so it needs no change.
 - **Sync safety.** Deletes always write a tombstone. Dirty flags clear only when the uploaded
   content is unchanged. Conflicts are resolved last-writer-wins by `updatedAt`.
+- **A new synced record type needs a CloudKit schema deploy.** Device and TestFlight builds use
+  CloudKit's Production environment, which never creates record types itself. Each type in
+  `RecordType` (`inventory_repository.dart`) must exist in the CloudKit Console with one String
+  field, `payloadJSON`, and be deployed to Production. New fields need nothing, because
+  everything lives inside that one JSON field.
 - **Existing data is never locked.** The free limit (20 products) only gates *adding*.
 - **Help stays current.** `lib/features/help/help_content.dart` is tested against the code
   (`test/features/help_content_test.dart`). Update both when behaviour changes.
