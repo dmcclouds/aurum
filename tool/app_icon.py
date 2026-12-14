@@ -1,8 +1,9 @@
-"""Draws Aurum's app icon: a metallic gold apothecary bottle with "Au"
-(gold's chemical symbol, Latin aurum) cut through it, on deep apothecary
-green. Gold says the name; the bottle says what the app keeps.
+"""Draws Aurum's app icon: a metallic gold homeopathic vial (a straight
+tube with a rolled lip and a cork) whose framed paper label reads "Au",
+gold's chemical symbol (Latin aurum), on deep apothecary green. Gold says
+the name; the vial says what the app keeps.
 
-The letters and bottle are drawn from geometric shapes, not typed in a
+The letters and vial are drawn from geometric shapes, not typed in a
 font, so the mark carries no font licence. Run from the repository root:
 
     python tool/app_icon.py
@@ -66,24 +67,32 @@ def au(d, cx, cy, h, w):
     pen(d, [(l + U, xh), (l + U, base)], w)
 
 
-def tangent(px, py, cx, cy, r, side):
-    """Where a line from (px, py) touches the circle: the bottle's shoulder."""
-    a = math.atan2(py - cy, px - cx); b = math.acos(r / math.hypot(px - cx, py - cy))
-    return cx + r * math.cos(a + side * b), cy + r * math.sin(a + side * b)
-
-
 def render():
-    L, R, top, bottom, r = 284, 740, 330, 884, 150
-    bottle = Image.new('L', (S, S), 0); d = ImageDraw.Draw(bottle)
-    d.rounded_rectangle([L * k, top * k, R * k, bottom * k], radius=r * k, fill=255)
-    d.rounded_rectangle([436 * k, 140 * k, 588 * k, 212 * k], radius=20 * k, fill=255)  # stopper
-    d.rectangle([462 * k, 200 * k, 562 * k, 300 * k], fill=255)  # neck
-    rc, lc = (R - r, top + r), (L + r, top + r)
-    tr, tl = tangent(562, 280, *rc, r, +1), tangent(462, 280, *lc, r, -1)
-    d.polygon([(x * k, y * k) for x, y in
-               [(462, 280), (562, 280), tr, rc, lc, tl]], fill=255)
-    letters = Image.new('L', (S, S), 0); au(ImageDraw.Draw(letters), 512, 628, 176, 48)
-    alpha = np.clip(np.asarray(bottle, float) - np.asarray(letters, float), 0, 255)[..., None] / 255
+    cx, half, top, bottom = 512, 170, 120, 910
+    vial = Image.new('L', (S, S), 0); d = ImageDraw.Draw(vial)
+
+    def box(x0, y0, x1, y1, r):
+        d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], radius=r * k, fill=255)
+
+    # Cork: slightly tapered, with a rounded cap.
+    ck = half - 34
+    d.polygon([((cx - ck) * k, (top + 20) * k), ((cx + ck) * k, (top + 20) * k),
+               ((cx + ck - 10) * k, (top + 150) * k), ((cx - ck + 10) * k, (top + 150) * k)],
+              fill=255)
+    box(cx - ck - 4, top, cx + ck + 4, top + 48, 20)
+    box(cx - half - 16, top + 138, cx + half + 16, top + 190, 22)  # rolled lip
+    box(cx - half, top + 170, cx + half, bottom, 40)  # tube
+
+    # Cut away: the framed label and the letters inside it.
+    cut = Image.new('L', (S, S), 0); c = ImageDraw.Draw(cut)
+    mid, rule = (top + 190 + bottom) / 2 + 10, 11
+    x0, x1, y0, y1 = cx - half + 30, cx + half - 30, mid - 150, mid + 150
+    c.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], radius=26 * k, fill=255)
+    c.rounded_rectangle([(x0 + rule) * k, (y0 + rule) * k, (x1 - rule) * k, (y1 - rule) * k],
+                        radius=(26 - rule / 2) * k, fill=0)
+    au(c, cx, mid, 108, 32)
+
+    alpha = np.clip(np.asarray(vial, float) - np.asarray(cut, float), 0, 255)[..., None] / 255
     img = np.array(GREEN, float) * (1 - alpha) + foil() * alpha
     return Image.fromarray(img.astype(np.uint8)).resize((1024, 1024), Image.LANCZOS)
 
