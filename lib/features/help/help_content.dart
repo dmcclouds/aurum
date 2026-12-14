@@ -26,7 +26,8 @@ const helpSections = <HelpSection>[
     'Scan barcode fills the details from a barcode you have saved before, or '
         'from the FDA directory. Many remedies are not listed there; fill it in '
         'once and Aurum knows that barcode from then on.',
-    'Read label takes a photo of the label and reads it on your phone. It '
+    'Read label takes a photo of the label and reads it on your phone. Fit '
+        'the remedy name in the frame; only what is inside it is read. It '
         'knows full names, other names and abbreviations. If the name could be '
         'more than one remedy, choose it from the list or tap Other. Check each '
         'field before saving.',

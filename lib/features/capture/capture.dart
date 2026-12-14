@@ -1,4 +1,6 @@
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
@@ -9,6 +11,7 @@ import '../../domain/label_reader.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/remedy_catalog.dart';
 import '../common/widgets.dart';
+import 'camera_frame.dart';
 
 /// What a scanned barcode turned out to be.
 sealed class BarcodeMatch {
@@ -52,29 +55,26 @@ Future<String?> scanBarcode(BuildContext context) =>
       ),
     );
 
-/// Takes a photo of a label and reads it on the device. Returns null when
-/// the user cancels or no text could be read.
+/// Takes a photo of a label, in a frame the user lines the label up in,
+/// and reads the text inside the frame on the device. Returns null when the
+/// user cancels or no text could be read.
 Future<ProductDraft?> readLabelPhoto(
   BuildContext context,
   AppServices services, {
   List<String> ownNames = const [],
   List<String> ownMakers = const [],
 }) async {
-  final XFile? photo;
-  try {
-    photo = await ImagePicker().pickImage(
-      source: ImageSource.camera,
-      maxWidth: 2400,
-      imageQuality: 90,
-    );
-  } on Object {
-    if (context.mounted) {
-      showMessage(context, 'The camera could not be opened.');
-    }
-    return null;
-  }
-  if (photo == null) return null;
-  final text = await services.textRecognizer.recognize(photo.path);
+  final shot = await Navigator.of(context).push<LabelShot>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => const LabelCameraScreen(),
+    ),
+  );
+  if (shot == null) return null;
+  final text = await services.textRecognizer.recognize(
+    shot.path,
+    region: shot.region,
+  );
   if (text == null) {
     if (context.mounted) {
       showMessage(context, 'No text found. Move closer, in good light.');
@@ -88,6 +88,266 @@ Future<ProductDraft?> readLabelPhoto(
   );
   if (draft.nameChoices.isEmpty || !context.mounted) return draft;
   return chooseRemedyName(context, draft);
+}
+
+/// A label photo and the part of it to read: the frame, as fractions of the
+/// photo from its top left. Null [region] reads the whole photo (one chosen
+/// from Photos, which was not framed).
+class LabelShot {
+  const LabelShot(this.path, this.region);
+  final String path;
+  final Rect? region;
+}
+
+/// The label camera: the preview with a frame to line the label up in.
+class LabelCameraScreen extends StatefulWidget {
+  const LabelCameraScreen({super.key});
+
+  @override
+  State<LabelCameraScreen> createState() => _LabelCameraScreenState();
+}
+
+class _LabelCameraScreenState extends State<LabelCameraScreen> {
+  CameraController? _controller;
+  bool _failed = false;
+  bool _torch = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final cameras = await availableCameras();
+      final back = cameras.firstWhere(
+        (camera) => camera.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+      final controller = CameraController(
+        back,
+        ResolutionPreset.veryHigh,
+        enableAudio: false,
+      );
+      await controller.initialize();
+      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() => _controller = controller);
+    } on Object {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleTorch() async {
+    final controller = _controller;
+    if (controller == null) return;
+    try {
+      await controller.setFlashMode(_torch ? FlashMode.off : FlashMode.torch);
+      setState(() => _torch = !_torch);
+    } on Object {
+      // No torch on this device; nothing to do.
+    }
+  }
+
+  Future<void> _take(Size view) async {
+    final controller = _controller;
+    if (controller == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final photo = await controller.takePicture();
+      if (!mounted) return;
+      Navigator.pop(
+        context,
+        LabelShot(
+          photo.path,
+          regionInPhoto(
+            view,
+            frameRect(view, forLabel: true),
+            _portraitAspect(controller),
+          ),
+        ),
+      );
+    } on Object {
+      if (mounted) {
+        setState(() => _busy = false);
+        showMessage(context, 'The photo could not be taken.');
+      }
+    }
+  }
+
+  Future<void> _fromPhotos() async {
+    try {
+      final photo = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 2400,
+      );
+      if (photo != null && mounted) {
+        Navigator.pop(context, LabelShot(photo.path, null));
+      }
+    } on Object {
+      if (mounted) showMessage(context, 'Photos could not be opened.');
+    }
+  }
+
+  /// The preview's width over height as held upright. The camera reports
+  /// its size sideways (landscape), so the portrait aspect is its inverse.
+  static double _portraitAspect(CameraController controller) {
+    final size = controller.value.previewSize;
+    if (size == null || size.width == 0 || size.height == 0) return 9 / 16;
+    final aspect = size.width / size.height;
+    return aspect > 1 ? 1 / aspect : aspect;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: const Text('Read label'),
+        actions: [
+          if (controller != null)
+            IconButton(
+              tooltip: 'Light',
+              icon: Icon(
+                _torch
+                    ? Icons.flashlight_off_outlined
+                    : Icons.flashlight_on_outlined,
+              ),
+              onPressed: _toggleTorch,
+            ),
+        ],
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final view = constraints.biggest;
+          final frame = frameRect(view, forLabel: true);
+          return Stack(
+            children: [
+              if (controller != null)
+                Positioned.fill(
+                  child: ClipRect(
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
+                        width: 1000 * _portraitAspect(controller),
+                        height: 1000,
+                        child: CameraPreview(controller),
+                      ),
+                    ),
+                  ),
+                ),
+              if (_failed)
+                const _CameraUnavailable(
+                  'The camera is not available. Allow camera access for '
+                  'Aurum in Settings, or choose a photo.',
+                )
+              else
+                CameraFrame(
+                  frame: frame,
+                  hint: 'Fit the remedy name in the frame.',
+                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: PasSpacing.section,
+                child: SafeArea(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: TextButton(
+                            key: const ValueKey('label-from-photos'),
+                            onPressed: _fromPhotos,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                            ),
+                            child: const Text('Photos'),
+                          ),
+                        ),
+                      ),
+                      _ShutterButton(
+                        onPressed: controller == null || _busy
+                            ? null
+                            : () => _take(view),
+                      ),
+                      const Expanded(child: SizedBox()),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ShutterButton extends StatelessWidget {
+  const _ShutterButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Semantics(
+      button: true,
+      label: 'Take photo',
+      child: GestureDetector(
+        key: const ValueKey('shutter'),
+        onTap: onPressed,
+        child: Container(
+          width: 76,
+          height: 76,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 4),
+          ),
+          padding: const EdgeInsets.all(5),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: enabled ? Colors.white : Colors.white38,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CameraUnavailable extends StatelessWidget {
+  const _CameraUnavailable(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(PasSpacing.page),
+      child: Text(
+        message,
+        key: const ValueKey('camera-unavailable'),
+        textAlign: TextAlign.center,
+        style: PasTypography.bodyStandard.copyWith(color: Colors.white),
+      ),
+    ),
+  );
 }
 
 /// When a label could mean several remedies, asks which one. Offers what
@@ -245,50 +505,42 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
         ],
       ),
-      body: Stack(
-        children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: _onDetect,
-            errorBuilder: (context, error) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(PasSpacing.page),
-                child: Text(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final frame = frameRect(constraints.biggest, forLabel: false);
+          return Stack(
+            children: [
+              MobileScanner(
+                controller: _controller,
+                onDetect: _onDetect,
+                // Only a barcode inside the frame counts, so a second code on
+                // the box or a neighbouring tube is never picked up.
+                scanWindow: frame,
+                errorBuilder: (context, error) => const _CameraUnavailable(
                   'The camera is not available. Allow camera access for Aurum '
                   'in Settings, or type the number instead.',
-                  textAlign: TextAlign.center,
-                  style: PasTypography.bodyStandard.copyWith(
-                    color: Colors.white,
+                ),
+              ),
+              CameraFrame(frame: frame, hint: 'Fit the barcode in the frame.'),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: PasSpacing.section,
+                child: SafeArea(
+                  child: Center(
+                    child: TextButton(
+                      onPressed: _typeIt,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                      ),
+                      child: const Text('Type the number instead'),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          Center(
-            child: Container(
-              width: 280,
-              height: 150,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.white70, width: 2),
-                borderRadius: PasRadius.largeRadius,
-              ),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: PasSpacing.section,
-            child: SafeArea(
-              child: Center(
-                child: TextButton(
-                  onPressed: _typeIt,
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  child: const Text('Type the number instead'),
-                ),
-              ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

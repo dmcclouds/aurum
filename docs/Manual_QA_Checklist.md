@@ -15,7 +15,12 @@ before each release.
       every barcode that does not; this coverage has not been verified.
 - [ ] A barcode saved once is recognised instantly the next time, even offline.
 - [ ] Read label works on a curved tube and on a flat box. Lot and expiry lines are ignored.
-- [ ] Read label from a photo-library image works.
+- [ ] Read label from a photo-library image works (Photos, on the label camera).
+- [ ] The label camera shows a frame with dimmed surroundings. Text outside the frame (a second
+      label, a shelf tag) is not read; text slightly over the edge still is.
+- [ ] The barcode scanner only scans a barcode inside its frame: hold two tubes so one code is
+      outside the frame and check the inside one is the one found.
+- [ ] Light toggles the torch on both camera screens.
 - [ ] Read label on "Calcarea 30C" asks Which remedy? with each Calcarea listed. Choosing one
       fills the name; Other lets you type it; Skip leaves it blank.
 - [ ] Read label reads a European name (Natrium chloratum D6) and an abbreviation (Nat-m. 30C)

@@ -17,9 +17,13 @@ import 'fakes.dart';
 
 class FakeTextRecognizer implements TextRecognizer {
   String? text;
+  Rect? lastRegion;
 
   @override
-  Future<String?> recognize(String imagePath) async => text;
+  Future<String?> recognize(String imagePath, {Rect? region}) async {
+    lastRegion = region;
+    return text;
+  }
 }
 
 class RecordingSummaryWriter implements SummaryWriter {

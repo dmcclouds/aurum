@@ -23,11 +23,19 @@ class TextRecognitionChannel: NSObject {
         result(FlutterError(code: "badArguments", message: "Missing path", details: nil))
         return
       }
-      Self.recognize(path: path, result: result)
+      // The frame the user lined the label up in: [left, top, width,
+      // height] as fractions of the upright photo, from its top left.
+      var region: CGRect?
+      if let values = args["region"] as? [Double], values.count == 4 {
+        region = CGRect(x: values[0], y: values[1], width: values[2], height: values[3])
+      }
+      Self.recognize(path: path, region: region, result: result)
     }
   }
 
-  private static func recognize(path: String, result reply: @escaping FlutterResult) {
+  private static func recognize(
+    path: String, region: CGRect?, result reply: @escaping FlutterResult
+  ) {
     // A failed perform can also invoke the request's completion with the
     // same error; Flutter forbids answering twice, so only the first wins.
     var answered = false
@@ -60,6 +68,17 @@ class TextRecognitionChannel: NSObject {
     request.recognitionLevel = .accurate
     // Remedy names are Latin; language correction "fixes" them into English.
     request.usesLanguageCorrection = false
+    if let region = region {
+      // Vision's region is normalized to the oriented image with its origin
+      // at the bottom left; ours is from the top left.
+      let flipped = CGRect(
+        x: region.minX, y: 1 - region.maxY, width: region.width, height: region.height)
+      let unit = CGRect(x: 0, y: 0, width: 1, height: 1)
+      let clamped = flipped.intersection(unit)
+      if !clamped.isNull, clamped.width > 0.05, clamped.height > 0.05 {
+        request.regionOfInterest = clamped
+      }
+    }
 
     let orientation = CGImagePropertyOrientation(image.imageOrientation)
     DispatchQueue.global(qos: .userInitiated).async {
