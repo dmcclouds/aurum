@@ -149,7 +149,7 @@ const helpSections = <HelpSection>[
         'again catches up.',
     'Deleting Aurum from this device leaves the copy in iCloud. Install it '
         'again, signed in to the same account, and everything returns. '
-        'Without iCloud, export a spreadsheet first.',
+        'Without iCloud, export first: Settings › Export.',
   ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '
@@ -165,7 +165,7 @@ const helpSections = <HelpSection>[
     'Need help with a purchase? The Customer ID at the bottom of Settings '
         'identifies it. Tap it to copy.',
   ]),
-  HelpSection('Spreadsheets', [
+  HelpSection('Import and export', [
     'Settings › Export makes a CSV file of everything, which opens in Excel, '
         'Numbers or Google Sheets.',
     'Settings › Import reads a CSV file, such as a list saved from one of '

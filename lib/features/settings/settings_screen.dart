@@ -122,7 +122,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: PasSpacing.generous),
           PasListSection(
-            header: 'Spreadsheet',
+            header: 'Data',
             children: [
               PasListRow(
                 key: const ValueKey('import-row'),

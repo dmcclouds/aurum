@@ -24,7 +24,7 @@ void main() {
       'Changing and deleting',
       'iCloud',
       'Free and Pro',
-      'Spreadsheets',
+      'Import and export',
       'Privacy',
     ]) {
       expect(helpSections.map((s) => s.title), contains(topic));

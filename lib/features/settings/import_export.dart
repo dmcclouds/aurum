@@ -16,7 +16,7 @@ import '../../domain/product.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 
-/// Writes the whole inventory to a spreadsheet file and opens the share
+/// Writes the whole inventory to a CSV file and opens the share
 /// sheet for it.
 Future<void> exportInventory(BuildContext context, WidgetRef ref) async {
   final products = await ref.read(repositoryProvider).products();
