@@ -6,8 +6,9 @@ import '../domain/product.dart';
 /// Aurum's palette, applied through VeraLume's shared theme builder so every
 /// shared widget picks it up.
 ///
-/// The icon's two colours. Deep apothecary green is the accent for text and
-/// buttons, because gold dark enough to read as text on ivory turns brown.
+/// The icon's two colours, gold and charcoal. In light mode the accent for
+/// text and buttons is a deep gold-brown: bright gold does not read on
+/// ivory.
 /// Real gold, a metallic gradient matching the icon, fills the add button.
 /// Light mode: ivory ground, white cards, near-black ink. Dark mode:
 /// charcoal ground, like the icon's, with gold as the accent. Contrast is checked in
@@ -17,7 +18,7 @@ import '../domain/product.dart';
 /// own roles onto them. Renaming the shared roles to neutral names is a
 /// recorded follow-up in VeraLume, not done here.
 abstract final class AurumTheme {
-  static const _green = Color(0xFF1D5446);
+  static const _goldInk = Color(0xFF6A5210);
   static const _goldDark = Color(0xFFE6C46A);
 
   static final PasColorTokens lightTokens = PasColorTokens.light().copyWith(
@@ -28,13 +29,13 @@ abstract final class AurumTheme {
     divider: const Color(0xFFE4DED0),
     evidenceText: const Color(0xFF1E1B16),
     conclusionText: const Color(0xFF6A6458),
-    systemAccent: _green,
+    systemAccent: _goldInk,
     systemTint: const Color(0xFFF4E8C6),
-    aiAccent: _green,
+    aiAccent: _goldInk,
     aiTint: const Color(0xFFF4E8C6),
     userAccent: const Color(0xFF6B4A8A),
     userTint: const Color(0xFFEDE5F4),
-    primaryAction: _green,
+    primaryAction: _goldInk,
     secondaryAction: const Color(0xFF6A6458),
   );
 

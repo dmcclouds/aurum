@@ -461,7 +461,7 @@ class _AskTextDialogState extends State<_AskTextDialog> {
   );
 }
 
-/// The add button: metallic gold, like the app icon, with a green +.
+/// The add button: metallic gold, like the app icon, with a charcoal +.
 class GoldFab extends StatelessWidget {
   const GoldFab({required this.tooltip, required this.onPressed, super.key});
 
