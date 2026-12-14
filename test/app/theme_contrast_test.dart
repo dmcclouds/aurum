@@ -85,6 +85,12 @@ void main() {
         expect(aurum.heldTint, isNot(tokens.secondarySurface));
         expect(aurum.heldTint, isNot(tokens.primarySurface));
       });
+
+      test('the Low and Empty dots stand out on a gold chip', () {
+        // Non-text shapes need 3:1 (WCAG 1.4.11).
+        expect(contrast(aurum.low, aurum.heldTint), greaterThanOrEqualTo(3));
+        expect(contrast(aurum.empty, aurum.heldTint), greaterThanOrEqualTo(3));
+      });
     });
   }
 }

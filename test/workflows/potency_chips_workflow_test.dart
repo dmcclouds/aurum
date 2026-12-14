@@ -10,7 +10,7 @@ import '../support/harness.dart';
 BoxDecoration _decorationOf(WidgetTester tester, Finder pill) =>
     tester
             .widget<Container>(
-              find.descendant(of: pill, matching: find.byType(Container)),
+              find.descendant(of: pill, matching: find.byType(Container)).first,
             )
             .decoration!
         as BoxDecoration;
@@ -43,25 +43,58 @@ void main() {
       of: find.text('Ø'),
       matching: find.byType(PotencyPill),
     );
-    expect(tester.widget<PotencyPill>(pill).level, isNull);
     expect(_decorationOf(tester, pill).color, AurumColors.light.heldTint);
     expect(tester.getSemantics(pill).label, contains('Mother tincture'));
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('a chip with a level set takes that level\'s colour', (
+  testWidgets('every chip is gold; only Low and Empty add a dot', (
     tester,
   ) async {
     final app = TestApp.create();
     await app.repo.saveProduct(
       testProduct('a', 'Sepia', potency: '200C', level: StockLevel.low),
     );
-    await app.launch(tester);
-    final pill = find.ancestor(
-      of: find.text('200C'),
-      matching: find.byType(PotencyPill),
+    await app.repo.saveProduct(
+      testProduct('b', 'Sepia', potency: '30C', level: StockLevel.full),
     );
-    expect(_decorationOf(tester, pill).color, AurumColors.light.lowTint);
+    await app.repo.saveProduct(
+      testProduct('c', 'Sepia', potency: '1M', level: StockLevel.empty),
+    );
+    await app.launch(tester);
+
+    Finder pill(String label) =>
+        find.ancestor(of: find.text(label), matching: find.byType(PotencyPill));
+    for (final label in ['200C', '30C', '1M']) {
+      expect(
+        _decorationOf(tester, pill(label)).color,
+        AurumColors.light.heldTint,
+        reason: label,
+      );
+    }
+    expect(
+      find.descendant(
+        of: pill('200C'),
+        matching: find.byKey(const ValueKey('pill-dot-low')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: pill('1M'),
+        matching: find.byKey(const ValueKey('pill-dot-empty')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: pill('30C'),
+        matching: find.byKey(const ValueKey('pill-dot-full')),
+      ),
+      findsNothing,
+      reason: 'Full needs no attention',
+    );
+    expect(tester.getSemantics(pill('200C')).label, contains('Low'));
     await app.close(tester);
   }, variant: ios);
 }

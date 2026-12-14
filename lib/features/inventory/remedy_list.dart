@@ -67,8 +67,8 @@ class RemedyCard extends StatelessWidget {
 
     // Best level set at each potency: one full bottle beside an empty one
     // means that potency is in stock. A product with no level set may well
-    // be fine, so it never lets Low or Empty colour the chip; with nothing
-    // set the chip is plain.
+    // be fine, so it never lets Low or Empty mark the chip; with nothing
+    // set the chip is plain gold.
     StockLevel? levelAt(Potency potency) {
       final here = singles.where((p) => p.potency == potency);
       final set = here.map((p) => p.level).nonNulls;
@@ -157,37 +157,58 @@ class PotencyPill extends StatelessWidget {
   final String label;
   final int count;
 
-  /// Null when no level is set: a plain chip.
+  /// The potency's stock level, when one is known. Only Low and Empty
+  /// show, as a small dot: a chip is the potency, and only stock that
+  /// needs attention adds anything to it.
   final StockLevel? level;
 
   @override
   Widget build(BuildContext context) {
     final aurum = context.aurum;
     final level = this.level;
-    final ink = level == null ? aurum.held : aurum.level(level);
+    final warn = level == StockLevel.low || level == StockLevel.empty
+        ? level
+        : null;
     // Mother tincture is written Ø, as in the materia medica.
     final isTincture = label == 'MT';
     final shown = isTincture ? 'Ø' : label;
     return Semantics(
       label: [
         if (isTincture) 'Mother tincture' else label,
-        if (level != null) levelLabel(level),
+        if (warn != null) levelLabel(warn),
         if (count > 1) '$count',
       ].join(', '),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: level == null ? aurum.heldTint : aurum.levelTint(level),
+          color: aurum.heldTint,
           borderRadius: PasRadius.pillRadius,
-          border: Border.all(color: ink.withValues(alpha: 0.5)),
+          border: Border.all(color: aurum.held.withValues(alpha: 0.5)),
         ),
-        child: Text(
-          count > 1 ? '$shown ×$count' : shown,
-          style: PasTypography.label.copyWith(
-            color: ink,
-            fontWeight: FontWeight.w700,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (warn != null) ...[
+              Container(
+                key: ValueKey('pill-dot-${warn.name}'),
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: aurum.level(warn),
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              count > 1 ? '$shown ×$count' : shown,
+              style: PasTypography.label.copyWith(
+                color: aurum.held,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
       ),
     );
