@@ -253,8 +253,10 @@ class ProductDetailScreen extends ConsumerWidget {
                 if (context.mounted) context.pop();
                 messenger.showSnackBar(
                   SnackBar(
-                    content: Text('Deleted ${product.title}.'),
+                    content: Text('Deleted ${product.title}'),
                     behavior: SnackBarBehavior.floating,
+                    duration: messageDuration,
+                    persist: false,
                     action: SnackBarAction(
                       label: 'Undo',
                       onPressed: () => service.restoreProducts([product]),

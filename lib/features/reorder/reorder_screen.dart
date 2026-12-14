@@ -61,7 +61,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
               onPressed: () => SharePlus.instance.share(
                 ShareParams(
                   text: shoppingListText(byVendor),
-                  subject: 'Shopping list',
+                  subject: 'Reorder list',
                 ),
               ),
             ),
@@ -166,7 +166,7 @@ class _ListItem extends ConsumerWidget {
         if (context.mounted) {
           showMessage(
             context,
-            'Off the list',
+            'Off the Reorder list',
             onUndo: () => service.updateProduct(product),
           );
         }

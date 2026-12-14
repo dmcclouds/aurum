@@ -61,8 +61,8 @@ void main() {
     final product = await _stored(app);
     expect(product.level, StockLevel.empty);
     expect(product.reorder, ReorderState.needed);
-    expect(find.text('Empty · added to list'), findsOneWidget);
-    expect(find.text('On list'), findsOneWidget);
+    expect(find.text('Empty · added to Reorder list'), findsOneWidget);
+    expect(find.text('On Reorder list'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

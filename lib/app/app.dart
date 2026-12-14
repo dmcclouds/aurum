@@ -46,6 +46,7 @@ class _AurumAppState extends ConsumerState<AurumApp>
     debugShowCheckedModeBanner: false,
     theme: AurumTheme.light,
     darkTheme: AurumTheme.dark,
+    themeMode: ref.watch(appearanceProvider).value ?? ThemeMode.system,
     routerConfig: _router,
   );
 }

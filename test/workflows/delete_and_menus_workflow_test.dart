@@ -1,6 +1,7 @@
 import 'package:aurum/domain/barcode_entry.dart';
 import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/features/common/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,7 +60,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('on the shopping list, a swipe takes it off the list, with '
+  testWidgets('on the Reorder list, a swipe takes it off the list, with '
       'Undo', (tester) async {
     final app = TestApp.create();
     await app.repo.saveProducts([
@@ -75,6 +76,15 @@ void main() {
 
     await tapAndSettle(tester, find.text('Undo'));
     expect((await app.repo.products()).single.reorder, ReorderState.needed);
+
+    // A message with Undo still goes away by itself: Flutter keeps one with
+    // a button until it is tapped unless told otherwise.
+    await _swipeLeft(tester, find.text('Arnica montana'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('swipe-off-list-a')));
+    expect(find.text('Off the Reorder list'), findsOneWidget);
+    await tester.pump(messageDuration + const Duration(seconds: 1));
+    await settle(tester);
+    expect(find.text('Off the Reorder list'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 

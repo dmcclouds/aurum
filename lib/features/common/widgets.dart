@@ -341,6 +341,12 @@ class SectionLabel extends StatelessWidget {
 }
 
 /// Shows a short message at the bottom of the screen, optionally with Undo.
+/// How long a message stays. Long enough to reach Undo.
+const messageDuration = Duration(seconds: 5);
+
+/// A short message at the bottom, with Undo when [onUndo] is given. It
+/// always goes away by itself: Flutter keeps a message with a button until
+/// it is tapped unless told otherwise.
 void showMessage(BuildContext context, String text, {VoidCallback? onUndo}) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
@@ -350,6 +356,8 @@ void showMessage(BuildContext context, String text, {VoidCallback? onUndo}) {
       SnackBar(
         content: Text(text),
         behavior: SnackBarBehavior.floating,
+        duration: messageDuration,
+        persist: false,
         action: onUndo == null
             ? null
             : SnackBarAction(label: 'Undo', onPressed: onUndo),

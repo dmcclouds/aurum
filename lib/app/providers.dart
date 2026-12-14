@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/inventory_service.dart';
@@ -40,6 +41,24 @@ final expiryRemindersOnProvider = StreamProvider<bool>(
 
 /// Where cases show as a list of slots instead of a grid, on this device.
 const caseAsListKey = 'cases.asList';
+
+/// Light, Dark, or unset for Automatic (the iPhone's own setting). This
+/// device only, like the iPhone's.
+const appearanceKey = 'display.appearance';
+
+final appearanceProvider = StreamProvider<ThemeMode>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(appearanceKey)
+      .map(
+        (value) => switch (value) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          // Unset, or a value a later version wrote: follow the iPhone.
+          _ => ThemeMode.system,
+        },
+      ),
+);
 
 /// True when cases show their slots as a list. A grid unless chosen.
 final caseAsListProvider = StreamProvider<bool>(

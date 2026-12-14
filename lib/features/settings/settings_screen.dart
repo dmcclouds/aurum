@@ -32,6 +32,7 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: PasSpacing.compact),
           // First, where someone looking for help will see it.
           PasListSection(
+            backgroundColor: context.pasColors.pageGround,
             children: [
               PasListRow(
                 key: const ValueKey('help-row'),
@@ -43,6 +44,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: PasSpacing.generous),
           PasListSection(
+            backgroundColor: context.pasColors.pageGround,
             header: 'Aurum Pro',
             children: [
               if (isPro)
@@ -85,7 +87,10 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: PasSpacing.generous),
           const _RemindersSection(),
           const SizedBox(height: PasSpacing.generous),
+          const _DisplaySection(),
+          const SizedBox(height: PasSpacing.generous),
           PasListSection(
+            backgroundColor: context.pasColors.pageGround,
             header: 'iCloud',
             children: [
               PasListRow(
@@ -122,6 +127,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: PasSpacing.generous),
           PasListSection(
+            backgroundColor: context.pasColors.pageGround,
             header: 'Data',
             children: [
               PasListRow(
@@ -263,6 +269,7 @@ class _RemindersSection extends ConsumerWidget {
     }
 
     return PasListSection(
+      backgroundColor: context.pasColors.pageGround,
       header: 'Reminders',
       children: [
         PasListRow(
@@ -290,6 +297,7 @@ class _DeleteAllData extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return PasListSection(
+      backgroundColor: context.pasColors.pageGround,
       children: [
         PasListRow(
           key: const ValueKey('delete-all-data'),
@@ -394,4 +402,49 @@ Future<void> _setSync(BuildContext context, WidgetRef ref, bool on) async {
     if (!ok) return;
   }
   await sync.setOn(on);
+}
+
+/// Light, Dark or Automatic, as in the iPhone's Display & Brightness.
+class _DisplaySection extends ConsumerWidget {
+  const _DisplaySection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(appearanceProvider).value ?? ThemeMode.system;
+    return PasListSection(
+      backgroundColor: context.pasColors.pageGround,
+      header: 'Display',
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(PasSpacing.standard),
+          child: SizedBox(
+            width: double.infinity,
+            child: PasSegmentedControl<ThemeMode>(
+              key: const ValueKey('appearance'),
+              groupValue: mode,
+              children: const {
+                ThemeMode.light: Text(
+                  'Light',
+                  key: ValueKey('appearance-light'),
+                ),
+                ThemeMode.dark: Text('Dark', key: ValueKey('appearance-dark')),
+                ThemeMode.system: Text(
+                  'Automatic',
+                  key: ValueKey('appearance-automatic'),
+                ),
+              },
+              onValueChanged: (mode) => ref.read(repositoryProvider).setSetting(
+                appearanceKey,
+                switch (mode) {
+                  ThemeMode.light => 'light',
+                  ThemeMode.dark => 'dark',
+                  ThemeMode.system => null,
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

@@ -1,3 +1,4 @@
+import 'package:aurum/app/providers.dart';
 import 'package:aurum/features/help/help_content.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +34,40 @@ void main() {
     await tapAndSettle(tester, idRow);
     expect(copied, r'$RCAnonymousID:test-customer');
     expect(find.text('Customer ID copied'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Display: Light or Dark whatever the iPhone uses, and '
+      'Automatic follows it again', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    Brightness shown() => Theme.of(
+      tester.element(find.byKey(const ValueKey('appearance'))),
+    ).brightness;
+
+    // Automatic until chosen: the iPhone is light.
+    expect(shown(), Brightness.light);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('appearance-dark')));
+    expect(shown(), Brightness.dark);
+    expect(await app.repo.setting(appearanceKey), 'dark');
+
+    // Automatic again follows the iPhone, and stores nothing.
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('appearance-automatic')),
+    );
+    expect(shown(), Brightness.light);
+    expect(await app.repo.setting(appearanceKey), isNull);
+
+    // Light stays light when the iPhone turns dark.
+    await tapAndSettle(tester, find.byKey(const ValueKey('appearance-light')));
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await settle(tester);
+    expect(shown(), Brightness.light);
     await app.close(tester);
   }, variant: ios);
 

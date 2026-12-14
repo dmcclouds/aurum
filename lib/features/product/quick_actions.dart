@@ -49,14 +49,14 @@ Future<void> setLevelAndTell(
     );
   } else if (addsToList) {
     say(
-      '${level == StockLevel.empty ? 'Empty' : 'Low'} · added to list',
+      '${level == StockLevel.empty ? 'Empty' : 'Low'} · added to Reorder list',
       onUndo: () => service.updateProduct(product),
     );
   }
 }
 
 /// The few things done to a product in hand, one tap each: used one up,
-/// running low, or put it on the shopping list.
+/// running low, or put it on the Reorder list.
 class QuickActions extends ConsumerWidget {
   const QuickActions({super.key, required this.product, this.tell});
 
@@ -112,14 +112,14 @@ class QuickActions extends ConsumerWidget {
             icon: onList
                 ? Icons.shopping_basket
                 : Icons.shopping_basket_outlined,
-            label: onList ? 'On list' : 'Add to list',
+            label: onList ? 'On Reorder list' : 'Add to Reorder list',
             onPressed: onList
                 ? null
                 : () async {
                     final say = _tellFor(context, tell);
                     await service.setReorder([product], ReorderState.needed);
                     say(
-                      'Added to list',
+                      'Added to Reorder list',
                       onUndo: () => service.updateProduct(product),
                     );
                   },
@@ -258,7 +258,9 @@ Future<void> showProductMenu(
     case _SetList(:final state):
       await service.setReorder([product], state);
       say(
-        state == ReorderState.none ? 'Off the list' : 'Added to list',
+        state == ReorderState.none
+            ? 'Off the Reorder list'
+            : 'Added to Reorder list',
         onUndo: () => service.updateProduct(product),
       );
     case _Delete():
@@ -386,14 +388,14 @@ class _ProductMenu extends StatelessWidget {
               ListTile(
                 key: const ValueKey('menu-list'),
                 leading: const Icon(Icons.shopping_basket_outlined),
-                title: const Text('Add to list'),
+                title: const Text('Add to Reorder list'),
                 onTap: () => pick(const _SetList(ReorderState.needed)),
               )
             else
               ListTile(
                 key: const ValueKey('menu-list'),
                 leading: const Icon(Icons.remove_shopping_cart_outlined),
-                title: const Text('Take off list'),
+                title: const Text('Take off Reorder list'),
                 onTap: () => pick(const _SetList(ReorderState.none)),
               ),
             ListTile(

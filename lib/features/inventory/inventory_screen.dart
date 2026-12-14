@@ -594,7 +594,7 @@ class _BulkBar extends ConsumerWidget {
             action('To buy', Icons.shopping_basket_outlined, () async {
               await service.setReorder(_selected(ref), ReorderState.needed);
               if (context.mounted) {
-                showMessage(context, 'Added to list');
+                showMessage(context, 'Added to Reorder list');
               }
             }),
             action(

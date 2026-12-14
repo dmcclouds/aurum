@@ -1023,6 +1023,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       children: [
         _label('Where it is'),
         PasListSection(
+          backgroundColor: context.pasColors.pageGround,
           children: [
             PasListRow(
               key: const ValueKey('location'),
@@ -1081,6 +1082,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     return [
       _label('More details'),
       PasListSection(
+        backgroundColor: context.pasColors.pageGround,
         children: [
           PasListRow(
             title: 'Expires',

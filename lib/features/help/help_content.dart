@@ -69,11 +69,11 @@ const helpSections = <HelpSection>[
     'The count at the top of the Inventory tab includes every bottle: three '
         'products with a quantity of five each make 15.',
   ]),
-  HelpSection('Levels and the shopping list', [
+  HelpSection('Levels and the Reorder list', [
     'Level is optional. Set Full, Half, Low or Empty on the product with one '
         'tap; tap it again to clear it. Only a level you set is shown.',
     'Setting the last one of a product to Low or Empty adds it to the '
-        'shopping list in the Reorder tab. You can also add anything by hand.',
+        'Reorder list, on the Reorder tab. You can also add anything by hand.',
     'On the list, tap Ordered when you order it and Received when it arrives, '
         'and choose its location. An empty one is replaced and its level '
         'cleared; otherwise the new one adds one to the quantity.',
@@ -122,19 +122,22 @@ const helpSections = <HelpSection>[
     'Save a filter as a view to come back to it with one tap. Press and hold a '
         'view to rename or delete it.',
     'Find, at the top of the Inventory tab, scans a barcode and shows where '
-        'that product is. Then tap Empty, Low or Add to list right there; '
+        'that product is. Then tap Empty, Low or Add to Reorder list right '
+        'there; '
         'with spares, Used one opens the next.',
   ]),
   HelpSection('Changing and deleting', [
     'Open a product and tap Edit to change it. Delete is at the bottom of '
         'its page.',
-    'Swipe a product left and tap Delete. On the shopping list, the same '
+    'Swipe a product left and tap Delete. On the Reorder list, the same '
         'swipe takes it off the list.',
     'Press and hold a product, a filled slot or a location for a quick '
-        'menu: level, quantity, move, the shopping list, or delete.',
+        'menu: level, quantity, move, the Reorder list, or delete.',
     'To change or delete several at once, tap Select on the Inventory tab, '
         'tap each one, then choose what to do.',
     'After a delete, Undo puts it back.',
+    'Settings › Display picks Light or Dark. Automatic follows your '
+        'iPhone.',
     'To start over, Settings › Delete all data deletes every product, '
         'location and template on all your devices. Type ERASE to confirm. '
         'Barcodes Aurum has learned are kept.',
