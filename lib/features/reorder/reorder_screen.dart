@@ -88,7 +88,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
               padding: const EdgeInsets.all(PasSpacing.section),
               child: Text(
                 _tab == ReorderState.needed
-                    ? 'Nothing to buy. Anything set to Low or Empty is added here.'
+                    ? 'Nothing to buy. Low and Empty items appear here.'
                     : 'Nothing on order.',
                 textAlign: TextAlign.center,
                 style: PasTypography.bodyStandard.copyWith(

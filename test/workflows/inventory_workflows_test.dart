@@ -68,7 +68,7 @@ void main() {
 
     await tapAndSettle(tester, find.text('Arnica montana'));
     expect(find.byKey(const ValueKey('remedy-screen')), findsOneWidget);
-    expect(find.text('6 products in 2 places'), findsOneWidget);
+    expect(find.text('6 products · 2 locations'), findsOneWidget);
     expect(find.text('30C · 5'), findsOneWidget);
     expect(find.text('200C'), findsOneWidget);
     // Each product of the remedy, each in its own place.
@@ -104,7 +104,7 @@ void main() {
     expect(byId['a']!.level, StockLevel.empty);
     expect(byId['b']!.level, StockLevel.empty);
     expect(byId['b']!.reorder, ReorderState.needed);
-    expect(byId['c']!.level, StockLevel.full);
+    expect(byId['c']!.level, null);
     await app.close(tester);
   }, variant: ios);
 

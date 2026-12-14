@@ -287,7 +287,13 @@ Comparator<Product> comparatorFor(InventorySort sort, LocationTree locations) {
     },
     InventorySort.level => (a, b) {
       // Emptiest first: that is what someone sorting by level is after.
-      final byLevel = b.level.index.compareTo(a.level.index);
+      // Products with no level set come last.
+      final la = a.level;
+      final lb = b.level;
+      if (la == null && lb == null) return byName(a, b);
+      if (la == null) return 1;
+      if (lb == null) return -1;
+      final byLevel = lb.index.compareTo(la.index);
       return byLevel != 0 ? byLevel : byName(a, b);
     },
     InventorySort.expiry => (a, b) {

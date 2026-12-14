@@ -12,7 +12,7 @@ final _now = DateTime.utc(2026, 2, 1);
 Product _arnica({
   String id = 'a',
   int quantity = 1,
-  StockLevel level = StockLevel.full,
+  StockLevel? level,
   String? locationId = 'kitchen',
   int? slot,
   String? lot,
@@ -35,6 +35,22 @@ Product _arnica({
 );
 
 void main() {
+  group('level', () {
+    test('is not set unless the user sets it, and can be cleared', () {
+      final p = _arnica();
+      expect(p.level, null);
+      expect(Product.fromJson(p.toJson()).level, null);
+      final low = withLevel(p, StockLevel.low, _now);
+      expect(Product.fromJson(low.toJson()).level, StockLevel.low);
+      expect(withLevel(low, null, _now).level, null);
+    });
+
+    test('a blank Level column imports as not set', () {
+      final row = parseProductsCsv('Name,Level\nSepia,\n').rows.single;
+      expect(row.fields['level'], null);
+    });
+  });
+
   group('stored quantity', () {
     test('travels in the JSON payload', () {
       final p = _arnica(quantity: 7);
@@ -56,7 +72,7 @@ void main() {
     test('Empty with spares opens the next one', () {
       final next = withLevel(_arnica(quantity: 3), StockLevel.empty, _now);
       expect(next.quantity, 2);
-      expect(next.level, StockLevel.full);
+      expect(next.level, null, reason: 'the new one has no level set yet');
       expect(next.reorder, ReorderState.none);
     });
 
@@ -80,7 +96,7 @@ void main() {
   group('receiving an order', () {
     test('replaces an empty one', () {
       final p = received(_arnica(level: StockLevel.empty), now: _now);
-      expect(p.level, StockLevel.full);
+      expect(p.level, null);
       expect(p.quantity, 1);
       expect(p.reorder, ReorderState.none);
     });
@@ -108,6 +124,13 @@ void main() {
     test('is not the same remedy kept somewhere else', () {
       expect(sameStock([existing], _arnica(id: 'n', locationId: 'car')), null);
       expect(sameStock([existing], _arnica(id: 'n', slot: 4)), null);
+    });
+
+    test('is not another maker of the same remedy and potency', () {
+      expect(
+        sameStock([existing], _arnica(id: 'n').copyWith(maker: () => 'Helios')),
+        null,
+      );
     });
 
     test('is not a different lot, size or potency', () {

@@ -65,12 +65,18 @@ class RemedyCard extends StatelessWidget {
         ? const <MapEntry<Potency, int>>[]
         : RemedyGroup(group.name, singles).potencyCounts.entries.toList();
 
-    // Best level held at each potency: one full bottle beside an empty one
-    // means that potency is in stock.
-    StockLevel levelAt(Potency potency) => singles
-        .where((p) => p.potency == potency)
-        .map((p) => p.level)
-        .reduce((a, b) => a.index < b.index ? a : b);
+    // Best level set at each potency: one full bottle beside an empty one
+    // means that potency is in stock. A product with no level set may well
+    // be fine, so it never lets Low or Empty colour the chip; with nothing
+    // set the chip is plain.
+    StockLevel? levelAt(Potency potency) {
+      final here = singles.where((p) => p.potency == potency);
+      final set = here.map((p) => p.level).nonNulls;
+      if (set.isEmpty) return null;
+      final best = set.reduce((a, b) => a.index < b.index ? a : b);
+      final unset = here.any((p) => p.level == null);
+      return unset && best.index >= StockLevel.low.index ? null : best;
+    }
 
     // With no potency to show, say what it is instead: "Hyland's · Mother
     // tincture · 30 ml", or how many kinds when they differ.
@@ -150,25 +156,40 @@ class PotencyPill extends StatelessWidget {
 
   final String label;
   final int count;
-  final StockLevel level;
+
+  /// Null when no level is set: a plain chip.
+  final StockLevel? level;
 
   @override
   Widget build(BuildContext context) {
     final aurum = context.aurum;
+    final colors = context.pasColors;
+    final level = this.level;
+    final ink = level == null ? colors.evidenceText : aurum.level(level);
     return Semantics(
-      label: '$label, ${levelLabel(level)}${count > 1 ? ', $count' : ''}',
+      label: [
+        label,
+        if (level != null) levelLabel(level),
+        if (count > 1) '$count',
+      ].join(', '),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: aurum.levelTint(level),
+          color: level == null
+              ? colors.secondarySurface
+              : aurum.levelTint(level),
           borderRadius: PasRadius.pillRadius,
-          border: Border.all(color: aurum.level(level).withValues(alpha: 0.5)),
+          border: Border.all(
+            color: level == null
+                ? colors.divider
+                : aurum.level(level).withValues(alpha: 0.5),
+          ),
         ),
         child: Text(
           count > 1 ? '$label ×$count' : label,
           style: PasTypography.label.copyWith(
-            color: aurum.level(level),
+            color: ink,
             fontWeight: FontWeight.w700,
           ),
         ),

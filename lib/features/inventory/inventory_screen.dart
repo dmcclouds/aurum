@@ -520,7 +520,7 @@ class _BulkBar extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(PasSpacing.page),
                       child: LevelPicker(
-                        value: StockLevel.full,
+                        value: null,
                         onChanged: (level) => Navigator.pop(context, level),
                       ),
                     ),
@@ -547,7 +547,7 @@ class _BulkBar extends ConsumerWidget {
             action('To buy', Icons.shopping_basket_outlined, () async {
               await service.setReorder(_selected(ref), ReorderState.needed);
               if (context.mounted) {
-                showMessage(context, 'Added to the shopping list.');
+                showMessage(context, 'Added to list');
               }
             }),
             action(
@@ -559,7 +559,7 @@ class _BulkBar extends ConsumerWidget {
                 final ok = await confirm(
                   context,
                   title: 'Delete ${selected.length} products?',
-                  message: 'They are removed from all your devices.',
+                  message: 'Removes them from all devices.',
                   action: 'Delete',
                   destructive: true,
                 );
@@ -638,7 +638,7 @@ class _FoundSheet extends ConsumerWidget {
               padding: const EdgeInsets.all(PasSpacing.page),
               child: Text(
                 draft == null
-                    ? 'Add it once and Aurum will recognise this barcode from then on.'
+                    ? 'Add it once; the barcode is remembered.'
                     : 'Add it now?',
                 style: PasTypography.bodyStandard.copyWith(
                   color: colors.conclusionText,

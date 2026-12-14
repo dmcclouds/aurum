@@ -49,7 +49,7 @@ class RemedyScreen extends ConsumerWidget {
       backgroundColor: colors.pageGround,
       appBar: AppBar(),
       body: products.isEmpty
-          ? const Center(child: Text('Nothing of this remedy is left.'))
+          ? const Center(child: Text('No products'))
           : ListView(
               key: const ValueKey('remedy-screen'),
               padding: const EdgeInsets.only(bottom: PasSpacing.section),
@@ -74,8 +74,8 @@ class RemedyScreen extends ConsumerWidget {
                       Text(
                         [
                           productsLabel(group.quantity),
-                          if (places > 1) 'in $places places',
-                        ].join(' '),
+                          if (places > 1) '$places locations',
+                        ].join(' · '),
                         style: PasTypography.bodyLarge.copyWith(
                           color: colors.conclusionText,
                         ),
@@ -108,6 +108,7 @@ class RemedyScreen extends ConsumerWidget {
                               product: product,
                               locations: tree,
                               now: now,
+                              underRemedy: true,
                               onTap: () =>
                                   context.push('/product/${product.id}'),
                             ),
@@ -125,7 +126,7 @@ class RemedyScreen extends ConsumerWidget {
                   child: PasOutlinedButton.icon(
                     key: const ValueKey('add-to-remedy'),
                     icon: Icons.add,
-                    label: isRemedy ? 'Add a potency' : 'Add another',
+                    label: isRemedy ? 'Add potency' : 'Add similar',
                     onPressed: () => context.push(
                       '/add',
                       extra: AddRequest(

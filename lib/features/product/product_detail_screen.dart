@@ -34,7 +34,7 @@ class ProductDetailScreen extends ConsumerWidget {
         body: Center(
           child: products.isLoading
               ? const CircularProgressIndicator.adaptive()
-              : const Text('This product was deleted.'),
+              : const Text('Deleted.'),
         ),
       );
     }
@@ -86,7 +86,7 @@ class ProductDetailScreen extends ConsumerWidget {
           ),
           if (product.kind == ProductKind.combination &&
               product.ingredients.isNotEmpty) ...[
-            const SectionLabel('Remedies in it'),
+            const SectionLabel('Ingredients'),
             _padded(
               PasListSection(
                 children: [
@@ -96,14 +96,14 @@ class ProductDetailScreen extends ConsumerWidget {
               ),
             ),
           ],
-          const SectionLabel('Quantity'),
+          const SizedBox(height: PasSpacing.comfortable),
           _padded(
             PasCard(
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      'How many you have',
+                      'Quantity',
                       style: PasTypography.bodyStandard.copyWith(
                         color: colors.evidenceText,
                       ),
@@ -119,9 +119,7 @@ class ProductDetailScreen extends ConsumerWidget {
               ),
             ),
           ),
-          SectionLabel(
-            product.quantity > 1 ? 'Level of the open one' : 'Level',
-          ),
+          const SectionLabel('Level'),
           _padded(
             LevelPicker(
               value: product.level,
@@ -133,20 +131,20 @@ class ProductDetailScreen extends ConsumerWidget {
                 if (opensNext && context.mounted) {
                   showMessage(
                     context,
-                    'Opened the next one. ${product.quantity - 1} left.',
+                    'Next one opened · ${product.quantity - 1} left',
                     onUndo: () => service.updateProduct(product),
                   );
                 }
               },
             ),
           ),
-          const SectionLabel('Where it is'),
+          const SectionLabel('Location'),
           _padded(
             PasListSection(
               children: [
                 PasListRow(
                   key: const ValueKey('detail-location'),
-                  title: where.isEmpty ? 'No place set' : where,
+                  title: where.isEmpty ? 'None' : where,
                   leading: Icon(
                     Icons.place_outlined,
                     color: colors.conclusionText,
@@ -174,7 +172,7 @@ class ProductDetailScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SectionLabel('Buying'),
+          const SectionLabel('Reorder'),
           _padded(_ReorderCard(product: product)),
           if (_hasDetails(product)) ...[
             const SectionLabel('Details'),
@@ -236,7 +234,7 @@ class ProductDetailScreen extends ConsumerWidget {
                 ),
               ),
               icon: Icons.copy_outlined,
-              label: 'Add another like this',
+              label: 'Add similar',
             ),
           ),
           const SizedBox(height: PasSpacing.compact),
@@ -250,7 +248,7 @@ class ProductDetailScreen extends ConsumerWidget {
                 final ok = await confirm(
                   context,
                   title: 'Delete ${product.title}?',
-                  message: 'It is removed from all your devices.',
+                  message: 'Removes it from all devices.',
                   action: 'Delete',
                   destructive: true,
                 );
@@ -315,8 +313,8 @@ class _ReorderCard extends ConsumerWidget {
     final colors = context.pasColors;
     final service = ref.read(inventoryServiceProvider);
     final status = switch (product.reorder) {
-      ReorderState.none => 'Not on the shopping list',
-      ReorderState.needed => 'On the shopping list',
+      ReorderState.none => 'Not on list',
+      ReorderState.needed => 'To buy',
       ReorderState.ordered => 'Ordered',
     };
     final url = Uri.tryParse(product.vendorUrl ?? '');
@@ -351,7 +349,7 @@ class _ReorderCard extends ConsumerWidget {
                   onPressed: () =>
                       service.setReorder([product], ReorderState.needed),
                   icon: Icons.add_shopping_cart,
-                  label: 'Add to shopping list',
+                  label: 'Add to list',
                 ),
                 ReorderState.needed => PasOutlinedButton.icon(
                   key: const ValueKey('mark-ordered'),

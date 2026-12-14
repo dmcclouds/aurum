@@ -39,13 +39,13 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
-    expect(find.text('You already have this'), findsOneWidget);
+    expect(find.text('Already in inventory'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('add-to-it')));
 
     final products = await app.repo.products();
     expect(products, hasLength(1), reason: 'no second entry');
     expect(products.single.quantity, 4);
-    expect(find.text('Added to Arnica montana 30C. You have 4.'), findsOne);
+    expect(find.text('Arnica montana 30C · Qty 4'), findsOne);
 
     // Keeping it separate is still possible.
     await tapAndSettle(tester, find.byKey(const ValueKey('add-like-this')));
@@ -73,7 +73,7 @@ void main() {
     await tapAndSettle(tester, find.text('Car'));
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
-    expect(find.text('You already have this'), findsNothing);
+    expect(find.text('Already in inventory'), findsNothing);
     final products = await app.repo.products();
     expect(products.map((p) => p.locationId), unorderedEquals(['k', 'car']));
     await app.close(tester);
@@ -96,9 +96,9 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('level-empty')));
     var product = (await app.repo.product('a'))!;
     expect(product.quantity, 1);
-    expect(product.level, StockLevel.full);
+    expect(product.level, null);
     expect(product.reorder, ReorderState.none);
-    expect(find.text('Opened the next one. 1 left.'), findsOneWidget);
+    expect(find.text('Next one opened · 1 left'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('Undo'));
     product = (await app.repo.product('a'))!;
@@ -157,6 +157,61 @@ void main() {
     expect(find.text('Weleda · Mother tincture · 30 ml'), findsOneWidget);
     await showProducts(tester);
     expect(find.text('1 remedy'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('two makers of one remedy and potency are separate products, '
+      'told apart by maker and size', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('b', 'Arnica montana', potency: '200C').copyWith(
+        maker: () => 'Boiron',
+        form: () => 'Pellets',
+        sizeAmount: () => 80,
+        sizeUnit: () => 'count',
+      ),
+      testProduct('h', 'Arnica montana', potency: '200C').copyWith(
+        maker: () => 'Helios',
+        form: () => 'Pellets',
+        sizeAmount: () => 270,
+        sizeUnit: () => 'count',
+        quantity: 2,
+      ),
+    ]);
+    await app.launch(tester);
+    expect(find.text('200C ×3'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Arnica montana'));
+    expect(find.text('200C · 3'), findsOneWidget);
+    // Under its potency, each leads with what tells it apart.
+    expect(find.text('Boiron · Pellets · 80 pieces'), findsOneWidget);
+    expect(
+      find.text('Helios · Pellets · 270 pieces, 2 of them'),
+      findsOneWidget,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('level is shown only once set, and tapping it again clears it', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('a', 'Sepia', potency: '30C'));
+    await app.launch(tester);
+    await showProducts(tester);
+    for (final label in ['Full', 'Half', 'Low', 'Empty']) {
+      expect(find.text(label), findsNothing, reason: 'no level is assumed');
+    }
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('level-half')));
+    expect((await app.repo.product('a'))!.level, StockLevel.half);
+    await tapAndSettle(tester, find.byKey(const ValueKey('level-half')));
+    expect((await app.repo.product('a'))!.level, null);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('level-low')));
+    await goBack(tester);
+    expect(find.text('Low'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

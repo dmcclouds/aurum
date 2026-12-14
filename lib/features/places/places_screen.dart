@@ -52,9 +52,7 @@ class PlacesScreen extends ConsumerWidget {
               child: PasEmptyState(
                 icon: Icons.place_outlined,
                 title: 'No places yet',
-                message:
-                    'Add where you keep remedies: a cabinet, a shelf, or a '
-                    'case with numbered slots.',
+                message: 'Cabinets, shelves, and cases with numbered slots.',
                 primaryActionLabel: 'Add a place',
                 onPrimaryAction: () => showLocationEditor(context),
               ),
@@ -101,8 +99,8 @@ class PlacesScreen extends ConsumerWidget {
                     ),
                     child: PasListSection(
                       footer:
-                          'Save a case as a template from the case itself. '
-                          'Use one to fill another case slot by slot.',
+                          'Save a filled case as a template, then use it to '
+                          'fill another case.',
                       children: [
                         for (final template in templates)
                           PasListRow(
@@ -377,10 +375,7 @@ class LocationScreen extends ConsumerWidget {
         final templates =
             ref.read(templatesProvider).value ?? const <CaseTemplate>[];
         if (templates.isEmpty) {
-          showMessage(
-            context,
-            'No templates yet. Save a filled case as a template first.',
-          );
+          showMessage(context, 'No templates yet.');
           return;
         }
         final template = await showModalBottomSheet<CaseTemplate>(
@@ -413,7 +408,7 @@ class LocationScreen extends ConsumerWidget {
           showMessage(
             context,
             added.isEmpty
-                ? 'Every slot in the template is already filled.'
+                ? 'Those slots are already filled.'
                 : 'Added ${added.length} remedies.',
           );
         }

@@ -72,12 +72,14 @@ class LevelGauge extends StatelessWidget {
   }
 }
 
-/// Four buttons for Full, Half, Low and Empty: one tap sets the level.
+/// Four buttons for Full, Half, Low and Empty: one tap sets the level, and
+/// tapping the chosen one again clears it. Nothing is chosen until the user
+/// chooses.
 class LevelPicker extends StatelessWidget {
   const LevelPicker({required this.value, required this.onChanged, super.key});
 
-  final StockLevel value;
-  final ValueChanged<StockLevel> onChanged;
+  final StockLevel? value;
+  final ValueChanged<StockLevel?> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +99,7 @@ class LevelPicker extends StatelessWidget {
               child: InkWell(
                 key: ValueKey('level-${level.name}'),
                 borderRadius: PasRadius.mediumRadius,
-                onTap: () => onChanged(level),
+                onTap: () => onChanged(level == value ? null : level),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
                   padding: const EdgeInsets.symmetric(
@@ -149,10 +151,15 @@ class ProductRow extends StatelessWidget {
     this.onLongPress,
     this.selected,
     this.showLocation = true,
+    this.underRemedy = false,
     super.key,
   });
 
   final Product product;
+
+  /// Shown under its remedy and potency (the remedy page), so the maker,
+  /// form and size lead: they are what tells two 200Cs apart.
+  final bool underRemedy;
   final LocationTree locations;
   final DateTime now;
   final VoidCallback? onTap;
@@ -166,8 +173,11 @@ class ProductRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final where = locations.label(product.locationId, slot: product.slot);
+    final leadsWithDetails = underRemedy && product.detailLine.isNotEmpty;
+    final headline = leadsWithDetails ? product.detailLine : product.title;
     final details = [
-      if (product.detailLine.isNotEmpty) product.detailLine,
+      if (product.detailLine.isNotEmpty && !leadsWithDetails)
+        product.detailLine,
       if (product.kind == ProductKind.combination &&
           product.ingredients.isNotEmpty)
         product.ingredients.length == 1
@@ -199,7 +209,7 @@ class ProductRow extends StatelessWidget {
                 children: [
                   Text.rich(
                     TextSpan(
-                      text: product.title,
+                      text: headline,
                       children: [
                         if (product.quantity > 1)
                           TextSpan(
@@ -259,7 +269,7 @@ class ProductRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                LevelBadge(product.level),
+                if (product.level != null) LevelBadge(product.level!),
                 if (product.reorder != ReorderState.none ||
                     expiry == ExpiryStatus.expired ||
                     expiry == ExpiryStatus.soon)

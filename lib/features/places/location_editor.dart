@@ -202,8 +202,8 @@ Future<bool> deleteLocationWithConfirm(
     context,
     title: 'Delete ${location.name}?',
     message: parent == null
-        ? 'Anything in it will have no place. Nothing else is deleted.'
-        : 'Anything in it moves to ${parent.name}. Nothing else is deleted.',
+        ? 'Its contents will have no location.'
+        : 'Its contents move to ${parent.name}.',
     action: 'Delete',
     destructive: true,
   );

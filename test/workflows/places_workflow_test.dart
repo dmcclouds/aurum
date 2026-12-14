@@ -104,10 +104,7 @@ void main() {
     await tapAndSettle(tester, find.text('Cabinet'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
     await tapAndSettle(tester, find.text('Delete place'));
-    expect(
-      find.text('Anything in it moves to Office. Nothing else is deleted.'),
-      findsOneWidget,
-    );
+    expect(find.text('Its contents move to Office.'), findsOneWidget);
     await tapAndSettle(tester, find.text('Delete').last);
 
     expect((await app.repo.product('a'))!.locationId, office.id);

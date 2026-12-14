@@ -17,7 +17,7 @@ class LocationChoice {
 Future<LocationChoice?> pickLocation(
   BuildContext context, {
   String? current,
-  String title = 'Where is it kept?',
+  String title = 'Location',
   bool allowNone = true,
   Set<String> exclude = const {},
 }) => showPasModalSheet<LocationChoice>(
@@ -102,7 +102,7 @@ class _LocationPicker extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.all(PasSpacing.page),
                     child: Text(
-                      'No places yet. Add one, such as a cabinet or a case.',
+                      'No locations yet.',
                       style: PasTypography.bodyStandard.copyWith(
                         color: colors.conclusionText,
                       ),

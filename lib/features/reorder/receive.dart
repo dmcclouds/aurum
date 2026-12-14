@@ -35,9 +35,7 @@ Future<void> receiveProducts(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PasSheetHeader(
-            title: products.length == 1
-                ? 'Where is it going?'
-                : 'Where are they going?',
+            title: 'Location',
             leadingLabel: 'Cancel',
             onLeading: () => Navigator.pop(context),
           ),
@@ -48,12 +46,12 @@ Future<void> receiveProducts(
                 PasListRow(
                   key: const ValueKey('receive-same-place'),
                   title: oldPlace == null
-                      ? 'Back where each one was'
-                      : 'Back in $oldPlace',
+                      ? 'Same locations'
+                      : 'Same: $oldPlace',
                   onTap: () => Navigator.pop(context, 'same'),
                 ),
                 PasListRow(
-                  title: 'Somewhere else',
+                  title: 'Other location',
                   onTap: () => Navigator.pop(context, 'other'),
                 ),
               ],

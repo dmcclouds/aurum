@@ -81,7 +81,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   String? _form;
   String? _sizeUnit;
   int _quantity = 1;
-  StockLevel _level = StockLevel.full;
+  StockLevel? _level;
   String? _locationId;
   CalendarDate? _expiresOn;
   CalendarDate? _openedOn;
@@ -223,7 +223,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     final text = _potency.text.trim();
     final error = text.isEmpty || Potency.tryParse(text) != null
         ? null
-        : 'Try a form like 30C, 6X, 1M or LM1.';
+        : 'Use a potency like 30C, 6X, 1M or LM1.';
     if (error != _potencyError) setState(() => _potencyError = error);
   }
 
@@ -264,10 +264,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     switch (match) {
       case LearnedMatch(:final entry):
         setState(() => _applyDraft(ProductDraft.fromBarcodeEntry(entry)));
-        showMessage(context, 'Filled from a barcode you saved before.');
+        showMessage(context, 'From a saved barcode.');
       case DirectoryMatch(:final draft):
         setState(() => _applyDraft(draft));
-        showMessage(context, 'Found in the FDA directory. Check each field.');
+        showMessage(context, 'From the FDA directory. Check each field.');
       case NoMatch():
         setState(() {
           _barcode.text = match.code;
@@ -275,7 +275,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         });
         showMessage(
           context,
-          'Not found. Fill it in once and Aurum will know this barcode next time.',
+          'Not found. Enter it once; the barcode is remembered.',
         );
     }
   }
@@ -399,7 +399,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           final total = existing.quantity + product.quantity;
           await service.updateProduct(existing.copyWith(quantity: total));
           if (!mounted) return;
-          showMessage(context, 'Added to ${existing.title}. You have $total.');
+          showMessage(context, '${existing.title} · Qty $total');
           if (another) {
             _startAnother(product);
           } else {
@@ -444,10 +444,13 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog.adaptive(
-        title: const Text('You already have this'),
+        title: const Text('Already in inventory'),
         content: Text(
-          '${existing.title}${where.isEmpty ? '' : ' in $where'}: '
-          '${existing.quantity}. Add $adding to it?',
+          [
+            existing.title,
+            if (where.isNotEmpty) where,
+            'Qty ${existing.quantity}',
+          ].join(' · '),
         ),
         actions: [
           TextButton(
@@ -458,8 +461,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           TextButton(
             key: const ValueKey('add-to-it'),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text(
-              'Add to it',
+            child: Text(
+              'Add $adding',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
@@ -482,7 +485,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _expiresOn = null;
       _openedOn = null;
       _quantity = 1;
-      _level = StockLevel.full;
+      _level = null;
       _source = null;
       _setIngredients(const []);
       _suggestSlot();
@@ -613,7 +616,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   key: const ValueKey('more-details'),
                   onPressed: () => setState(() => _showMore = true),
                   icon: const Icon(Icons.expand_more),
-                  label: const Text('Lot, expiry, price, barcode, tags, notes'),
+                  label: const Text('More details'),
                 ),
               )
             else
@@ -1102,10 +1105,10 @@ class _SourceNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final text = switch (source) {
-      DraftSource.learnedBarcode => 'Filled from a barcode you saved before.',
-      DraftSource.openFda => 'Filled from the FDA directory. Check each field.',
+      DraftSource.learnedBarcode => 'From a saved barcode.',
+      DraftSource.openFda => 'From the FDA directory. Check each field.',
       DraftSource.label => 'Read from the label. Check each field.',
-      DraftSource.copy => 'Copied from a product you have.',
+      DraftSource.copy => 'Copied from a product.',
       DraftSource.template => 'From a case template.',
       DraftSource.typed => '',
     };

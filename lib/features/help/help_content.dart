@@ -38,22 +38,21 @@ const helpSections = <HelpSection>[
     'Identical bottles in the same place are one product with a quantity. '
         'Set it with − and + on the product, or tap the number to type it.',
     'Adding something you already have in the same place asks whether to add '
-        'to it, so you do not end up with two entries for one thing. Keep the '
-        'same remedy in different places as separate products.',
-    'The level is for the one you are using. When you have more than one, '
-        'setting it to Empty opens the next: the quantity drops by one and the '
-        'level goes back to Full.',
+        'to it, so one thing is never two entries. The same remedy in another '
+        'place, or from another maker or in another size, is its own product.',
+    'The level is for the one in use. With more than one, setting Empty opens '
+        'the next: the quantity drops by one and the level is cleared.',
     'The count at the top of the Inventory tab includes every bottle: three '
         'products with a quantity of five each make 15.',
   ]),
   HelpSection('Levels and the shopping list', [
-    'Each product is Full, Half, Low or Empty. Change it on the product with '
-        'one tap.',
+    'Level is optional. Set Full, Half, Low or Empty on the product with one '
+        'tap; tap it again to clear it. Only a level you set is shown.',
     'Setting the last one of a product to Low or Empty adds it to the '
         'shopping list in the Reorder tab. You can also add anything by hand.',
     'On the list, tap Ordered when you order it and Received when it arrives, '
-        'and say where it is going. An empty one is replaced and set to Full; '
-        'otherwise the new one adds one to the quantity.',
+        'and choose its location. An empty one is replaced and its level '
+        'cleared; otherwise the new one adds one to the quantity.',
     'The list is grouped by shop. Share sends it as text. Add a "Link to buy '
         'again" to a product to open its shop page from the list.',
     'Products expiring within three months are shown under Expiring.',

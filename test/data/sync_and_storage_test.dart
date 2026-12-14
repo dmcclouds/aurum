@@ -135,7 +135,8 @@ void main() {
       await repo.saveProduct(p);
       await service.receive([p], locationId: 'shelf');
       final after = (await repo.product('a'))!;
-      expect(after.level, StockLevel.full);
+      // A new one replaces the empty one; nobody has said how full it is.
+      expect(after.level, null);
       expect(after.reorder, ReorderState.none);
       expect(after.locationId, 'shelf');
     });

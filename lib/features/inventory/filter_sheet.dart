@@ -232,12 +232,12 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                             : tree.label(_filter.locationId),
                         subtitle: _filter.locationId == null
                             ? null
-                            : 'Includes everything inside it',
+                            : 'Includes locations inside it',
                         onTap: () async {
                           final choice = await pickLocation(
                             context,
                             current: _filter.locationId,
-                            title: 'Show what is in',
+                            title: 'Location',
                           );
                           if (choice != null) {
                             setState(

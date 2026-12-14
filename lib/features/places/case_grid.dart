@@ -76,13 +76,21 @@ class _SlotTile extends StatelessWidget {
         ? Border.all(color: colors.primaryAction, width: 2)
         : p == null
         ? Border.all(color: colors.divider, width: 1.2)
-        : Border.all(color: aurum.level(p.level).withValues(alpha: 0.35));
+        : Border.all(
+            color: p.level == null
+                ? colors.divider
+                : aurum.level(p.level!).withValues(alpha: 0.35),
+          );
 
     return Semantics(
       button: true,
       label: p == null
           ? 'Slot $slot, empty'
-          : 'Slot $slot, ${p.title}, ${levelLabel(p.level)}',
+          : [
+              'Slot $slot',
+              p.title,
+              if (p.level != null) levelLabel(p.level!),
+            ].join(', '),
       excludeSemantics: true,
       child: InkWell(
         key: ValueKey('slot-$slot'),
@@ -108,12 +116,12 @@ class _SlotTile extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  if (p != null)
+                  if (p?.level != null)
                     Container(
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: aurum.level(p.level),
+                        color: aurum.level(p!.level!),
                         shape: BoxShape.circle,
                       ),
                     ),

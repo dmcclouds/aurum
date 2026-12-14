@@ -4,20 +4,21 @@ import 'case_template.dart';
 import 'location.dart';
 import 'product.dart';
 
-/// Sets [product]'s level.
+/// Sets [product]'s level, or clears it when [level] is null.
 ///
 /// With more than one, Empty means the one in use is finished: the next is
-/// opened, so the quantity drops by one and the level is Full again.
+/// opened, so the quantity drops by one and the level is cleared, since
+/// nobody has said how full the new one is.
 ///
 /// Dropping to Low or Empty puts the last one on the reorder list, unless
 /// it is already there or already ordered; spares mean nothing is needed
 /// yet. Going back up never takes it off, because the user may still want
 /// a spare.
-Product withLevel(Product product, StockLevel level, DateTime now) {
+Product withLevel(Product product, StockLevel? level, DateTime now) {
   if (level == StockLevel.empty && product.quantity > 1) {
     return product.copyWith(
       quantity: product.quantity - 1,
-      level: StockLevel.full,
+      level: () => null,
       openedOn: () => null,
       updatedAt: now,
     );
@@ -27,15 +28,16 @@ Product withLevel(Product product, StockLevel level, DateTime now) {
       product.quantity <= 1 &&
       product.reorder == ReorderState.none;
   return product.copyWith(
-    level: level,
+    level: () => level,
     reorder: falling ? ReorderState.needed : product.reorder,
     updatedAt: now,
   );
 }
 
 /// The product as it is after an order of it arrives: off the reorder list
-/// and wherever the user says it now lives. An empty one is replaced, so it
-/// is Full again; otherwise the new one joins it and the quantity grows.
+/// and wherever the user says it now lives. An empty one is replaced, and
+/// its level cleared; otherwise the new one joins it and the quantity
+/// grows.
 Product received(
   Product product, {
   required DateTime now,
@@ -44,7 +46,7 @@ Product received(
 }) {
   final replaces = product.level == StockLevel.empty;
   return product.copyWith(
-    level: replaces ? StockLevel.full : product.level,
+    level: replaces ? () => null : null,
     quantity: replaces ? product.quantity : product.quantity + 1,
     reorder: ReorderState.none,
     locationId: () => locationId ?? product.locationId,

@@ -87,7 +87,7 @@ class InventoryService {
     products.map((p) => p.copyWith(updatedAt: _repo.now())),
   );
 
-  Future<void> setLevel(Product product, StockLevel level) =>
+  Future<void> setLevel(Product product, StockLevel? level) =>
       _repo.saveProduct(withLevel(product, level, _repo.now()));
 
   Future<void> setReorder(Iterable<Product> products, ReorderState state) =>

@@ -77,10 +77,7 @@ Future<ProductDraft?> readLabelPhoto(
   final text = await services.textRecognizer.recognize(photo.path);
   if (text == null) {
     if (context.mounted) {
-      showMessage(
-        context,
-        'No text could be read. Try again closer, in good light.',
-      );
+      showMessage(context, 'No text found. Move closer, in good light.');
     }
     return null;
   }

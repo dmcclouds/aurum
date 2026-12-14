@@ -34,7 +34,7 @@ Product testProduct(
   String id,
   String name, {
   String? potency,
-  StockLevel level = StockLevel.full,
+  StockLevel? level,
   String? locationId,
   int? slot,
   String? barcode,

@@ -179,7 +179,7 @@ class Product {
     this.sizeUnit,
     this.pelletSize,
     this.quantity = 1,
-    this.level = StockLevel.full,
+    this.level,
     this.locationId,
     this.slot,
     this.lot,
@@ -219,8 +219,9 @@ class Product {
   /// How many identical bottles, tubes or vials: at least 1.
   final int quantity;
 
-  /// How full the one in use is.
-  final StockLevel level;
+  /// How full the one in use is, only when the user has said. Null means
+  /// not set: nothing is shown and nothing is assumed.
+  final StockLevel? level;
   final String? locationId;
 
   /// The numbered slot inside a case, when the location is a case.
@@ -300,7 +301,7 @@ class Product {
     String? Function()? sizeUnit,
     String? Function()? pelletSize,
     int? quantity,
-    StockLevel? level,
+    StockLevel? Function()? level,
     String? Function()? locationId,
     int? Function()? slot,
     String? Function()? lot,
@@ -330,7 +331,7 @@ class Product {
       sizeUnit: sizeUnit == null ? this.sizeUnit : sizeUnit(),
       pelletSize: pelletSize == null ? this.pelletSize : pelletSize(),
       quantity: quantity ?? this.quantity,
-      level: level ?? this.level,
+      level: level == null ? this.level : level(),
       locationId: locationId == null ? this.locationId : locationId(),
       slot: slot == null ? this.slot : slot(),
       lot: lot == null ? this.lot : lot(),
@@ -363,7 +364,7 @@ class Product {
     'sizeUnit': sizeUnit,
     'pelletSize': pelletSize,
     'quantity': quantity,
-    'level': level.name,
+    'level': level?.name,
     'locationId': locationId,
     'slot': slot,
     'lot': lot,
@@ -400,7 +401,7 @@ class Product {
     pelletSize: json['pelletSize'] as String?,
     // Absent in data written before quantities existed: one bottle.
     quantity: math.max(1, (json['quantity'] as num?)?.toInt() ?? 1),
-    level: _enumByName(StockLevel.values, json['level'], StockLevel.full),
+    level: StockLevel.values.firstWhereOrNull((l) => l.name == json['level']),
     locationId: json['locationId'] as String?,
     slot: (json['slot'] as num?)?.toInt(),
     lot: json['lot'] as String?,
