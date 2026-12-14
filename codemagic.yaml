@@ -7,6 +7,7 @@ workflows:
   ios-workflow:
     name: iOS - TestFlight
     max_build_duration: 60
+    instance_type: mac_mini_m4
     integrations:
       # The name given to the App Store Connect API key integration in
       # Codemagic (Team settings > Integrations). VeraLume's is "Codemagic";
