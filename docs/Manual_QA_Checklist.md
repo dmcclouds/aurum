@@ -17,6 +17,13 @@ before each release.
 - [ ] Read label from a photo-library image works.
 - [ ] In airplane mode, a scan falls back to typing with no hang longer than about 8 s.
 
+- [ ] On the add screen, Form → Other: type "suppositories". It saves as "Suppositories" and
+      shows as a chip on the next product. Size unit → Other works the same way.
+- [ ] **[REGRESSION]** Right after saving a product, the "Saved" message sits above the + button,
+      not over it, so + can be tapped straight away.
+- [ ] The home-screen icon is the gold "Au" tile and stays clear at the smallest size (Settings
+      and Spotlight).
+
 ## Places and cases
 - [ ] Create a case with 50 slots. The grid is readable, and tapping an empty slot adds into it.
 - [ ] "Save and add another" moves on to the next free slot.
