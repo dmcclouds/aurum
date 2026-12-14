@@ -20,6 +20,16 @@ Product _arnica({int quantity = 1}) => testProduct(
   locationId: 'k',
 ).copyWith(maker: () => 'Boiron', quantity: quantity);
 
+/// Adds Arnica montana 30C from Boiron in [place] through the Add screen.
+Future<void> _addArnica(WidgetTester tester, String place) async {
+  await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+  await enter(tester, fieldIn(const ValueKey('name')), 'Arnica montana');
+  await enter(tester, fieldIn(const ValueKey('potency')), '30C');
+  await enter(tester, fieldIn(const ValueKey('maker')), 'Boiron');
+  await tapAndSettle(tester, find.byKey(const ValueKey('location')));
+  await tapAndSettle(tester, find.text(place).last);
+}
+
 void main() {
   testWidgets('adding what you already have in the same place adds to it', (
     tester,
@@ -28,10 +38,8 @@ void main() {
     await _kitchen(app);
     await app.repo.saveProduct(_arnica(quantity: 2));
     await app.launch(tester);
-    await showProducts(tester);
 
-    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-like-this')));
+    await _addArnica(tester, 'Kitchen');
     await tapAndSettle(tester, find.byKey(const ValueKey('quantity-plus')));
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('quantity-value'))).data,
@@ -48,7 +56,7 @@ void main() {
     expect(find.text('Arnica montana 30C · Qty 4'), findsOne);
 
     // Keeping it separate is still possible.
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-like-this')));
+    await _addArnica(tester, 'Kitchen');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     await tapAndSettle(tester, find.byKey(const ValueKey('keep-separate')));
     expect(await app.repo.products(), hasLength(2));
@@ -65,12 +73,8 @@ void main() {
     );
     await app.repo.saveProduct(_arnica());
     await app.launch(tester);
-    await showProducts(tester);
 
-    await tapAndSettle(tester, find.text('Arnica montana 30C'));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-like-this')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('location')));
-    await tapAndSettle(tester, find.text('Car'));
+    await _addArnica(tester, 'Car');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     expect(find.text('Already in inventory'), findsNothing);

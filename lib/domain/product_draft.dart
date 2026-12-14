@@ -39,7 +39,7 @@ class ProductDraft {
     source: DraftSource.learnedBarcode,
   );
 
-  /// "Add another like this": everything that says what the product is,
+  /// Adding to a remedy page's product: everything that says what the product is,
   /// none of what is particular to the copied bottle (lot, dates, level).
   factory ProductDraft.copyOf(Product product) => ProductDraft(
     kind: product.kind,

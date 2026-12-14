@@ -126,7 +126,7 @@ class RemedyScreen extends ConsumerWidget {
                   child: PasOutlinedButton.icon(
                     key: const ValueKey('add-to-remedy'),
                     icon: Icons.add,
-                    label: isRemedy ? 'Add potency' : 'Add similar',
+                    label: isRemedy ? 'Add potency' : 'Add',
                     onPressed: () => context.push(
                       '/add',
                       extra: AddRequest(

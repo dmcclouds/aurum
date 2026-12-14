@@ -7,7 +7,6 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../domain/product.dart';
-import '../../domain/product_draft.dart';
 import '../common/widgets.dart';
 import '../places/case_grid.dart';
 import '../places/location_picker.dart';
@@ -223,21 +222,6 @@ class ProductDetailScreen extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: PasSpacing.generous),
-          _padded(
-            PasOutlinedButton.icon(
-              key: const ValueKey('add-like-this'),
-              onPressed: () => context.push(
-                '/add',
-                extra: AddRequest(
-                  draft: ProductDraft.copyOf(product),
-                  locationId: product.locationId,
-                ),
-              ),
-              icon: Icons.copy_outlined,
-              label: 'Add similar',
-            ),
-          ),
-          const SizedBox(height: PasSpacing.compact),
           Center(
             child: TextButton(
               key: const ValueKey('delete'),
