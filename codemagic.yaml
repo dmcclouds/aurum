@@ -14,8 +14,12 @@ workflows:
       # the same team key works for Aurum.
       app_store_connect: Codemagic
     environment:
-      # REVENUECAT_IOS_API_KEY and PAS_READ_TOKEN live in this app's
-      # Environment variables tab, in a group named aurum_secrets.
+      # REVENUECAT_IOS_API_KEY, PAS_READ_TOKEN and CERTIFICATE_PRIVATE_KEY
+      # live in this app's Environment variables tab, in a group named
+      # aurum_secrets. CERTIFICATE_PRIVATE_KEY is the private key of the
+      # team's App Store distribution certificate (the same one VeraLume
+      # uses); fetch-signing-files reads it from the environment and cannot
+      # use or create a certificate without it.
       groups:
         - aurum_secrets
       flutter: 3.44.4
@@ -25,7 +29,7 @@ workflows:
       - name: Verify required env vars are set
         script: |
           missing=""
-          for v in REVENUECAT_IOS_API_KEY PAS_READ_TOKEN; do
+          for v in REVENUECAT_IOS_API_KEY PAS_READ_TOKEN CERTIFICATE_PRIVATE_KEY; do
             if [ -z "${!v}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then

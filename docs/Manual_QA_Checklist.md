@@ -67,6 +67,11 @@ before each release.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
 - [ ] Switching Apple ID re-uploads local data to the new account and leaves nothing behind.
 
+## Move contents
+
+- [ ] Place menu › Move contents moves every product and inner place to the chosen place, then asks
+      whether to delete the emptied one.
+
 ## Maker kits
 
 - [ ] Places › kit button lists Boiron, Helios and Washington Homeopathic kits. Adding one creates a

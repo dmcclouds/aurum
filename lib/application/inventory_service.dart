@@ -159,6 +159,25 @@ class InventoryService {
     });
   }
 
+  /// Moves everything directly in [from] into [to] (see
+  /// contentsAfterMoving). Returns how many products moved.
+  Future<int> moveContents(Location from, Location to) async {
+    final moved = contentsAfterMoving(
+      from,
+      to,
+      await _repo.locations(),
+      await _repo.products(),
+      _repo.now(),
+    );
+    await _repo.transaction(() async {
+      for (final child in moved.locations) {
+        await _repo.saveLocation(child);
+      }
+      await _repo.saveProducts(moved.products);
+    });
+    return moved.products.length;
+  }
+
   // ------------------------------------------------------------ templates
 
   Future<CaseTemplate> saveCaseAsTemplate(

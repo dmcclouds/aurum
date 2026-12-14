@@ -134,6 +134,51 @@ int? nextFreeSlot(Location caseLocation, Iterable<Product> products) {
   ],
 );
 
+/// What "Move contents" does: everything directly in [from], products and
+/// the places inside it, moves into [to]. [to] must not be [from] or inside
+/// it.
+///
+/// Into a case, a product keeps its slot number when that slot exists and
+/// is free there; otherwise it goes in with no slot, never on top of
+/// another. Anywhere else, slots are cleared.
+({List<Location> locations, List<Product> products}) contentsAfterMoving(
+  Location from,
+  Location to,
+  Iterable<Location> allLocations,
+  Iterable<Product> allProducts,
+  DateTime now,
+) {
+  final taken = to.isCase
+      ? slotOccupancy(to, allProducts).keys.toSet()
+      : <int>{};
+  final capacity = to.slotCount ?? 0;
+  final moving = [
+    for (final product in allProducts)
+      if (product.locationId == from.id) product,
+  ]..sort((a, b) => (a.slot ?? 1 << 30).compareTo(b.slot ?? 1 << 30));
+  return (
+    locations: [
+      for (final child in allLocations)
+        if (child.parentId == from.id && child.id != to.id)
+          child.copyWith(parentId: () => to.id, updatedAt: now),
+    ],
+    products: [
+      for (final product in moving)
+        product.copyWith(
+          locationId: () => to.id,
+          slot: () {
+            final slot = product.slot;
+            if (slot == null || slot > capacity || !taken.add(slot)) {
+              return null;
+            }
+            return slot;
+          },
+          updatedAt: now,
+        ),
+    ],
+  );
+}
+
 /// A template of [caseLocation] as it is now, one slot per occupied slot.
 CaseTemplate templateFromCase({
   required String id,

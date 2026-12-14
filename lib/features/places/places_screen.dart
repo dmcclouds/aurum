@@ -13,6 +13,7 @@ import '../paywall/paywall.dart';
 import '../product/product_form_screen.dart';
 import 'case_grid.dart';
 import 'location_editor.dart';
+import 'location_picker.dart';
 import 'maker_kits_sheet.dart';
 
 /// Counts what is in [location] and everything inside it.
@@ -240,6 +241,11 @@ class LocationScreen extends ConsumerWidget {
                 value: 'inside',
                 child: Text('Add a place inside'),
               ),
+              const PopupMenuItem(
+                key: ValueKey('move-contents'),
+                value: 'move-contents',
+                child: Text('Move contents'),
+              ),
               if (location.isCase) ...[
                 const PopupMenuItem(
                   value: 'save-template',
@@ -360,6 +366,8 @@ class LocationScreen extends ConsumerWidget {
         await showLocationEditor(context, existing: location);
       case 'inside':
         await showLocationEditor(context, parentId: location.id);
+      case 'move-contents':
+        await _moveContents(context, ref, location);
       case 'delete':
         if (await deleteLocationWithConfirm(context, ref, location) &&
             context.mounted) {
@@ -438,5 +446,56 @@ class LocationScreen extends ConsumerWidget {
           );
         }
     }
+  }
+}
+
+/// Moves everything in [location] to another place, then offers to delete
+/// the now-empty place.
+Future<void> _moveContents(
+  BuildContext context,
+  WidgetRef ref,
+  Location location,
+) async {
+  final tree = ref.read(locationTreeProvider);
+  final products = ref.read(productsProvider).value ?? const <Product>[];
+  final hasContents =
+      products.any((p) => p.locationId == location.id) ||
+      tree.childrenOf(location.id).isNotEmpty;
+  if (!hasContents) {
+    showMessage(context, '${location.name} is empty.');
+    return;
+  }
+  // The place itself, and everything inside it, cannot be the target.
+  final choice = await pickLocation(
+    context,
+    title: 'Move contents to',
+    allowNone: false,
+    exclude: {location.id},
+  );
+  if (choice == null || !context.mounted) return;
+  final target = tree[choice.locationId];
+  if (target == null) return;
+
+  final service = ref.read(inventoryServiceProvider);
+  final count = await service.moveContents(location, target);
+  if (!context.mounted) return;
+  final delete = await confirm(
+    context,
+    title: 'Delete ${location.name}?',
+    message: 'It is empty now.',
+    action: 'Delete',
+    destructive: true,
+  );
+  if (delete) {
+    await service.deleteLocation(location);
+    if (context.mounted) context.pop();
+  }
+  if (context.mounted) {
+    showMessage(
+      context,
+      count == 1
+          ? 'Moved 1 product to ${target.name}'
+          : 'Moved $count products to ${target.name}',
+    );
   }
 }

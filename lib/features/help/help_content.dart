@@ -72,6 +72,10 @@ const helpSections = <HelpSection>[
         'the remedy in each and the empty ones marked. Tap an empty slot to '
         'add a remedy to it.',
     'When you add to a case, Aurum suggests the first free slot.',
+    'To rename a place or put it somewhere else, use Edit place; everything '
+        'in it goes with it. To empty it into another place, use Move '
+        'contents. Into a case, remedies keep their slot numbers where those '
+        'are free.',
     'Save a filled case as a template, then use Fill from a template on '
         'another case to fill its empty slots in one step.',
     "Have a kit from Boiron, Helios or Washington Homeopathic? The kit button "
