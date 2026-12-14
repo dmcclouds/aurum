@@ -106,12 +106,8 @@ void main() {
     await tapAndSettle(tester, find.text('Cabinet'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
     await tapAndSettle(tester, find.text('Delete place'));
-    expect(
-      find.text(
-        'It holds 1 product. Delete everything, or keep the contents in Office?',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('It holds 1 product.'), findsOneWidget);
+    expect(find.text('Keep products'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('delete-place-only')));
 
     expect((await app.repo.product('a'))!.locationId, office.id);
@@ -140,13 +136,9 @@ void main() {
     await tapAndSettle(tester, find.text('Kit'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
     await tapAndSettle(tester, find.text('Delete place'));
-    expect(
-      find.text(
-        'It holds 2 products and 1 place. Delete everything, or keep the '
-        'contents with no place?',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('It holds 2 products and 1 place.'), findsOneWidget);
+    expect(find.text('Delete all'), findsOneWidget);
+    expect(find.text('Keep contents'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('delete-everything')));
 
     expect((await app.repo.products()).map((p) => p.id), ['c']);

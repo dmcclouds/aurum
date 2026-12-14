@@ -223,20 +223,16 @@ Future<bool> deleteLocationWithConfirm(
     return true;
   }
 
-  final parent = location.parentId == null ? null : tree[location.parentId];
   final holds = [
     if (products > 0) products == 1 ? '1 product' : '$products products',
     if (places > 0) places == 1 ? '1 place' : '$places places',
   ].join(' and ');
-  final keptWhere = parent == null ? 'with no place' : 'in ${parent.name}';
   final colors = context.pasColors;
   final choice = await showDialog<_DeleteChoice>(
     context: context,
     builder: (context) => AlertDialog.adaptive(
       title: Text('Delete ${location.name}?'),
-      content: Text(
-        'It holds $holds. Delete everything, or keep the contents $keptWhere?',
-      ),
+      content: Text('It holds $holds.'),
       actions: [
         TextButton(
           key: const ValueKey('delete-everything'),
@@ -244,12 +240,12 @@ Future<bool> deleteLocationWithConfirm(
           style: TextButton.styleFrom(
             foregroundColor: colors.destructiveAction,
           ),
-          child: const Text('Delete everything'),
+          child: const Text('Delete all'),
         ),
         TextButton(
           key: const ValueKey('delete-place-only'),
           onPressed: () => Navigator.pop(context, _DeleteChoice.placeOnly),
-          child: const Text('Keep contents'),
+          child: Text(places == 0 ? 'Keep products' : 'Keep contents'),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),

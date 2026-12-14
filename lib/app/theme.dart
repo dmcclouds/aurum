@@ -9,8 +9,8 @@ import '../domain/product.dart';
 /// The icon's two colours. Deep apothecary green is the accent for text and
 /// buttons, because gold dark enough to read as text on ivory turns brown.
 /// Real gold, a metallic gradient matching the icon, fills the add button.
-/// Light mode: ivory ground, white cards, near-black ink. Dark mode: green
-/// black ground with gold as the accent. Contrast is checked in
+/// Light mode: ivory ground, white cards, near-black ink. Dark mode:
+/// charcoal ground, like the icon's, with gold as the accent. Contrast is checked in
 /// test/app/theme_contrast_test.dart.
 ///
 /// The token names are VeraLume's (aiAccent, confidence…); Aurum maps its
@@ -39,11 +39,11 @@ abstract final class AurumTheme {
   );
 
   static final PasColorTokens darkTokens = PasColorTokens.dark().copyWith(
-    pageGround: const Color(0xFF0C1412),
-    primarySurface: const Color(0xFF0C1412),
-    secondarySurface: const Color(0xFF1B2522),
-    elevatedSurface: const Color(0xFF131D1A),
-    divider: const Color(0xFF29342F),
+    pageGround: const Color(0xFF1E1E20),
+    primarySurface: const Color(0xFF1E1E20),
+    secondarySurface: const Color(0xFF2C2C2F),
+    elevatedSurface: const Color(0xFF262628),
+    divider: const Color(0xFF3A3A3D),
     evidenceText: const Color(0xFFF1ECE2),
     conclusionText: const Color(0xFFAAA393),
     systemAccent: _goldDark,
@@ -114,7 +114,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
     emptyTint: Color(0xFF361917),
     held: Color(0xFFE6C46A),
     heldTint: Color(0xFF2E2914),
-    onAccent: Color(0xFF0F2B25),
+    onAccent: Color(0xFF1E1E20),
   );
 
   final Color full;
@@ -151,8 +151,8 @@ class AurumColors extends ThemeExtension<AurumColors> {
   /// The darkest stop of [goldGradient], for contrast checks.
   static const goldDeepest = Color(0xFFCF9E39);
 
-  /// Icons drawn on gold: the icon's green.
-  static const onGold = Color(0xFF0F2B25);
+  /// Icons drawn on gold: charcoal.
+  static const onGold = Color(0xFF1E1E20);
 
   Color level(StockLevel level) => switch (level) {
     StockLevel.full => full,

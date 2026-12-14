@@ -78,7 +78,7 @@ before each release.
       case with a slot per bottle, fills it, and opens it.
 - [ ] On the free version, a large kit offers Pro, or adding only what fits. Not now adds nothing,
       not even the case.
-- [ ] Deleting a place that holds anything offers Delete everything, Keep contents, or Cancel.
+- [ ] Deleting a place that holds anything offers Delete all, Keep products (or Keep contents), or Cancel.
 - [ ] Compare one real kit you own against its list. Note any slot-order differences.
 
 ## Expiry reminders

@@ -56,7 +56,7 @@ void main() {
         );
       });
 
-      test('the green + reads on every part of the gold button', () {
+      test('the charcoal + reads on every part of the gold button', () {
         for (final stop in AurumColors.goldGradient.colors) {
           expect(contrast(AurumColors.onGold, stop), greaterThanOrEqualTo(aa));
         }

@@ -1,6 +1,6 @@
 """Draws Aurum's app icon: a metallic gold homeopathic vial (a straight
 tube with a rolled lip and a cork) whose framed paper label reads "Au",
-gold's chemical symbol (Latin aurum), on deep apothecary green. Gold says
+gold's chemical symbol (Latin aurum), on a charcoal gradient. Gold says
 the name; the vial says what the app keeps.
 
 The letters and vial are drawn from geometric shapes, not typed in a
@@ -19,7 +19,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 S = 2048; k = S / 1024
-GREEN = (0x0F, 0x2B, 0x25)
+# Charcoal, lit from the upper left like the foil.
+GROUND_LIGHT = (0x3C, 0x3C, 0x3F)
+GROUND_DARK = (0x18, 0x18, 0x1A)
 # Gold foil: light catching the upper left, a darker band, a second sheen.
 FOIL = [(0, '#FFF3C4'), (.28, '#F2D27A'), (.5, '#D2A23C'),
         (.68, '#B9862A'), (.84, '#E7C463'), (1, '#A9791F')]
@@ -93,7 +95,10 @@ def render():
     au(c, cx, mid, 108, 32)
 
     alpha = np.clip(np.asarray(vial, float) - np.asarray(cut, float), 0, 255)[..., None] / 255
-    img = np.array(GREEN, float) * (1 - alpha) + foil() * alpha
+    y, x = np.mgrid[0:S, 0:S] / (2 * S - 2)
+    t = (x + y)[..., None]
+    ground = np.array(GROUND_LIGHT, float) * (1 - t) + np.array(GROUND_DARK, float) * t
+    img = ground * (1 - alpha) + foil() * alpha
     return Image.fromarray(img.astype(np.uint8)).resize((1024, 1024), Image.LANCZOS)
 
 
