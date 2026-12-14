@@ -485,3 +485,45 @@ Zincum phosphoricum | zinc-p |
 Zincum valerianicum | zinc-val |
 Zingiber officinale | zing | Zingiber
 ''';
+
+/// The remedy a family name most often means, offered first when a label
+/// prints only the family ("Natrum", "Kali"). Keyed by the family word.
+const commonestInFamily = <String, String>{
+  'abies': 'Abies nigra',
+  'allium': 'Allium cepa',
+  'ammonium': 'Ammonium carbonicum',
+  'anacardium': 'Anacardium orientale',
+  'antimonium': 'Antimonium tartaricum',
+  'argentum': 'Argentum nitricum',
+  'arsenicum': 'Arsenicum album',
+  'aurum': 'Aurum metallicum',
+  'baryta': 'Baryta carbonica',
+  'berberis': 'Berberis vulgaris',
+  'cadmium': 'Cadmium sulphuratum',
+  'calcarea': 'Calcarea carbonica',
+  'cannabis': 'Cannabis indica',
+  'carbo': 'Carbo vegetabilis',
+  'chininum': 'Chininum sulphuricum',
+  'crotalus': 'Crotalus horridus',
+  'cuprum': 'Cuprum metallicum',
+  'echinacea': 'Echinacea angustifolia',
+  'eupatorium': 'Eupatorium perfoliatum',
+  'ferrum': 'Ferrum phosphoricum',
+  'kali': 'Kali carbonicum',
+  'lac': 'Lac caninum',
+  'magnesia': 'Magnesia phosphorica',
+  'manganum': 'Manganum aceticum',
+  'mercurius': 'Mercurius solubilis',
+  'natrum': 'Natrum muriaticum',
+  'nux': 'Nux vomica',
+  'plumbum': 'Plumbum metallicum',
+  'ranunculus': 'Ranunculus bulbosus',
+  'rhus': 'Rhus toxicodendron',
+  'sulphur': 'Sulphur',
+  'tarentula': 'Tarentula hispanica',
+  'tuberculinum': 'Tuberculinum',
+  'veratrum': 'Veratrum album',
+  'viburnum': 'Viburnum opulus',
+  'viola': 'Viola tricolor',
+  'zincum': 'Zincum metallicum',
+};

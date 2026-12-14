@@ -1,6 +1,7 @@
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/quick_entry.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
+import 'package:aurum/domain/remedy_names.dart';
 import 'package:aurum/domain/text_normalize.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:veralume_domain/domain/observation/name_catalog.dart';
@@ -23,6 +24,13 @@ void main() {
     test('is a full dispensary list, not just the common remedies', () {
       expect(remedyCatalog.length, greaterThan(400));
       expect(remedyCatalog.length, remedyCatalog.toSet().length);
+    });
+
+    test("each family's commonest remedy is in that family", () {
+      for (final entry in commonestInFamily.entries) {
+        expect(remedyCatalog, contains(entry.value), reason: entry.key);
+        expect(wordsOf(entry.value).first, entry.key);
+      }
     });
 
     test('every other name resolves to a name in the catalog', () {

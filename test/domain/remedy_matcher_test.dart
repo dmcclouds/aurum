@@ -55,6 +55,45 @@ void main() {
       expect(match.choices.first, 'Kali phosphoricum');
     });
 
+    test('a family name on its own asks, commonest first', () {
+      for (final (line, first, also) in [
+        ('Arsenicum 30C', 'Arsenicum album', 'Arsenicum iodatum'),
+        ('MERCURIUS 6C', 'Mercurius solubilis', 'Mercurius corrosivus'),
+        ('Natrum', 'Natrum muriaticum', 'Natrum sulphuricum'),
+        ('Calcarea 200C', 'Calcarea carbonica', 'Calcarea fluorica'),
+        ('Kali 6X', 'Kali carbonicum', 'Kali bichromicum'),
+        ('Nux 30C', 'Nux vomica', 'Nux moschata'),
+      ]) {
+        final match = matchRemedyLine(line)!;
+        expect(match.isClear, isFalse, reason: line);
+        expect(match.choices.first, first, reason: line);
+        expect(match.choices, contains(also), reason: line);
+      }
+    });
+
+    test('a bare abbreviation of a family asks too', () {
+      final match = matchRemedyLine('Ars 30C')!;
+      expect(match.isClear, isFalse);
+      expect(match.choices.first, 'Arsenicum album');
+      expect(matchRemedyLine('Calc 6X')!.choices.first, 'Calcarea carbonica');
+      expect(matchRemedyLine('Bell 30C')!.choices.first, 'Belladonna');
+    });
+
+    test(
+      'a full name, one-remedy name or specific abbreviation stays clear',
+      () {
+        expect(clear('Arsenicum album 30C'), 'Arsenicum album');
+        expect(clear('Arnica 200C'), 'Arnica montana');
+        expect(clear('Sulphur 30C'), 'Sulphur');
+        expect(clear('Calc-p 6X'), 'Calcarea phosphorica');
+      },
+    );
+
+    test("the user's own remedy outranks the commonest", () {
+      final match = matchRemedyLine('Arsenicum', owned: ['Arsenicum iodatum'])!;
+      expect(match.choices.first, 'Arsenicum iodatum');
+    });
+
     test('the start of only one name is clear', () {
       expect(clear('Bryon. 30C'), 'Bryonia alba');
     });

@@ -1,4 +1,7 @@
+import 'package:veralume_domain/domain/observation/name_catalog.dart';
+
 import 'remedy_catalog.dart';
+import 'remedy_names.dart';
 import 'text_normalize.dart';
 
 /// What one line of label text says about the remedy.
@@ -49,6 +52,7 @@ RemedyLineMatch? matchRemedyLine(
   // 1. A full name, or another name, as whole words. The longest wins, so
   //    "Calcarea phosphorica" beats a shorter name inside it.
   String? best;
+  String? bestWord; // set when the match was one word on its own
   var bestLength = 0;
   void consider(String phrase, String name) {
     final phraseWords = wordsOf(phrase);
@@ -57,6 +61,7 @@ RemedyLineMatch? matchRemedyLine(
     if (phraseWords.length == 1 && length < 4) return;
     if (length > bestLength) {
       best = name;
+      bestWord = phraseWords.length == 1 ? phraseWords.single : null;
       bestLength = length;
     }
   }
@@ -71,10 +76,26 @@ RemedyLineMatch? matchRemedyLine(
         entry.key.length >= 4 &&
         _containsCompactRun(words, entry.key)) {
       best = entry.value;
+      bestWord = words.contains(entry.key) ? entry.key : null;
       bestLength = entry.key.length;
     }
   }
-  if (best != null) return RemedyLineMatch.clear(best!, _readText(line));
+  if (best != null) {
+    // A family name on its own ("Arsenicum", "Mercurius") is what labels
+    // print for the commonest of the family, but it could be any of them,
+    // so ask. A remedy whose whole name is that word ("Sulphur") is clear.
+    final word = bestWord;
+    if (word != null && wordsOf(best!).length > 1) {
+      final family = _family(names, word);
+      if (family.length > 1) {
+        return RemedyLineMatch.unclear(
+          _ordered(family, ownedSet, likeliest: best),
+          _printedWord(line, word),
+        );
+      }
+    }
+    return RemedyLineMatch.clear(best!, _readText(line));
+  }
 
   // 2. Shorthand: each word of a multi-word name started, in order, by a
   //    word of at least three letters ("Nat mur").
@@ -98,16 +119,30 @@ RemedyLineMatch? matchRemedyLine(
     final key = compactKey(nonPotency.join());
     final abbreviated = remedyAbbreviations[key];
     if (abbreviated != null && key.length >= 3) {
-      return RemedyLineMatch.clear(abbreviated, nonPotency.join(' '));
+      final read = nonPotency.join(' ');
+      // "Nat-m" names one remedy; a bare "Calc" or "Ars" starts a family.
+      if (wordsOf(read).length == 1) {
+        final family = [
+          for (final name in names)
+            if (wordsOf(name).first.startsWith(key)) name,
+        ];
+        if (family.length > 1) {
+          return RemedyLineMatch.unclear(
+            _ordered(family, ownedSet, likeliest: abbreviated),
+            read,
+          );
+        }
+      }
+      return RemedyLineMatch.clear(abbreviated, read);
     }
   }
 
   // 4. The start of a name, on a short line (a name, not a sentence): a
-  //    whole first word ("Kali") or at least five letters of one
+  //    whole first word ("Kali", "Nux") or at least five letters of one
   //    ("Calcar"), since shorter starts are often ordinary words ("Form").
   if (nonPotency.length > 3) return null;
   for (final word in words) {
-    if (word.length < 4 || RegExp(r'^\d').hasMatch(word)) continue;
+    if (word.length < 3 || RegExp(r'^\d').hasMatch(word)) continue;
     final starting = [
       for (final name in names)
         if (_startsFirstWord(wordsOf(name).first, word)) name,
@@ -125,15 +160,37 @@ RemedyLineMatch? matchRemedyLine(
   return null;
 }
 
-/// Names the user already owns first, then alphabetical.
-List<String> _ordered(List<String> names, Set<String> owned) {
-  final sorted = [...names]
-    ..sort((a, b) {
-      final byOwned = (owned.contains(b) ? 1 : 0) - (owned.contains(a) ? 1 : 0);
-      return byOwned != 0 ? byOwned : a.compareTo(b);
-    });
-  return sorted;
+/// Every remedy whose first word is [word] ("Arsenicum album", "Arsenicum
+/// iodatum", ...).
+List<String> _family(Iterable<String> names, String word) => [
+  for (final name in names)
+    if (wordsOf(name).first == word) name,
+];
+
+/// Most likely first: names the user already owns, then the commonest of
+/// the family ([commonestInFamily]), then [likeliest] (what the printed form
+/// conventionally means), then remedies VeraLume lists (the common ones),
+/// then alphabetical.
+List<String> _ordered(
+  List<String> names,
+  Set<String> owned, {
+  String? likeliest,
+}) {
+  int rank(String name) {
+    if (owned.contains(name)) return 0;
+    if (commonestInFamily[wordsOf(name).first] == name) return 1;
+    if (name == likeliest) return 2;
+    if (_common.contains(name)) return 3;
+    return 4;
+  }
+
+  return [...names]..sort((a, b) {
+    final byRank = rank(a).compareTo(rank(b));
+    return byRank != 0 ? byRank : a.compareTo(b);
+  });
 }
+
+final _common = remedyNameCatalog.toSet();
 
 bool _startsFirstWord(String first, String word) =>
     first == word || (word.length >= 5 && first.startsWith(word));
