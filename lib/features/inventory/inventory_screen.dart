@@ -462,7 +462,7 @@ class _EmptyInventory extends StatelessWidget {
           const SizedBox(height: PasSpacing.compact),
           TextButton(
             onPressed: () => context.push('/settings/import'),
-            child: const Text('Import a spreadsheet'),
+            child: const Text('Import'),
           ),
         ],
       ),

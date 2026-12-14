@@ -168,7 +168,8 @@ const helpSections = <HelpSection>[
   HelpSection('Spreadsheets', [
     'Settings › Export makes a CSV file of everything, which opens in Excel, '
         'Numbers or Google Sheets.',
-    'Settings › Import reads a CSV file. Only a Name column is needed. Locations '
+    'Settings › Import reads a CSV file, such as a list saved from one of '
+        'those. Only a Name column is needed. Locations '
         'are matched by name and created if they are new; write nested locations '
         'as "Office > Cabinet". Commas, semicolons or tabs all work.',
     'Dates can be written 2027-12, 12/2027, 12/31/2027 or Dec 2027. A date '

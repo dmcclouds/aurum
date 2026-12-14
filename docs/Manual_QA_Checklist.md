@@ -4,7 +4,7 @@ These are things automated tests cannot show. Run them on a real iPhone from a T
 before each release.
 
 ## First run
-- [ ] The app opens to an empty inventory with "Add a remedy" and "Import a spreadsheet".
+- [ ] The app opens to an empty inventory with "Add a remedy" and "Import"; Import opens the import screen, which says where the file comes from.
 - [ ] Light and dark mode both read clearly. Green text and buttons, and the + button reads as
       metallic gold (not mustard or brown) in both.
 - [ ] Dynamic Type at the largest size: no clipped text on the inventory, product, or reorder screens.
