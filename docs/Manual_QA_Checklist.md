@@ -118,7 +118,7 @@ before each release.
 - [ ] Deleting a place that holds anything offers Delete all, Keep products (or Keep contents), or Cancel.
 - [ ] Compare one real kit you own against its list. Note any slot-order differences.
 
-## Expiry reminders
+## Expiration reminders
 
 - [ ] Reminders are off on a fresh install. Turning them on asks for notification permission once.
 - [ ] Denying permission leaves the switch off and says to allow it in the Settings app.

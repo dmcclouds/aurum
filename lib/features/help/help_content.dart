@@ -76,7 +76,7 @@ const helpSections = <HelpSection>[
     'The list is grouped by shop. Share sends it as text. Add a "Link to buy '
         'again" to a product to open its shop page from the list.',
     'Products expiring within three months are shown under Expiring.',
-    'Expiry reminders are off unless you turn them on in Settings. Then, on '
+    'Expiration reminders are off unless you turn them on in Settings. Then, on '
         'the 1st of a month, a notification lists what expires that month. '
         'They are set on this device only.',
   ]),

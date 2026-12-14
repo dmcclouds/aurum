@@ -253,7 +253,7 @@ class _RemindersSection extends ConsumerWidget {
       children: [
         PasListRow(
           key: const ValueKey('expiry-reminders'),
-          title: 'Expiry reminders',
+          title: 'Expiration reminders',
           subtitle: 'Monthly, for what expires that month',
           showChevron: false,
           trailing: Switch.adaptive(
