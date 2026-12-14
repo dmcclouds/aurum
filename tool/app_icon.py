@@ -1,44 +1,91 @@
-"""Draws Aurum's app icon: an ivory "Au" (gold's chemical symbol, Latin
-aurum) on a flat gold field, matching VeraLume's construction of one bold
-mark on a solid colour.
+"""Draws Aurum's app icon: a metallic gold apothecary bottle with "Au"
+(gold's chemical symbol, Latin aurum) cut through it, on deep apothecary
+green. Gold says the name; the bottle says what the app keeps.
 
-The letters are drawn from geometric strokes, not typed in a font, so the
-mark carries no font licence. Run from the repository root:
+The letters and bottle are drawn from geometric shapes, not typed in a
+font, so the mark carries no font licence. Run from the repository root:
 
     python tool/app_icon.py
 
 It writes assets/branding/app_icon_1024.png and every size in the iOS
-AppIcon set listed by its Contents.json. Needs Pillow.
+AppIcon set listed by its Contents.json. Needs Pillow and numpy.
+
+The gold ramp matches AurumTheme's gold gradient (lib/app/theme.dart).
 """
 import json, math, os
-from PIL import Image, ImageDraw
-S = 4096; k = S / 1024
-GOLD, IVORY = (0x9A, 0x71, 0x18), (0xFB, 0xF6, 0xEA)
 
-def path(d, pts, w):
-    """Stamps round pen along a polyline: smooth caps and joins."""
+import numpy as np
+from PIL import Image, ImageDraw
+
+S = 2048; k = S / 1024
+GREEN = (0x0F, 0x2B, 0x25)
+# Gold foil: light catching the upper left, a darker band, a second sheen.
+FOIL = [(0, '#FFF3C4'), (.28, '#F2D27A'), (.5, '#D2A23C'),
+        (.68, '#B9862A'), (.84, '#E7C463'), (1, '#A9791F')]
+
+
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def foil():
+    yy, xx = np.mgrid[0:S, 0:S] / S
+    t = np.clip(xx * .55 + yy * .75 - .05, 0, 1)
+    out = np.zeros((S, S, 3))
+    for c in range(3):
+        out[..., c] = np.interp(t, [s for s, _ in FOIL], [rgb(h)[c] for _, h in FOIL])
+    return out
+
+
+def pen(d, pts, w):
+    """Stamps a round pen along a polyline: smooth caps and joins."""
     r = w * k / 2
     for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
         n = max(1, int(math.hypot(x2 - x1, y2 - y1) * k / 3))
         for i in range(n + 1):
             x = (x1 + (x2 - x1) * i / n) * k; y = (y1 + (y2 - y1) * i / n) * k
-            d.ellipse([x - r, y - r, x + r, y + r], fill=IVORY)
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+
 
 def arc(cx, cy, r, a0, a1, n=90):
     return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
              cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
-def render(dx=-8):
-    img = Image.new('RGB', (S, S), GOLD); d = ImageDraw.Draw(img)
-    W, top, base = 76, 312, 712
-    ax0, ax1 = 200 + dx, 530 + dx; apex = (ax0 + ax1) / 2
-    path(d, [(ax0, base), (apex, top), (ax1, base)], W)
-    t = 0.62; y = top + (base - top) * t
-    path(d, [(apex - (apex - ax0) * t, y), (apex + (ax1 - apex) * t, y)], W)
-    xh, l, rr = 450, 610 + dx, 840 + dx; r = (rr - l) / 2; cx = l + r
-    path(d, [(l, xh), (l, base - r)] + arc(cx, base - r, r, 180, 0), W)
-    path(d, [(rr, xh), (rr, base)], W)
-    return img.resize((1024, 1024), Image.LANCZOS)
+
+def au(d, cx, cy, h, w):
+    """Geometric "Au" centred at (cx, cy): cap height h, stroke w."""
+    s = h / 400
+    top, base = cy - h / 2, cy + h / 2
+    A, gap, U = 330 * s, w + 30 * s, 230 * s
+    ax0 = cx - (A + gap + U) / 2; ax1 = ax0 + A; apex = (ax0 + ax1) / 2
+    pen(d, [(ax0, base), (apex, top), (ax1, base)], w)
+    y = top + (base - top) * .62
+    pen(d, [(apex - (apex - ax0) * .62, y), (apex + (ax1 - apex) * .62, y)], w)
+    xh = base - 262 * s; l = ax1 + gap; r = U / 2
+    pen(d, [(l, xh), (l, base - r)] + arc(l + r, base - r, r, 180, 0), w)
+    pen(d, [(l + U, xh), (l + U, base)], w)
+
+
+def tangent(px, py, cx, cy, r, side):
+    """Where a line from (px, py) touches the circle: the bottle's shoulder."""
+    a = math.atan2(py - cy, px - cx); b = math.acos(r / math.hypot(px - cx, py - cy))
+    return cx + r * math.cos(a + side * b), cy + r * math.sin(a + side * b)
+
+
+def render():
+    L, R, top, bottom, r = 284, 740, 330, 884, 150
+    bottle = Image.new('L', (S, S), 0); d = ImageDraw.Draw(bottle)
+    d.rounded_rectangle([L * k, top * k, R * k, bottom * k], radius=r * k, fill=255)
+    d.rounded_rectangle([436 * k, 140 * k, 588 * k, 212 * k], radius=20 * k, fill=255)  # stopper
+    d.rectangle([462 * k, 200 * k, 562 * k, 300 * k], fill=255)  # neck
+    rc, lc = (R - r, top + r), (L + r, top + r)
+    tr, tl = tangent(562, 280, *rc, r, +1), tangent(462, 280, *lc, r, -1)
+    d.polygon([(x * k, y * k) for x, y in
+               [(462, 280), (562, 280), tr, rc, lc, tl]], fill=255)
+    letters = Image.new('L', (S, S), 0); au(ImageDraw.Draw(letters), 512, 628, 176, 48)
+    alpha = np.clip(np.asarray(bottle, float) - np.asarray(letters, float), 0, 255)[..., None] / 255
+    img = np.array(GREEN, float) * (1 - alpha) + foil() * alpha
+    return Image.fromarray(img.astype(np.uint8)).resize((1024, 1024), Image.LANCZOS)
 
 
 if __name__ == '__main__':

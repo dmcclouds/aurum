@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
-import '../../app/theme.dart';
 import '../../domain/case_template.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
@@ -249,14 +248,11 @@ class LocationScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: GoldFab(
         key: const ValueKey('add-here'),
         tooltip: 'Add here',
-        backgroundColor: colors.primaryAction,
-        foregroundColor: context.aurum.onAccent,
         onPressed: () =>
             context.push('/add', extra: AddRequest(locationId: location.id)),
-        child: const Icon(Icons.add),
       ),
       body: CustomScrollView(
         slivers: [

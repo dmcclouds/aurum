@@ -6,16 +6,19 @@ import '../domain/product.dart';
 /// Aurum's palette, applied through VeraLume's shared theme builder so every
 /// shared widget picks it up.
 ///
-/// Warm ivory ground, white cards, near-black ink, and one accent: a deep
-/// antique gold, dark enough to read as text and to carry white button
-/// labels (contrast checked against white and against the ground).
+/// The icon's two colours. Deep apothecary green is the accent for text and
+/// buttons, because gold dark enough to read as text on ivory turns brown.
+/// Real gold, a metallic gradient matching the icon, fills the add button.
+/// Light mode: ivory ground, white cards, near-black ink. Dark mode: green
+/// black ground with gold as the accent. Contrast is checked in
+/// test/app/theme_contrast_test.dart.
 ///
 /// The token names are VeraLume's (aiAccent, confidence…); Aurum maps its
 /// own roles onto them. Renaming the shared roles to neutral names is a
 /// recorded follow-up in VeraLume, not done here.
 abstract final class AurumTheme {
-  static const _gold = Color(0xFF7A5C12);
-  static const _goldDark = Color(0xFFD8B25A);
+  static const _green = Color(0xFF1D5446);
+  static const _goldDark = Color(0xFFE6C46A);
 
   static final PasColorTokens lightTokens = PasColorTokens.light().copyWith(
     pageGround: const Color(0xFFF6F3EC),
@@ -25,28 +28,28 @@ abstract final class AurumTheme {
     divider: const Color(0xFFE4DED0),
     evidenceText: const Color(0xFF1E1B16),
     conclusionText: const Color(0xFF6A6458),
-    systemAccent: _gold,
-    systemTint: const Color(0xFFF3EAD3),
-    aiAccent: _gold,
-    aiTint: const Color(0xFFF3EAD3),
+    systemAccent: _green,
+    systemTint: const Color(0xFFF4E8C6),
+    aiAccent: _green,
+    aiTint: const Color(0xFFF4E8C6),
     userAccent: const Color(0xFF6B4A8A),
     userTint: const Color(0xFFEDE5F4),
-    primaryAction: _gold,
+    primaryAction: _green,
     secondaryAction: const Color(0xFF6A6458),
   );
 
   static final PasColorTokens darkTokens = PasColorTokens.dark().copyWith(
-    pageGround: const Color(0xFF12110F),
-    primarySurface: const Color(0xFF12110F),
-    secondarySurface: const Color(0xFF25221D),
-    elevatedSurface: const Color(0xFF1C1A16),
-    divider: const Color(0xFF34302A),
+    pageGround: const Color(0xFF0C1412),
+    primarySurface: const Color(0xFF0C1412),
+    secondarySurface: const Color(0xFF1B2522),
+    elevatedSurface: const Color(0xFF131D1A),
+    divider: const Color(0xFF29342F),
     evidenceText: const Color(0xFFF1ECE2),
     conclusionText: const Color(0xFFAAA393),
     systemAccent: _goldDark,
-    systemTint: const Color(0xFF2E2615),
+    systemTint: const Color(0xFF2C2817),
     aiAccent: _goldDark,
-    aiTint: const Color(0xFF2E2615),
+    aiTint: const Color(0xFF2C2817),
     userAccent: const Color(0xFFC6A8E0),
     userTint: const Color(0xFF2C2236),
     primaryAction: _goldDark,
@@ -105,7 +108,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
     halfTint: Color(0xFF172430),
     lowTint: Color(0xFF33240F),
     emptyTint: Color(0xFF361917),
-    onAccent: Color(0xFF1E1B16),
+    onAccent: Color(0xFF0F2B25),
   );
 
   final Color full;
@@ -117,8 +120,28 @@ class AurumColors extends ThemeExtension<AurumColors> {
   final Color lowTint;
   final Color emptyTint;
 
-  /// Text and icons drawn on the gold accent.
+  /// Text and icons drawn on the accent colour.
   final Color onAccent;
+
+  /// Metallic gold, the ramp the app icon uses (tool/app_icon.py), for the
+  /// add button. The same in both modes: gold is gold.
+  static const goldGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFFFBE7A6),
+      Color(0xFFE9C562),
+      Color(0xFFCF9E39),
+      Color(0xFFDDB552),
+    ],
+    stops: [0, .35, .7, 1],
+  );
+
+  /// The darkest stop of [goldGradient], for contrast checks.
+  static const goldDeepest = Color(0xFFCF9E39);
+
+  /// Icons drawn on gold: the icon's green.
+  static const onGold = Color(0xFF0F2B25);
 
   Color level(StockLevel level) => switch (level) {
     StockLevel.full => full,

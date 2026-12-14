@@ -170,7 +170,9 @@ class ProductRow extends StatelessWidget {
       if (product.detailLine.isNotEmpty) product.detailLine,
       if (product.kind == ProductKind.combination &&
           product.ingredients.isNotEmpty)
-        '${product.ingredients.length} remedies',
+        product.ingredients.length == 1
+            ? '1 remedy'
+            : '${product.ingredients.length} remedies',
     ].join(' · ');
     final expiry = product.expiryStatus(now);
 
@@ -195,8 +197,18 @@ class ProductRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    product.title,
+                  Text.rich(
+                    TextSpan(
+                      text: product.title,
+                      children: [
+                        if (product.quantity > 1)
+                          TextSpan(
+                            text: '  ×${product.quantity}',
+                            semanticsLabel: ', ${product.quantity} of them',
+                            style: TextStyle(color: colors.conclusionText),
+                          ),
+                      ],
+                    ),
                     style: PasTypography.bodyLarge.copyWith(
                       color: colors.evidenceText,
                       fontWeight: FontWeight.w600,
@@ -366,6 +378,7 @@ Future<String?> askText(
   String initial = '',
   String action = 'Save',
   String? hint,
+  TextInputType? keyboardType,
 }) async {
   final result = await showDialog<String>(
     context: context,
@@ -374,6 +387,7 @@ Future<String?> askText(
       initial: initial,
       action: action,
       hint: hint,
+      keyboardType: keyboardType,
     ),
   );
   final trimmed = result?.trim();
@@ -388,12 +402,14 @@ class _AskTextDialog extends StatefulWidget {
     required this.initial,
     required this.action,
     this.hint,
+    this.keyboardType,
   });
 
   final String title;
   final String initial;
   final String action;
   final String? hint;
+  final TextInputType? keyboardType;
 
   @override
   State<_AskTextDialog> createState() => _AskTextDialogState();
@@ -416,6 +432,7 @@ class _AskTextDialogState extends State<_AskTextDialog> {
       child: TextField(
         controller: _controller,
         autofocus: true,
+        keyboardType: widget.keyboardType,
         textCapitalization: TextCapitalization.sentences,
         decoration: InputDecoration(hintText: widget.hint),
         onSubmitted: (value) => Navigator.pop(context, value),
@@ -432,4 +449,93 @@ class _AskTextDialogState extends State<_AskTextDialog> {
       ),
     ],
   );
+}
+
+/// The add button: metallic gold, like the app icon, with a green +.
+class GoldFab extends StatelessWidget {
+  const GoldFab({required this.tooltip, required this.onPressed, super.key});
+
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    shape: const CircleBorder(),
+    clipBehavior: Clip.antiAlias,
+    backgroundColor: AurumColors.goldDeepest,
+    foregroundColor: AurumColors.onGold,
+    child: Ink(
+      decoration: const BoxDecoration(gradient: AurumColors.goldGradient),
+      child: const SizedBox.expand(child: Icon(Icons.add, size: 28)),
+    ),
+  );
+}
+
+/// How many of a product: − 3 +. Never below 1; delete the product to have
+/// none. Tapping the number lets a large count be typed.
+class QuantityStepper extends StatelessWidget {
+  const QuantityStepper({
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton.outlined(
+          key: const ValueKey('quantity-minus'),
+          tooltip: 'One fewer',
+          onPressed: value > 1 ? () => onChanged(value - 1) : null,
+          icon: const Icon(Icons.remove),
+        ),
+        Semantics(
+          button: true,
+          label: 'Quantity $value. Type a number',
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: PasRadius.pillRadius,
+            onTap: () async {
+              final typed = await askText(
+                context,
+                title: 'Quantity',
+                initial: '$value',
+                action: 'Set',
+                keyboardType: TextInputType.number,
+              );
+              final number = int.tryParse(typed?.trim() ?? '');
+              if (number != null && number >= 1) onChanged(number);
+            },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 56, minHeight: 44),
+              child: Center(
+                child: Text(
+                  '$value',
+                  key: const ValueKey('quantity-value'),
+                  style: PasTypography.title.copyWith(
+                    color: colors.evidenceText,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        IconButton.outlined(
+          key: const ValueKey('quantity-plus'),
+          tooltip: 'One more',
+          onPressed: () => onChanged(value + 1),
+          icon: const Icon(Icons.add),
+        ),
+      ],
+    );
+  }
 }

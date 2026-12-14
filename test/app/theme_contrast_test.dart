@@ -41,7 +41,7 @@ void main() {
         }
       });
 
-      test('the gold accent reads as text and carries button labels', () {
+      test('the accent reads as text and carries button labels', () {
         expect(
           contrast(tokens.primaryAction, tokens.elevatedSurface),
           greaterThanOrEqualTo(aa),
@@ -54,6 +54,12 @@ void main() {
           contrast(aurum.onAccent, tokens.primaryAction),
           greaterThanOrEqualTo(aa),
         );
+      });
+
+      test('the green + reads on every part of the gold button', () {
+        for (final stop in AurumColors.goldGradient.colors) {
+          expect(contrast(AurumColors.onGold, stop), greaterThanOrEqualTo(aa));
+        }
       });
 
       test('each level colour reads on its own tint and on a card', () {
