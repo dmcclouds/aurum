@@ -1,4 +1,5 @@
 import '../domain/csv_codec.dart';
+import '../domain/inventory_rules.dart';
 import '../domain/location.dart';
 import '../domain/product.dart';
 import 'inventory_service.dart';
@@ -96,4 +97,42 @@ Future<PreparedImport> prepareImport(
     products.add(product);
   }
   return PreparedImport(products, notes);
+}
+
+/// What an import would do: products that are new, and products already in
+/// the inventory (the same thing in the same place and slot; see
+/// sameStock), each paired with the one it matches.
+class ImportPlan {
+  ImportPlan(this.newProducts, this.matches);
+
+  final List<Product> newProducts;
+  final List<(Product incoming, Product existing)> matches;
+}
+
+/// Sorts [incoming] against [existing]. Identical rows in the file become
+/// one product with their quantities added: two rows of the same bottle
+/// are two bottles.
+ImportPlan planImport(List<Product> incoming, List<Product> existing) {
+  final combined = <Product>[];
+  for (final product in incoming) {
+    final twin = sameStock(combined, product);
+    if (twin == null) {
+      combined.add(product);
+    } else {
+      combined[combined.indexOf(twin)] = twin.copyWith(
+        quantity: twin.quantity + product.quantity,
+      );
+    }
+  }
+  final newProducts = <Product>[];
+  final matches = <(Product, Product)>[];
+  for (final product in combined) {
+    final match = sameStock(existing, product);
+    if (match == null) {
+      newProducts.add(product);
+    } else {
+      matches.add((product, match));
+    }
+  }
+  return ImportPlan(newProducts, matches);
 }

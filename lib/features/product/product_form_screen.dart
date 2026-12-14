@@ -16,6 +16,7 @@ import '../../domain/text_normalize.dart';
 import '../capture/capture.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
+import '../places/case_grid.dart';
 import '../places/location_picker.dart';
 import 'remedy_name_field.dart';
 
@@ -475,61 +476,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   /// what to do: keep both there, replace (the other leaves its slot but
   /// stays in the case), or use the next free slot. Returns the product to
   /// save and the one to move out of the slot, or null to go back.
-  Future<(Product, Product?)?> _resolveSlot(Product product) async {
-    final location = ref.read(locationTreeProvider)[product.locationId];
-    final slot = product.slot;
-    if (location == null || !location.isCase || slot == null) {
-      return (product, null);
-    }
-    final products = ref.read(productsProvider).value ?? const <Product>[];
-    final occupant = slotOccupancy(
-      location,
-      products.where((p) => p.id != product.id),
-    )[slot];
-    if (occupant == null) return (product, null);
-    final free = nextFreeSlot(
-      location,
-      products.where((p) => p.id != product.id),
-    );
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog.adaptive(
-        title: Text('Slot $slot holds ${occupant.title}'),
-        content: Text(
-          'Replace moves ${occupant.title} out of the slot; it stays in '
-          '${location.name}.',
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('slot-keep-both'),
-            onPressed: () => Navigator.pop(context, 'both'),
-            child: const Text('Keep both'),
-          ),
-          TextButton(
-            key: const ValueKey('slot-replace'),
-            onPressed: () => Navigator.pop(context, 'replace'),
-            child: const Text('Replace'),
-          ),
-          if (free != null)
-            TextButton(
-              key: const ValueKey('slot-next-free'),
-              onPressed: () => Navigator.pop(context, 'free'),
-              child: Text('Use slot $free'),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
-    );
-    return switch (choice) {
-      'both' => (product, null),
-      'replace' => (product, occupant),
-      'free' => (product.copyWith(slot: () => free), null),
-      _ => null,
-    };
-  }
+  Future<(Product, Product?)?> _resolveSlot(Product product) =>
+      resolveSlot(context, ref, product);
 
   /// True to add to [existing], false to keep a separate entry, null to go
   /// back to the form.

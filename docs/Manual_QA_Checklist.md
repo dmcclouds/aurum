@@ -88,6 +88,9 @@ before each release.
       empties at its next sync; learned barcodes still fill a scan.
 - [ ] Settings › iCloud sync: on after a fresh install. Off asks first; edits made while off don't
       reach the other device, and appear there after turning it back on.
+- [ ] Import a CSV saved by Excel with semicolons (European region) and US dates like 12/2027: rows
+      and expiry dates come in. Import the same file again: Skip changes nothing.
+- [ ] Move a product into a filled slot: Keep both, Replace or Use slot N; Undo puts both back.
 - [ ] Settings shows Help first; Help's contents jump to each section.
 - [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
 

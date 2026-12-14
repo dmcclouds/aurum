@@ -87,7 +87,8 @@ const helpSections = <HelpSection>[
     'Turn on Numbered slots for a case or box. The case shows every slot, with '
         'the remedy in each and the empty ones marked. Tap an empty slot to '
         'add a remedy to it. Aurum suggests the first free slot.',
-    'A slot can hold more than one. Saving into a filled slot asks: Keep '
+    'A slot can hold more than one. Saving or moving into a filled slot '
+        'asks: Keep '
         'both, Replace (the other stays in the case, out of its slot) or the '
         'next free slot.',
     'To rename a location or put it somewhere else, use Edit location; everything '
@@ -163,7 +164,11 @@ const helpSections = <HelpSection>[
         'Numbers or Google Sheets.',
     'Settings › Import reads a CSV file. Only a Name column is needed. Locations '
         'are matched by name and created if they are new; write nested locations '
-        'as "Office > Cabinet".',
+        'as "Office > Cabinet". Commas, semicolons or tabs all work.',
+    'Dates can be written 2027-12, 12/2027, 12/31/2027 or Dec 2027. A date '
+        'that cannot be read is left blank and listed after the import.',
+    'Anything already in your inventory, in the same location, is not added '
+        'twice: choose Add quantities or Skip.',
   ]),
   HelpSection('Privacy', [
     'Aurum has no account, no ads and no tracking.',

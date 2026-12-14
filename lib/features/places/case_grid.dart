@@ -205,3 +205,64 @@ Future<int?> askSlot(BuildContext context, WidgetRef ref, String locationId) {
     ),
   );
 }
+
+/// When [product] goes into a slot that already holds something, asks what
+/// to do: keep both there, replace (the other leaves its slot but stays in
+/// the case), or use the next free slot. Returns the product to save and
+/// the one to move out of its slot, or null to go back. Used by saving and
+/// by Move, so both ask the same way.
+Future<(Product, Product?)?> resolveSlot(
+  BuildContext context,
+  WidgetRef ref,
+  Product product,
+) async {
+  final location = ref.read(locationTreeProvider)[product.locationId];
+  final slot = product.slot;
+  if (location == null || !location.isCase || slot == null) {
+    return (product, null);
+  }
+  final others = (ref.read(productsProvider).value ?? const <Product>[])
+      .where((p) => p.id != product.id)
+      .toList();
+  final occupant = slotOccupancy(location, others)[slot];
+  if (occupant == null) return (product, null);
+  final free = nextFreeSlot(location, others);
+  final choice = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog.adaptive(
+      title: Text('Slot $slot holds ${occupant.title}'),
+      content: Text(
+        'Replace moves ${occupant.title} out of the slot; it stays in '
+        '${location.name}.',
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('slot-keep-both'),
+          onPressed: () => Navigator.pop(context, 'both'),
+          child: const Text('Keep both'),
+        ),
+        TextButton(
+          key: const ValueKey('slot-replace'),
+          onPressed: () => Navigator.pop(context, 'replace'),
+          child: const Text('Replace'),
+        ),
+        if (free != null)
+          TextButton(
+            key: const ValueKey('slot-next-free'),
+            onPressed: () => Navigator.pop(context, 'free'),
+            child: Text('Use slot $free'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ],
+    ),
+  );
+  return switch (choice) {
+    'both' => (product, null),
+    'replace' => (product, occupant),
+    'free' => (product.copyWith(slot: () => free), null),
+    _ => null,
+  };
+}

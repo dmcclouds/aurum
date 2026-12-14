@@ -236,10 +236,25 @@ Future<void> showProductMenu(
       if (location != null && location.isCase) {
         slot = await askSlot(context, ref, location.id);
       }
-      await service.updateProduct(
+      if (!context.mounted) return;
+      final resolved = await resolveSlot(
+        context,
+        ref,
         product.copyWith(locationId: () => choice.locationId, slot: () => slot),
       );
-      say('Moved', onUndo: () => service.updateProduct(product));
+      if (resolved == null) return;
+      final (moved, displaced) = resolved;
+      await service.updateProduct(moved);
+      if (displaced != null) {
+        await service.updateProduct(displaced.copyWith(slot: () => null));
+      }
+      say(
+        'Moved',
+        onUndo: () async {
+          await service.updateProduct(product);
+          if (displaced != null) await service.updateProduct(displaced);
+        },
+      );
     case _SetList(:final state):
       await service.setReorder([product], state);
       say(

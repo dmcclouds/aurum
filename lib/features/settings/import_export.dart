@@ -74,37 +74,94 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     setState(() => _busy = true);
     try {
       final service = ref.read(inventoryServiceProvider);
+      final repo = ref.read(repositoryProvider);
       final prepared = await prepareImport(
         result.rows,
         service: service,
-        existingLocations: await ref.read(repositoryProvider).locations(),
+        existingLocations: await repo.locations(),
         now: ref.read(clockProvider)(),
       );
+      final plan = planImport(prepared.products, await repo.products());
       if (!mounted) return;
-      final added = await addWithPaywall(
-        context,
-        ({partial = false}) =>
-            service.addProducts(prepared.products, partial: partial),
-      );
-      if (!mounted) return;
-      if (added == null) {
-        showMessage(context, 'Nothing imported.');
-        return;
+
+      // Already in the inventory: a second import of the same file, or new
+      // stock of things already there. Only the user knows which.
+      var addToExisting = false;
+      if (plan.matches.isNotEmpty) {
+        final count = plan.matches.length;
+        final choice = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog.adaptive(
+            title: Text(
+              count == 1
+                  ? '1 is already in inventory'
+                  : '$count are already in inventory',
+            ),
+            content: const Text(
+              'Same product in the same location. Add the file’s quantities '
+              'to them, or skip them?',
+            ),
+            actions: [
+              TextButton(
+                key: const ValueKey('import-skip-existing'),
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Skip'),
+              ),
+              TextButton(
+                key: const ValueKey('import-add-existing'),
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Add quantities'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+            ],
+          ),
+        );
+        if (choice == null || !mounted) return;
+        addToExisting = choice;
       }
-      final skipped = result.skipped.length + prepared.notes.length;
+
+      var added = const <Product>[];
+      if (plan.newProducts.isNotEmpty) {
+        final result = await addWithPaywall(
+          context,
+          ({partial = false}) =>
+              service.addProducts(plan.newProducts, partial: partial),
+        );
+        if (!mounted) return;
+        if (result == null) {
+          showMessage(context, 'Nothing imported.');
+          return;
+        }
+        added = result;
+      }
+      if (addToExisting) {
+        await service.updateProducts([
+          for (final (incoming, existing) in plan.matches)
+            existing.copyWith(quantity: existing.quantity + incoming.quantity),
+        ]);
+      }
+      if (!mounted) return;
+
+      final notes = [...result.skipped, ...prepared.notes];
+      final matched = plan.matches.length;
       showMessage(
         context,
-        'Imported ${added.length} products.${skipped > 0 ? ' $skipped notes are on the import screen.' : ''}',
+        [
+          'Imported ${added.length} products.',
+          if (matched > 0)
+            addToExisting
+                ? 'Added to $matched already there.'
+                : 'Skipped $matched already there.',
+          if (notes.isNotEmpty) 'See notes below.',
+        ].join(' '),
       );
-      if (skipped == 0) {
+      if (notes.isEmpty) {
         context.pop();
       } else {
-        setState(
-          () => _result = CsvImportResult(const [], [
-            ...result.skipped,
-            ...prepared.notes,
-          ]),
-        );
+        setState(() => _result = CsvImportResult(const [], notes));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

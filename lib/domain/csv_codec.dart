@@ -125,10 +125,12 @@ class CsvImportResult {
 /// column is required; every other column is optional and recognised by its
 /// usual names ("Manufacturer" for Maker, "Expiry" for Expires).
 CsvImportResult parseProductsCsv(String csvText) {
-  final table = const CsvToListConverter(
+  final text = csvText.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+  final table = CsvToListConverter(
     shouldParseNumbers: false,
     eol: '\n',
-  ).convert(csvText.replaceAll('\r\n', '\n').replaceAll('\r', '\n'));
+    fieldDelimiter: csvDelimiterOf(text),
+  ).convert(text);
   if (table.isEmpty) {
     return CsvImportResult(const [], const ['The file is empty.']);
   }
@@ -175,6 +177,19 @@ CsvImportResult parseProductsCsv(String csvText) {
     final kind =
         _kindFromLabel(cell('Type')) ??
         (ingredients.length > 1 ? ProductKind.combination : ProductKind.single);
+    String? date(String column) {
+      final text = cell(column);
+      if (text == null) return null;
+      final parsed = parseSpreadsheetDate(text);
+      if (parsed == null) {
+        skipped.add(
+          'Row ${i + 1}: ${column.toLowerCase()} date "$text" was not '
+          'recognised and was left blank.',
+        );
+      }
+      return parsed?.toIso();
+    }
+
     final potencyText = cell('Potency');
     final potency = potencyText == null ? null : Potency.tryParse(potencyText);
     if (potencyText != null && potency == null) {
@@ -208,8 +223,8 @@ CsvImportResult parseProductsCsv(String csvText) {
           'level': _levelFromLabel(cell('Level'))?.name,
           'slot': int.tryParse(cell('Slot') ?? ''),
           'lot': cell('Lot'),
-          'expiresOn': CalendarDate.tryParse(cell('Expires'))?.toIso(),
-          'openedOn': CalendarDate.tryParse(cell('Opened'))?.toIso(),
+          'expiresOn': date('Expires'),
+          'openedOn': date('Opened'),
           'price': double.tryParse(
             (cell('Price') ?? '').replaceAll(RegExp(r'[^0-9.]'), ''),
           ),
@@ -279,3 +294,100 @@ String _reorderLabel(ReorderState state) => switch (state) {
 
 ReorderState? _reorderFromLabel(String? text) => ReorderState.values
     .firstWhereOrNull((s) => s.name == compactKey(text ?? ''));
+
+/// The field separator of a spreadsheet file: a comma, or the semicolon
+/// that Excel writes where a comma is the decimal mark, or a tab. Decided
+/// by the header line, counting only separators outside quotes.
+String csvDelimiterOf(String text) {
+  final newline = text.indexOf('\n');
+  final header = newline < 0 ? text : text.substring(0, newline);
+  final counts = {',': 0, ';': 0, '\t': 0};
+  var quoted = false;
+  for (final char in header.split('')) {
+    if (char == '"') quoted = !quoted;
+    if (!quoted && counts.containsKey(char)) counts[char] = counts[char]! + 1;
+  }
+  final best = counts.entries.reduce((a, b) => b.value > a.value ? b : a);
+  return best.value == 0 ? ',' : best.key;
+}
+
+const _monthWords = {
+  'jan': 1,
+  'feb': 2,
+  'mar': 3,
+  'apr': 4,
+  'may': 5,
+  'jun': 6,
+  'jul': 7,
+  'aug': 8,
+  'sep': 9,
+  'oct': 10,
+  'nov': 11,
+  'dec': 12,
+};
+
+/// A date as spreadsheets and labels write it. Without a day, the 1st.
+///
+/// - 2027-12-31, 2027/12, 2027-12
+/// - 12/31/2027, 12-31-2027 (month first, as in the US, unless the first
+///   number cannot be a month: 31/12/2027 is the 31st of December)
+/// - 12/2027, 12/27 (month and year)
+/// - Dec 2027, December 31, 2027, 31 Dec 2027, Dec-27
+CalendarDate? parseSpreadsheetDate(String text) {
+  final t = text.trim().toLowerCase();
+  CalendarDate? make(int year, int month, [int day = 1]) {
+    if (year < 100) year += 2000;
+    if (year < 1900 || year > 2200 || month < 1 || month > 12) return null;
+    if (day < 1 || day > DateTime(year, month + 1, 0).day) return null;
+    return CalendarDate(year, month, day);
+  }
+
+  int? monthOf(String word) =>
+      word.length >= 3 ? _monthWords[word.substring(0, 3)] : null;
+
+  final iso = RegExp(
+    r'^(\d{4})[-/.](\d{1,2})(?:[-/.](\d{1,2}))?$',
+  ).firstMatch(t);
+  if (iso != null) {
+    return make(
+      int.parse(iso[1]!),
+      int.parse(iso[2]!),
+      iso[3] == null ? 1 : int.parse(iso[3]!),
+    );
+  }
+  final full = RegExp(
+    r'^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$',
+  ).firstMatch(t);
+  if (full != null) {
+    final a = int.parse(full[1]!);
+    final b = int.parse(full[2]!);
+    final year = int.parse(full[3]!);
+    return a > 12 ? make(year, b, a) : make(year, a, b);
+  }
+  final monthYear = RegExp(r'^(\d{1,2})[-/.](\d{2}|\d{4})$').firstMatch(t);
+  if (monthYear != null) {
+    return make(int.parse(monthYear[2]!), int.parse(monthYear[1]!));
+  }
+  final words = t
+      .replaceAll(',', ' ')
+      .split(RegExp(r'[\s\-/.]+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
+  final monthIndex = words.indexWhere((w) => monthOf(w) != null);
+  if (monthIndex < 0) return null;
+  final month = monthOf(words[monthIndex])!;
+  final numbers = [
+    for (final (i, w) in words.indexed)
+      if (i != monthIndex) int.tryParse(w),
+  ];
+  if (numbers.any((n) => n == null)) return null;
+  return switch (numbers) {
+    [final year?] => make(year, month),
+    // "Dec 31 2027" and "31 Dec 2027": the day is the one that is not the
+    // year.
+    [final a?, final b?] when b >= 100 || b > 31 => make(b, month, a),
+    [final a?, final b?] when a >= 100 || a > 31 => make(a, month, b),
+    [final a?, final b?] => make(b, month, a),
+    _ => null,
+  };
+}

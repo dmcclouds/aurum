@@ -198,4 +198,53 @@ void main() {
     expect(await app.repo.products(), hasLength(1));
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('Move into a filled slot asks, like saving: Replace, and Undo '
+      'puts both back', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveLocation(
+      Location(
+        id: 'c1',
+        name: 'Container 1',
+        slotCount: 50,
+        createdAt: _t,
+        updatedAt: _t,
+      ),
+    );
+    await app.repo.saveLocation(
+      Location(
+        id: 'c2',
+        name: 'Container 2',
+        slotCount: 6,
+        createdAt: _t,
+        updatedAt: _t,
+      ),
+    );
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', locationId: 'c1', slot: 40),
+      testProduct('s', 'Sepia', locationId: 'c2', slot: 5),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Container 1'));
+
+    // From its slot in the grid: slot 40 of 50.
+    await reveal(tester, find.byKey(const ValueKey('slot-40')));
+    await tester.longPress(find.byKey(const ValueKey('slot-40')));
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('menu-move')));
+    await tapAndSettle(tester, find.textContaining('Container 2').last);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-5')).last);
+    expect(find.text('Slot 5 holds Sepia'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-replace')));
+
+    Future<Map<String, (String?, int?)>> where() async => {
+      for (final p in await app.repo.products()) p.id: (p.locationId, p.slot),
+    };
+    expect(await where(), {'a': ('c2', 5), 's': ('c2', null)});
+
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(await where(), {'a': ('c1', 40), 's': ('c2', 5)});
+    await app.close(tester);
+  }, variant: ios);
 }
