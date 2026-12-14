@@ -77,6 +77,14 @@ void main() {
           greaterThanOrEqualTo(aa),
         );
       });
+
+      test('a potency held with no level reads on its gold tint, and the '
+          'tint is not the page or a plain surface', () {
+        expect(contrast(aurum.held, aurum.heldTint), greaterThanOrEqualTo(aa));
+        expect(aurum.heldTint, isNot(tokens.pageGround));
+        expect(aurum.heldTint, isNot(tokens.secondarySurface));
+        expect(aurum.heldTint, isNot(tokens.primarySurface));
+      });
     });
   }
 }

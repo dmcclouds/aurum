@@ -23,6 +23,7 @@ ProductDraft readLabel(
       .split(RegExp(r'[\r\n]+'))
       .map(tidy)
       .where((line) => line.isNotEmpty && !_isCodeLine(line))
+      .map(fixPotencyMisreads)
       .toList();
   final fullText = lines.join(' ');
 
@@ -64,6 +65,20 @@ ProductDraft readLabel(
     nameRead: unclear?.read,
   );
 }
+
+/// Corrects letters the camera reads in place of digits inside a potency:
+/// "3OC" is 30C, "2OOC" is 200C, "1OM" is 10M, "l2X" is not touched (it
+/// starts with a letter, so it may be a word). Only a run that starts with
+/// a digit and ends in a potency scale is changed.
+String fixPotencyMisreads(String line) => line.replaceAllMapped(
+  RegExp(
+    r'(?<![A-Za-z0-9])(\d[\dOoIl]*)(\s?)(CH|CK|DH|C|X|D|K|M)(?![A-Za-z0-9])',
+    caseSensitive: false,
+  ),
+  (match) =>
+      '${match[1]!.replaceAll(RegExp('[Oo]'), '0').replaceAll(RegExp('[Il]'), '1')}'
+      '${match[2]}${match[3]}',
+);
 
 bool _isCodeLine(String line) => RegExp(
   r'\b(LOT|EXP|EXPIRES?|NDC|UPC|BATCH|USE BY|BEST BEFORE)\b',

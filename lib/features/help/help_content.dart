@@ -28,7 +28,8 @@ const helpSections = <HelpSection>[
         'once and Aurum knows that barcode from then on.',
     'Read label takes a photo of the label and reads it on your phone. Fit '
         'the remedy name in the frame; only what is inside it is read. It '
-        'knows full names, other names and abbreviations. If the name could be '
+        'knows full names, other names and abbreviations, and allows for a '
+        'misread letter. If the name could be '
         'more than one remedy, choose it from the list or tap Other. Check each '
         'field before saving.',
     'Save and add another keeps the maker, form, size and place, and moves to '
@@ -84,7 +85,9 @@ const helpSections = <HelpSection>[
     'Save a filter as a view to come back to it with one tap. Press and hold a '
         'view to rename or delete it.',
     'Remedies, at the top of the Inventory tab, shows each remedy once, with '
-        'a coloured chip for each potency you have. Tap a remedy to see every '
+        'a coloured chip for each potency you have: its level colour, or gold '
+        'when no level is set. ×3 means three bottles in all. Ø is mother '
+        'tincture. Tap a remedy to see every '
         'product of it and where each one is. Products lists them all, in the '
         'order you choose.',
     'The scan button on the Inventory tab finds where a product is from its '

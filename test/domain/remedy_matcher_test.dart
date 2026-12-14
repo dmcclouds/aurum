@@ -98,6 +98,32 @@ void main() {
       expect(clear('Bryon. 30C'), 'Bryonia alba');
     });
 
+    test('reads a name the camera misread by a letter', () {
+      expect(clear('Amica montana 30C'), 'Arnica montana');
+      expect(clear('Nux vomlca 200C'), 'Nux vomica');
+      expect(clear('Belladonha 30C'), 'Belladonna');
+      expect(clear('Arnlca 6X'), 'Arnica montana');
+      expect(clear('Hyperlcum perforatum'), 'Hypericum perforatum');
+    });
+
+    test('a doubtful close spelling is offered, not filled', () {
+      // Two letters off: close to Gelsemium, but not certain.
+      final match = matchRemedyLine('Gelsamiun 30C')!;
+      expect(match.isClear, isFalse);
+      expect(match.choices.first, 'Gelsemium sempervirens');
+    });
+
+    test(
+      'close spelling never turns short or ordinary words into remedies',
+      () {
+        expect(matchRemedyLine('Pellets'), isNull);
+        expect(matchRemedyLine('Made in USA'), isNull);
+        expect(matchRemedyLine('Directions'), isNull);
+        expect(matchRemedyLine('Sugar'), isNull);
+        expect(matchRemedyLine('Homeopathic'), isNull);
+      },
+    );
+
     test('names no remedy in ordinary label text', () {
       expect(matchRemedyLine('Homeopathic medicine'), isNull);
       expect(matchRemedyLine('80 pellets approx.'), isNull);

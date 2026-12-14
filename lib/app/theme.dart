@@ -84,6 +84,8 @@ class AurumColors extends ThemeExtension<AurumColors> {
     required this.halfTint,
     required this.lowTint,
     required this.emptyTint,
+    required this.held,
+    required this.heldTint,
     required this.onAccent,
   });
 
@@ -96,6 +98,8 @@ class AurumColors extends ThemeExtension<AurumColors> {
     halfTint: Color(0xFFE2ECF3),
     lowTint: Color(0xFFFAEBD7),
     emptyTint: Color(0xFFF8E1DE),
+    held: Color(0xFF6A5210),
+    heldTint: Color(0xFFF3E6BC),
     onAccent: Color(0xFFFFFFFF),
   );
 
@@ -108,6 +112,8 @@ class AurumColors extends ThemeExtension<AurumColors> {
     halfTint: Color(0xFF172430),
     lowTint: Color(0xFF33240F),
     emptyTint: Color(0xFF361917),
+    held: Color(0xFFE6C46A),
+    heldTint: Color(0xFF2E2914),
     onAccent: Color(0xFF0F2B25),
   );
 
@@ -119,6 +125,11 @@ class AurumColors extends ThemeExtension<AurumColors> {
   final Color halfTint;
   final Color lowTint;
   final Color emptyTint;
+
+  /// Held, with no level set: gold, so a potency you have never looks
+  /// empty or unselected.
+  final Color held;
+  final Color heldTint;
 
   /// Text and icons drawn on the accent colour.
   final Color onAccent;
@@ -173,6 +184,8 @@ class AurumColors extends ThemeExtension<AurumColors> {
       halfTint: mix(halfTint, other.halfTint),
       lowTint: mix(lowTint, other.lowTint),
       emptyTint: mix(emptyTint, other.emptyTint),
+      held: mix(held, other.held),
+      heldTint: mix(heldTint, other.heldTint),
       onAccent: mix(onAccent, other.onAccent),
     );
   }

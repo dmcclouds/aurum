@@ -141,6 +141,12 @@ RemedyLineMatch? matchRemedyLine(
   //    whole first word ("Kali", "Nux") or at least five letters of one
   //    ("Calcar"), since shorter starts are often ordinary words ("Form").
   if (nonPotency.length > 3) return null;
+
+  // A close spelling of a whole name beats a family guess: "Nux vomlca" is
+  // Nux vomica, not "some Nux".
+  final close = _closeSpelling(words, ownedSet, _readText(line));
+  if (close != null && close.isClear) return close;
+
   for (final word in words) {
     if (word.length < 3 || RegExp(r'^\d').hasMatch(word)) continue;
     final starting = [
@@ -157,7 +163,113 @@ RemedyLineMatch? matchRemedyLine(
       );
     }
   }
-  return null;
+
+  // 5. A close spelling, for letters the camera misread ("Amica" for
+  //    Arnica). One near name is filled in (above); several, or one that
+  //    needs two changes, are offered to choose from.
+  return close;
+}
+
+/// Folds letters the camera confuses ("rn" and "m", "l" and "i", "0" and
+/// "o") so they count as the same.
+String _foldOcr(String compact) => compact
+    .replaceAll('rn', 'm')
+    .replaceAll('vv', 'w')
+    .replaceAll('cl', 'd')
+    .replaceAll(RegExp('[l1]'), 'i')
+    .replaceAll('0', 'o')
+    .replaceAll('5', 's');
+
+/// Edit distance with swapped neighbours counting as one change, stopping
+/// early once it passes [limit].
+int _distance(String a, String b, int limit) {
+  if ((a.length - b.length).abs() > limit) return limit + 1;
+  var before = List<int>.generate(b.length + 1, (i) => i);
+  var previous = List<int>.filled(b.length + 1, 0);
+  for (var i = 1; i <= a.length; i++) {
+    final current = List<int>.filled(b.length + 1, 0)..[0] = i;
+    var best = current[0];
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      var value = [
+        before[j] + 1,
+        current[j - 1] + 1,
+        before[j - 1] + cost,
+      ].reduce((x, y) => x < y ? x : y);
+      if (i > 1 &&
+          j > 1 &&
+          a[i - 1] == b[j - 2] &&
+          a[i - 2] == b[j - 1] &&
+          previous[j - 2] + 1 < value) {
+        value = previous[j - 2] + 1;
+      }
+      current[j] = value;
+      if (value < best) best = value;
+    }
+    if (best > limit) return limit + 1;
+    previous = before;
+    before = current;
+  }
+  return before[b.length];
+}
+
+/// Changes allowed for a name of [length] letters: none under five, where
+/// a near miss is usually another word.
+int _allowedChanges(int length) => length < 5 ? 0 : (length < 9 ? 1 : 2);
+
+RemedyLineMatch? _closeSpelling(
+  List<String> words,
+  Set<String> owned,
+  String read,
+) {
+  final letters = words.where((w) => !RegExp(r'^\d').hasMatch(w)).toList();
+  if (letters.isEmpty || letters.length > 4) return null;
+
+  final distances = <String, int>{};
+  void consider(String phrase, String name) {
+    final target = _foldOcr(compactKey(phrase));
+    final allowed = _allowedChanges(target.length);
+    if (allowed == 0) return;
+    final span = wordsOf(phrase).length;
+    for (var start = 0; start + span <= letters.length; start++) {
+      final seen = _foldOcr(letters.sublist(start, start + span).join());
+      // Camera misreads rarely change the first letter, and allowing it
+      // would match unrelated words.
+      if (seen.isEmpty || seen[0] != target[0]) continue;
+      final distance = _distance(seen, target, allowed);
+      if (distance <= allowed && distance < (distances[name] ?? allowed + 1)) {
+        distances[name] = distance;
+      }
+    }
+  }
+
+  for (final name in {...remedyCatalog, ...owned}) {
+    consider(name, name);
+  }
+  for (final entry in remedyOtherNames.entries) {
+    // Other names are stored compact; a one-word phrase is all that can be
+    // compared word for word.
+    consider(entry.key, entry.value);
+  }
+  if (distances.isEmpty) return null;
+
+  final closest = distances.values.reduce((a, b) => a < b ? a : b);
+  final nearest = [
+    for (final entry in distances.entries)
+      if (entry.value == closest) entry.key,
+  ];
+  if (nearest.length == 1 && closest <= 1) {
+    return RemedyLineMatch.clear(nearest.single, read);
+  }
+  // Closest first; among equals, ones the user owns, then A to Z.
+  final ranked = distances.keys.toList()
+    ..sort((a, b) {
+      final byDistance = distances[a]!.compareTo(distances[b]!);
+      if (byDistance != 0) return byDistance;
+      final byOwned = (owned.contains(b) ? 1 : 0) - (owned.contains(a) ? 1 : 0);
+      return byOwned != 0 ? byOwned : a.compareTo(b);
+    });
+  return RemedyLineMatch.unclear(ranked.take(6).toList(), read);
 }
 
 /// Every remedy whose first word is [word] ("Arsenicum album", "Arsenicum

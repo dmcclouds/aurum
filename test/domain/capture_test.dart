@@ -69,6 +69,19 @@ Tablets
       expect(draft.nameChoices, isEmpty);
     });
 
+    test('corrects letters read in place of digits in a potency', () {
+      expect(readLabel('Arnica montana\n3OC').potency?.label, '30C');
+      expect(readLabel('Sepia 2OOC').potency?.label, '200C');
+      expect(readLabel('Sulphur 1OM').potency?.label, '10M');
+      expect(readLabel('Bryonia alba 3O CH').potency?.label, '30C');
+    });
+
+    test('leaves words and sizes alone when correcting potencies', () {
+      expect(fixPotencyMisreads('10 ml'), '10 ml');
+      expect(fixPotencyMisreads('1 oz'), '1 oz');
+      expect(fixPotencyMisreads('Cocculus'), 'Cocculus');
+    });
+
     test('reads European and abbreviated names', () {
       expect(readLabel('Natrium chloratum D12').name, 'Natrum muriaticum');
       expect(readLabel('Nat-m. 30C').name, 'Natrum muriaticum');

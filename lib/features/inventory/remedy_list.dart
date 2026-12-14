@@ -163,12 +163,14 @@ class PotencyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final aurum = context.aurum;
-    final colors = context.pasColors;
     final level = this.level;
-    final ink = level == null ? colors.evidenceText : aurum.level(level);
+    final ink = level == null ? aurum.held : aurum.level(level);
+    // Mother tincture is written Ø, as in the materia medica.
+    final isTincture = label == 'MT';
+    final shown = isTincture ? 'Ø' : label;
     return Semantics(
       label: [
-        label,
+        if (isTincture) 'Mother tincture' else label,
         if (level != null) levelLabel(level),
         if (count > 1) '$count',
       ].join(', '),
@@ -176,18 +178,12 @@ class PotencyPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: level == null
-              ? colors.secondarySurface
-              : aurum.levelTint(level),
+          color: level == null ? aurum.heldTint : aurum.levelTint(level),
           borderRadius: PasRadius.pillRadius,
-          border: Border.all(
-            color: level == null
-                ? colors.divider
-                : aurum.level(level).withValues(alpha: 0.5),
-          ),
+          border: Border.all(color: ink.withValues(alpha: 0.5)),
         ),
         child: Text(
-          count > 1 ? '$label ×$count' : label,
+          count > 1 ? '$shown ×$count' : shown,
           style: PasTypography.label.copyWith(
             color: ink,
             fontWeight: FontWeight.w700,
