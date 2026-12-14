@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import 'combination_directory.dart';
 import 'potency.dart';
 import 'product.dart';
 import 'product_draft.dart';
@@ -32,6 +33,22 @@ ProductDraft readLabel(
   final maker = _findMaker(fullText, makers);
   final (amount, unit) = _findSize(fullText);
   final form = _findForm(fullText);
+
+  // A known combination by its name (ColdCalm, Traumeel): its remedies
+  // come from the directory, so the front label alone is enough.
+  final known = knownCombinationOnLabel(lines);
+  if (known != null) {
+    return ProductDraft(
+      kind: ProductKind.combination,
+      name: known.name,
+      ingredients: known.parsedIngredients,
+      maker: known.maker,
+      form: form ?? known.form,
+      sizeAmount: amount,
+      sizeUnit: unit,
+      source: DraftSource.label,
+    );
+  }
 
   if (remedies.length >= 2) {
     // A label naming several remedies is a combination. Pair each remedy

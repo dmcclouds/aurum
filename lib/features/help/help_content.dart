@@ -38,6 +38,13 @@ const helpSections = <HelpSection>[
         'offers it again next time.',
     'Choose Combination for a product with several remedies, and Other for '
         'supplements, flower essences, tinctures and oils.',
+    'Type a known combination, such as ColdCalm, Calms Forté or Traumeel, '
+        'and Aurum fills in its remedies, as its maker lists them with the '
+        'FDA. Check them against your label. For any other, tap Combination '
+        'remedy: only the name is needed; adding its remedies is optional.',
+    'Where a label gives one remedy at several potencies, type them '
+        'together: 4X, 10X, 30X.',
+    'A remedy page lists the combinations it is also in.',
   ]),
   HelpSection('Quantity', [
     'Identical bottles in the same place are one product with a quantity. '

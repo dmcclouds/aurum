@@ -27,6 +27,14 @@ class RemedyScreen extends ConsumerWidget {
     final tree = ref.watch(locationTreeProvider);
     final now = ref.watch(clockProvider)();
     final products = all.where((p) => p.name == name).toList();
+    // Combinations with this remedy among their ingredients.
+    final alsoIn = [
+      for (final p in all)
+        if (p.kind == ProductKind.combination &&
+            p.name != name &&
+            p.ingredients.any((i) => i.name == name))
+          p,
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final group = RemedyGroup(name, products);
     final isRemedy = products.any((p) => p.kind == ProductKind.single);
 
@@ -49,7 +57,7 @@ class RemedyScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(),
-      body: products.isEmpty
+      body: products.isEmpty && alsoIn.isEmpty
           ? const Center(child: Text('No products'))
           : ListView(
               key: const ValueKey('remedy-screen'),
@@ -121,6 +129,35 @@ class RemedyScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
+                if (alsoIn.isNotEmpty) ...[
+                  const SectionLabel('Also in', key: ValueKey('also-in')),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PasSpacing.page,
+                    ),
+                    child: PasCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          for (final (i, product) in alsoIn.indexed) ...[
+                            if (i > 0)
+                              Divider(height: 1, color: colors.divider),
+                            ProductRow(
+                              key: ValueKey('also-in-${product.id}'),
+                              product: product,
+                              locations: tree,
+                              now: now,
+                              onTap: () =>
+                                  context.push('/product/${product.id}'),
+                              onLongPress: () =>
+                                  showProductMenu(context, ref, product),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: PasSpacing.generous),
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -133,7 +170,7 @@ class RemedyScreen extends ConsumerWidget {
                     onPressed: () => context.push(
                       '/add',
                       extra: AddRequest(
-                        draft: isRemedy
+                        draft: isRemedy || products.isEmpty
                             ? ProductDraft(name: name)
                             : ProductDraft.copyOf(products.first),
                       ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
+import '../../domain/combination_directory.dart';
+import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/quick_entry.dart';
 import '../../domain/remedy_catalog.dart';
@@ -14,9 +16,14 @@ class NameSuggestion {
   final String name;
   final ProductDraft? draft;
 
+  bool get isCombination => draft?.kind == ProductKind.combination;
+
   String get label {
     final d = draft;
     if (d == null) return name;
+    if (d.kind == ProductKind.combination) {
+      return [d.name, ?d.maker, '${d.ingredients.length} remedies'].join(' · ');
+    }
     return [
       if (d.potency == null) d.name else '${d.name} ${d.potency!.label}',
       ?d.maker,
@@ -36,6 +43,8 @@ class RemedyNameField extends StatefulWidget {
     this.hint = 'Name or abbreviation, e.g. arn 200',
     this.autofocus = false,
     this.quickEntry = true,
+    this.remedies = true,
+    this.combinations = false,
     super.key,
   });
 
@@ -50,6 +59,13 @@ class RemedyNameField extends StatefulWidget {
   final String hint;
   final bool autofocus;
   final bool quickEntry;
+
+  /// Whether to suggest remedy names.
+  final bool remedies;
+
+  /// Whether to suggest known combination products (ColdCalm, Traumeel),
+  /// which fill in their remedies when chosen.
+  final bool combinations;
 
   @override
   State<RemedyNameField> createState() => _RemedyNameFieldState();
@@ -67,7 +83,12 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
   List<NameSuggestion> _options(String text) {
     final query = text.trim();
     if (query.isEmpty) return const [];
-    final result = <NameSuggestion>[];
+    final result = <NameSuggestion>[
+      if (widget.combinations)
+        for (final combination in searchKnownCombinations(query))
+          NameSuggestion.entry(combination.draft),
+    ];
+    if (!widget.remedies) return result;
     if (widget.quickEntry && query.contains(' ')) {
       final draft = parseQuickEntry(
         query,
@@ -138,7 +159,9 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
                         children: [
                           if (option.draft != null) ...[
                             Icon(
-                              Icons.bolt,
+                              option.isCombination
+                                  ? Icons.workspaces_outline
+                                  : Icons.bolt,
                               size: 18,
                               color: colors.primaryAction,
                             ),

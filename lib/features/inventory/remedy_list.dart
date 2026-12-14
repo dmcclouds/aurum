@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
@@ -84,7 +85,21 @@ class RemedyCard extends StatelessWidget {
       for (final p in group.products)
         if (p.detailLine.isNotEmpty) p.detailLine,
     };
-    final summary = details.length == 1
+    // A combination says so, with how many remedies are in it.
+    final combination = group.products.firstWhereOrNull(
+      (p) => p.kind == ProductKind.combination,
+    );
+    final remedyCount = combination?.ingredients.map((i) => i.name).toSet();
+    final summary = combination != null
+        ? [
+            'Combination',
+            if (remedyCount!.isNotEmpty)
+              remedyCount.length == 1
+                  ? '1 remedy'
+                  : '${remedyCount.length} remedies',
+            ?combination.maker,
+          ].join(' · ')
+        : details.length == 1
         ? details.first
         : '${group.products.length} kinds';
 
@@ -128,7 +143,7 @@ class RemedyCard extends StatelessWidget {
                   ),
               ],
             ),
-          ] else if (details.isNotEmpty) ...[
+          ] else if (details.isNotEmpty || combination != null) ...[
             const SizedBox(height: PasSpacing.tight),
             Text(
               summary,

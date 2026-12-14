@@ -61,7 +61,7 @@ void main() {
     expect(template.slots.every((s) => s.form == 'Pellets'), isTrue);
     expect(
       _kit('boiron-practical-homeopathy-home').potencies,
-      '200K, 30C, 6C, 12X, 6X',
+      '200CK, 30C, 6C, 12X, 6X',
     );
   });
 }

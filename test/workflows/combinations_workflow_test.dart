@@ -1,0 +1,164 @@
+import 'package:aurum/domain/potency.dart';
+import 'package:aurum/domain/product.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+import '../support/harness.dart';
+
+Future<void> _openAdd(TestApp app, WidgetTester tester) async {
+  await app.launch(tester);
+  await tapAndSettle(tester, find.text('Add a remedy'));
+}
+
+Product _combination(
+  String id,
+  String name,
+  List<(String, String)> ingredients,
+) => testProduct(id, name).copyWith(
+  kind: ProductKind.combination,
+  ingredients: [
+    for (final (remedy, potency) in ingredients)
+      Ingredient(name: remedy, potency: Potency.tryParse(potency)),
+  ],
+);
+
+void main() {
+  testWidgets('typing a known combination fills in its remedies', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await enter(tester, fieldIn(const ValueKey('name')), 'coldc');
+    await tapAndSettle(tester, find.textContaining('ColdCalm · Boiron'));
+    expect(fieldWithText('Allium cepa'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.products()).single;
+    expect(saved.kind, ProductKind.combination);
+    expect(saved.name, 'ColdCalm');
+    expect(saved.maker, 'Boiron');
+    expect(saved.ingredients.map((i) => i.label), contains('Allium cepa 3C'));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a known combination typed in full offers to fill it in', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await enter(tester, fieldIn(const ValueKey('name')), 'Traumeel');
+    expect(find.text("Fill in Traumeel's 14 remedies"), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.products()).single;
+    expect(saved.kind, ProductKind.combination);
+    expect(saved.maker, 'Heel');
+    expect(saved.ingredients, isNotEmpty);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('any other combination needs only its name', (tester) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await enter(tester, fieldIn(const ValueKey('name')), 'Grandma Cold Mix');
+    expect(find.text('Combination remedy'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
+    expect(find.text('Remedies in it (optional)'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.products()).single;
+    expect(saved.kind, ProductKind.combination);
+    expect(saved.name, 'Grandma Cold Mix');
+    expect(saved.ingredients, isEmpty);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a known remedy name never offers Combination remedy', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+    await enter(tester, fieldIn(const ValueKey('name')), 'Arnica montana');
+    expect(find.byKey(const ValueKey('make-combination')), findsNothing);
+    await enter(tester, fieldIn(const ValueKey('name')), 'Arn');
+    expect(find.byKey(const ValueKey('make-combination')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('one remedy at several potencies is one row', (tester) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await tapAndSettle(tester, find.text('Combination'));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Mix');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-ingredient')));
+    await enter(
+      tester,
+      fieldIn(const ValueKey('ingredient-name-0')),
+      'Belladonna',
+    );
+    await enter(
+      tester,
+      fieldIn(const ValueKey('ingredient-potency-0')),
+      '4X, lots',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(
+      find.textContaining('Check the potency of Belladonna'),
+      findsOneWidget,
+    );
+    expect(await app.repo.productCount(), 0);
+
+    await enter(
+      tester,
+      fieldIn(const ValueKey('ingredient-potency-0')),
+      '4X, 30X',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final saved = (await app.repo.products()).single;
+    expect(saved.ingredients.map((i) => i.label), [
+      'Belladonna 4X',
+      'Belladonna 30X',
+    ]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a combination says what it is, lists its remedies with '
+      'chips, and shows on the page of each remedy in it', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      _combination('c', 'Mix', [
+        ('Belladonna', '4X'),
+        ('Belladonna', '30X'),
+        ('Arnica montana', '6C'),
+      ]).copyWith(maker: () => 'Heel'),
+      testProduct('a', 'Arnica montana', potency: '30C'),
+    ]);
+    await app.launch(tester);
+
+    expect(find.text('Combination · 2 remedies · Heel'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Arnica montana'));
+    expect(find.byKey(const ValueKey('also-in')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('also-in-c')));
+
+    final belladonna = find.byKey(const ValueKey('ingredient-Belladonna'));
+    expect(
+      find.descendant(of: belladonna, matching: find.text('4X')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: belladonna, matching: find.text('30X')),
+      findsOneWidget,
+    );
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit')));
+    expect(fieldWithText('4X, 30X'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+}

@@ -67,6 +67,16 @@ before each release.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
 - [ ] Switching Apple ID re-uploads local data to the new account and leaves nothing behind.
 
+## Combinations
+
+- [ ] Typing ColdCalm suggests "ColdCalm · Boiron · 9 remedies"; choosing it fills in each remedy.
+- [ ] Scanning a ColdCalm (or other US combination) barcode names its remedies as homeopaths do
+      (Allium cepa, not Onion).
+- [ ] A photo of a ColdCalm front label is read as ColdCalm with its remedies.
+- [ ] An unknown name offers Combination remedy; it saves with only the name.
+- [ ] A remedy page lists the combinations it is in, under Also in.
+- [ ] Korsakovian potencies show as CK (Joette Calabrese kit: 200CK).
+
 ## Potency chip colours
 
 - [ ] Chips are coloured by range (Ø, X, below 30C, 30C, 200C, 1M and up, LM) and read clearly in

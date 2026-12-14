@@ -27,8 +27,8 @@ void main() {
     test('reads LM, Q, Korsakovian and mother tincture', () {
       expect(Potency.tryParse('LM 1')?.label, 'LM1');
       expect(Potency.tryParse('Q6')?.label, 'LM6');
-      expect(Potency.tryParse('200K')?.label, '200K');
-      expect(Potency.tryParse('200CK')?.label, '200K');
+      expect(Potency.tryParse('200K')?.label, '200CK');
+      expect(Potency.tryParse('200CK')?.label, '200CK');
       expect(Potency.tryParse('MT'), Potency.motherTincture);
       expect(Potency.tryParse('Ø'), Potency.motherTincture);
       expect(Potency.tryParse('Q'), Potency.motherTincture);

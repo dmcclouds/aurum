@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import 'fda_names.dart';
 import 'potency.dart';
 import 'product.dart';
 import 'product_draft.dart';
@@ -59,7 +60,7 @@ ProductDraft? draftFromOpenFdaResult(
   final brand = tidy(result['brand_name'] as String? ?? '');
   final labeler = result['labeler_name'] as String?;
   final maker = _maker(labeler, makers);
-  final form = _form(result['dosage_form'] as String?);
+  final form = formFromFdaDosage(result['dosage_form'] as String?);
   final packaging = (result['packaging'] as List<Object?>? ?? [])
       .whereType<Map<Object?, Object?>>()
       .map((p) => p.cast<String, Object?>())
@@ -117,15 +118,7 @@ Potency? potencyFromFdaStrength(String? strength) {
 
 /// Prefers the catalog's spelling ("ARNICA MONTANA" becomes
 /// "Arnica montana"); otherwise sentence case.
-String _remedyName(String raw) {
-  final cleaned = tidy(raw.replaceAll(RegExp(r'\s*\(.*?\)'), ''));
-  if (cleaned.isEmpty) return '';
-  final key = compactKey(cleaned);
-  final exact = remedyCatalog.firstWhereOrNull((n) => compactKey(n) == key);
-  if (exact != null) return exact;
-  final lower = cleaned.toLowerCase();
-  return lower[0].toUpperCase() + lower.substring(1);
-}
+String _remedyName(String raw) => remedyNameFromFda(raw);
 
 String _titleCase(String raw) => raw
     .toLowerCase()
@@ -143,7 +136,7 @@ String? _maker(String? labeler, Iterable<String> makers) {
   return known ?? _titleCase(tidy(labeler));
 }
 
-String? _form(String? dosageForm) {
+String? formFromFdaDosage(String? dosageForm) {
   if (dosageForm == null) return null;
   final lower = dosageForm.toLowerCase();
   if (lower.contains('pellet')) return 'Pellets';

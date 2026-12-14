@@ -6,6 +6,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../domain/combination_directory.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
@@ -90,6 +91,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   bool _showMore = false;
   DraftSource? _source;
   String? _potencyError;
+  String? _ingredientError;
   String? _nameError;
   bool _saving = false;
 
@@ -173,15 +175,17 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     for (final row in _ingredients) {
       row.dispose();
     }
+    // One row per remedy, its potencies together: "Belladonna  4X, 30X".
+    final potencies = <String, List<String>>{};
+    for (final i in ingredients) {
+      potencies.putIfAbsent(i.name, () => []).addAll([?i.potency?.label]);
+    }
     _ingredients
       ..clear()
       ..addAll([
-        for (final i in ingredients)
-          _IngredientRow(name: i.name, potency: i.potency?.label ?? ''),
+        for (final MapEntry(key: name, value: labels) in potencies.entries)
+          _IngredientRow(name: name, potency: labels.join(', ')),
       ]);
-    if (_kind == ProductKind.combination && _ingredients.isEmpty) {
-      _ingredients.add(_IngredientRow());
-    }
   }
 
   /// Fills what a draft knows; never blanks what it does not.
@@ -297,14 +301,28 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Product? _build() {
     final now = ref.read(clockProvider)();
     var name = tidy(_name.text);
-    final ingredients = [
-      for (final row in _ingredients)
-        if (tidy(row.name.text).isNotEmpty)
-          Ingredient(
-            name: tidy(row.name.text),
-            potency: Potency.tryParse(row.potency.text),
-          ),
-    ];
+    final ingredients = <Ingredient>[];
+    for (final row in _ingredients) {
+      final remedy = tidy(row.name.text);
+      if (remedy.isEmpty) continue;
+      final potencies = Potency.tryParseList(row.potency.text);
+      if (_kind == ProductKind.combination && potencies == null) {
+        setState(
+          () => _ingredientError =
+              'Check the potency of $remedy, e.g. 6X or 4X, 30X.',
+        );
+        return null;
+      }
+      if (potencies == null || potencies.isEmpty) {
+        ingredients.add(Ingredient(name: remedy));
+      } else {
+        ingredients.addAll([
+          for (final potency in potencies)
+            Ingredient(name: remedy, potency: potency),
+        ]);
+      }
+    }
+    if (_ingredientError != null) setState(() => _ingredientError = null);
     if (name.isEmpty &&
         _kind == ProductKind.combination &&
         ingredients.isNotEmpty) {
@@ -314,7 +332,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       setState(
         () => _nameError = switch (_kind) {
           ProductKind.single => 'Enter the remedy.',
-          ProductKind.combination => 'Enter the product name or its remedies.',
+          ProductKind.combination => 'Enter the product name.',
           ProductKind.other => 'Enter the product name.',
         },
       );
@@ -566,9 +584,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               onValueChanged: (kind) => setState(() {
                 _kind = kind;
                 _nameError = null;
-                if (kind == ProductKind.combination && _ingredients.isEmpty) {
-                  _ingredients.add(_IngredientRow());
-                }
               }),
             ),
             const SizedBox(height: PasSpacing.comfortable),
@@ -671,13 +686,29 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 !_isEdit &&
                 widget.request.draft == null &&
                 !widget.request.scan,
+            combinations: true,
             onDraft: (draft) => setState(() {
               _nameError = null;
+              if (draft.kind == ProductKind.combination) {
+                _applyDraft(draft);
+                return;
+              }
               if (draft.potency != null) _potency.text = draft.potency!.label;
               if (draft.maker != null) _maker.text = draft.maker!;
             }),
           ),
           ?error,
+          _NotARemedyNote(
+            name: _name,
+            ownNames: ownNames,
+            onCombination: (known) => setState(() {
+              if (known != null) {
+                _applyDraft(known.draft);
+              } else {
+                _kind = ProductKind.combination;
+              }
+            }),
+          ),
           const SizedBox(height: PasSpacing.comfortable),
           PasTextField(
             key: const ValueKey('potency'),
@@ -714,17 +745,22 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         ];
       case ProductKind.combination:
         return [
-          PasTextField(
+          RemedyNameField(
             key: const ValueKey('name'),
             controller: _name,
             label: 'Product name',
-            hintText: 'e.g. Arnicare, Traumeel',
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) => setState(() => _nameError = null),
+            hint: 'e.g. ColdCalm, Traumeel',
+            remedies: false,
+            combinations: true,
+            quickEntry: false,
+            onDraft: (draft) => setState(() {
+              _nameError = null;
+              _applyDraft(draft);
+            }),
           ),
           ?error,
           const SizedBox(height: PasSpacing.comfortable),
-          _label('Remedies in it'),
+          _label('Remedies in it (optional)'),
           for (final (index, row) in _ingredients.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: PasSpacing.compact),
@@ -732,6 +768,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
+                    key: ValueKey('ingredient-name-$index'),
                     flex: 3,
                     child: RemedyNameField(
                       key: ValueKey(row),
@@ -747,9 +784,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   Expanded(
                     flex: 2,
                     child: PasTextField(
+                      key: ValueKey('ingredient-potency-$index'),
                       controller: row.potency,
                       label: 'Potency',
-                      hintText: '6X',
+                      hintText: '6X, 30C',
                       autocorrect: false,
                       textCapitalization: TextCapitalization.characters,
                     ),
@@ -764,9 +802,18 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ],
               ),
             ),
+          if (_ingredientError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: PasSpacing.tight),
+              child: Text(
+                _ingredientError!,
+                style: PasTypography.bodySmall.copyWith(color: colors.error),
+              ),
+            ),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
+              key: const ValueKey('add-ingredient'),
               onPressed: () =>
                   setState(() => _ingredients.add(_IngredientRow())),
               icon: const Icon(Icons.add),
@@ -1243,5 +1290,62 @@ class _FormChips extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// Under a remedy name the app does not know: a known combination is
+/// offered with its remedies; anything else can become a combination in one
+/// tap, with no remedies needed.
+class _NotARemedyNote extends StatelessWidget {
+  const _NotARemedyNote({
+    required this.name,
+    required this.ownNames,
+    required this.onCombination,
+  });
+
+  final TextEditingController name;
+  final List<String> ownNames;
+
+  /// With the known combination, or null to switch with the name as typed.
+  final ValueChanged<KnownCombination?> onCombination;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: name,
+    builder: (context, value, _) {
+      final text = tidy(value.text);
+      final known = knownCombinationNamed(text);
+      if (known == null && !_unknownRemedy(text)) {
+        return const SizedBox.shrink();
+      }
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const ValueKey('make-combination'),
+          onPressed: () => onCombination(known),
+          icon: const Icon(Icons.workspaces_outline),
+          label: Text(
+            known == null
+                ? 'Combination remedy'
+                : "Fill in ${known.name}'s ${known.ingredients.length} remedies",
+          ),
+        ),
+      );
+    },
+  );
+
+  bool _unknownRemedy(String text) {
+    if (compactKey(text).length < 4) return false;
+    final key = compactKey(text);
+    // Only once nothing is left to suggest, so it never flickers while a
+    // known name is still being typed.
+    if (searchRemedyNames(text, extraNames: ownNames, limit: 1).isNotEmpty ||
+        searchKnownCombinations(text).isNotEmpty) {
+      return false;
+    }
+    return !remedyCatalog.any((n) => compactKey(n) == key) &&
+        !remedyOtherNames.containsKey(key) &&
+        !remedyAbbreviations.containsKey(key) &&
+        !ownNames.any((n) => compactKey(n) == key);
   }
 }

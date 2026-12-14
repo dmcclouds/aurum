@@ -6,8 +6,10 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
+import '../inventory/remedy_list.dart';
 import '../places/case_grid.dart';
 import '../places/location_picker.dart';
 import '../reorder/receive.dart';
@@ -86,12 +88,31 @@ class ProductDetailScreen extends ConsumerWidget {
           ),
           if (product.kind == ProductKind.combination &&
               product.ingredients.isNotEmpty) ...[
-            const SectionLabel('Ingredients'),
+            const SectionLabel('Remedies in it'),
             _padded(
               PasListSection(
                 children: [
-                  for (final ingredient in product.ingredients)
-                    PasListRow(title: ingredient.label, showChevron: false),
+                  // One row per remedy, with a chip for each potency.
+                  for (final MapEntry(key: name, value: potencies) in _byRemedy(
+                    product.ingredients,
+                  ).entries)
+                    PasListRow(
+                      key: ValueKey('ingredient-$name'),
+                      title: name,
+                      showChevron: false,
+                      trailing: Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          for (final potency in potencies)
+                            PotencyPill(
+                              potency: potency,
+                              count: 1,
+                              level: null,
+                            ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -360,4 +381,12 @@ class _ReorderCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+Map<String, List<Potency>> _byRemedy(List<Ingredient> ingredients) {
+  final out = <String, List<Potency>>{};
+  for (final ingredient in ingredients) {
+    out.putIfAbsent(ingredient.name, () => []).addAll([?ingredient.potency]);
+  }
+  return out;
 }

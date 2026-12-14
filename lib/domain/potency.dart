@@ -38,7 +38,7 @@ enum PotencyBand {
   /// C or K from 30 to 199: 30C, 50C.
   c30,
 
-  /// C or K from 200 to 999: 200C, 200K, 500C.
+  /// C or CK from 200 to 999: 200C, 200CK, 500C.
   c200,
 
   /// 1M and higher: 1M, 10M, CM.
@@ -116,12 +116,13 @@ class Potency implements Comparable<Potency> {
     };
   }
 
-  /// The one display form: 6X, 30C, 200C, 1M, 10M, CM, MM, 200K, LM1, MT.
+  /// The one display form: 6X, 30C, 200C, 1M, 10M, CM, MM, 200CK, LM1, MT.
+  /// Korsakovian shows as CK, as Boiron prints it; 200K is read the same.
   String get label => switch (scale) {
     PotencyScale.motherTincture => 'MT',
     PotencyScale.decimal => '${value}X',
     PotencyScale.centesimal => _centesimalLabel(value),
-    PotencyScale.korsakovian => '${value}K',
+    PotencyScale.korsakovian => '${value}CK',
     PotencyScale.fiftyMillesimal => 'LM$value',
   };
 
@@ -144,6 +145,27 @@ class Potency implements Comparable<Potency> {
     PotencyScale.korsakovian => value * 2.0,
     PotencyScale.fiftyMillesimal => value * 4.7,
   };
+
+  /// Several potencies written together, as labels list one remedy at
+  /// more than one: "4X, 10X, 30X", "4X 10X", "6C/30C". Empty text gives an
+  /// empty list; null when any part is not a potency.
+  static List<Potency>? tryParseList(String input) {
+    final result = <Potency>[];
+    for (final part in input.split(RegExp('[,;/]'))) {
+      if (part.trim().isEmpty) continue;
+      final whole = tryParse(part);
+      if (whole != null) {
+        result.add(whole);
+        continue;
+      }
+      for (final word in part.trim().split(RegExp(r'\s+'))) {
+        final potency = tryParse(word);
+        if (potency == null) return null;
+        result.add(potency);
+      }
+    }
+    return result;
+  }
 
   /// Which colour group this potency's chip takes.
   PotencyBand get band => switch (scale) {

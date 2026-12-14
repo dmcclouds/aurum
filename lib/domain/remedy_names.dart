@@ -18,6 +18,7 @@ const remedyNameData = r'''
 Abies canadensis | abies-c |
 Abies nigra | abies-n |
 Abrotanum | abrot | Artemisia abrotanum
+Abrus precatorius | abr | Jequirity
 Absinthium | absin | Artemisia absinthium
 Acalypha indica | acal |
 Aceticum acidum | acet-ac | Acetic acid
@@ -37,6 +38,7 @@ Allium cepa | all-c | Cepa
 Allium sativum | all-s |
 Alnus rubra | aln |
 Aloe socotrina | aloe | Aloe
+Alpha-lipoicum acidum | alpha-l-ac | Alpha lipoic acid; Acidum alpha-liponicum
 Alstonia scholaris | alst |
 Alumina | alum | Aluminium oxydatum
 Alumina phosphorica | alum-p |
@@ -104,8 +106,8 @@ Berberis aquifolium | berb-a | Mahonia aquifolium
 Berberis vulgaris | berb | Berberis
 Bismuthum | bism | Bismuthum subnitricum
 Blatta orientalis | blatta |
-Borax | bor | Natrum boracicum
 Boracicum acidum | bor-ac |
+Borax | bor | Natrum boracicum
 Bothrops lanceolatus | both |
 Bovista | bov | Lycoperdon bovista
 Bromium | brom | Bromum
@@ -141,6 +143,7 @@ Carbolicum acidum | carb-ac | Phenolum
 Carboneum sulphuratum | carbn-s |
 Carcinosin | carc | Carcinosinum
 Carduus marianus | card-m | Silybum marianum
+Cartilago suis | cart-s |
 Cascara sagrada | casc | Rhamnus purshiana
 Castanea vesca | castn-v |
 Castor equi | castor-eq |
@@ -171,6 +174,7 @@ Coca | coca | Erythroxylum coca
 Cocculus indicus | cocc | Anamirta cocculus; Cocculus
 Coccus cacti | coc-c |
 Cochlearia armoracia | coch | Armoracia rusticana
+Coenzyme A | coenz-a | Coenzymum A
 Coffea cruda | coff | Coffea arabica; Coffea
 Colchicum autumnale | colch | Colchicum
 Collinsonia canadensis | coll | Collinsonia
@@ -180,6 +184,7 @@ Condurango | cund | Marsdenia condurango
 Conium maculatum | con | Conium
 Convallaria majalis | conv |
 Corallium rubrum | cor-r |
+Coriandrum sativum | coriand | Coriander
 Cornus circinata | corn |
 Cortisone | cortiso |
 Crataegus oxyacantha | crat | Crataegus
@@ -187,6 +192,7 @@ Crocus sativus | croc |
 Crotalus cascavella | crot-c |
 Crotalus horridus | crot-h |
 Croton tiglium | crot-t |
+Cucumis sativus | cucum | Cucumber
 Cuprum aceticum | cupr-act |
 Cuprum arsenicosum | cupr-ar |
 Cuprum metallicum | cupr | Cuprum
@@ -204,6 +210,7 @@ Dulcamara | dulc | Solanum dulcamara
 Echinacea angustifolia | echi | Echinacea
 Echinacea purpurea | echi-p |
 Elaps corallinus | elaps |
+Embryo suis | embr-s |
 Equisetum hyemale | equis | Equisetum
 Erigeron canadensis | erig |
 Eriodictyon californicum | erio |
@@ -226,6 +233,7 @@ Folliculinum | foll |
 Formica rufa | form | Formica
 Formicum acidum | form-ac |
 Fraxinus americana | frax |
+Funiculus umbilicalis suis | funic-s |
 Galphimia glauca | galph |
 Gaultheria procumbens | gaul |
 Gelsemium sempervirens | gels | Gelsemium
@@ -248,6 +256,7 @@ Heloderma | helo |
 Helonias dioica | helon | Chamaelirium luteum
 Hepar sulphuris calcareum | hep | Hepar sulphuris; Hepar sulfuris; Hepar sulph
 Histaminum | hist |
+Humulus lupulus | lupul | Hops; Lupulus
 Hydrangea arborescens | hydrang |
 Hydrastis canadensis | hydr | Hydrastis
 Hydrocotyle asiatica | hydrc | Centella asiatica
@@ -330,6 +339,7 @@ Murex purpurea | murx |
 Muriaticum acidum | mur-ac | Acidum hydrochloricum
 Mygale lasiodora | mygal |
 Myrica cerifera | myric |
+Nadidum | nadid | NAD
 Naja tripudians | naja | Naja naja
 Naphthalinum | naphtin |
 Natrum arsenicosum | nat-ar |
@@ -337,6 +347,7 @@ Natrum carbonicum | nat-c | Natrium carbonicum
 Natrum iodatum | nat-i |
 Natrum muriaticum | nat-m | Natrium muriaticum; Natrium chloratum; Nat mur
 Natrum nitricum | nat-n |
+Natrum oxalaceticum | nat-oxal | Sodium diethyl oxalacetate
 Natrum phosphoricum | nat-p | Natrium phosphoricum; Nat phos
 Natrum salicylicum | nat-sal |
 Natrum sulphuricum | nat-s | Natrium sulfuricum; Nat sulph
@@ -367,6 +378,7 @@ Phosphorus | phos |
 Physostigma venenosum | phys |
 Phytolacca decandra | phyt | Phytolacca americana; Phytolacca
 Picricum acidum | pic-ac |
+Placenta suis | plac-s |
 Plantago major | plan | Plantago
 Platina | plat | Platinum metallicum; Platinum
 Plumbum aceticum | plb-act |
@@ -378,6 +390,7 @@ Psorinum | psor |
 Ptelea trifoliata | ptel |
 Pulex irritans | pulx |
 Pulsatilla nigricans | puls | Pulsatilla pratensis; Pulsatilla
+Pulsatilla nuttalliana | puls-n | Pulsatilla patens
 Pyrogenium | pyrog | Pyrogen
 Quassia amara | quas |
 Quercus glandium spiritus | querc |
@@ -480,6 +493,7 @@ Viscum album | visc |
 Wyethia helenioides | wye |
 Xanthoxylum fraxineum | xan | Zanthoxylum americanum
 Yucca filamentosa | yuc |
+Zincum gluconicum | zinc-gl | Zinc gluconate
 Zincum metallicum | zinc | Zincum
 Zincum phosphoricum | zinc-p |
 Zincum valerianicum | zinc-val |
