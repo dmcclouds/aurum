@@ -99,7 +99,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
     final choice = await pickLocation(
       context,
       current: _parentId,
-      title: 'Inside',
+      title: 'Located in',
       exclude: existing == null ? const {} : tree.subtreeIds(existing.id),
     );
     if (choice != null) setState(() => _parentId = choice.locationId);
@@ -109,7 +109,9 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final tree = ref.watch(locationTreeProvider);
-    final parentLabel = _parentId == null ? 'Top level' : tree.label(_parentId);
+    final parentLabel = _parentId == null
+        ? 'Nowhere (top level)'
+        : tree.label(_parentId);
 
     return SafeArea(
       child: Padding(
@@ -144,7 +146,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
                   PasListSection(
                     children: [
                       PasListRow(
-                        title: 'Inside',
+                        title: 'Located in',
                         subtitle: parentLabel,
                         onTap: _chooseParent,
                       ),

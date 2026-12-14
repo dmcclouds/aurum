@@ -13,6 +13,8 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Add a place'));
+    expect(find.text('Located in'), findsOneWidget);
+    expect(find.text('Nowhere (top level)'), findsOneWidget);
     await enter(tester, fieldIn(const ValueKey('place-name')), 'Case B');
     await tapAndSettle(tester, find.byKey(const ValueKey('place-is-case')));
     await enter(tester, fieldIn(const ValueKey('place-slots')), '12');
