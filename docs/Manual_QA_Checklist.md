@@ -67,6 +67,15 @@ before each release.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
 - [ ] Switching Apple ID re-uploads local data to the new account and leaves nothing behind.
 
+## Layout and Help
+
+- [ ] Add screen: Potency shows six chips and Form four plus More…; More… lists every form and
+      Other….
+- [ ] Places and a place's contents use rounded cards like the rest of the app. Kits and Find are
+      labelled in words.
+- [ ] Settings shows Help first; Help's contents jump to each section.
+- [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
+
 ## Combinations
 
 - [ ] Typing ColdCalm suggests "ColdCalm · Boiron · 9 remedies"; choosing it fills in each remedy.

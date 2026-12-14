@@ -10,7 +10,7 @@ void main() {
       choicesWithOwn(['Pellets', 'Liquid'], ['pellets', 'Suppositories']),
       ['Pellets', 'Liquid', 'Suppositories'],
     );
-    expect(matchChoice('mother TINCTURE', productForms), 'Mother tincture');
+    expect(matchChoice('gLoBuLeS', productForms), 'Globules');
     expect(matchChoice('Vials', sizeUnits), 'Vials');
   });
 
@@ -37,7 +37,7 @@ void main() {
     await tapAndSettle(tester, find.text('Add a remedy'));
     await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
 
-    await reveal(tester, find.byKey(const ValueKey('form-other')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
     await tapAndSettle(tester, find.byKey(const ValueKey('form-other')));
     await enter(tester, find.byType(EditableText).last, 'suppositories');
     await tapAndSettle(tester, find.text('Use'));

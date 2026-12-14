@@ -599,6 +599,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             const SizedBox(height: PasSpacing.comfortable),
             _label('Form'),
             _FormChips(
+              quick: ref.watch(quickFormsProvider),
               choices: ref.watch(formChoicesProvider),
               value: _form,
               onChanged: (form) => setState(() => _form = form),
@@ -732,7 +733,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             spacing: PasSpacing.compact,
             runSpacing: PasSpacing.compact,
             children: [
-              for (final label in potencySuggestions)
+              for (final label in ref.watch(potencyChipsProvider))
                 ChoiceChip(
                   label: Text(label),
                   selected:
@@ -1243,13 +1244,17 @@ class _DuplicateNote extends ConsumerWidget {
   }
 }
 
+/// The most used forms as chips, the selected one among them, and More…
+/// for every other form or a new one.
 class _FormChips extends StatelessWidget {
   const _FormChips({
+    required this.quick,
     required this.choices,
     required this.value,
     required this.onChanged,
   });
 
+  final List<String> quick;
   final List<String> choices;
   final String? value;
   final ValueChanged<String?> onChanged;
@@ -1262,8 +1267,8 @@ class _FormChips extends StatelessWidget {
       runSpacing: PasSpacing.compact,
       children: [
         for (final form in [
-          ...choices,
-          if (current != null && !choices.contains(current)) current,
+          ...quick,
+          if (current != null && !quick.contains(current)) current,
         ])
           ChoiceChip(
             label: Text(form),
@@ -1271,27 +1276,77 @@ class _FormChips extends StatelessWidget {
             onSelected: (selected) => onChanged(selected ? form : null),
           ),
         ActionChip(
-          key: const ValueKey('form-other'),
-          avatar: const Icon(Icons.add, size: 18),
-          label: const Text('Other'),
-          onPressed: () async {
-            final typed = await askText(
-              context,
-              title: 'Form',
-              hint: 'e.g. Suppositories',
-              action: 'Use',
-            );
-            if (typed == null) return;
-            // Capitalised like the built-in forms: "Suppositories".
-            final text = tidy(typed);
-            final form = text[0].toUpperCase() + text.substring(1);
-            onChanged(matchChoice(form, choices));
-          },
+          key: const ValueKey('form-more'),
+          label: const Text('More…'),
+          onPressed: () => _more(context),
         ),
       ],
     );
   }
+
+  Future<void> _more(BuildContext context) async {
+    final colors = context.pasColors;
+    final picked = await showPasModalSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PasSheetHeader(
+                title: 'Form',
+                leadingLabel: 'Cancel',
+                onLeading: () => Navigator.pop(context),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final form in choices)
+                      ListTile(
+                        title: Text(form),
+                        trailing: form == value
+                            ? Icon(Icons.check, color: colors.primaryAction)
+                            : null,
+                        onTap: () => Navigator.pop(context, form),
+                      ),
+                    ListTile(
+                      key: const ValueKey('form-other'),
+                      leading: Icon(Icons.add, color: colors.primaryAction),
+                      title: const Text('Other…'),
+                      onTap: () => Navigator.pop(context, _otherForm),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !context.mounted) return;
+    if (picked != _otherForm) {
+      onChanged(picked);
+      return;
+    }
+    final typed = await askText(
+      context,
+      title: 'Form',
+      hint: 'e.g. Suppositories',
+      action: 'Use',
+    );
+    if (typed == null || tidy(typed).isEmpty) return;
+    // Capitalised like the built-in forms: "Suppositories".
+    final text = tidy(typed);
+    onChanged(matchChoice(text[0].toUpperCase() + text.substring(1), choices));
+  }
 }
+
+const _otherForm = '\u0000other';
 
 /// Under a remedy name the app does not know: a known combination is
 /// offered with its remedies; anything else can become a combination in one

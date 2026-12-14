@@ -11,6 +11,7 @@ import '../../domain/product.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../product/product_form_screen.dart';
+import '../product/quick_actions.dart';
 import 'case_grid.dart';
 import 'location_editor.dart';
 import 'location_picker.dart';
@@ -41,11 +42,10 @@ class PlacesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Places'),
         actions: [
-          IconButton(
+          TextButton(
             key: const ValueKey('add-kit'),
-            tooltip: "Add a maker's kit",
-            icon: const Icon(Icons.medical_services_outlined),
             onPressed: () => addMakerKit(context, ref),
+            child: const Text('Kits'),
           ),
           IconButton(
             key: const ValueKey('new-place'),
@@ -62,7 +62,7 @@ class PlacesScreen extends ConsumerWidget {
                 title: 'No places yet',
                 message:
                     'Cabinets, shelves, and cases with numbered slots. Have a '
-                    "maker's kit? Tap the kit button to add it filled.",
+                    "maker's kit? Tap Kits to add it, filled.",
                 primaryActionLabel: 'Add a place',
                 onPrimaryAction: () => showLocationEditor(context),
               ),
@@ -70,19 +70,12 @@ class PlacesScreen extends ConsumerWidget {
           : ListView(
               padding: const EdgeInsets.only(bottom: PasSpacing.section),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PasSpacing.page,
-                    PasSpacing.compact,
-                    PasSpacing.page,
-                    0,
-                  ),
-                  child: PasListSection(
-                    children: [
-                      for (final location in tree.roots)
-                        _placeRow(context, tree, location, products),
-                    ],
-                  ),
+                const SizedBox(height: PasSpacing.compact),
+                CardList(
+                  children: [
+                    for (final location in tree.roots)
+                      _placeRow(context, tree, location, products),
+                  ],
                 ),
                 if (unplaced > 0)
                   Padding(
@@ -103,24 +96,31 @@ class PlacesScreen extends ConsumerWidget {
                   ),
                 if (templates.isNotEmpty) ...[
                   const SectionLabel('Case templates'),
+                  CardList(
+                    children: [
+                      for (final template in templates)
+                        CardRow(
+                          title: template.name,
+                          subtitle:
+                              '${template.slots.length} remedies · ${template.slotCount} slots',
+                          icon: Icons.content_copy_outlined,
+                          onTap: () => _templateActions(context, ref, template),
+                        ),
+                    ],
+                  ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PasSpacing.page,
+                    padding: const EdgeInsets.fromLTRB(
+                      PasSpacing.page,
+                      PasSpacing.compact,
+                      PasSpacing.page,
+                      0,
                     ),
-                    child: PasListSection(
-                      footer:
-                          'Save a filled case as a template, then use it to '
-                          'fill another case.',
-                      children: [
-                        for (final template in templates)
-                          PasListRow(
-                            title: template.name,
-                            subtitle:
-                                '${template.slots.length} remedies · ${template.slotCount} slots',
-                            onTap: () =>
-                                _templateActions(context, ref, template),
-                          ),
-                      ],
+                    child: Text(
+                      'Save a filled case as a template, then use it to fill '
+                      'another case.',
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
                     ),
                   ),
                 ],
@@ -183,14 +183,11 @@ Widget _placeRow(
       children == 1 ? '1 place inside' : '$children places inside',
     count == 1 ? '1 product' : '$count products',
   ];
-  return PasListRow(
+  return CardRow(
     key: ValueKey('place-${location.id}'),
     title: location.name,
     subtitle: parts.join(' · '),
-    leading: Icon(
-      location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
-      color: context.pasColors.primaryAction,
-    ),
+    icon: location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
     onTap: () => context.push('/places/${location.id}'),
   );
 }
@@ -292,16 +289,11 @@ class LocationScreen extends ConsumerWidget {
           ),
           if (children.isNotEmpty)
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: PasSpacing.page,
-                ),
-                child: PasListSection(
-                  children: [
-                    for (final child in children)
-                      _placeRow(context, tree, child, products),
-                  ],
-                ),
+              child: CardList(
+                children: [
+                  for (final child in children)
+                    _placeRow(context, tree, child, products),
+                ],
               ),
             ),
           if (location.isCase)
@@ -318,21 +310,36 @@ class LocationScreen extends ConsumerWidget {
                     : context.push('/product/${occupant.id}'),
               ),
             ),
-          if (!location.isCase || here.any((p) => p.slot == null))
-            SliverList.list(
-              children: [
-                if (location.isCase) const SectionLabel('Not in a slot'),
-                for (final product in here.where(
-                  (p) => !location.isCase || p.slot == null,
-                ))
-                  ProductRow(
-                    product: product,
-                    locations: tree,
-                    now: now,
-                    showLocation: false,
-                    onTap: () => context.push('/product/${product.id}'),
+          if (here.any((p) => !location.isCase || p.slot == null))
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (location.isCase)
+                    const SectionLabel('Not in a slot')
+                  else if (children.isNotEmpty)
+                    const SectionLabel('Products')
+                  else
+                    const SizedBox(height: PasSpacing.compact),
+                  CardList(
+                    children: [
+                      for (final product in here.where(
+                        (p) => !location.isCase || p.slot == null,
+                      ))
+                        ProductRow(
+                          key: ValueKey('product-${product.id}'),
+                          product: product,
+                          locations: tree,
+                          now: now,
+                          showLocation: false,
+                          onTap: () => context.push('/product/${product.id}'),
+                          onLongPress: () =>
+                              showProductMenu(context, ref, product),
+                        ),
+                    ],
                   ),
-              ],
+                ],
+              ),
             ),
           if (here.isEmpty && children.isEmpty && !location.isCase)
             SliverFillRemaining(

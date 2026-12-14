@@ -31,8 +31,6 @@ const productForms = <String>[
   'Globules',
   'Tablets',
   'Liquid',
-  'Dilution',
-  'Mother tincture',
   'Drops',
   'Granules',
   'Powder',
@@ -61,6 +59,22 @@ List<String> choicesWithOwn(List<String> builtIn, Iterable<String> own) {
     for (final value in own)
       if (seen.add(value.toLowerCase())) value,
   ];
+}
+
+/// The few choices shown as chips: the user's most used first, then the
+/// built-in ones in order, [count] in all. The rest are one tap away.
+List<String> quickChoices(
+  List<String> builtIn,
+  List<String> byUse, {
+  required int count,
+}) {
+  final seen = <String>{};
+  final out = <String>[];
+  for (final value in [...byUse, ...builtIn]) {
+    if (out.length == count) break;
+    if (seen.add(value.toLowerCase())) out.add(value);
+  }
+  return out;
 }
 
 /// [typed] matched to an existing choice ignoring case, so "pellets" saves

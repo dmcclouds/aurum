@@ -124,11 +124,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     onPressed: _startSelecting,
                     child: const Text('Select'),
                   ),
-                IconButton(
+                // Labelled: an icon alone reads as "scan to add".
+                TextButton.icon(
                   key: const ValueKey('where-is-it'),
-                  tooltip: 'Scan to find',
-                  icon: const Icon(Icons.qr_code_scanner),
                   onPressed: _whereIsIt,
+                  icon: const Icon(Icons.qr_code_scanner, size: 20),
+                  label: const Text('Find'),
                 ),
                 IconButton(
                   key: const ValueKey('settings'),

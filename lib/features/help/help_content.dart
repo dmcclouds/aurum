@@ -26,25 +26,33 @@ const helpSections = <HelpSection>[
     'Scan barcode fills the details from a barcode you have saved before, or '
         'from the FDA directory. Many remedies are not listed there; fill it in '
         'once and Aurum knows that barcode from then on.',
-    'Read label takes a photo of the label and reads it on your phone. Fit '
-        'the remedy name in the frame; only what is inside it is read. It '
-        'knows full names, other names and abbreviations, and allows for a '
-        'misread letter. If the name could be '
+    'Read label takes a photo and reads it on your phone. Fit the remedy name '
+        'in the frame; only what is inside it is read. If the name could be '
         'more than one remedy, choose it from the list or tap Other. Check each '
         'field before saving.',
+    'The chips under Potency and Form are the ones you use most. More… lists '
+        'every form, and Other… adds your own.',
     'Save and add another keeps the maker, form, size and place, and moves to '
         'the next free slot, so a shelf or a case goes in quickly.',
-    'Not seeing the form or unit you need? Choose Other and type it. Aurum '
-        'offers it again next time.',
-    'Choose Combination for a product with several remedies, and Other for '
-        'supplements, flower essences, tinctures and oils.',
+    'Choose Other at the top for supplements, flower essences and oils.',
+  ]),
+  HelpSection('Combinations', [
+    'For a product with several remedies, choose Combination at the top, or '
+        'tap Combination remedy under a name Aurum does not know. Only the '
+        'name is needed; adding the remedies in it is optional.',
     'Type a known combination, such as ColdCalm, Calms Forté or Traumeel, '
         'and Aurum fills in its remedies, as its maker lists them with the '
-        'FDA. Check them against your label. For any other, tap Combination '
-        'remedy: only the name is needed; adding its remedies is optional.',
+        'FDA. Check them against your label.',
     'Where a label gives one remedy at several potencies, type them '
         'together: 4X, 10X, 30X.',
-    'A remedy page lists the combinations it is also in.',
+    'A remedy page lists the combinations it is also in, under Also in.',
+  ]),
+  HelpSection('Potencies', [
+    'Remedies, at the top of the Inventory tab, shows each remedy once with '
+        'a chip for each potency you have. ×3 means three bottles in all.',
+    'Chips are coloured by range: Ø (mother tincture), X, below 30C, 30C, '
+        '200C, 1M and up, and LM. A dot marks one that is Low or Empty.',
+    'CK is Korsakovian, as Boiron prints it: 200CK. Typing 200K works too.',
   ]),
   HelpSection('Quantity', [
     'Identical bottles in the same place are one product with a quantity. '
@@ -73,24 +81,27 @@ const helpSections = <HelpSection>[
         'They are set on this device only.',
   ]),
   HelpSection('Places and cases', [
-    'In Places, add where you keep things. Places can sit inside other places, '
-        'as deep as you like: Office › Cabinet › Top shelf.',
+    'In Places, tap + to add where you keep things. Places can sit inside '
+        'other places, as deep as you like: Office › Cabinet › Top shelf. Set '
+        'this with Located in.',
     'Turn on Numbered slots for a case or box. The case shows every slot, with '
         'the remedy in each and the empty ones marked. Tap an empty slot to '
-        'add a remedy to it.',
-    'When you add to a case, Aurum suggests the first free slot.',
+        'add a remedy to it. Aurum suggests the first free slot.',
     'To rename a place or put it somewhere else, use Edit place; everything '
         'in it goes with it. To empty it into another place, use Move '
         'contents. Into a case, remedies keep their slot numbers where those '
         'are free.',
     'Save a filled case as a template, then use Fill from a template on '
         'another case to fill its empty slots in one step.',
-    "Have a kit from Boiron, Helios or Washington Homeopathic? The kit button "
-        'in Places adds it as a case with every remedy in place. Slots follow '
-        "the maker's list, which may differ from your case; move any remedy "
-        'to its real slot. Check the contents against your kit.',
-    'Deleting a place that holds anything asks first: Delete all deletes '
-        'what is in it too; Keep keeps it, moved up one level.',
+    'Deleting a place that holds anything asks first. Delete all deletes '
+        'what is in it too; Keep products moves them up one level.',
+  ]),
+  HelpSection('Kits', [
+    'Have a kit from Boiron, Helios or Washington Homeopathic? Tap Kits in '
+        'Places and choose it. Aurum adds it as a case with every remedy in '
+        'its slot.',
+    "Slots follow the maker's list, which may differ from your case; move "
+        'any remedy to its real slot. Check the contents against your kit.',
   ]),
   HelpSection('Finding things', [
     'Search by any mix of words: "arnica 1m", "kitchen low" or "boiron 30c". '
@@ -99,23 +110,18 @@ const helpSections = <HelpSection>[
         'place includes everything inside it.',
     'Save a filter as a view to come back to it with one tap. Press and hold a '
         'view to rename or delete it.',
-    'Remedies, at the top of the Inventory tab, shows each remedy once, with '
-        'a chip for each potency you have. Chips are coloured by range: Ø, '
-        'X, below 30C, 30C, 200C, 1M and up, and LM. A dot marks one that is '
-        'Low or Empty. ×3 means three bottles in all. Ø is mother tincture. Tap a '
-        'remedy to see every '
-        'product of it and where each one is. Products lists them all, in the '
-        'order you choose.',
-    'The scan button on the Inventory tab finds where a product is from its '
-        'barcode. Then tap Empty, Low or Add to list right there; with spares, '
-        'Used one opens the next.',
-    'Press and hold a product on a remedy page, or after a scan, to set its '
-        'level or quantity, move it, change the list or delete it without '
-        'opening it.',
+    'Find, at the top of the Inventory tab, scans a barcode and shows where '
+        'that product is. Then tap Empty, Low or Add to list right there; '
+        'with spares, Used one opens the next.',
+  ]),
+  HelpSection('Changing and deleting', [
+    'Open a product and tap Edit to change it. Delete is at the bottom of '
+        'its page.',
+    'Press and hold a product for a quick menu: level, quantity, move, the '
+        'shopping list, or delete.',
     'To change or delete several at once, tap Select on the Inventory tab, '
-        'or press and hold a product in the Products view. Then choose them '
-        'and change their level, move them, add them to the list or delete '
-        'them.',
+        'tap each one, then choose what to do.',
+    'After a delete, Undo puts it back.',
   ]),
   HelpSection('iCloud', [
     'Your inventory is kept on your iPhone or iPad and copied through your '
@@ -123,6 +129,9 @@ const helpSections = <HelpSection>[
         'account. There is no Aurum account and no Aurum server.',
     'Settings shows when your devices last synced. If iCloud is off, '
         'everything still works on this device and catches up when it is on.',
+    'Deleting Aurum from this device leaves the copy in iCloud. Install it '
+        'again, signed in to the same account, and everything returns. '
+        'Without iCloud, export a spreadsheet first.',
   ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '
@@ -133,6 +142,8 @@ const helpSections = <HelpSection>[
         'list.',
     'Without Pro, you can still view, edit, move and reorder everything you '
         'have, however many that is.',
+    'Bought Pro on another device, or reinstalled? Settings › Restore '
+        'purchase.',
     'Need help with a purchase? The Customer ID at the bottom of Settings '
         'identifies it. Tap it to copy.',
   ]),

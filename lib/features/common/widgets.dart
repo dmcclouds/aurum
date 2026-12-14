@@ -549,3 +549,91 @@ class QuantityStepper extends StatelessWidget {
     );
   }
 }
+
+/// Rows in one rounded card with hairlines between them: the list style of
+/// the whole app (remedy pages, places, templates).
+class CardList extends StatelessWidget {
+  const CardList({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+    child: PasCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0) Divider(height: 1, color: context.pasColors.divider),
+            child,
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// A row in a [CardList]: an icon, a title, a line under it, and a chevron
+/// when it opens something.
+class CardRow extends StatelessWidget {
+  const CardRow({
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.onTap,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: PasSpacing.comfortable,
+          vertical: PasSpacing.standard,
+        ),
+        child: Row(
+          children: [
+            if (icon != null) ...[
+              Icon(icon, color: colors.primaryAction),
+              const SizedBox(width: PasSpacing.standard),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: PasTypography.bodyLarge.copyWith(
+                      color: colors.evidenceText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (onTap != null)
+              Icon(Icons.chevron_right, color: colors.conclusionText),
+          ],
+        ),
+      ),
+    );
+  }
+}

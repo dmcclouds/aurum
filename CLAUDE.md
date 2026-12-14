@@ -23,6 +23,13 @@ commit. Changes to `pas` go on a branch and are never merged without review.
 
 - **Schema migrations never lose data.** Each bump of `schemaVersion` adds a fixture to
   `test/data/migration_test.dart` that builds the old schema and proves every row survives.
+- **Older records always work.** Every product, place and setting that an
+  earlier version stored or synced must still read, show and save unchanged.
+  Changing a field's format, a built-in list (forms, units) or how a value
+  is displayed never rewrites saved data or rejects an old value. Add each
+  such case to `test/data/stored_records_test.dart`. Devices on the old and
+  new versions sync with each other, so a new stored format must also be one
+  the previous version reads.
 - **Completeness sweep.** Adding or changing a product field touches all of these:
   - `Product` JSON
   - CSV columns and aliases (`csv_codec.dart`)

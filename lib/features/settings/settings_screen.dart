@@ -30,6 +30,18 @@ class SettingsScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
         children: [
           const SizedBox(height: PasSpacing.compact),
+          // First, where someone looking for help will see it.
+          PasListSection(
+            children: [
+              PasListRow(
+                key: const ValueKey('help-row'),
+                title: 'Help',
+                subtitle: 'How everything works',
+                onTap: () => context.push('/settings/help'),
+              ),
+            ],
+          ),
+          const SizedBox(height: PasSpacing.generous),
           PasListSection(
             header: 'Aurum Pro',
             children: [
@@ -114,15 +126,6 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'Export',
                 subtitle: 'Everything, as a CSV file',
                 onTap: () => exportInventory(context, ref),
-              ),
-            ],
-          ),
-          const SizedBox(height: PasSpacing.generous),
-          PasListSection(
-            children: [
-              PasListRow(
-                title: 'Help',
-                onTap: () => context.push('/settings/help'),
               ),
             ],
           ),

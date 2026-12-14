@@ -9,6 +9,7 @@ import '../domain/barcode_entry.dart';
 import '../domain/case_template.dart';
 import '../domain/inventory_filter.dart';
 import '../domain/location.dart';
+import '../domain/potency.dart';
 import '../domain/product.dart';
 import '../domain/saved_view.dart';
 import 'services.dart';
@@ -94,6 +95,24 @@ final ownTagsProvider = Provider<List<String>>((ref) {
 final formChoicesProvider = Provider<List<String>>((ref) {
   final products = ref.watch(productsProvider).value ?? const [];
   return choicesWithOwn(productForms, _byUse(products.map((p) => p.form)));
+});
+
+/// The form chips on the add screen: the user's most used first.
+final quickFormsProvider = Provider<List<String>>((ref) {
+  final products = ref.watch(productsProvider).value ?? const [];
+  return quickChoices(
+    productForms,
+    _byUse(products.map((p) => p.form)),
+    count: 4,
+  );
+});
+
+/// The potency chips on the add screen: the user's most used first.
+final potencyChipsProvider = Provider<List<String>>((ref) {
+  final products = ref.watch(productsProvider).value ?? const [];
+  return potencyChips(
+    _byUse(products.expand((p) => p.potencies.map((x) => x.label))),
+  );
 });
 
 /// Size units to offer: the built-in list, then any the user has typed.

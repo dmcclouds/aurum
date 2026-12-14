@@ -14,10 +14,14 @@ void main() {
   test('covers every main feature', () {
     for (final topic in [
       'Adding a remedy',
+      'Combinations',
+      'Potencies',
       'Quantity',
       'Levels and the shopping list',
       'Places and cases',
+      'Kits',
       'Finding things',
+      'Changing and deleting',
       'iCloud',
       'Free and Pro',
       'Spreadsheets',
