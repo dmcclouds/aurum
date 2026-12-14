@@ -6,6 +6,7 @@ import 'package:veralume_domain/domain/sync/sync_transport.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/services.dart';
 import '../../application/sync_engine.dart';
 import '../../domain/free_limit.dart';
 import '../common/widgets.dart';
@@ -74,6 +75,8 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ],
           ),
+          const SizedBox(height: PasSpacing.generous),
+          const _RemindersSection(),
           const SizedBox(height: PasSpacing.generous),
           PasListSection(
             header: 'iCloud',
@@ -219,6 +222,52 @@ class _CustomerId extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Expiry reminders: off by default, since many people keep remedies well
+/// past the printed date. Turning them on asks iOS for permission first.
+class _RemindersSection extends ConsumerWidget {
+  const _RemindersSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(expiryRemindersOnProvider).value ?? false;
+    Future<void> turn(bool value) async {
+      final services = ref.read(appServicesProvider);
+      if (value && !await services.reminders.requestPermission()) {
+        if (context.mounted) {
+          showMessage(
+            context,
+            'Allow notifications for Aurum in the Settings app.',
+          );
+        }
+        return;
+      }
+      await services.repository.setSetting(
+        AppServices.expiryRemindersKey,
+        value ? 'true' : null,
+      );
+      await services.updateReminders();
+    }
+
+    return PasListSection(
+      header: 'Reminders',
+      children: [
+        PasListRow(
+          key: const ValueKey('expiry-reminders'),
+          title: 'Expiry reminders',
+          subtitle: 'On the 1st of a month, for what expires that month',
+          showChevron: false,
+          trailing: Switch.adaptive(
+            key: const ValueKey('expiry-reminders-switch'),
+            value: on,
+            onChanged: turn,
+          ),
+          onTap: () => turn(!on),
+        ),
+      ],
     );
   }
 }

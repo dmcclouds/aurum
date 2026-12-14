@@ -4,8 +4,10 @@ import 'package:aurum/app/app.dart';
 import 'package:aurum/app/providers.dart';
 import 'package:aurum/app/services.dart';
 import 'package:aurum/data/inventory_repository.dart';
+import 'package:aurum/domain/expiry_reminders.dart';
 import 'package:aurum/infrastructure/app_group_summary.dart';
 import 'package:aurum/infrastructure/open_fda_client.dart';
+import 'package:aurum/infrastructure/reminders.dart';
 import 'package:aurum/infrastructure/text_recognition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +26,18 @@ class FakeTextRecognizer implements TextRecognizer {
     lastRegion = region;
     return text;
   }
+}
+
+class FakeReminderScheduler implements ReminderScheduler {
+  bool allow = true;
+  List<ExpiryReminder>? scheduled;
+
+  @override
+  Future<bool> requestPermission() async => allow;
+
+  @override
+  Future<void> replace(List<ExpiryReminder> reminders) async =>
+      scheduled = reminders;
 }
 
 class RecordingSummaryWriter implements SummaryWriter {
@@ -77,6 +91,7 @@ class TestApp {
       ),
       textRecognizer: FakeTextRecognizer(),
       summaryWriter: RecordingSummaryWriter(),
+      reminders: FakeReminderScheduler(),
     );
     return TestApp._(services, purchases, cloud, clock);
   }

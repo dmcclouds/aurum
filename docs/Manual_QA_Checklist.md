@@ -67,6 +67,14 @@ before each release.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
 - [ ] Switching Apple ID re-uploads local data to the new account and leaves nothing behind.
 
+## Expiry reminders
+
+- [ ] Reminders are off on a fresh install. Turning them on asks for notification permission once.
+- [ ] Denying permission leaves the switch off and says to allow it in the Settings app.
+- [ ] With a product expiring next month: set the phone's date to the 1st of that month, 8:59, and
+      wait. The notification arrives at 9:00 and names the product.
+- [ ] Turning reminders off removes pending ones (change the date again: nothing arrives).
+
 ## Purchases (sandbox account)
 - [ ] Adding the 21st product shows the paywall with the App Store price.
 - [ ] Buying unlocks at once and survives a relaunch while offline.

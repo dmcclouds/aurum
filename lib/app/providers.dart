@@ -29,6 +29,14 @@ final inventoryServiceProvider = Provider<InventoryService>(
 /// The current time; overridden in tests.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Whether expiry reminders are on, on this device. Off by default.
+final expiryRemindersOnProvider = StreamProvider<bool>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(AppServices.expiryRemindersKey)
+      .map((value) => value == 'true'),
+);
+
 final productsProvider = StreamProvider<List<Product>>(
   (ref) => ref.watch(repositoryProvider).watchProducts(),
 );

@@ -9,6 +9,7 @@ import 'data/inventory_repository.dart';
 import 'infrastructure/app_group_summary.dart';
 import 'infrastructure/open_fda_client.dart';
 import 'infrastructure/purchases.dart';
+import 'infrastructure/reminders.dart';
 import 'infrastructure/sync/cloudkit_sync_transport.dart';
 import 'infrastructure/text_recognition.dart';
 
@@ -35,6 +36,7 @@ Future<void> main() async {
     openFda: OpenFdaClient(),
     textRecognizer: VisionTextRecognizer(),
     summaryWriter: AppGroupSummaryWriter(),
+    reminders: NativeReminderScheduler(),
   )..startBackgroundWork();
 
   runApp(
