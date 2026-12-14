@@ -249,9 +249,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             ),
           ],
         ),
-        AsyncError() => const Center(
-          child: Text('The inventory could not be opened.'),
-        ),
+        AsyncError() => const Center(child: Text("Can't open the inventory.")),
         _ => const Center(child: CircularProgressIndicator.adaptive()),
       },
     );
@@ -452,9 +450,7 @@ class _EmptyInventory extends StatelessWidget {
           PasEmptyState(
             icon: Icons.inventory_2_outlined,
             title: 'Nothing here yet',
-            message:
-                'Add a remedy by typing its name, scanning its barcode or '
-                'taking a photo of the label.',
+            message: 'Type a name, scan a barcode or photograph a label.',
             primaryActionLabel: 'Add a remedy',
             onPrimaryAction: () => context.push('/add'),
           ),
@@ -682,10 +678,9 @@ class _FoundSheetState extends ConsumerState<_FoundSheet> {
     }
 
     final title = switch ((owned.length, draft)) {
-      (0, null) => 'Not known yet',
-      (0, final d?) => 'You do not have ${d.name.isEmpty ? 'this' : d.name}',
-      (1, _) => 'You have 1',
-      (final n, _) => 'You have $n',
+      (0, null) => 'Unknown barcode',
+      (0, _) => 'Not in inventory',
+      (final n, _) => '$n in inventory',
     };
 
     return SafeArea(
@@ -698,13 +693,11 @@ class _FoundSheetState extends ConsumerState<_FoundSheet> {
             trailingLabel: 'Done',
             onTrailing: () => Navigator.pop(context),
           ),
-          if (owned.isEmpty)
+          if (owned.isEmpty && draft == null)
             Padding(
               padding: const EdgeInsets.all(PasSpacing.page),
               child: Text(
-                draft == null
-                    ? 'Add it once; the barcode is remembered.'
-                    : 'Add it now?',
+                'Add it once to remember this barcode.',
                 style: PasTypography.bodyStandard.copyWith(
                   color: colors.conclusionText,
                 ),

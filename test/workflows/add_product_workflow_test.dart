@@ -90,7 +90,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('add')));
     await enter(tester, fieldIn(const ValueKey('name')), 'Nux vomica');
     await enter(tester, fieldIn(const ValueKey('potency')), '30C');
-    expect(find.text('You have one of these: Kitchen.'), findsOneWidget);
+    expect(find.text('Already have 1 · Kitchen'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

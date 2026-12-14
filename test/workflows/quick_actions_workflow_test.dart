@@ -55,7 +55,7 @@ void main() {
     await app.launch(tester);
 
     await _scan(tester);
-    expect(find.text('You have 1'), findsOneWidget);
+    expect(find.text('1 in inventory'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('quick-empty-a')));
 
     final product = await _stored(app);

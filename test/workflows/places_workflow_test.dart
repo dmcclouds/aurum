@@ -1,3 +1,4 @@
+import 'package:aurum/domain/location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -162,4 +163,48 @@ void main() {
     expect(await app.repo.locations(), hasLength(1));
     await app.close(tester);
   }, variant: ios);
+
+  for (final (choice, expectSlots) in [
+    ('slot-keep-both', {'Sepia': 3, 'Arnica montana': 3}),
+    ('slot-replace', {'Sepia': null, 'Arnica montana': 3}),
+    ('slot-next-free', {'Sepia': 3, 'Arnica montana': 1}),
+  ]) {
+    testWidgets('saving into a filled slot asks: $choice', (tester) async {
+      final app = TestApp.create();
+      final t = DateTime.utc(2026);
+      await app.repo.saveLocation(
+        Location(
+          id: 'kit',
+          name: 'Kit',
+          slotCount: 6,
+          createdAt: t,
+          updatedAt: t,
+        ),
+      );
+      await app.repo.saveProducts([
+        testProduct('s', 'Sepia', potency: '30C', locationId: 'kit', slot: 3),
+      ]);
+      await app.launch(tester);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+      await tapAndSettle(tester, find.text('Kit'));
+      await tapAndSettle(tester, find.byTooltip('Add here'));
+      await enter(tester, fieldIn(const ValueKey('name')), 'Arnica montana');
+      await enter(tester, fieldIn(const ValueKey('slot')), '3');
+      expect(find.text('Slot 3 already holds Sepia 30C.'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+      expect(find.text('Slot 3 holds Sepia 30C'), findsOneWidget);
+      expect(find.text('Use slot 1'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(ValueKey(choice)));
+
+      final products = await app.repo.products();
+      expect(products, hasLength(2));
+      for (final product in products) {
+        expect(product.locationId, 'kit', reason: product.name);
+        expect(product.slot, expectSlots[product.name], reason: product.name);
+      }
+      await app.close(tester);
+    }, variant: ios);
+  }
 }

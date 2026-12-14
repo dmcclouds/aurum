@@ -83,7 +83,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
       } else {
         setState(() {
           _busy = false;
-          _error = 'No earlier purchase was found for this Apple Account.';
+          _error = 'No purchase found for this Apple Account.';
         });
       }
     } on PurchaseUnavailable catch (error) {
@@ -140,8 +140,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
               const SizedBox(height: PasSpacing.compact),
               Text(
-                'The free version holds $freeProductLimit products. '
-                'Pro holds as many as you have.',
+                'Free holds $freeProductLimit products. Pro has no limit.',
                 textAlign: TextAlign.center,
                 style: PasTypography.bodyStandard.copyWith(
                   color: colors.conclusionText,
@@ -151,7 +150,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               for (final line in const [
                 'One payment. No subscription.',
                 'On all your devices, and shared with Family Sharing.',
-                'Everything you have now stays yours to view and edit.',
+                'Everything you have stays editable.',
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: PasSpacing.compact),

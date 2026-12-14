@@ -61,8 +61,8 @@ class PlacesScreen extends ConsumerWidget {
                 icon: Icons.place_outlined,
                 title: 'No locations yet',
                 message:
-                    'Cabinets, shelves, and cases with numbered slots. Have a '
-                    "maker's kit? Tap Kits to add it, filled.",
+                    "Cabinets, shelves and cases. For a maker's kit, tap "
+                    'Kits.',
                 primaryActionLabel: 'Add a location',
                 onPrimaryAction: () => showLocationEditor(context),
               ),
@@ -87,8 +87,8 @@ class PlacesScreen extends ConsumerWidget {
                     ),
                     child: Text(
                       unplaced == 1
-                          ? '1 product has no location.'
-                          : '$unplaced products have no location.',
+                          ? '1 product without a location'
+                          : '$unplaced products without a location',
                       style: PasTypography.bodySmall.copyWith(
                         color: colors.conclusionText,
                       ),
@@ -116,8 +116,7 @@ class PlacesScreen extends ConsumerWidget {
                       0,
                     ),
                     child: Text(
-                      'Save a filled case as a template, then use it to fill '
-                      'another case.',
+                      'Save a filled case as a template to fill others.',
                       style: PasTypography.bodySmall.copyWith(
                         color: colors.conclusionText,
                       ),
@@ -458,7 +457,7 @@ class LocationScreen extends ConsumerWidget {
           showMessage(
             context,
             added.isEmpty
-                ? 'Those slots are already filled.'
+                ? 'No empty slots to fill.'
                 : 'Added ${added.length} remedies.',
           );
         }
@@ -499,7 +498,6 @@ Future<void> _moveContents(
   final delete = await confirm(
     context,
     title: 'Delete ${location.name}?',
-    message: 'It is empty now.',
     action: 'Delete',
     destructive: true,
   );

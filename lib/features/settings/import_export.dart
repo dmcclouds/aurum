@@ -88,7 +88,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       );
       if (!mounted) return;
       if (added == null) {
-        showMessage(context, 'Nothing was imported.');
+        showMessage(context, 'Nothing imported.');
         return;
       }
       final skipped = result.skipped.length + prepared.notes.length;
@@ -124,9 +124,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         padding: const EdgeInsets.all(PasSpacing.page),
         children: [
           Text(
-            'Choose a CSV file. It needs a Name column; Potency, Maker, Form, '
-            'Location, Slot, Level, Expires and the rest are optional. Export '
-            'from Aurum first to see every column.',
+            'A CSV file with a Name column. Other columns are optional; '
+            'export first to see them all.',
             style: PasTypography.bodyStandard.copyWith(
               color: colors.conclusionText,
             ),
@@ -144,8 +143,8 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               rows.isEmpty
                   ? 'No products to import.'
                   : rows.length == 1
-                  ? '1 product, for example ${_preview(rows.first)}.'
-                  : '${rows.length} products, for example ${_preview(rows.first)}.',
+                  ? '1 product, e.g. ${_preview(rows.first)}.'
+                  : '${rows.length} products, e.g. ${_preview(rows.first)}.',
               style: PasTypography.bodyLarge.copyWith(
                 color: colors.evidenceText,
               ),

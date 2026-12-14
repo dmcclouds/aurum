@@ -352,15 +352,15 @@ void showMessage(BuildContext context, String text, {VoidCallback? onUndo}) {
 Future<bool> confirm(
   BuildContext context, {
   required String title,
-  required String message,
   required String action,
+  String? message,
   bool destructive = false,
 }) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog.adaptive(
       title: Text(title),
-      content: Text(message),
+      content: message == null ? null : Text(message),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
@@ -470,6 +470,10 @@ class GoldFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FloatingActionButton(
+    // Several screens with this button stay alive under one route (each
+    // tab keeps its stack), so the default shared hero tag would clash
+    // when the Add screen opens. The button needs no hero flight.
+    heroTag: null,
     tooltip: tooltip,
     onPressed: onPressed,
     shape: const CircleBorder(),

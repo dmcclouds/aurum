@@ -59,10 +59,7 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('expiry-reminders')));
     expect(_switchOn(tester), isFalse);
-    expect(
-      find.text('Allow notifications for Aurum in the Settings app.'),
-      findsOneWidget,
-    );
+    expect(find.text('Allow notifications in Settings.'), findsOneWidget);
     expect(await app.repo.setting(AppServices.expiryRemindersKey), isNull);
     await app.close(tester);
   }, variant: ios);

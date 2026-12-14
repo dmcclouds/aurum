@@ -87,6 +87,9 @@ const helpSections = <HelpSection>[
     'Turn on Numbered slots for a case or box. The case shows every slot, with '
         'the remedy in each and the empty ones marked. Tap an empty slot to '
         'add a remedy to it. Aurum suggests the first free slot.',
+    'A slot can hold more than one. Saving into a filled slot asks: Keep '
+        'both, Replace (the other stays in the case, out of its slot) or the '
+        'next free slot.',
     'To rename a location or put it somewhere else, use Edit location; everything '
         'in it goes with it. To empty it into another location, use Move '
         'contents. Into a case, remedies keep their slot numbers where those '

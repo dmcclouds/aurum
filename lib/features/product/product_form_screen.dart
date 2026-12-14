@@ -271,7 +271,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         showMessage(context, 'From a saved barcode.');
       case DirectoryMatch(:final draft):
         setState(() => _applyDraft(draft));
-        showMessage(context, 'From the FDA directory. Check each field.');
+        showMessage(context, 'From the FDA listing. Check details.');
       case NoMatch():
         setState(() {
           _barcode.text = match.code;
@@ -279,7 +279,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         });
         showMessage(
           context,
-          'Not found. Enter it once; the barcode is remembered.',
+          'Barcode not found. Enter it once to remember it.',
         );
     }
   }
@@ -293,7 +293,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
     if (draft == null || !mounted) return;
     setState(() => _applyDraft(draft));
-    showMessage(context, 'Read from the label. Check each field.');
+    showMessage(context, 'Read from label. Check details.');
   }
 
   // ------------------------------------------------------------------- save
@@ -393,14 +393,24 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   Future<void> _save({bool another = false}) async {
     if (_saving) return;
-    final product = _build();
-    if (product == null) return;
+    final built = _build();
+    if (built == null) return;
     setState(() => _saving = true);
+    var product = built;
+    // Set when the user chose Replace: moved out of its slot once the
+    // new one is saved.
+    Product? displaced;
     final service = ref.read(inventoryServiceProvider);
     final repo = ref.read(repositoryProvider);
     try {
       if (_isEdit) {
+        final slotted = await _resolveSlot(product);
+        if (slotted == null || !mounted) return;
+        (product, displaced) = slotted;
         await service.updateProduct(product);
+        if (displaced != null) {
+          await service.updateProduct(displaced.copyWith(slot: () => null));
+        }
         if (mounted) context.pop();
         return;
       }
@@ -427,11 +437,19 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         }
       }
       if (!mounted) return;
+      final slotted = await _resolveSlot(product);
+      if (slotted == null || !mounted) return;
+      (product, displaced) = slotted;
+      final adding = product;
       final added = await addWithPaywall(
         context,
-        ({partial = false}) => service.addProducts([product], partial: partial),
+        ({partial = false}) => service.addProducts([adding], partial: partial),
       );
       if (added == null || !mounted) return;
+      if (displaced != null && added.isNotEmpty) {
+        await service.updateProduct(displaced.copyWith(slot: () => null));
+        if (!mounted) return;
+      }
       await saveEntryDefaults(
         repo,
         EntryDefaults(
@@ -451,6 +469,66 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// When [product] goes into a slot that already holds something, asks
+  /// what to do: keep both there, replace (the other leaves its slot but
+  /// stays in the case), or use the next free slot. Returns the product to
+  /// save and the one to move out of the slot, or null to go back.
+  Future<(Product, Product?)?> _resolveSlot(Product product) async {
+    final location = ref.read(locationTreeProvider)[product.locationId];
+    final slot = product.slot;
+    if (location == null || !location.isCase || slot == null) {
+      return (product, null);
+    }
+    final products = ref.read(productsProvider).value ?? const <Product>[];
+    final occupant = slotOccupancy(
+      location,
+      products.where((p) => p.id != product.id),
+    )[slot];
+    if (occupant == null) return (product, null);
+    final free = nextFreeSlot(
+      location,
+      products.where((p) => p.id != product.id),
+    );
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog.adaptive(
+        title: Text('Slot $slot holds ${occupant.title}'),
+        content: Text(
+          'Replace moves ${occupant.title} out of the slot; it stays in '
+          '${location.name}.',
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('slot-keep-both'),
+            onPressed: () => Navigator.pop(context, 'both'),
+            child: const Text('Keep both'),
+          ),
+          TextButton(
+            key: const ValueKey('slot-replace'),
+            onPressed: () => Navigator.pop(context, 'replace'),
+            child: const Text('Replace'),
+          ),
+          if (free != null)
+            TextButton(
+              key: const ValueKey('slot-next-free'),
+              onPressed: () => Navigator.pop(context, 'free'),
+              child: Text('Use slot $free'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+        ],
+      ),
+    );
+    return switch (choice) {
+      'both' => (product, null),
+      'replace' => (product, occupant),
+      'free' => (product.copyWith(slot: () => free), null),
+      _ => null,
+    };
   }
 
   /// True to add to [existing], false to keep a separate entry, null to go
@@ -964,7 +1042,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             Padding(
               padding: const EdgeInsets.only(top: PasSpacing.tight),
               child: Text(
-                'Slot $slot holds ${occupant.title}. Both will show in that slot.',
+                'Slot $slot already holds ${occupant.title}.',
                 style: PasTypography.bodySmall.copyWith(
                   color: context.aurum.low,
                 ),
@@ -1154,8 +1232,8 @@ class _SourceNote extends StatelessWidget {
     final colors = context.pasColors;
     final text = switch (source) {
       DraftSource.learnedBarcode => 'From a saved barcode.',
-      DraftSource.openFda => 'From the FDA directory. Check each field.',
-      DraftSource.label => 'Read from the label. Check each field.',
+      DraftSource.openFda => 'From the FDA listing. Check details.',
+      DraftSource.label => 'Read from label. Check details.',
       DraftSource.copy => 'Copied from a product.',
       DraftSource.template => 'From a case template.',
       DraftSource.typed => '',
@@ -1230,11 +1308,13 @@ class _DuplicateNote extends ConsumerWidget {
             .take(2)
             .join('; ');
         final held = totalQuantity(same);
-        final count = held == 1 ? 'one of these' : '$held of these';
+
         return Padding(
           padding: const EdgeInsets.only(top: PasSpacing.compact),
           child: Text(
-            where.isEmpty ? 'You have $count.' : 'You have $count: $where.',
+            where.isEmpty
+                ? 'Already have $held'
+                : 'Already have $held · $where',
             key: const ValueKey('duplicate-note'),
             style: PasTypography.bodySmall.copyWith(color: context.aurum.half),
           ),

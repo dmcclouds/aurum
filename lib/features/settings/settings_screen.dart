@@ -69,17 +69,12 @@ class SettingsScreen extends ConsumerWidget {
                       if (context.mounted) {
                         showMessage(
                           context,
-                          pro
-                              ? 'Pro is unlocked.'
-                              : 'No earlier purchase was found.',
+                          pro ? 'Pro is unlocked.' : 'No purchase found.',
                         );
                       }
                     } on Object {
                       if (context.mounted) {
-                        showMessage(
-                          context,
-                          'The App Store could not be reached.',
-                        );
+                        showMessage(context, "Can't reach the App Store.");
                       }
                     }
                   },
@@ -150,16 +145,15 @@ class SettingsScreen extends ConsumerWidget {
     SyncUnavailable(status: CloudKitAccountStatus.restricted) =>
       'iCloud is restricted',
     SyncUnavailable() => 'iCloud is not available',
-    SyncFailed() => 'Last sync did not finish',
+    SyncFailed() => 'Last sync failed',
     SyncIdle(lastSuccess: null) || null => 'Not synced yet',
     SyncIdle() => 'Up to date',
   };
 
   String? _syncDetail(SyncState? state) => switch (state) {
-    SyncUnavailable() =>
-      'Everything is kept on this device until iCloud is available.',
+    SyncUnavailable() => 'Saved on this device until iCloud is available.',
     SyncFailed(:final lastSuccess) =>
-      'Changes are kept and sent next time.${lastSuccess == null ? '' : ' Last synced ${_ago(lastSuccess)}.'}',
+      'Changes will sync next time.${lastSuccess == null ? '' : ' Last synced ${_ago(lastSuccess)}.'}',
     SyncIdle(:final lastSuccess?) =>
       'Last synced ${_ago(lastSuccess)}. Tap to sync now.',
     _ => null,
@@ -241,10 +235,7 @@ class _RemindersSection extends ConsumerWidget {
       final services = ref.read(appServicesProvider);
       if (value && !await services.reminders.requestPermission()) {
         if (context.mounted) {
-          showMessage(
-            context,
-            'Allow notifications for Aurum in the Settings app.',
-          );
+          showMessage(context, 'Allow notifications in Settings.');
         }
         return;
       }
@@ -261,7 +252,7 @@ class _RemindersSection extends ConsumerWidget {
         PasListRow(
           key: const ValueKey('expiry-reminders'),
           title: 'Expiry reminders',
-          subtitle: 'On the 1st of a month, for what expires that month',
+          subtitle: 'Monthly, for what expires that month',
           showChevron: false,
           trailing: Switch.adaptive(
             key: const ValueKey('expiry-reminders-switch'),

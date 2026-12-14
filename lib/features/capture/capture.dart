@@ -181,7 +181,7 @@ class _LabelCameraScreenState extends State<LabelCameraScreen> {
     } on Object {
       if (mounted) {
         setState(() => _busy = false);
-        showMessage(context, 'The photo could not be taken.');
+        showMessage(context, 'Photo failed. Try again.');
       }
     }
   }
@@ -196,7 +196,7 @@ class _LabelCameraScreenState extends State<LabelCameraScreen> {
         Navigator.pop(context, LabelShot(photo.path, null));
       }
     } on Object {
-      if (mounted) showMessage(context, 'Photos could not be opened.');
+      if (mounted) showMessage(context, "Can't open Photos.");
     }
   }
 
@@ -252,8 +252,8 @@ class _LabelCameraScreenState extends State<LabelCameraScreen> {
                 ),
               if (_failed)
                 const _CameraUnavailable(
-                  'The camera is not available. Allow camera access for '
-                  'Aurum in Settings, or choose a photo.',
+                  'No camera access. Allow it in Settings, or choose a '
+                  'photo.',
                 )
               else
                 CameraFrame(
@@ -517,8 +517,8 @@ class _ScanScreenState extends State<ScanScreen> {
                 // the box or a neighbouring tube is never picked up.
                 scanWindow: frame,
                 errorBuilder: (context, error) => const _CameraUnavailable(
-                  'The camera is not available. Allow camera access for Aurum '
-                  'in Settings, or type the number instead.',
+                  'No camera access. Allow it in Settings, or type the '
+                  'number.',
                 ),
               ),
               CameraFrame(frame: frame, hint: 'Fit the barcode in the frame.'),

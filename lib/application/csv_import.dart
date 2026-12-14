@@ -88,8 +88,8 @@ Future<PreparedImport> prepareImport(
     if (slot != null &&
         (location == null || !location.isCase || slot > location.slotCount!)) {
       notes.add(
-        'Row ${row.rowNumber}: slot $slot was left out because '
-        '${location?.name ?? 'the location'} has no slot $slot.',
+        'Row ${row.rowNumber}: ${location?.name ?? 'the location'} has no '
+        'slot $slot; slot left blank.',
       );
       product = product.copyWith(slot: () => null);
     }

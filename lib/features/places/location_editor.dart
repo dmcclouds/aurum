@@ -49,11 +49,11 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
     final name = _name.text.trim();
     final slots = int.tryParse(_slots.text.trim());
     if (name.isEmpty) {
-      setState(() => _error = 'Give the location a name.');
+      setState(() => _error = 'Enter a name.');
       return;
     }
     if (_isCase && (slots == null || slots < 1 || slots > 500)) {
-      setState(() => _error = 'Enter the number of slots, from 1 to 500.');
+      setState(() => _error = 'Slots: 1 to 500.');
       return;
     }
     final service = ref.read(inventoryServiceProvider);
@@ -77,8 +77,8 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
         if (stranded.isNotEmpty) {
           setState(
             () => _error =
-                '${stranded.length} products are in slots that would no longer '
-                'exist. Move them first.',
+                '${stranded.length} products are in slots'
+                '${_isCase ? ' above $slots' : ''}. Move them first.',
           );
           return;
         }
@@ -152,7 +152,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
                       ),
                       PasListRow(
                         title: 'Numbered slots',
-                        subtitle: 'For a case or box with numbered slots',
+                        subtitle: 'For a case or box',
                         trailing: Switch.adaptive(
                           key: const ValueKey('place-is-case'),
                           value: _isCase,
@@ -214,7 +214,6 @@ Future<bool> deleteLocationWithConfirm(
     final ok = await confirm(
       context,
       title: 'Delete ${location.name}?',
-      message: 'It is empty.',
       action: 'Delete',
       destructive: true,
     );

@@ -76,6 +76,10 @@ before each release.
 - [ ] The tab and every label say Location, not Place.
 - [ ] Kits and a location's menu › Add a kit here: Located in is preset to the location you're in.
 - [ ] With a filter on, the × on Filter clears it and leaves the search text.
+- [ ] Saving into a filled slot offers Keep both, Replace and Use slot N; Replace leaves the other
+      one in the case under Not in a slot.
+- [ ] Messages read short: the duplicate note says "Already have 1 · Kitchen".
+- [ ] Adding from the + inside a location opens Add with no glitch in the transition.
 - [ ] Settings shows Help first; Help's contents jump to each section.
 - [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
 
