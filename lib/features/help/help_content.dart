@@ -102,9 +102,12 @@ const helpSections = <HelpSection>[
         'barcode. Then tap Empty, Low or Add to list right there; with spares, '
         'Used one opens the next.',
     'Press and hold a product on a remedy page, or after a scan, to set its '
-        'level or quantity, move it, or change the list without opening it.',
-    'Press and hold a product to select several, then change their level, '
-        'move them, add them to the list or delete them together.',
+        'level or quantity, move it, change the list or delete it without '
+        'opening it.',
+    'To change or delete several at once, tap Select on the Inventory tab, '
+        'or press and hold a product in the Products view. Then choose them '
+        'and change their level, move them, add them to the list or delete '
+        'them.',
   ]),
   HelpSection('iCloud', [
     'Your inventory is kept on your iPhone or iPad and copied through your '

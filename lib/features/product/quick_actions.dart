@@ -246,6 +246,12 @@ Future<void> showProductMenu(
         state == ReorderState.none ? 'Off the list' : 'Added to list',
         onUndo: () => service.updateProduct(product),
       );
+    case _Delete():
+      await service.deleteProducts([product.id]);
+      say(
+        'Deleted ${product.title}',
+        onUndo: () => service.restoreProducts([product]),
+      );
     case _Open():
       if (onOpen != null) {
         onOpen();
@@ -283,6 +289,10 @@ class _SetList extends _MenuAction {
 
 class _Open extends _MenuAction {
   const _Open();
+}
+
+class _Delete extends _MenuAction {
+  const _Delete();
 }
 
 class _ProductMenu extends StatelessWidget {
@@ -380,6 +390,18 @@ class _ProductMenu extends StatelessWidget {
               leading: const Icon(Icons.open_in_new),
               title: const Text('Open'),
               onTap: () => pick(const _Open()),
+            ),
+            ListTile(
+              key: const ValueKey('menu-delete'),
+              leading: Icon(
+                Icons.delete_outline,
+                color: colors.destructiveAction,
+              ),
+              title: Text(
+                'Delete',
+                style: TextStyle(color: colors.destructiveAction),
+              ),
+              onTap: () => pick(const _Delete()),
             ),
           ],
         ),

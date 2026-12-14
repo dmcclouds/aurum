@@ -64,11 +64,19 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 
   bool get _selecting => _selection != null;
 
+  /// Selecting stays on until Done, even with nothing selected, so Select
+  /// can start it empty.
   void _toggleSelect(Product product) => setState(() {
     final selection = {...?_selection};
     if (!selection.remove(product.id)) selection.add(product.id);
-    _selection = selection.isEmpty ? null : selection;
+    _selection = selection;
   });
+
+  /// Select: switch to the Products view, where products can be selected.
+  void _startSelecting() {
+    ref.read(inventoryViewProvider.notifier).setGrouped(false);
+    setState(() => _selection = {});
+  }
 
   Future<void> _whereIsIt() async {
     final code = await scanBarcode(context);
@@ -110,6 +118,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           : AppBar(
               title: const Text('Inventory'),
               actions: [
+                if (all.value?.isNotEmpty ?? false)
+                  TextButton(
+                    key: const ValueKey('select'),
+                    onPressed: _startSelecting,
+                    child: const Text('Select'),
+                  ),
                 IconButton(
                   key: const ValueKey('where-is-it'),
                   tooltip: 'Scan to find',
@@ -485,18 +499,30 @@ class _BulkBar extends ConsumerWidget {
     }) => Expanded(
       child: InkWell(
         key: key,
-        onTap: () async {
-          await run();
-          onDone();
-        },
+        onTap: ids.isEmpty
+            ? null
+            : () async {
+                await run();
+                onDone();
+              },
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: PasSpacing.compact),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: context.pasColors.primaryAction),
+              Icon(
+                icon,
+                color: ids.isEmpty
+                    ? context.pasColors.conclusionText
+                    : context.pasColors.primaryAction,
+              ),
               const SizedBox(height: 2),
-              Text(label, style: PasTypography.caption),
+              Text(
+                label,
+                style: PasTypography.caption.copyWith(
+                  color: ids.isEmpty ? context.pasColors.conclusionText : null,
+                ),
+              ),
             ],
           ),
         ),

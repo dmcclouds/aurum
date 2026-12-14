@@ -143,4 +143,53 @@ void main() {
     expect(row, findsOneWidget, reason: 'still on the remedy page');
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('press and hold, then Delete, with Undo', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(_arnica());
+    await app.repo.saveProduct(
+      testProduct('b', 'Arnica montana', potency: '200C', locationId: 'k'),
+    );
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.text('Arnica montana').first);
+    await tester.longPress(find.byKey(const ValueKey('product-a')));
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('menu-delete')));
+
+    expect(await app.repo.product('a'), isNull);
+    expect(find.text('Deleted Arnica montana 30C'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(await app.repo.product('a'), isNotNull);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Select on Inventory: choose products and delete them', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProducts([
+      _arnica(),
+      testProduct('b', 'Belladonna', potency: '30C', locationId: 'k'),
+      testProduct('c', 'Sepia', potency: '200C', locationId: 'c'),
+    ]);
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('select')));
+    expect(find.text('0 selected'), findsOneWidget);
+    // Nothing selected: Delete does nothing.
+    await tapAndSettle(tester, find.byKey(const ValueKey('bulk-delete')));
+    expect(find.text('Delete 0 products?'), findsNothing);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-b')));
+    expect(find.text('2 selected'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('bulk-delete')));
+    await tapAndSettle(tester, find.text('Delete').last);
+
+    expect((await app.repo.products()).map((p) => p.id), ['c']);
+    await app.close(tester);
+  }, variant: ios);
 }
