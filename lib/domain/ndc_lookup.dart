@@ -136,22 +136,41 @@ String? _maker(String? labeler, Iterable<String> makers) {
   return known ?? _titleCase(tidy(labeler));
 }
 
+/// Aurum's name for an FDA dosage form: "PELLET" → Pellets, "TABLET,
+/// CHEWABLE" → Tablets, "SOLUTION/ DROPS" → Drops. A form Aurum's list does
+/// not have keeps the FDA's word, written as Aurum writes forms: "SYRUP" →
+/// Syrup, "LOZENGE" → Lozenges. Covers every form of the FDA's homeopathic
+/// listings.
 String? formFromFdaDosage(String? dosageForm) {
-  if (dosageForm == null) return null;
+  if (dosageForm == null || dosageForm.trim().isEmpty) return null;
   final lower = dosageForm.toLowerCase();
-  if (lower.contains('pellet')) return 'Pellets';
-  if (lower.contains('globule')) return 'Globules';
-  if (lower.contains('granule')) return 'Granules';
-  if (lower.contains('tablet')) return 'Tablets';
-  if (lower.contains('spray')) return 'Spray';
-  if (lower.contains('ointment')) return 'Ointment';
-  if (lower.contains('cream')) return 'Cream';
-  if (lower.contains('gel')) return 'Gel';
-  if (lower.contains('drop')) return 'Drops';
-  if (lower.contains('liquid') || lower.contains('solution')) return 'Liquid';
-  if (lower.contains('capsule')) return 'Capsules';
-  if (lower.contains('suppositor')) return 'Suppositories';
-  return null;
+  bool has(String word) => RegExp(r'\b' + word).hasMatch(lower);
+  // Before Liquid: "CAPSULE, LIQUID FILLED" is a capsule.
+  if (has('capsule')) return 'Capsules';
+  if (has('pellet')) return 'Pellets';
+  if (has('globule')) return 'Globules';
+  if (has('granule')) return 'Granules';
+  if (has('tablet')) return 'Tablets';
+  if (has('spray')) return 'Spray';
+  if (has('ointment')) return 'Ointment';
+  if (has('cream')) return 'Cream';
+  if (has('gel')) return 'Gel';
+  if (has('drop')) return 'Drops';
+  if (has('oil')) return 'Oil';
+  if (has('powder')) return 'Powder';
+  if (has('liquid') || has('solution')) return 'Liquid';
+  if (has('suppositor')) return 'Suppositories';
+  // The FDA's own word: the main term, before any ", detail" or "/ other".
+  final main = lower.split(RegExp('[,/]')).first.trim();
+  if (main.isEmpty) return null;
+  const plural = {
+    'lozenge': 'Lozenges',
+    'patch': 'Patches',
+    'insert': 'Inserts',
+    'stick': 'Sticks',
+    'bar': 'Bars',
+  };
+  return plural[main] ?? _titleCase(main);
 }
 
 /// "4 g in 1 TUBE", "80 PELLET in 1 TUBE", "30 mL in 1 BOTTLE, DROPPER".

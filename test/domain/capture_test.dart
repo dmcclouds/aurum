@@ -113,6 +113,58 @@ Tablets
     });
   });
 
+  test("every form in the FDA's homeopathic listings gets a name", () {
+    // Each dosage form the FDA uses for homeopathic products (December
+    // 2026), with how many listings use it, and Aurum's name for it.
+    const expected = {
+      'PELLET': 'Pellets', // 7565
+      'LIQUID': 'Liquid', // 3304
+      'SOLUTION': 'Liquid', // 424
+      'SPRAY': 'Spray', // 387
+      'GLOBULE': 'Globules', // 307
+      'TABLET': 'Tablets', // 294
+      'SOLUTION/ DROPS': 'Drops', // 271
+      'CREAM': 'Cream', // 134
+      'GEL': 'Gel', // 114
+      'OINTMENT': 'Ointment', // 93
+      'TABLET, CHEWABLE': 'Tablets', // 72
+      'KIT': 'Kit', // 45
+      'OIL': 'Oil', // 36
+      'SYRUP': 'Syrup', // 32
+      'SALVE': 'Salve', // 31
+      'TABLET, ORALLY DISINTEGRATING': 'Tablets', // 29
+      'PATCH': 'Patches', // 24
+      'CAPSULE': 'Capsules', // 22
+      'LOZENGE': 'Lozenges', // 22
+      'SOAP': 'Soap', // 22
+      'TABLET, SOLUBLE': 'Tablets', // 17
+      'SUPPOSITORY': 'Suppositories', // 16
+      'POWDER': 'Powder', // 15
+      'LOTION': 'Lotion', // 14
+      'RINSE': 'Rinse', // 12
+      'TINCTURE': 'Tincture', // 11
+      'AEROSOL, FOAM': 'Aerosol', // 6
+      'SHAMPOO': 'Shampoo', // 6
+      'SPRAY, METERED': 'Spray', // 5
+      'BAR, CHEWABLE': 'Bars', // 3
+      'CAPSULE, LIQUID FILLED': 'Capsules', // 2
+      'LOTION/SHAMPOO': 'Lotion', // 2
+      'AEROSOL, SPRAY': 'Spray', // 1
+      'CREAM, AUGMENTED': 'Cream', // 1
+      'GRANULE': 'Granules', // 1
+      'INSERT': 'Inserts', // 1
+      'PASTE': 'Paste', // 1
+      'POWDER, DENTIFRICE': 'Powder', // 1
+      'STICK': 'Sticks', // 1
+      'TABLET, MULTILAYER': 'Tablets', // 1
+    };
+    for (final MapEntry(key: fda, value: aurum) in expected.entries) {
+      expect(formFromFdaDosage(fda), aurum, reason: fda);
+    }
+    expect(formFromFdaDosage(null), isNull);
+    expect(formFromFdaDosage('  '), isNull);
+  });
+
   group('openFDA results', () {
     test('read a single remedy with its homeopathic strength', () {
       final draft = draftFromOpenFdaResult(
