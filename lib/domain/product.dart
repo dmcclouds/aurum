@@ -29,6 +29,8 @@ const productForms = <String>[
   'Globules',
   'Tablets',
   'Liquid',
+  'Dilution',
+  'Mother tincture',
   'Drops',
   'Granules',
   'Powder',
@@ -42,6 +44,32 @@ const productForms = <String>[
 
 /// Units a product's size is measured in.
 const sizeUnits = <String>['g', 'ml', 'oz', 'fl oz', 'count'];
+
+/// How a size unit reads on screen. "count" is stored, for spreadsheets and
+/// older data, but reads as "pieces": "80 pieces".
+String unitLabel(String unit) => unit == 'count' ? 'pieces' : unit;
+
+/// The built-in choices followed by the user's own, without repeating one
+/// that differs only in case. The user's own are whatever their products
+/// already use, so a value typed once is offered from then on.
+List<String> choicesWithOwn(List<String> builtIn, Iterable<String> own) {
+  final seen = {for (final value in builtIn) value.toLowerCase()};
+  return [
+    ...builtIn,
+    for (final value in own)
+      if (seen.add(value.toLowerCase())) value,
+  ];
+}
+
+/// [typed] matched to an existing choice ignoring case, so "pellets" saves
+/// as "Pellets" rather than starting a near-duplicate.
+String matchChoice(String typed, List<String> choices) {
+  final lower = typed.toLowerCase();
+  return choices.firstWhere(
+    (c) => c.toLowerCase() == lower,
+    orElse: () => typed,
+  );
+}
 
 /// One remedy inside a combination product.
 @immutable
@@ -219,7 +247,7 @@ class Product {
     final text = amount == amount.roundToDouble()
         ? amount.toStringAsFixed(0)
         : amount.toString();
-    return sizeUnit == null ? text : '$text $sizeUnit';
+    return sizeUnit == null ? text : '$text ${unitLabel(sizeUnit!)}';
   }
 
   /// Every remedy name this product holds: one for a single remedy, each

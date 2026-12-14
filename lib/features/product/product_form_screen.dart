@@ -520,6 +520,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             const SizedBox(height: PasSpacing.comfortable),
             _label('Form'),
             _FormChips(
+              choices: ref.watch(formChoicesProvider),
               value: _form,
               onChanged: (form) => setState(() => _form = form),
             ),
@@ -738,6 +739,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     children: [
       Expanded(
         child: PasTextField(
+          key: const ValueKey('size'),
           controller: _sizeAmount,
           label: 'Size',
           hintText: 'e.g. 4',
@@ -745,20 +747,45 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         ),
       ),
       const SizedBox(width: PasSpacing.compact),
-      DropdownButton<String>(
-        value: _sizeUnit ?? 'g',
-        underline: const SizedBox.shrink(),
-        items: [
-          for (final unit in sizeUnits)
-            DropdownMenuItem(
-              value: unit,
-              child: Text(unit == 'count' ? 'pieces' : unit),
-            ),
-        ],
-        onChanged: (unit) => setState(() => _sizeUnit = unit),
-      ),
+      _unitPicker(),
     ],
   );
+
+  /// Sentinel for the "Other…" entry; never saved.
+  static const _otherUnit = '_other_';
+
+  Widget _unitPicker() {
+    final choices = ref.watch(unitChoicesProvider);
+    final current = _sizeUnit ?? 'g';
+    return DropdownButton<String>(
+      key: const ValueKey('size-unit'),
+      value: current,
+      underline: const SizedBox.shrink(),
+      items: [
+        for (final unit in [
+          ...choices,
+          if (!choices.contains(current)) current,
+        ])
+          DropdownMenuItem(value: unit, child: Text(unitLabel(unit))),
+        const DropdownMenuItem(value: _otherUnit, child: Text('Other…')),
+      ],
+      onChanged: (unit) async {
+        if (unit != _otherUnit) {
+          setState(() => _sizeUnit = unit);
+          return;
+        }
+        final typed = await askText(
+          context,
+          title: 'Unit',
+          hint: 'e.g. vials',
+          action: 'Use',
+        );
+        if (typed != null && mounted) {
+          setState(() => _sizeUnit = matchChoice(tidy(typed), choices));
+        }
+      },
+    );
+  }
 
   Widget _whereFields() {
     final tree = ref.watch(locationTreeProvider);
@@ -1097,22 +1124,51 @@ class _DuplicateNote extends ConsumerWidget {
 }
 
 class _FormChips extends StatelessWidget {
-  const _FormChips({required this.value, required this.onChanged});
+  const _FormChips({
+    required this.choices,
+    required this.value,
+    required this.onChanged,
+  });
 
+  final List<String> choices;
   final String? value;
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: PasSpacing.compact,
-    runSpacing: PasSpacing.compact,
-    children: [
-      for (final form in productForms)
-        ChoiceChip(
-          label: Text(form),
-          selected: value == form,
-          onSelected: (selected) => onChanged(selected ? form : null),
+  Widget build(BuildContext context) {
+    final current = value;
+    return Wrap(
+      spacing: PasSpacing.compact,
+      runSpacing: PasSpacing.compact,
+      children: [
+        for (final form in [
+          ...choices,
+          if (current != null && !choices.contains(current)) current,
+        ])
+          ChoiceChip(
+            label: Text(form),
+            selected: current == form,
+            onSelected: (selected) => onChanged(selected ? form : null),
+          ),
+        ActionChip(
+          key: const ValueKey('form-other'),
+          avatar: const Icon(Icons.add, size: 18),
+          label: const Text('Other'),
+          onPressed: () async {
+            final typed = await askText(
+              context,
+              title: 'Form',
+              hint: 'e.g. Suppositories',
+              action: 'Use',
+            );
+            if (typed == null) return;
+            // Capitalised like the built-in forms: "Suppositories".
+            final text = tidy(typed);
+            final form = text[0].toUpperCase() + text.substring(1);
+            onChanged(matchChoice(form, choices));
+          },
         ),
-    ],
-  );
+      ],
+    );
+  }
 }

@@ -118,6 +118,11 @@ class _TabShell extends ConsumerWidget {
     final colors = context.pasColors;
     return Scaffold(
       body: shell,
+      // Messages ("Saved", "Deleted · Undo") are drawn by this outer
+      // scaffold, which cannot see the + button each tab's own scaffold
+      // shows, so they covered it. An empty space of the same size here
+      // makes a message float above the button instead of over it.
+      floatingActionButton: shell.currentIndex == 2 ? null : const _FabSpace(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         backgroundColor: colors.elevatedSurface,
@@ -155,4 +160,14 @@ class _TabShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Takes up the + button's place without drawing or catching taps.
+class _FabSpace extends StatelessWidget {
+  const _FabSpace();
+
+  @override
+  Widget build(BuildContext context) => const IgnorePointer(
+    child: ExcludeSemantics(child: SizedBox.square(dimension: 56)),
+  );
 }

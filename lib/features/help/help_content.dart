@@ -29,6 +29,8 @@ const helpSections = <HelpSection>[
         'each field before saving.',
     'Save and add another keeps the maker, form, size and place, and moves to '
         'the next free slot, so a shelf or a case goes in quickly.',
+    'Not seeing the form or unit you need? Choose Other and type it. Aurum '
+        'offers it again next time.',
     'Choose Combination for a product with several remedies, and Other for '
         'supplements, flower essences, tinctures and oils.',
   ]),

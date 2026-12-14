@@ -82,6 +82,18 @@ final ownTagsProvider = Provider<List<String>>((ref) {
   return _byUse(products.expand((p) => p.tags));
 });
 
+/// Forms to offer: the built-in list, then any the user has typed.
+final formChoicesProvider = Provider<List<String>>((ref) {
+  final products = ref.watch(productsProvider).value ?? const [];
+  return choicesWithOwn(productForms, _byUse(products.map((p) => p.form)));
+});
+
+/// Size units to offer: the built-in list, then any the user has typed.
+final unitChoicesProvider = Provider<List<String>>((ref) {
+  final products = ref.watch(productsProvider).value ?? const [];
+  return choicesWithOwn(sizeUnits, _byUse(products.map((p) => p.sizeUnit)));
+});
+
 final ownNamesProvider = Provider<List<String>>((ref) {
   final products = ref.watch(productsProvider).value ?? const [];
   return _byUse(products.expand((p) => [p.name, ...p.remedyNames]));
