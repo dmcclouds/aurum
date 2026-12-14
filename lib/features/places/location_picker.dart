@@ -77,7 +77,7 @@ class _LocationPicker extends ConsumerWidget {
                 if (allowNone)
                   _row(
                     context,
-                    label: 'No place',
+                    label: 'No location',
                     icon: Icons.remove_circle_outline,
                     depth: 0,
                     selected: current == null,
@@ -121,7 +121,7 @@ class _LocationPicker extends ConsumerWidget {
                 }
               },
               icon: Icons.add,
-              label: 'New place',
+              label: 'New location',
             ),
           ),
         ],

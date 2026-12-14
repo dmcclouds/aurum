@@ -3,6 +3,7 @@ import 'package:aurum/domain/product.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../support/fakes.dart';
 import '../support/harness.dart';
@@ -187,4 +188,36 @@ void main() {
     },
     variant: ios,
   );
+
+  testWidgets('the × on Filter clears every filter and keeps the search', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', potency: '30C', level: StockLevel.low),
+      testProduct('b', 'Arnica montana', potency: '200C'),
+      testProduct('c', 'Sepia', potency: '30C'),
+    ]);
+    await app.launch(tester);
+
+    // No filters: no ×.
+    expect(find.byKey(const ValueKey('clear-filters')), findsNothing);
+
+    await enter(tester, find.byType(PasSearchField), 'arnica');
+    // Taps where the chips are, as on a phone; the row is not scrolled.
+    await tester.tap(find.text('Running low'));
+    await settle(tester);
+    expect(find.text('Filter · 1'), findsOneWidget);
+    expect(find.text('1 of 3 products'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('clear-filters')));
+    await settle(tester);
+    expect(find.text('Filter'), findsOneWidget);
+    expect(find.byKey(const ValueKey('clear-filters')), findsNothing);
+    // The search is kept: both Arnicas, not Sepia.
+    expect(find.text('arnica'), findsOneWidget);
+    expect(find.text('Sepia'), findsNothing);
+    expect(find.text('200C'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 }

@@ -929,7 +929,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             PasListRow(
               key: const ValueKey('location'),
               title: location == null
-                  ? 'Choose a place'
+                  ? 'Choose a location'
                   : tree.label(location.id),
               leading: Icon(
                 location?.isCase ?? false

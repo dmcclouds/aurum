@@ -1,3 +1,4 @@
+import 'package:aurum/domain/location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,7 +9,8 @@ Future<void> _addHeliosBasic36(WidgetTester tester) async {
   await tapAndSettle(tester, find.byKey(const ValueKey('add-kit')));
   await reveal(tester, find.byKey(const ValueKey('kit-helios-basic-36')));
   await tapAndSettle(tester, find.byKey(const ValueKey('kit-helios-basic-36')));
-  expect(find.text('Name this case'), findsOneWidget);
+  expect(find.text('Add kit'), findsOneWidget);
+  expect(find.text('Nowhere (top level)'), findsOneWidget);
   await tapAndSettle(tester, find.text('Add'));
 }
 
@@ -103,4 +105,42 @@ void main() {
     expect(products.every((p) => p.maker == 'Boiron'), isTrue);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('Add a kit here, from a location, puts the kit inside it', (
+    tester,
+  ) async {
+    final app = TestApp.create(pro: true);
+    final t = DateTime.utc(2026);
+    await app.repo.saveLocation(
+      Location(id: 'kitchen', name: 'Kitchen', createdAt: t, updatedAt: t),
+    );
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Kitchen'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('kit-here')));
+    await reveal(tester, find.byKey(const ValueKey('kit-helios-basic-36')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('kit-helios-basic-36')),
+    );
+
+    // Located in is preset to where the user is.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('kit-located-in')),
+        matching: find.text('Kitchen'),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('Add'));
+
+    final kit = (await app.repo.locations()).firstWhere(
+      (l) => l.id != 'kitchen',
+    );
+    expect(kit.parentId, 'kitchen');
+    expect(await app.repo.products(), hasLength(36));
+    await app.close(tester);
+  });
 }

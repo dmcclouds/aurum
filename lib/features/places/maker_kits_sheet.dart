@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../domain/maker_kits.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
+import 'location_picker.dart';
 
 /// Lets the user choose a maker's kit, grouped by maker. Returns null if
 /// dismissed.
@@ -84,21 +85,27 @@ Future<MakerKit?> pickMakerKit(
 );
 
 /// Adds a maker's kit in one step: a case with a slot for each bottle,
-/// filled with its remedies, then opens it.
-Future<void> addMakerKit(BuildContext context, WidgetRef ref) async {
+/// filled with its remedies, then opens it. [parentId] presets where it is
+/// located: the location the user is looking at.
+Future<void> addMakerKit(
+  BuildContext context,
+  WidgetRef ref, {
+  String? parentId,
+}) async {
   final kit = await pickMakerKit(context);
   if (kit == null || !context.mounted) return;
-  final name = await askText(
-    context,
-    title: 'Name this case',
-    initial: kit.title,
-    action: 'Add',
+  final details = await showPasModalSheet<(String, String?)>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => _KitDetails(name: kit.title, parentId: parentId),
   );
-  if (name == null || !context.mounted) return;
+  if (details == null || !context.mounted) return;
+  final (name, locatedIn) = details;
 
   final service = ref.read(inventoryServiceProvider);
   final location = await service.createLocation(
     name: name,
+    parentId: locatedIn,
     slotCount: kit.remedies.length,
   );
   if (!context.mounted) return;
@@ -115,4 +122,93 @@ Future<void> addMakerKit(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   showMessage(context, 'Added ${location.name} · ${added.length} remedies');
   await context.push('/places/${location.id}');
+}
+
+/// The kit's name and where it is located, in one step before it is added.
+class _KitDetails extends ConsumerStatefulWidget {
+  const _KitDetails({required this.name, required this.parentId});
+
+  final String name;
+  final String? parentId;
+
+  @override
+  ConsumerState<_KitDetails> createState() => _KitDetailsState();
+}
+
+class _KitDetailsState extends ConsumerState<_KitDetails> {
+  late final _name = TextEditingController(text: widget.name);
+  late String? _parentId = widget.parentId;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    Navigator.pop(context, (name, _parentId));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tree = ref.watch(locationTreeProvider);
+    final parentId = _parentId;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PasSheetHeader(
+              title: 'Add kit',
+              leadingLabel: 'Cancel',
+              onLeading: () => Navigator.pop(context),
+              trailingLabel: 'Add',
+              onTrailing: _add,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(PasSpacing.page),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PasTextField(
+                    key: const ValueKey('kit-name'),
+                    controller: _name,
+                    label: 'Name',
+                    textCapitalization: TextCapitalization.words,
+                    onSubmitted: (_) => _add(),
+                  ),
+                  const SizedBox(height: PasSpacing.comfortable),
+                  PasListSection(
+                    children: [
+                      PasListRow(
+                        key: const ValueKey('kit-located-in'),
+                        title: 'Located in',
+                        subtitle: parentId == null
+                            ? 'Nowhere (top level)'
+                            : tree.label(parentId),
+                        onTap: () async {
+                          final choice = await pickLocation(
+                            context,
+                            current: _parentId,
+                            title: 'Located in',
+                          );
+                          if (choice != null) {
+                            setState(() => _parentId = choice.locationId);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

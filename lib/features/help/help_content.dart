@@ -32,7 +32,7 @@ const helpSections = <HelpSection>[
         'field before saving.',
     'The chips under Potency and Form are the ones you use most. More… lists '
         'every form, and Other… adds your own.',
-    'Save and add another keeps the maker, form, size and place, and moves to '
+    'Save and add another keeps the maker, form, size and location, and moves to '
         'the next free slot, so a shelf or a case goes in quickly.',
     'Choose Other at the top for supplements, flower essences and oils.',
   ]),
@@ -55,11 +55,11 @@ const helpSections = <HelpSection>[
     'CK is Korsakovian, as Boiron prints it: 200CK. Typing 200K works too.',
   ]),
   HelpSection('Quantity', [
-    'Identical bottles in the same place are one product with a quantity. '
+    'Identical bottles in the same location are one product with a quantity. '
         'Set it with − and + on the product, or tap the number to type it.',
-    'Adding something you already have in the same place asks whether to add '
+    'Adding something you already have in the same location asks whether to add '
         'to it, so one thing is never two entries. The same remedy in another '
-        'place, or from another maker or in another size, is its own product.',
+        'location, or from another maker or in another size, is its own product.',
     'The level is for the one in use. With more than one, setting Empty opens '
         'the next: the quantity drops by one and the level is cleared.',
     'The count at the top of the Inventory tab includes every bottle: three '
@@ -80,34 +80,35 @@ const helpSections = <HelpSection>[
         'the 1st of a month, a notification lists what expires that month. '
         'They are set on this device only.',
   ]),
-  HelpSection('Places and cases', [
-    'In Places, tap + to add where you keep things. Places can sit inside '
-        'other places, as deep as you like: Office › Cabinet › Top shelf. Set '
+  HelpSection('Locations and cases', [
+    'In Locations, tap + to add where you keep things. Locations can sit inside '
+        'other locations, as deep as you like: Office › Cabinet › Top shelf. Set '
         'this with Located in.',
     'Turn on Numbered slots for a case or box. The case shows every slot, with '
         'the remedy in each and the empty ones marked. Tap an empty slot to '
         'add a remedy to it. Aurum suggests the first free slot.',
-    'To rename a place or put it somewhere else, use Edit place; everything '
-        'in it goes with it. To empty it into another place, use Move '
+    'To rename a location or put it somewhere else, use Edit location; everything '
+        'in it goes with it. To empty it into another location, use Move '
         'contents. Into a case, remedies keep their slot numbers where those '
         'are free.',
     'Save a filled case as a template, then use Fill from a template on '
         'another case to fill its empty slots in one step.',
-    'Deleting a place that holds anything asks first. Delete all deletes '
+    'Deleting a location that holds anything asks first. Delete all deletes '
         'what is in it too; Keep products moves them up one level.',
   ]),
   HelpSection('Kits', [
     'Have a kit from Boiron, Helios or Washington Homeopathic? Tap Kits in '
-        'Places and choose it. Aurum adds it as a case with every remedy in '
-        'its slot.',
+        "Locations, or Add a kit here in a location's menu, and choose it. "
+        'Aurum adds it as a case with every remedy in its slot.',
     "Slots follow the maker's list, which may differ from your case; move "
         'any remedy to its real slot. Check the contents against your kit.',
   ]),
   HelpSection('Finding things', [
     'Search by any mix of words: "arnica 1m", "kitchen low" or "boiron 30c". '
         'A potency in the search matches that potency exactly.',
-    'Filter narrows by status, type, potency, place, maker, form and tags. A '
-        'place includes everything inside it.',
+    'Filter narrows by status, type, potency, location, maker, form and tags. A '
+        'location includes everything inside it. The × on Filter clears '
+        'them all.',
     'Save a filter as a view to come back to it with one tap. Press and hold a '
         'view to rename or delete it.',
     'Find, at the top of the Inventory tab, scans a barcode and shows where '
@@ -150,8 +151,8 @@ const helpSections = <HelpSection>[
   HelpSection('Spreadsheets', [
     'Settings › Export makes a CSV file of everything, which opens in Excel, '
         'Numbers or Google Sheets.',
-    'Settings › Import reads a CSV file. Only a Name column is needed. Places '
-        'are matched by name and created if they are new; write nested places '
+    'Settings › Import reads a CSV file. Only a Name column is needed. Locations '
+        'are matched by name and created if they are new; write nested locations '
         'as "Office > Cabinet".',
   ]),
   HelpSection('Privacy', [

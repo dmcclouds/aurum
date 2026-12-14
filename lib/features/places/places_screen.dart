@@ -40,7 +40,7 @@ class PlacesScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        title: const Text('Places'),
+        title: const Text('Locations'),
         actions: [
           TextButton(
             key: const ValueKey('add-kit'),
@@ -49,7 +49,7 @@ class PlacesScreen extends ConsumerWidget {
           ),
           IconButton(
             key: const ValueKey('new-place'),
-            tooltip: 'New place',
+            tooltip: 'New location',
             icon: const Icon(Icons.add),
             onPressed: () => showLocationEditor(context),
           ),
@@ -59,11 +59,11 @@ class PlacesScreen extends ConsumerWidget {
           ? Center(
               child: PasEmptyState(
                 icon: Icons.place_outlined,
-                title: 'No places yet',
+                title: 'No locations yet',
                 message:
                     'Cabinets, shelves, and cases with numbered slots. Have a '
                     "maker's kit? Tap Kits to add it, filled.",
-                primaryActionLabel: 'Add a place',
+                primaryActionLabel: 'Add a location',
                 onPrimaryAction: () => showLocationEditor(context),
               ),
             )
@@ -87,8 +87,8 @@ class PlacesScreen extends ConsumerWidget {
                     ),
                     child: Text(
                       unplaced == 1
-                          ? '1 product has no place.'
-                          : '$unplaced products have no place.',
+                          ? '1 product has no location.'
+                          : '$unplaced products have no location.',
                       style: PasTypography.bodySmall.copyWith(
                         color: colors.conclusionText,
                       ),
@@ -180,7 +180,7 @@ Widget _placeRow(
   final parts = [
     if (location.isCase) '${location.slotCount} slots',
     if (children > 0)
-      children == 1 ? '1 place inside' : '$children places inside',
+      children == 1 ? '1 location inside' : '$children locations inside',
     count == 1 ? '1 product' : '$count products',
   ];
   return CardRow(
@@ -209,7 +209,7 @@ class LocationScreen extends ConsumerWidget {
     if (location == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: Text('This place was deleted.')),
+        body: const Center(child: Text('This location was deleted.')),
       );
     }
 
@@ -233,10 +233,15 @@ class LocationScreen extends ConsumerWidget {
             key: const ValueKey('place-menu'),
             onSelected: (choice) => _onMenu(context, ref, location, choice),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: 'edit', child: Text('Edit place')),
+              const PopupMenuItem(value: 'edit', child: Text('Edit location')),
               const PopupMenuItem(
                 value: 'inside',
-                child: Text('Add a place inside'),
+                child: Text('Add a location inside'),
+              ),
+              const PopupMenuItem(
+                key: ValueKey('kit-here'),
+                value: 'kit-here',
+                child: Text('Add a kit here'),
               ),
               const PopupMenuItem(
                 key: ValueKey('move-contents'),
@@ -253,7 +258,10 @@ class LocationScreen extends ConsumerWidget {
                   child: Text('Fill from a template'),
                 ),
               ],
-              const PopupMenuItem(value: 'delete', child: Text('Delete place')),
+              const PopupMenuItem(
+                value: 'delete',
+                child: Text('Delete location'),
+              ),
             ],
           ),
         ],
@@ -373,6 +381,8 @@ class LocationScreen extends ConsumerWidget {
         await showLocationEditor(context, existing: location);
       case 'inside':
         await showLocationEditor(context, parentId: location.id);
+      case 'kit-here':
+        await addMakerKit(context, ref, parentId: location.id);
       case 'move-contents':
         await _moveContents(context, ref, location);
       case 'delete':

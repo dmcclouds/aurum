@@ -73,6 +73,9 @@ before each release.
       Other….
 - [ ] Places and a place's contents use rounded cards like the rest of the app. Kits and Find are
       labelled in words.
+- [ ] The tab and every label say Location, not Place.
+- [ ] Kits and a location's menu › Add a kit here: Located in is preset to the location you're in.
+- [ ] With a filter on, the × on Filter clears it and leaves the search text.
 - [ ] Settings shows Help first; Help's contents jump to each section.
 - [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
 

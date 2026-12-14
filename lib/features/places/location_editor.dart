@@ -49,7 +49,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
     final name = _name.text.trim();
     final slots = int.tryParse(_slots.text.trim());
     if (name.isEmpty) {
-      setState(() => _error = 'Give the place a name.');
+      setState(() => _error = 'Give the location a name.');
       return;
     }
     if (_isCase && (slots == null || slots < 1 || slots > 500)) {
@@ -123,7 +123,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PasSheetHeader(
-              title: widget.existing == null ? 'New place' : 'Edit place',
+              title: widget.existing == null ? 'New location' : 'Edit location',
               leadingLabel: 'Cancel',
               onLeading: () => Navigator.pop(context),
               trailingLabel: 'Save',
@@ -152,7 +152,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
                       ),
                       PasListRow(
                         title: 'Numbered slots',
-                        subtitle: 'For a case or box with numbered places',
+                        subtitle: 'For a case or box with numbered slots',
                         trailing: Switch.adaptive(
                           key: const ValueKey('place-is-case'),
                           value: _isCase,
@@ -225,7 +225,7 @@ Future<bool> deleteLocationWithConfirm(
 
   final holds = [
     if (products > 0) products == 1 ? '1 product' : '$products products',
-    if (places > 0) places == 1 ? '1 place' : '$places places',
+    if (places > 0) places == 1 ? '1 location' : '$places locations',
   ].join(' and ');
   final colors = context.pasColors;
   final choice = await showDialog<_DeleteChoice>(

@@ -166,7 +166,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
               child: PasSearchField(
                 controller: _search,
-                hintText: 'Search remedy, potency, place…',
+                hintText: 'Search remedy, potency, location…',
                 onChanged: (text) =>
                     ref.read(inventoryViewProvider.notifier).setQuery(text),
               ),
@@ -311,6 +311,21 @@ class _ViewBar extends ConsumerWidget {
             selected: facets > 0,
             showCheckmark: false,
             onSelected: (_) => showFilterSheet(context),
+            // Only while filtering: one tap clears every filter, and the
+            // search text stays.
+            deleteIcon: facets == 0
+                ? null
+                : const Icon(
+                    Icons.close,
+                    size: 18,
+                    key: ValueKey('clear-filters'),
+                  ),
+            deleteButtonTooltipMessage: 'Clear filters',
+            onDeleted: facets == 0
+                ? null
+                : () => controller.applyFilter(
+                    InventoryFilter(query: view.filter.query),
+                  ),
           ),
           const SizedBox(width: PasSpacing.compact),
           // Remedies are always in name order; sorting is for products.
@@ -339,9 +354,12 @@ class _ViewBar extends ConsumerWidget {
                   view.filter == filter.copyWith(query: view.filter.query) &&
                   facets > 0,
               showCheckmark: false,
-              onSelected: (selected) => selected
-                  ? controller.applyFilter(filter)
-                  : controller.clear(),
+              // Keeps the search: the box still shows it.
+              onSelected: (selected) => controller.applyFilter(
+                selected
+                    ? filter.copyWith(query: view.filter.query)
+                    : InventoryFilter(query: view.filter.query),
+              ),
             ),
           ],
           for (final saved in saved) ...[

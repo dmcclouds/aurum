@@ -18,7 +18,7 @@ void main() {
       'Potencies',
       'Quantity',
       'Levels and the shopping list',
-      'Places and cases',
+      'Locations and cases',
       'Kits',
       'Finding things',
       'Changing and deleting',

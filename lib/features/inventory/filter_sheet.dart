@@ -36,7 +36,7 @@ String scaleLabel(PotencyScale scale) => switch (scale) {
 String sortLabel(InventorySort sort) => switch (sort) {
   InventorySort.name => 'Name',
   InventorySort.potency => 'Potency',
-  InventorySort.location => 'Place',
+  InventorySort.location => 'Location',
   InventorySort.level => 'Level',
   InventorySort.expiry => 'Expiry',
   InventorySort.recentlyAdded => 'Recently added',
@@ -222,7 +222,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     ),
                   ),
                 ),
-                const SectionLabel('Place'),
+                const SectionLabel('Location'),
                 _pad(
                   PasListSection(
                     children: [

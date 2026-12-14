@@ -12,7 +12,7 @@ void main() {
     await app.launch(tester);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
-    await tapAndSettle(tester, find.text('Add a place'));
+    await tapAndSettle(tester, find.text('Add a location'));
     expect(find.text('Located in'), findsOneWidget);
     expect(find.text('Nowhere (top level)'), findsOneWidget);
     await enter(tester, fieldIn(const ValueKey('place-name')), 'Case B');
@@ -105,7 +105,7 @@ void main() {
     await tapAndSettle(tester, find.text('Office'));
     await tapAndSettle(tester, find.text('Cabinet'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.text('Delete place'));
+    await tapAndSettle(tester, find.text('Delete location'));
     expect(find.text('It holds 1 product.'), findsOneWidget);
     expect(find.text('Keep products'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('delete-place-only')));
@@ -135,8 +135,8 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Kit'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.text('Delete place'));
-    expect(find.text('It holds 2 products and 1 place.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Delete location'));
+    expect(find.text('It holds 2 products and 1 location.'), findsOneWidget);
     expect(find.text('Delete all'), findsOneWidget);
     expect(find.text('Keep contents'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('delete-everything')));
@@ -155,7 +155,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Kit'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.text('Delete place'));
+    await tapAndSettle(tester, find.text('Delete location'));
     await tapAndSettle(tester, find.text('Cancel').last);
 
     expect(await app.repo.productCount(), 1);

@@ -146,7 +146,7 @@ class _TabShell extends ConsumerWidget {
             key: ValueKey('tab-places'),
             icon: Icon(Icons.place_outlined),
             selectedIcon: Icon(Icons.place),
-            label: 'Places',
+            label: 'Locations',
           ),
           NavigationDestination(
             key: const ValueKey('tab-reorder'),
