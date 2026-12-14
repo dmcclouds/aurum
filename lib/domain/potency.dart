@@ -22,6 +22,32 @@ enum PotencyScale {
   fiftyMillesimal,
 }
 
+/// A colour group for potency chips, so the ranges a remedy is held in show
+/// at a glance. Every potency falls in exactly one: Korsakovian groups with
+/// centesimal by its number.
+enum PotencyBand {
+  /// Ø.
+  tincture,
+
+  /// Any X or D: 3X, 6X, 30X.
+  decimal,
+
+  /// C or K below 30: 6C, 12C, 18C.
+  lowC,
+
+  /// C or K from 30 to 199: 30C, 50C.
+  c30,
+
+  /// C or K from 200 to 999: 200C, 200K, 500C.
+  c200,
+
+  /// 1M and higher: 1M, 10M, CM.
+  high,
+
+  /// Any LM (Q).
+  lm,
+}
+
 /// A homeopathic potency, such as 30C, 6X, 1M or LM1.
 ///
 /// Stored and compared in canonical form; [label] is the one way it is shown,
@@ -117,6 +143,19 @@ class Potency implements Comparable<Potency> {
     PotencyScale.centesimal => value * 2.0,
     PotencyScale.korsakovian => value * 2.0,
     PotencyScale.fiftyMillesimal => value * 4.7,
+  };
+
+  /// Which colour group this potency's chip takes.
+  PotencyBand get band => switch (scale) {
+    PotencyScale.motherTincture => PotencyBand.tincture,
+    PotencyScale.decimal => PotencyBand.decimal,
+    PotencyScale.fiftyMillesimal => PotencyBand.lm,
+    PotencyScale.centesimal || PotencyScale.korsakovian => switch (value) {
+      < 30 => PotencyBand.lowC,
+      < 200 => PotencyBand.c30,
+      < 1000 => PotencyBand.c200,
+      _ => PotencyBand.high,
+    },
   };
 
   /// Display order within one remedy: mother tincture, then X, C, K, LM,

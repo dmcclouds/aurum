@@ -1,4 +1,5 @@
 import 'package:aurum/app/theme.dart';
+import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:aurum/features/inventory/remedy_list.dart';
 import 'package:flutter/material.dart';
@@ -43,12 +44,15 @@ void main() {
       of: find.text('Ø'),
       matching: find.byType(PotencyPill),
     );
-    expect(_decorationOf(tester, pill).color, AurumColors.light.heldTint);
+    expect(
+      _decorationOf(tester, pill).color,
+      AurumColors.light.bandTint(PotencyBand.tincture),
+    );
     expect(tester.getSemantics(pill).label, contains('Mother tincture'));
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('every chip is gold; only Low and Empty add a dot', (
+  testWidgets('each chip takes its band colour; only Low and Empty add a dot', (
     tester,
   ) async {
     final app = TestApp.create();
@@ -65,10 +69,14 @@ void main() {
 
     Finder pill(String label) =>
         find.ancestor(of: find.text(label), matching: find.byType(PotencyPill));
-    for (final label in ['200C', '30C', '1M']) {
+    for (final (label, band) in [
+      ('200C', PotencyBand.c200),
+      ('30C', PotencyBand.c30),
+      ('1M', PotencyBand.high),
+    ]) {
       expect(
         _decorationOf(tester, pill(label)).color,
-        AurumColors.light.heldTint,
+        AurumColors.light.bandTint(band),
         reason: label,
       );
     }

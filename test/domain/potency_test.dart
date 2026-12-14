@@ -63,4 +63,22 @@ void main() {
       Potency.tryParse('6C')!.dilutionExponent,
     );
   });
+
+  test('every potency falls in one colour band by scale and number', () {
+    PotencyBand band(String text) => Potency.tryParse(text)!.band;
+    expect(band('MT'), PotencyBand.tincture);
+    expect(band('3X'), PotencyBand.decimal);
+    expect(band('30X'), PotencyBand.decimal);
+    expect(band('6C'), PotencyBand.lowC);
+    expect(band('29C'), PotencyBand.lowC);
+    expect(band('30C'), PotencyBand.c30);
+    expect(band('30K'), PotencyBand.c30);
+    expect(band('199C'), PotencyBand.c30);
+    expect(band('200C'), PotencyBand.c200);
+    expect(band('200CK'), PotencyBand.c200);
+    expect(band('999C'), PotencyBand.c200);
+    expect(band('1M'), PotencyBand.high);
+    expect(band('CM'), PotencyBand.high);
+    expect(band('LM3'), PotencyBand.lm);
+  });
 }

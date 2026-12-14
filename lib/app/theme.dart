@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
+import '../domain/potency.dart';
 import '../domain/product.dart';
 
 /// Aurum's palette, applied through VeraLume's shared theme builder so every
@@ -88,6 +89,8 @@ class AurumColors extends ThemeExtension<AurumColors> {
     required this.held,
     required this.heldTint,
     required this.onAccent,
+    required this.bandInks,
+    required this.bandTints,
   });
 
   static const light = AurumColors(
@@ -102,6 +105,25 @@ class AurumColors extends ThemeExtension<AurumColors> {
     held: Color(0xFF6A5210),
     heldTint: Color(0xFFF3E6BC),
     onAccent: Color(0xFFFFFFFF),
+    // Ø, X, low C, 30C, 200C, M+, LM.
+    bandInks: [
+      Color(0xFF2F6B3A),
+      Color(0xFF1F6A6A),
+      Color(0xFF2F5E8E),
+      Color(0xFF6A5210),
+      Color(0xFF6A4A8E),
+      Color(0xFF8E3B2E),
+      Color(0xFF4E5868),
+    ],
+    bandTints: [
+      Color(0xFFE1EEDC),
+      Color(0xFFDCEEEC),
+      Color(0xFFE0E9F4),
+      Color(0xFFF3E6BC),
+      Color(0xFFEDE5F5),
+      Color(0xFFF5E2DC),
+      Color(0xFFE5E8EE),
+    ],
   );
 
   static const dark = AurumColors(
@@ -116,6 +138,24 @@ class AurumColors extends ThemeExtension<AurumColors> {
     held: Color(0xFFE6C46A),
     heldTint: Color(0xFF2E2914),
     onAccent: Color(0xFF1E1E20),
+    bandInks: [
+      Color(0xFF8FCB98),
+      Color(0xFF7CCFC8),
+      Color(0xFF94B8E6),
+      Color(0xFFE6C46A),
+      Color(0xFFC4A8E8),
+      Color(0xFFEFA28F),
+      Color(0xFFB3BCCB),
+    ],
+    bandTints: [
+      Color(0xFF1C2B1F),
+      Color(0xFF162B2A),
+      Color(0xFF1A2433),
+      Color(0xFF2E2914),
+      Color(0xFF2A2236),
+      Color(0xFF35201B),
+      Color(0xFF262A31),
+    ],
   );
 
   final Color full;
@@ -134,6 +174,14 @@ class AurumColors extends ThemeExtension<AurumColors> {
 
   /// Text and icons drawn on the accent colour.
   final Color onAccent;
+
+  /// Potency chip colours, one ink and one tint per [PotencyBand], in its
+  /// order. The 30C band is the gold [held] and [heldTint].
+  final List<Color> bandInks;
+  final List<Color> bandTints;
+
+  Color bandInk(PotencyBand band) => bandInks[band.index];
+  Color bandTint(PotencyBand band) => bandTints[band.index];
 
   /// Metallic gold, the ramp the app icon uses (tool/app_icon.py), for the
   /// add button. The same in both modes: gold is gold.
@@ -188,6 +236,14 @@ class AurumColors extends ThemeExtension<AurumColors> {
       held: mix(held, other.held),
       heldTint: mix(heldTint, other.heldTint),
       onAccent: mix(onAccent, other.onAccent),
+      bandInks: [
+        for (var i = 0; i < bandInks.length; i++)
+          mix(bandInks[i], other.bandInks[i]),
+      ],
+      bandTints: [
+        for (var i = 0; i < bandTints.length; i++)
+          mix(bandTints[i], other.bandTints[i]),
+      ],
     );
   }
 }

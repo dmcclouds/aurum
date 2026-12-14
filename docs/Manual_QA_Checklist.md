@@ -34,7 +34,7 @@ before each release.
       shows as a chip on the next product. Size unit → Other works the same way.
 - [ ] **[REGRESSION]** Right after saving a product, the "Saved" message sits above the + button,
       not over it, so + can be tapped straight away.
-- [ ] The home-screen icon is the gold corked vial with an "Au" label on green. It still reads as
+- [ ] The home-screen icon is the gold corked vial with an "Au" label on a charcoal gradient. It still reads as
       a remedy vial at the smallest size (Settings and Spotlight).
 
 ## Quantity and the two views
@@ -66,6 +66,11 @@ before each release.
 - [ ] Editing the same product on both while offline keeps the later edit on both devices.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
 - [ ] Switching Apple ID re-uploads local data to the new account and leaves nothing behind.
+
+## Potency chip colours
+
+- [ ] Chips are coloured by range (Ø, X, below 30C, 30C, 200C, 1M and up, LM) and read clearly in
+      light and dark mode. The Low and Empty dots stand out on every colour.
 
 ## Move contents
 

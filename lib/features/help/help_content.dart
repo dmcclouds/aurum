@@ -93,8 +93,9 @@ const helpSections = <HelpSection>[
     'Save a filter as a view to come back to it with one tap. Press and hold a '
         'view to rename or delete it.',
     'Remedies, at the top of the Inventory tab, shows each remedy once, with '
-        'a chip for each potency you have. A dot marks one that is Low or '
-        'Empty. ×3 means three bottles in all. Ø is mother tincture. Tap a '
+        'a chip for each potency you have. Chips are coloured by range: Ø, '
+        'X, below 30C, 30C, 200C, 1M and up, and LM. A dot marks one that is '
+        'Low or Empty. ×3 means three bottles in all. Ø is mother tincture. Tap a '
         'remedy to see every '
         'product of it and where each one is. Products lists them all, in the '
         'order you choose.',

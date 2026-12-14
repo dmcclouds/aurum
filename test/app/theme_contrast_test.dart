@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:aurum/app/theme.dart';
+import 'package:aurum/domain/potency.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -86,10 +87,41 @@ void main() {
         expect(aurum.heldTint, isNot(tokens.primarySurface));
       });
 
-      test('the Low and Empty dots stand out on a gold chip', () {
+      test('each potency band reads on its own tint, the 30C band is the '
+          'gold, and no tint is the page or a plain surface', () {
+        expect(aurum.bandInks, hasLength(PotencyBand.values.length));
+        expect(aurum.bandTints, hasLength(PotencyBand.values.length));
+        expect(aurum.bandInk(PotencyBand.c30), aurum.held);
+        expect(aurum.bandTint(PotencyBand.c30), aurum.heldTint);
+        for (final band in PotencyBand.values) {
+          final tint = aurum.bandTint(band);
+          expect(
+            contrast(aurum.bandInk(band), tint),
+            greaterThanOrEqualTo(aa),
+            reason: band.name,
+          );
+          expect(tint, isNot(tokens.pageGround), reason: band.name);
+          expect(tint, isNot(tokens.primarySurface), reason: band.name);
+          expect(tint, isNot(tokens.secondarySurface), reason: band.name);
+        }
+        expect(aurum.bandTints.toSet(), hasLength(PotencyBand.values.length));
+      });
+
+      test('the Low and Empty dots stand out on every chip', () {
         // Non-text shapes need 3:1 (WCAG 1.4.11).
-        expect(contrast(aurum.low, aurum.heldTint), greaterThanOrEqualTo(3));
-        expect(contrast(aurum.empty, aurum.heldTint), greaterThanOrEqualTo(3));
+        for (final band in PotencyBand.values) {
+          final tint = aurum.bandTint(band);
+          expect(
+            contrast(aurum.low, tint),
+            greaterThanOrEqualTo(3),
+            reason: band.name,
+          );
+          expect(
+            contrast(aurum.empty, tint),
+            greaterThanOrEqualTo(3),
+            reason: band.name,
+          );
+        }
       });
     });
   }

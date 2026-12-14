@@ -122,7 +122,7 @@ class RemedyCard extends StatelessWidget {
               children: [
                 for (final MapEntry(key: potency, value: count) in pills)
                   PotencyPill(
-                    label: potency.label,
+                    potency: potency,
                     count: count,
                     level: levelAt(potency),
                   ),
@@ -148,13 +148,15 @@ String productsLabel(int count) => count == 1 ? '1 product' : '$count products';
 
 class PotencyPill extends StatelessWidget {
   const PotencyPill({
-    required this.label,
+    required this.potency,
     required this.count,
     required this.level,
     super.key,
   });
 
-  final String label;
+  /// Its colour comes from the potency's band: Ø, X, low C, 30C, 200C,
+  /// M and higher, LM.
+  final Potency potency;
   final int count;
 
   /// The potency's stock level, when one is known. Only Low and Empty
@@ -170,8 +172,11 @@ class PotencyPill extends StatelessWidget {
         ? level
         : null;
     // Mother tincture is written Ø, as in the materia medica.
-    final isTincture = label == 'MT';
+    final label = potency.label;
+    final isTincture = potency.scale == PotencyScale.motherTincture;
     final shown = isTincture ? 'Ø' : label;
+    final ink = aurum.bandInk(potency.band);
+    final tint = aurum.bandTint(potency.band);
     return Semantics(
       label: [
         if (isTincture) 'Mother tincture' else label,
@@ -182,9 +187,9 @@ class PotencyPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: aurum.heldTint,
+          color: tint,
           borderRadius: PasRadius.pillRadius,
-          border: Border.all(color: aurum.held.withValues(alpha: 0.5)),
+          border: Border.all(color: ink.withValues(alpha: 0.5)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -204,7 +209,7 @@ class PotencyPill extends StatelessWidget {
             Text(
               count > 1 ? '$shown ×$count' : shown,
               style: PasTypography.label.copyWith(
-                color: aurum.held,
+                color: ink,
                 fontWeight: FontWeight.w700,
               ),
             ),
