@@ -225,6 +225,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                 const SectionLabel('Location'),
                 _pad(
                   PasListSection(
+                    backgroundColor: context.pasColors.elevatedSurface,
                     children: [
                       PasListRow(
                         title: _filter.locationId == null

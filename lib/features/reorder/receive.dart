@@ -42,6 +42,7 @@ Future<void> receiveProducts(
           Padding(
             padding: const EdgeInsets.all(PasSpacing.page),
             child: PasListSection(
+              backgroundColor: context.pasColors.elevatedSurface,
               children: [
                 PasListRow(
                   key: const ValueKey('receive-same-place'),

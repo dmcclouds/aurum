@@ -49,6 +49,7 @@ Future<MakerKit?> pickMakerKit(
                   for (final maker in makers) ...[
                     SectionLabel(maker),
                     PasListSection(
+                      backgroundColor: context.pasColors.elevatedSurface,
                       children: [
                         for (final kit in makerKits.where(
                           (k) => k.maker == maker,
@@ -183,6 +184,7 @@ class _KitDetailsState extends ConsumerState<_KitDetails> {
                   ),
                   const SizedBox(height: PasSpacing.comfortable),
                   PasListSection(
+                    backgroundColor: context.pasColors.elevatedSurface,
                     children: [
                       PasListRow(
                         key: const ValueKey('kit-located-in'),

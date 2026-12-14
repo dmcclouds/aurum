@@ -144,6 +144,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
                   ),
                   const SizedBox(height: PasSpacing.comfortable),
                   PasListSection(
+                    backgroundColor: context.pasColors.elevatedSurface,
                     children: [
                       PasListRow(
                         title: 'Located in',
