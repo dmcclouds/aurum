@@ -87,6 +87,16 @@ Tablets
       expect(readLabel('Nat-m. 30C').name, 'Natrum muriaticum');
     });
 
+    test('reads makers from beyond the US and Europe', () {
+      expect(readLabel('SBL\nArnica montana 30CH').maker, 'SBL');
+      expect(readLabel("BAKSON'S\nNux vomica 200").maker, "Bakson's");
+      expect(readLabel('Hevert\nSepia D12').maker, 'Hevert');
+      expect(
+        readLabel("Neal's Yard Remedies\nArnica 30c").maker,
+        "Neal's Yard Remedies",
+      );
+    });
+
     test('leaves the name blank rather than guessing', () {
       final draft = readLabel('Organic\n100% natural');
       expect(draft.name, '');

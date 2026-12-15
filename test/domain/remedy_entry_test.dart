@@ -88,6 +88,13 @@ void main() {
       expect(draft.maker, 'Boiron');
     });
 
+    test('a maker word after the name, not a word of the name', () {
+      expect(parseQuickEntry('sepia 30 bjain').maker, 'Bjain');
+      final draft = parseQuickEntry('hepar sulph 6c hev');
+      expect(draft.name, 'Hepar sulphuris calcareum');
+      expect(draft.maker, 'Hevert');
+    });
+
     test('reads explicit scales and multi-word abbreviations', () {
       final draft = parseQuickEntry('nux v 6x');
       expect(draft.name, 'Nux vomica');
