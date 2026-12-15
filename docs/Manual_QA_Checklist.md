@@ -38,6 +38,7 @@ before each release.
       as Natrum muriaticum.
 - [ ] In airplane mode, a scan falls back to typing with no hang longer than about 8 s.
 
+- [ ] More details shows Pellet size only with Pellets or Globules chosen (or one already entered).
 - [ ] On the add screen, Form → Other: type "suppositories". It saves as "Suppositories" and
       shows as a chip on the next product. Size unit → Other works the same way.
 - [ ] **[REGRESSION]** Right after saving a product, the "Saved" message sits above the + button,

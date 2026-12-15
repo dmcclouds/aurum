@@ -203,8 +203,37 @@ void main() {
     ]) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-    expect(find.text('Pellet size'), findsOneWidget);
     expect(find.text('Barcode'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Pellet size shows only for pellets and globules, or once '
+      'entered', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    await reveal(tester, find.byKey(const ValueKey('more-details')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('more-details')));
+    expect(find.text('Pellet size'), findsNothing, reason: 'no form yet');
+
+    await reveal(tester, find.text('Pellets').first);
+    await tapAndSettle(tester, find.text('Pellets').first);
+    await reveal(tester, find.byKey(const ValueKey('pellet-size')));
+    expect(find.text('Pellet size'), findsOneWidget);
+
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Tablets').last);
+    expect(find.text('Pellet size'), findsNothing);
+
+    // Typed in while Pellets was chosen: kept in view, not hidden.
+    await reveal(tester, find.text('Pellets').first);
+    await tapAndSettle(tester, find.text('Pellets').first);
+    await enter(tester, fieldIn(const ValueKey('pellet-size')), '#10');
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Tablets').last);
+    expect(fieldWithText('#10'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

@@ -1096,16 +1096,23 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
   }
 
+  static const _pelletForms = {'Pellets', 'Globules'};
+
   List<Widget> _moreFields() {
     return [
       _label('More details'),
-      PasTextField(
-        key: const ValueKey('pellet-size'),
-        controller: _pelletSize,
-        label: 'Pellet size',
-        hintText: 'e.g. #10',
-      ),
-      const SizedBox(height: PasSpacing.comfortable),
+      // Only for pellets and globules (#10, #20), or when one is already
+      // entered, so nothing saved is hidden.
+      if (_pelletForms.contains(_form) ||
+          _pelletSize.text.trim().isNotEmpty) ...[
+        PasTextField(
+          key: const ValueKey('pellet-size'),
+          controller: _pelletSize,
+          label: 'Pellet size',
+          hintText: 'e.g. #10',
+        ),
+        const SizedBox(height: PasSpacing.comfortable),
+      ],
       Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
