@@ -67,6 +67,28 @@ before each release.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
 - [ ] Switching Apple ID re-uploads local data to the new account and leaves nothing behind.
 
+## Family sharing (two iPhones, two Apple IDs)
+
+Device A owns the inventory; device B is signed in to a different Apple ID and has a few products
+of its own.
+
+- [ ] A: Settings › Share with family opens Apple's sharing screen; invite B by Messages with
+  **Can make changes**. Afterwards the row reads "Shared with 1 person".
+- [ ] B, Aurum closed: tap the invitation. Aurum opens and asks "Join …'s inventory?". Join shows
+  A's inventory; B's own products are gone from the screen.
+- [ ] B, Aurum open in the background: same, from a second invitation (after leaving).
+- [ ] "Join and add my N products" puts B's products into A's inventory; A sees them.
+- [ ] Edits on either device reach the other within a minute.
+- [ ] A changes B to **View only**: on B's next sync, Add, Edit, Delete, Select, Import and the
+  Locations add buttons are gone; press and hold opens the product; Settings says View only.
+- [ ] With B offline, edit on B, then A makes B View only; B back online shows A's version.
+- [ ] B: Settings › the shared row › Leave. B's own inventory returns unchanged; A's is untouched
+  and A's row shows one fewer person.
+- [ ] A stops sharing: B goes back to its own inventory and Settings says "Sharing ended".
+- [ ] A: Delete all data warns it deletes for the people it is shared with.
+- [ ] B signs out of iCloud / into another Apple ID while a member: B shows that account's own
+  inventory; nothing of A's is uploaded to it.
+
 ## Layout and Help
 
 - [ ] Add screen: Potency shows six chips and Form four plus More…; More… lists every form and

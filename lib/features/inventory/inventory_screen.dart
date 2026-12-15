@@ -92,6 +92,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final colors = context.pasColors;
     final view = ref.watch(inventoryViewProvider);
     final all = ref.watch(productsProvider);
+    final viewOnly = ref.watch(viewOnlyProvider);
     final visible = ref.watch(visibleProductsProvider);
     final tree = ref.watch(locationTreeProvider);
     final now = ref.watch(clockProvider)();
@@ -118,7 +119,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           : AppBar(
               title: const Text('Inventory'),
               actions: [
-                if (all.value?.isNotEmpty ?? false)
+                if (!viewOnly && (all.value?.isNotEmpty ?? false))
                   TextButton(
                     key: const ValueKey('select'),
                     onPressed: _startSelecting,
@@ -139,7 +140,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 ),
               ],
             ),
-      floatingActionButton: _selecting || (all.value?.isEmpty ?? true)
+      floatingActionButton:
+          viewOnly || _selecting || (all.value?.isEmpty ?? true)
           ? null
           : GoldFab(
               key: const ValueKey('add'),
@@ -154,7 +156,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           : null,
       body: switch (all) {
         AsyncData(value: final products) when products.isEmpty =>
-          const _EmptyInventory(),
+          _EmptyInventory(viewOnly: viewOnly),
         AsyncData() => Column(
           children: [
             Padding(
@@ -242,7 +244,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           onTap: _selecting
                               ? () => _toggleSelect(product)
                               : () => context.push('/product/${product.id}'),
-                          onLongPress: () => _toggleSelect(product),
+                          onLongPress: viewOnly
+                              ? null
+                              : () => _toggleSelect(product),
                         );
                         return SwipeToDelete(
                           product: product,
@@ -368,7 +372,9 @@ class _ViewBar extends ConsumerWidget {
           for (final saved in saved) ...[
             const SizedBox(width: PasSpacing.compact),
             GestureDetector(
-              onLongPress: () => _manageView(context, ref, saved),
+              onLongPress: ref.watch(viewOnlyProvider)
+                  ? null
+                  : () => _manageView(context, ref, saved),
               child: FilterChip(
                 label: Text(saved.name),
                 selected: view.activeViewId == saved.id,
@@ -443,7 +449,10 @@ class _ViewBar extends ConsumerWidget {
 }
 
 class _EmptyInventory extends StatelessWidget {
-  const _EmptyInventory();
+  const _EmptyInventory({required this.viewOnly});
+
+  /// A view-only member cannot add; the owner has not yet.
+  final bool viewOnly;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -452,18 +461,26 @@ class _EmptyInventory extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          PasEmptyState(
-            icon: Icons.inventory_2_outlined,
-            title: 'Nothing here yet',
-            message: 'Type a name, scan a barcode or photograph a label.',
-            primaryActionLabel: 'Add a remedy',
-            onPrimaryAction: () => context.push('/add'),
-          ),
-          const SizedBox(height: PasSpacing.compact),
-          TextButton(
-            onPressed: () => context.push('/settings/import'),
-            child: const Text('Import'),
-          ),
+          if (viewOnly)
+            const PasEmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: 'Nothing here yet',
+              message: 'The shared inventory is empty.',
+            )
+          else ...[
+            PasEmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: 'Nothing here yet',
+              message: 'Type a name, scan a barcode or photograph a label.',
+              primaryActionLabel: 'Add a remedy',
+              onPrimaryAction: () => context.push('/add'),
+            ),
+            const SizedBox(height: PasSpacing.compact),
+            TextButton(
+              onPressed: () => context.push('/settings/import'),
+              child: const Text('Import'),
+            ),
+          ],
         ],
       ),
     ),
@@ -769,21 +786,22 @@ class _FoundSheetState extends ConsumerState<_FoundSheet> {
                 ],
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.all(PasSpacing.page),
-            child: MainButton(
-              onPressed: () {
-                Navigator.pop(context);
-                context.push(
-                  '/add',
-                  extra: AddRequest(
-                    draft: draft ?? ProductDraft(barcode: match.code),
-                  ),
-                );
-              },
-              child: Text(owned.isEmpty ? 'Add it' : 'Add another'),
+          if (!ref.watch(viewOnlyProvider))
+            Padding(
+              padding: const EdgeInsets.all(PasSpacing.page),
+              child: MainButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  context.push(
+                    '/add',
+                    extra: AddRequest(
+                      draft: draft ?? ProductDraft(barcode: match.code),
+                    ),
+                  );
+                },
+                child: Text(owned.isEmpty ? 'Add it' : 'Add another'),
+              ),
             ),
-          ),
         ],
       ),
     );

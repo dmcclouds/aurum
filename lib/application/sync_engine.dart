@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:veralume_domain/domain/sync/sync_transport.dart';
 
 import '../data/inventory_repository.dart';
+import 'sharing.dart';
 
 /// The one iCloud zone holding all of a user's Aurum records. Never rename:
 /// a new name would look like an empty account to every device.
@@ -12,6 +13,13 @@ const _tokenKey = 'sync.changeToken';
 const _accountKey = 'sync.accountId';
 const _lastSyncKey = 'sync.lastSuccess';
 const _offKey = 'sync.off';
+
+/// The shared inventory this device shows, if any ([Membership]).
+const membershipKey = 'sharing.member';
+
+/// Set when the owner stopped sharing and this device went back to the
+/// user's own inventory; Settings says so once.
+const shareEndedKey = 'sharing.ended';
 const _batchSize = 200;
 
 /// What the settings screen shows about iCloud.
@@ -40,6 +48,15 @@ class SyncUnavailable extends SyncState {
   final CloudKitAccountStatus status;
 }
 
+/// Joining a shared inventory was refused before anything changed.
+class JoinRefused implements Exception {
+  const JoinRefused(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// The last attempt failed; everything not uploaded stays queued.
 class SyncFailed extends SyncState {
   const SyncFailed(this.message, this.lastSuccess);
@@ -54,10 +71,11 @@ class SyncFailed extends SyncState {
 /// and only a confirmed upload of that exact content clears it, so nothing
 /// is lost if the app closes mid-sync; the next run picks it up.
 class SyncEngine {
-  SyncEngine(this._transport, this._repo);
+  SyncEngine(this._transport, this._repo, {this._sharing});
 
   final SyncTransport _transport;
   final InventoryRepository _repo;
+  final SharingPlatform? _sharing;
 
   final _states = StreamController<SyncState>.broadcast();
   SyncState _state = const SyncIdle(null);
@@ -71,6 +89,8 @@ class SyncEngine {
 
   /// Syncs now, and again shortly after each local change.
   Future<void> start() async {
+    // View only holds from the first frame, before iCloud answers.
+    _repo.viewOnly = (await membership())?.viewOnly ?? false;
     final last = await _lastSuccess();
     _emit(await isOn() ? SyncIdle(last) : const SyncOff());
     _changes = _repo.changes.listen((_) => unawaited(_onLocalChange()));
@@ -94,6 +114,21 @@ class SyncEngine {
     final run = _runLoop();
     _running = run;
     return run.whenComplete(() => _running = null);
+  }
+
+  /// Runs [action] with no sync in progress and none starting meanwhile.
+  Future<T> _exclusive<T>(Future<T> Function() action) async {
+    while (_running != null) {
+      await _running;
+    }
+    final done = Completer<void>();
+    _running = done.future;
+    try {
+      return await action();
+    } finally {
+      _running = null;
+      done.complete();
+    }
   }
 
   Future<void> _runLoop() async {
@@ -142,17 +177,29 @@ class SyncEngine {
     _emit(const SyncRunning());
     try {
       await _checkAccount();
+      final member = await _refreshMembership();
       await _pull();
-      // A conflict pulls the server's version and may leave the row dirty
-      // (when ours was newer) with a fresh change tag, so a second pass
-      // uploads it. Two passes settle every case; a third would only
-      // repeat a failure.
-      for (var pass = 0; pass < 2; pass++) {
-        if (!await _push()) break;
+      // A view-only member has nothing to upload: the repository refuses
+      // their writes, and iCloud would too.
+      if (!(member?.viewOnly ?? false)) {
+        // A conflict pulls the server's version and may leave the row
+        // dirty (when ours was newer) with a fresh change tag, so a second
+        // pass uploads it. Two passes settle every case; a third would only
+        // repeat a failure.
+        for (var pass = 0; pass < 2; pass++) {
+          if (!await _push()) break;
+        }
       }
       final now = _repo.now().toUtc();
       await _repo.setSetting(_lastSyncKey, now.toIso8601String());
       _emit(SyncIdle(now));
+    } on ShareGoneException {
+      // The owner stopped sharing or removed this user. What this device
+      // held was theirs; the user's own inventory is in iCloud and comes
+      // back on the next run.
+      await _showOwnInventory(ended: true);
+      _again = true;
+      _emit(SyncIdle(await _lastSuccess()));
     } on Object catch (error) {
       _emit(SyncFailed(error.toString(), await _lastSuccess()));
     }
@@ -166,11 +213,141 @@ class SyncEngine {
     if (current == null) return;
     final previous = await _repo.setting(_accountKey);
     if (previous != null && previous != current) {
-      await _repo.setSetting(_tokenKey, null);
-      await _repo.markAllForReupload();
+      if (await membership() != null) {
+        // A shared inventory belongs to the account that joined it. What
+        // this device holds of it is not the new account's to upload.
+        await _showOwnInventory(ended: false);
+      } else {
+        await _repo.setSetting(_tokenKey, null);
+        await _repo.markAllForReupload();
+      }
     }
     await _repo.setSetting(_accountKey, current);
   }
+
+  // -------------------------------------------------------------- sharing
+
+  /// The shared inventory this device shows, or null for the user's own.
+  Future<Membership?> membership() async =>
+      Membership.decode(await _repo.setting(membershipKey));
+
+  /// Points iCloud at this device's inventory and, for a member, takes the
+  /// owner's current permission: they can change it at any time.
+  Future<Membership?> _refreshMembership() async {
+    final sharing = _sharing;
+    final member = await membership();
+    if (sharing == null) return null;
+    await sharing.setTarget(member?.ownerName);
+    if (member == null) {
+      _repo.viewOnly = false;
+      return null;
+    }
+    final status = await sharing.shareStatus(syncZoneName);
+    if (status is! MemberShareStatus) return member;
+    final updated = member.withPermission(
+      status.permission,
+      status.ownerDisplayName,
+    );
+    if (updated.viewOnly && (await _repo.dirtyRecords()).isNotEmpty) {
+      // Made View only with edits not yet uploaded: they can never be. A
+      // full fetch puts back exactly what the owner's inventory holds.
+      await _repo.replaceLocal(const []);
+      await _repo.setSetting(_tokenKey, null);
+    }
+    if (updated.encode() != member.encode()) {
+      await _repo.setSetting(membershipKey, updated.encode());
+    }
+    _repo.viewOnly = updated.viewOnly;
+    return updated;
+  }
+
+  /// Back to the user's own inventory: clears what this device held of the
+  /// shared one, and the next sync fetches the user's own in full.
+  Future<void> _showOwnInventory({required bool ended}) async {
+    _repo.viewOnly = false;
+    await _repo.replaceLocal(const []);
+    await _repo.setSetting(membershipKey, null);
+    await _repo.setSetting(_tokenKey, null);
+    if (ended) await _repo.setSetting(shareEndedKey, 'true');
+    await _sharing?.setTarget(null);
+  }
+
+  /// Shows the shared inventory [share] on this device instead of the
+  /// user's own. Their own is first made safe in iCloud (refused if it
+  /// cannot be), and comes back when they leave. With [bringMine], the
+  /// user's products, locations and the rest are added to the shared
+  /// inventory too.
+  Future<void> join(AcceptedShare share, {required bool bringMine}) async {
+    if (_sharing == null) throw const JoinRefused('Sharing is not available');
+    await _exclusive(() async {
+      if (await membership() != null) {
+        throw const JoinRefused('Leave the shared inventory you are in first.');
+      }
+      await _repo.setSetting(_offKey, null);
+      await _syncOnce();
+      if (_state is! SyncIdle || (await _repo.dirtyRecords()).isNotEmpty) {
+        throw const JoinRefused(
+          "Couldn't save your inventory to iCloud first. Try again.",
+        );
+      }
+      final viewOnly = share.permission == SharePermission.readOnly;
+      final carried = bringMine && !viewOnly
+          ? await _repo.liveRecords()
+          : const <StoredRecord>[];
+      await _repo.replaceLocal(carried);
+      await _repo.setSetting(
+        membershipKey,
+        Membership(
+          ownerName: share.ownerName,
+          permission: share.permission,
+          ownerDisplayName: share.ownerDisplayName,
+        ).encode(),
+      );
+      await _repo.setSetting(_tokenKey, null);
+      _repo.viewOnly = viewOnly;
+    });
+    await syncNow();
+  }
+
+  /// Leaves the shared inventory this device shows and goes back to the
+  /// user's own. The owner's inventory is untouched.
+  Future<void> leave() async {
+    final sharing = _sharing;
+    if (sharing == null) return;
+    await _exclusive(() async {
+      final member = await membership();
+      if (member == null) return;
+      await sharing.setTarget(member.ownerName);
+      await sharing.leave(syncZoneName);
+      await _showOwnInventory(ended: false);
+    });
+    await syncNow();
+  }
+
+  /// Sharing for the inventory this device shows; null when unknown.
+  Future<ShareStatus?> shareStatus() async {
+    final sharing = _sharing;
+    if (sharing == null) return null;
+    try {
+      await sharing.setTarget((await membership())?.ownerName);
+      return await sharing.shareStatus(syncZoneName);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Shows Apple's sharing screen for the user's own inventory.
+  Future<void> presentShare() async {
+    await _sharing?.present(syncZoneName, 'Aurum inventory');
+  }
+
+  /// The invitation accepted most recently, once.
+  Future<AcceptedShare?> takeAcceptedShare() async => _sharing?.takeAccepted();
+
+  Stream<SharingEvent> get sharingEvents =>
+      _sharing?.events ?? const Stream.empty();
+
+  // ----------------------------------------------------------------- pull
 
   Future<void> _pull() async {
     var token = await _repo.setting(_tokenKey);
@@ -179,6 +356,8 @@ class SyncEngine {
       final SyncFetchResult page;
       try {
         page = await _transport.fetchChanges(syncZoneName, changeToken: token);
+      } on ShareGoneException {
+        rethrow;
       } on Object catch (error) {
         // iCloud expires old change tokens. A full fetch is always correct
         // (applying a record already held is harmless), so retry once from

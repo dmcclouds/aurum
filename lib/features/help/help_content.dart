@@ -154,6 +154,19 @@ const helpSections = <HelpSection>[
         'again, signed in to the same account, and everything returns. '
         'Without iCloud, export first: Settings › Export.',
   ]),
+  HelpSection('Sharing with family', [
+    'Settings › Share with family invites people through Messages or Mail. '
+        'For each person, choose Can make changes or View only. They need '
+        'Aurum and their own iCloud account.',
+    'When they open the invitation, their iPhone shows your inventory '
+        'instead of theirs. Theirs stays in their iCloud and comes back if '
+        'they leave. With Can make changes, they can add the products they '
+        'already have to yours when they join.',
+    'View only shows everything but changes nothing: there is no Add, Edit '
+        'or Delete.',
+    "To change someone's permission or stop sharing, open Share with family "
+        'again. To leave an inventory shared with you, tap it in Settings.',
+  ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '
         'Pro is a single payment that removes the limit, on all your devices '
@@ -182,6 +195,8 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('Privacy', [
     'Aurum has no account, no ads and no tracking.',
+    "Your inventory is shared only with people you invite, through Apple's "
+        'iCloud sharing.',
     'Label photos are read on your device and never sent anywhere.',
     'Scanning a barcode sends only its number to the FDA directory, to look '
         'the product up. Nothing that identifies you is sent with it.',

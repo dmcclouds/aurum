@@ -65,6 +65,7 @@ class QuickActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(viewOnlyProvider)) return const SizedBox.shrink();
     final service = ref.read(inventoryServiceProvider);
     final onList = product.reorder != ReorderState.none;
     return Padding(
@@ -204,6 +205,16 @@ Future<void> showProductMenu(
   VoidCallback? onOpen,
   Tell? tell,
 }) async {
+  // View only: nothing in the menu applies but Open, so press and hold
+  // simply opens the product.
+  if (ref.read(viewOnlyProvider)) {
+    if (onOpen != null) {
+      onOpen();
+    } else {
+      unawaited(context.push('/product/${product.id}'));
+    }
+    return;
+  }
   final say = _tellFor(context, tell);
   unawaited(HapticFeedback.mediumImpact());
   final action = await showPasModalSheet<_MenuAction>(
@@ -457,7 +468,7 @@ class SwipeToDelete extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => SwipeAction(
     actionKey: ValueKey('swipe-delete-${product.id}'),
     label: 'Delete',
-    enabled: enabled,
+    enabled: enabled && !ref.watch(viewOnlyProvider),
     onAction: () => deleteWithUndo(context, ref, product),
     child: child,
   );

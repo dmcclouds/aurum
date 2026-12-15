@@ -5,7 +5,8 @@ import UIKit
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   // Held for the app's lifetime: a channel object released here would stop
   // answering Dart with no error on either side.
-  private var cloudKitChannel: CloudKitChannel?
+  // Not private: SceneDelegate hands it accepted sharing invitations.
+  var cloudKitChannel: CloudKitChannel?
   private var textRecognitionChannel: TextRecognitionChannel?
   private var remindersChannel: RemindersChannel?
 
@@ -21,7 +22,11 @@ import UIKit
     // Each custom channel gets its messenger from its own registrar, the
     // same way VeraLume registers its CloudKit channel.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "CloudKitChannel") {
-      cloudKitChannel = CloudKitChannel(messenger: registrar.messenger())
+      let channel = CloudKitChannel(messenger: registrar.messenger())
+      cloudKitChannel = channel
+      // Receives the launch options of a scene opened from a sharing
+      // invitation (Flutter replays them to delegates added after launch).
+      registrar.addSceneDelegate(channel)
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "TextRecognitionChannel") {
       textRecognitionChannel = TextRecognitionChannel(messenger: registrar.messenger())

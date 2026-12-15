@@ -23,6 +23,7 @@ void main() {
       'Finding things',
       'Changing and deleting',
       'iCloud',
+      'Sharing with family',
       'Free and Pro',
       'Import and export',
       'Privacy',
@@ -43,6 +44,14 @@ void main() {
     expect(text, contains('"nat-m" or "Natrium chloratum"'));
     expect(searchRemedyNames('nat-m').first, 'Natrum muriaticum');
     expect(searchRemedyNames('Natrium chloratum').first, 'Natrum muriaticum');
+  });
+
+  test('names the sharing permissions Apple shows and Settings uses', () {
+    // Apple's sharing screen offers these two; Settings shows the same.
+    for (final words in ['Can make changes', 'View only']) {
+      expect(text, contains(words));
+    }
+    expect(text, contains('Settings › Share with family'));
   });
 
   test('never strays into medical advice', () {

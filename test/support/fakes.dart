@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:aurum/application/sharing.dart';
 import 'package:aurum/data/database.dart';
 import 'package:aurum/data/inventory_repository.dart';
 import 'package:aurum/domain/potency.dart';
@@ -86,16 +87,53 @@ class FakePurchases implements PurchaseService {
   Future<void> dispose() => _changes.close();
 }
 
-/// An in-memory iCloud zone with real change-tag semantics: a save whose
-/// tag is stale conflicts, as CloudKit's does.
-class FakeCloud implements SyncTransport {
+/// One account's iCloud zone: records with real change-tag semantics.
+class FakeZone {
   final records = <String, SyncRecord>{};
-  final _log = <(int, String, bool)>[]; // (sequence, name, deleted)
-  var _seq = 0;
+  final log = <(int, String, bool)>[]; // (sequence, name, deleted)
+  var seq = 0;
+}
+
+/// iCloud itself, shared by every device in a test: each account's zone,
+/// and who each owner shares theirs with.
+class FakeICloud {
+  final zones = <String, FakeZone>{};
+
+  /// Owner account -> member account -> permission.
+  final shares = <String, Map<String, SharePermission>>{};
+}
+
+/// One device's view of iCloud: a zone with real change-tag semantics (a
+/// save whose tag is stale conflicts, as CloudKit's does), and sharing.
+/// Devices built on the same [FakeICloud] see each other's changes.
+class FakeCloud implements SyncTransport, SharingPlatform {
+  FakeCloud({FakeICloud? world, this.accountId = 'account-1'})
+    : world = world ?? FakeICloud();
+
+  final FakeICloud world;
   CloudKitAccountStatus status = CloudKitAccountStatus.available;
-  String accountId = 'account-1';
+  String accountId;
   bool failSaves = false;
   bool expireTokens = false;
+
+  /// The owner whose shared zone sync reaches, or null for this account's.
+  String? target;
+  AcceptedShare? _accepted;
+  int presented = 0;
+  // Lives as long as the test's device.
+  // ignore: close_sinks
+  final _events = StreamController<SharingEvent>.broadcast();
+
+  FakeZone get _zone =>
+      world.zones.putIfAbsent(target ?? accountId, FakeZone.new);
+
+  /// The records in the zone this device currently syncs.
+  Map<String, SyncRecord> get records => _zone.records;
+
+  SharePermission? get _permission =>
+      target == null ? null : world.shares[target]?[accountId];
+
+  bool get _gone => target != null && _permission == null;
 
   @override
   Future<CloudKitAccountStatus> accountStatus() async => status;
@@ -111,7 +149,11 @@ class FakeCloud implements SyncTransport {
 
   SyncSaveOutcome _save(SyncRecord record) {
     if (failSaves) return SyncSaveFailed(record.recordName, 'offline');
-    final current = records[record.recordName];
+    if (_gone || _permission == SharePermission.readOnly) {
+      return SyncSaveFailed(record.recordName, 'permission failure');
+    }
+    final zone = _zone;
+    final current = zone.records[record.recordName];
     if (current != null && current.changeTag != record.changeTag) {
       return SyncSaveConflicted(record.recordName, current);
     }
@@ -119,10 +161,10 @@ class FakeCloud implements SyncTransport {
       recordName: record.recordName,
       recordType: record.recordType,
       fields: record.fields,
-      changeTag: 'tag${++_seq}',
+      changeTag: 'tag${++zone.seq}',
     );
-    records[record.recordName] = saved;
-    _log.add((_seq, record.recordName, false));
+    zone.records[record.recordName] = saved;
+    zone.log.add((zone.seq, record.recordName, false));
     return SyncSaveSucceeded(record.recordName, saved);
   }
 
@@ -133,8 +175,14 @@ class FakeCloud implements SyncTransport {
   ) async => [for (final name in names) _delete(name)];
 
   SyncDeleteOutcome _delete(String name) {
-    records.remove(name);
-    _log.add((++_seq, name, true));
+    // Offline fails deletions too.
+    if (failSaves) return SyncDeleteFailed(name, 'offline');
+    if (_gone || _permission == SharePermission.readOnly) {
+      return SyncDeleteFailed(name, 'permission failure');
+    }
+    final zone = _zone;
+    zone.records.remove(name);
+    zone.log.add((++zone.seq, name, true));
     return SyncDeleteSucceeded(name);
   }
 
@@ -143,13 +191,15 @@ class FakeCloud implements SyncTransport {
     String zoneName, {
     String? changeToken,
   }) async {
+    if (_gone) throw const ShareGoneException();
     if (expireTokens && changeToken != null) {
       throw StateError('CKError: Change Token Expired');
     }
+    final zone = _zone;
     final since = int.tryParse(changeToken ?? '') ?? 0;
     final changed = <String>{};
     final deleted = <String>{};
-    for (final (seq, name, isDelete) in _log) {
+    for (final (seq, name, isDelete) in zone.log) {
       if (seq <= since) continue;
       if (isDelete) {
         changed.remove(name);
@@ -160,12 +210,65 @@ class FakeCloud implements SyncTransport {
       }
     }
     return SyncFetchResult(
-      changedRecords: [for (final name in changed) ?records[name]],
+      changedRecords: [for (final name in changed) ?zone.records[name]],
       deletedRecordNames: deleted.toList(),
-      changeToken: '$_seq',
+      changeToken: '${zone.seq}',
       hasMore: false,
     );
   }
+
+  // -------------------------------------------------------------- sharing
+
+  @override
+  Stream<SharingEvent> get events => _events.stream;
+
+  @override
+  Future<void> setTarget(String? ownerName) async => target = ownerName;
+
+  @override
+  Future<ShareStatus> shareStatus(String zoneName) async {
+    if (target == null) {
+      return OwnerShareStatus(world.shares[accountId]?.length ?? 0);
+    }
+    final permission = _permission;
+    if (permission == null) throw const ShareGoneException();
+    return MemberShareStatus(permission, 'Alex');
+  }
+
+  @override
+  Future<void> present(String zoneName, String title) async => presented++;
+
+  @override
+  Future<void> leave(String zoneName) async =>
+      world.shares[target]?.remove(accountId);
+
+  @override
+  Future<AcceptedShare?> takeAccepted() async {
+    final accepted = _accepted;
+    _accepted = null;
+    return accepted;
+  }
+
+  /// The owner (this device's account) invites [member], who accepts: as
+  /// tapping the invitation on their iPhone would.
+  void invite(FakeCloud member, SharePermission permission) {
+    world.shares.putIfAbsent(accountId, () => {})[member.accountId] =
+        permission;
+    member._accepted = AcceptedShare(
+      zoneName: 'AurumZone',
+      ownerName: accountId,
+      permission: permission,
+      ownerDisplayName: 'Alex',
+    );
+    member._events.add(SharingEvent.accepted);
+  }
+
+  /// The owner changes [member]'s permission on Apple's sharing screen.
+  void setPermission(FakeCloud member, SharePermission permission) =>
+      world.shares[accountId]![member.accountId] = permission;
+
+  /// The owner stops sharing.
+  void stopSharing() => world.shares.remove(accountId);
 }
 
 /// A repository on its own in-memory database.

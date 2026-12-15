@@ -28,11 +28,13 @@ Future<void> main() async {
     saveCache: (pro) => repository.setSetting(_proCacheKey, '$pro'),
   );
 
+  final cloudKit = CloudKitSyncTransport();
   final services = AppServices(
     database: database,
     repository: repository,
     purchases: purchases,
-    transport: CloudKitSyncTransport(),
+    transport: cloudKit,
+    sharing: cloudKit,
     openFda: OpenFdaClient(),
     textRecognizer: VisionTextRecognizer(),
     summaryWriter: AppGroupSummaryWriter(),

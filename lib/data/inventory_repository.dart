@@ -30,6 +30,16 @@ enum RecordType {
   }
 }
 
+/// A write refused because this device shows a shared inventory as View
+/// only. The screens hide editing for view-only members; this is the last
+/// line, so nothing missed there can change the owner's data.
+class ViewOnlyException implements Exception {
+  const ViewOnlyException();
+
+  @override
+  String toString() => 'View only';
+}
+
 /// One row as the sync engine sees it.
 class StoredRecord {
   StoredRecord({
@@ -69,6 +79,12 @@ class InventoryRepository {
 
   final AurumDatabase _db;
   final DateTime Function() _clock;
+
+  /// True while this device shows a shared inventory as View only. Every
+  /// user write then throws [ViewOnlyException]; the sync engine's own
+  /// writes (applying iCloud's records) are unaffected. Set by the sync
+  /// engine.
+  bool viewOnly = false;
 
   DateTime now() => _clock();
 
@@ -284,6 +300,39 @@ class InventoryRepository {
         );
   }
 
+  /// Every live record, for carrying into a shared inventory.
+  Future<List<StoredRecord>> liveRecords() async {
+    final rows = await (_db.select(
+      _db.records,
+    )..where((r) => r.deleted.equals(false))).get();
+    return rows.map(StoredRecord._fromRow).toList();
+  }
+
+  /// Replaces every record on this device with [keep], each marked for
+  /// upload as new. For switching between the user's own inventory and a
+  /// shared one: what is replaced is safe in iCloud, which the sync engine
+  /// checks before calling this. No tombstones: nothing is deleted in
+  /// iCloud.
+  Future<void> replaceLocal(List<StoredRecord> keep) =>
+      _db.transaction(() async {
+        await _db.delete(_db.records).go();
+        for (final r in keep) {
+          await _db
+              .into(_db.records)
+              .insert(
+                RecordsCompanion.insert(
+                  recordType: r.type.name,
+                  id: r.id,
+                  payload: r.payload,
+                  updatedAt: r.updatedAt,
+                  deleted: const Value(false),
+                  dirty: const Value(true),
+                  changeTag: const Value(null),
+                ),
+              );
+        }
+      });
+
   // ------------------------------------------------------------ internals
 
   Stream<List<T>> _watch<T>(
@@ -336,8 +385,13 @@ class InventoryRepository {
             ..where((r) => r.recordType.equals(type.name) & r.id.equals(id)))
           .getSingleOrNull();
 
+  void _checkWritable() {
+    if (viewOnly) throw const ViewOnlyException();
+  }
+
   Future<void> _put(RecordType type, String id, Map<String, Object?> json) =>
       _db.transaction(() async {
+        _checkWritable();
         final existing = await _row(type, id);
         await _db
             .into(_db.records)
@@ -355,6 +409,7 @@ class InventoryRepository {
       });
 
   Future<void> _delete(RecordType type, String id) => _db.transaction(() async {
+    _checkWritable();
     // Always a tombstone, even for a row that seems never to have reached
     // iCloud: its first upload may be in flight right now, and the
     // tombstone is what makes sure iCloud ends up without it.

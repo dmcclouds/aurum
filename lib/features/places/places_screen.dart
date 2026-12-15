@@ -36,6 +36,7 @@ class PlacesScreen extends ConsumerWidget {
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final templates =
         ref.watch(templatesProvider).value ?? const <CaseTemplate>[];
+    final viewOnly = ref.watch(viewOnlyProvider);
     final unplaced = products
         .where((p) => p.locationId == null || tree[p.locationId] == null)
         .length;
@@ -45,20 +46,30 @@ class PlacesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Locations'),
         actions: [
-          TextButton(
-            key: const ValueKey('add-kit'),
-            onPressed: () => addMakerKit(context, ref),
-            child: const Text('Kits'),
-          ),
-          IconButton(
-            key: const ValueKey('new-place'),
-            tooltip: 'New location',
-            icon: const Icon(Icons.add),
-            onPressed: () => showLocationEditor(context),
-          ),
+          if (!viewOnly) ...[
+            TextButton(
+              key: const ValueKey('add-kit'),
+              onPressed: () => addMakerKit(context, ref),
+              child: const Text('Kits'),
+            ),
+            IconButton(
+              key: const ValueKey('new-place'),
+              tooltip: 'New location',
+              icon: const Icon(Icons.add),
+              onPressed: () => showLocationEditor(context),
+            ),
+          ],
         ],
       ),
-      body: tree.roots.isEmpty
+      body: tree.roots.isEmpty && viewOnly
+          ? const Center(
+              child: PasEmptyState(
+                icon: Icons.place_outlined,
+                title: 'No locations yet',
+                message: 'The shared inventory has none.',
+              ),
+            )
+          : tree.roots.isEmpty
           ? Center(
               child: PasEmptyState(
                 icon: Icons.place_outlined,
@@ -97,7 +108,9 @@ class PlacesScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                if (templates.isNotEmpty) ...[
+                // Templates exist to fill cases: nothing to do with them
+                // View only.
+                if (templates.isNotEmpty && !viewOnly) ...[
                   const SectionLabel('Case templates'),
                   CardList(
                     children: [
@@ -210,6 +223,7 @@ class LocationScreen extends ConsumerWidget {
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final now = ref.watch(clockProvider)();
     final asList = ref.watch(caseAsListProvider).value ?? false;
+    final viewOnly = ref.watch(viewOnlyProvider);
 
     if (location == null) {
       return Scaffold(
@@ -234,34 +248,39 @@ class LocationScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(location.name),
         actions: [
-          PopupMenuButton<String>(
-            key: const ValueKey('place-menu'),
-            onSelected: (choice) async {
-              final deleted = await locationAction(
-                context,
-                ref,
-                location,
-                choice,
-              );
-              if (deleted && context.mounted) context.pop();
-            },
-            itemBuilder: (_) => [
-              for (final (value, label) in _locationActions(location))
-                PopupMenuItem(
-                  key: ValueKey(value),
-                  value: value,
-                  child: Text(label),
-                ),
-            ],
-          ),
+          if (!viewOnly)
+            PopupMenuButton<String>(
+              key: const ValueKey('place-menu'),
+              onSelected: (choice) async {
+                final deleted = await locationAction(
+                  context,
+                  ref,
+                  location,
+                  choice,
+                );
+                if (deleted && context.mounted) context.pop();
+              },
+              itemBuilder: (_) => [
+                for (final (value, label) in _locationActions(location))
+                  PopupMenuItem(
+                    key: ValueKey(value),
+                    value: value,
+                    child: Text(label),
+                  ),
+              ],
+            ),
         ],
       ),
-      floatingActionButton: GoldFab(
-        key: const ValueKey('add-here'),
-        tooltip: 'Add here',
-        onPressed: () =>
-            context.push('/add', extra: AddRequest(locationId: location.id)),
-      ),
+      floatingActionButton: viewOnly
+          ? null
+          : GoldFab(
+              key: const ValueKey('add-here'),
+              tooltip: 'Add here',
+              onPressed: () => context.push(
+                '/add',
+                extra: AddRequest(locationId: location.id),
+              ),
+            ),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -325,9 +344,13 @@ class LocationScreen extends ConsumerWidget {
                       shrinkWrap: true,
                       onSlotLongPress: (occupant) =>
                           showProductMenu(context, ref, occupant),
-                      onSlotTap: (slot, occupant) => occupant == null
-                          ? _addToSlot(context, location, slot)
-                          : context.push('/product/${occupant.id}'),
+                      onSlotTap: (slot, occupant) {
+                        if (occupant != null) {
+                          context.push('/product/${occupant.id}');
+                        } else if (!viewOnly) {
+                          _addToSlot(context, location, slot);
+                        }
+                      },
                     ),
             ),
           ],
@@ -406,6 +429,8 @@ Future<void> showLocationMenu(
   WidgetRef ref,
   Location location,
 ) async {
+  // View only: a location's actions all change it.
+  if (ref.read(viewOnlyProvider)) return;
   unawaited(HapticFeedback.mediumImpact());
   final choice = await showPasModalSheet<String>(
     context: context,
@@ -598,6 +623,7 @@ class _CaseList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
+    final viewOnly = ref.watch(viewOnlyProvider);
     final tree = ref.watch(locationTreeProvider);
     final bySlot = <int, List<Product>>{};
     for (final p in products) {
@@ -649,7 +675,9 @@ class _CaseList extends ConsumerWidget {
             else
               InkWell(
                 key: ValueKey('slot-row-$slot'),
-                onTap: () => _addToSlot(context, location, slot),
+                onTap: viewOnly
+                    ? null
+                    : () => _addToSlot(context, location, slot),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: PasSpacing.standard,
@@ -667,16 +695,17 @@ class _CaseList extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          right: PasSpacing.comfortable,
+                      if (!viewOnly)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: PasSpacing.comfortable,
+                          ),
+                          child: Icon(
+                            Icons.add,
+                            size: 20,
+                            color: colors.primaryAction,
+                          ),
                         ),
-                        child: Icon(
-                          Icons.add,
-                          size: 20,
-                          color: colors.primaryAction,
-                        ),
-                      ),
                     ],
                   ),
                 ),

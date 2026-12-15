@@ -69,6 +69,7 @@ GoRouter buildRouter() => GoRouter(
     ),
     GoRoute(
       path: '/add',
+      redirect: _notViewOnly('/inventory'),
       pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
         child: ProductFormScreen(
@@ -90,6 +91,9 @@ GoRouter buildRouter() => GoRouter(
       routes: [
         GoRoute(
           path: 'edit',
+          redirect: (context, state) => _notViewOnly(
+            '/product/${state.pathParameters['id']}',
+          )(context, state),
           pageBuilder: (context, state) => MaterialPage(
             fullscreenDialog: true,
             child: ProductFormScreen(productId: state.pathParameters['id']),
@@ -103,6 +107,7 @@ GoRouter buildRouter() => GoRouter(
       routes: [
         GoRoute(
           path: 'import',
+          redirect: _notViewOnly('/settings'),
           builder: (context, state) => const ImportScreen(),
         ),
         GoRoute(path: 'help', builder: (context, state) => const HelpScreen()),
@@ -110,6 +115,14 @@ GoRouter buildRouter() => GoRouter(
     ),
   ],
 );
+
+/// Keeps a View-only member (see [viewOnlyProvider]) off a screen that
+/// changes the inventory, as a link could still lead there.
+GoRouterRedirect _notViewOnly(String instead) =>
+    (context, state) =>
+        ProviderScope.containerOf(context, listen: false).read(viewOnlyProvider)
+        ? instead
+        : null;
 
 class _TabShell extends ConsumerWidget {
   const _TabShell({required this.shell});

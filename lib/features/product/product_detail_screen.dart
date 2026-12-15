@@ -29,6 +29,8 @@ class ProductDetailScreen extends ConsumerWidget {
     final tree = ref.watch(locationTreeProvider);
     final service = ref.read(inventoryServiceProvider);
     final now = ref.watch(clockProvider)();
+    // View only: the same page, with nothing that changes the product.
+    final viewOnly = ref.watch(viewOnlyProvider);
 
     if (product == null) {
       return Scaffold(
@@ -48,11 +50,12 @@ class ProductDetailScreen extends ConsumerWidget {
       backgroundColor: colors.pageGround,
       appBar: AppBar(
         actions: [
-          TextButton(
-            key: const ValueKey('edit'),
-            onPressed: () => context.push('/product/${product.id}/edit'),
-            child: const Text('Edit'),
-          ),
+          if (!viewOnly)
+            TextButton(
+              key: const ValueKey('edit'),
+              onPressed: () => context.push('/product/${product.id}/edit'),
+              child: const Text('Edit'),
+            ),
         ],
       ),
       body: ListView(
@@ -130,22 +133,35 @@ class ProductDetailScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  QuantityStepper(
-                    value: product.quantity,
-                    onChanged: (quantity) => service.updateProduct(
-                      product.copyWith(quantity: quantity),
+                  if (viewOnly)
+                    Text(
+                      '${product.quantity}',
+                      key: const ValueKey('quantity-shown'),
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                      ),
+                    )
+                  else
+                    QuantityStepper(
+                      value: product.quantity,
+                      onChanged: (quantity) => service.updateProduct(
+                        product.copyWith(quantity: quantity),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
           ),
           const SectionLabel('Level'),
           _padded(
-            LevelPicker(
-              value: product.level,
-              onChanged: (level) =>
-                  setLevelAndTell(context, service, product, level),
+            // View only: shows the level, takes no taps.
+            IgnorePointer(
+              ignoring: viewOnly,
+              child: LevelPicker(
+                value: product.level,
+                onChanged: (level) =>
+                    setLevelAndTell(context, service, product, level),
+              ),
             ),
           ),
           const SectionLabel('Location'),
@@ -159,25 +175,28 @@ class ProductDetailScreen extends ConsumerWidget {
                     Icons.place_outlined,
                     color: colors.conclusionText,
                   ),
-                  onTap: () async {
-                    final choice = await pickLocation(
-                      context,
-                      current: product.locationId,
-                    );
-                    if (choice == null) return;
-                    final location = tree[choice.locationId];
-                    int? slot;
-                    if (location != null && location.isCase) {
-                      if (!context.mounted) return;
-                      slot = await askSlot(context, ref, location.id);
-                    }
-                    await service.updateProduct(
-                      product.copyWith(
-                        locationId: () => choice.locationId,
-                        slot: () => slot,
-                      ),
-                    );
-                  },
+                  showChevron: !viewOnly,
+                  onTap: viewOnly
+                      ? null
+                      : () async {
+                          final choice = await pickLocation(
+                            context,
+                            current: product.locationId,
+                          );
+                          if (choice == null) return;
+                          final location = tree[choice.locationId];
+                          int? slot;
+                          if (location != null && location.isCase) {
+                            if (!context.mounted) return;
+                            slot = await askSlot(context, ref, location.id);
+                          }
+                          await service.updateProduct(
+                            product.copyWith(
+                              locationId: () => choice.locationId,
+                              slot: () => slot,
+                            ),
+                          );
+                        },
                 ),
               ],
             ),
@@ -232,41 +251,43 @@ class ProductDetailScreen extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: PasSpacing.generous),
-          Center(
-            child: TextButton(
-              key: const ValueKey('delete'),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.destructiveAction,
-              ),
-              onPressed: () async {
-                final ok = await confirm(
-                  context,
-                  title: 'Delete ${product.title}?',
-                  message: 'Removes it from all devices.',
-                  action: 'Delete',
-                  destructive: true,
-                );
-                if (!ok || !context.mounted) return;
-                final messenger = ScaffoldMessenger.of(context);
-                await service.deleteProducts([product.id]);
-                if (context.mounted) context.pop();
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text('Deleted ${product.title}'),
-                    behavior: SnackBarBehavior.floating,
-                    duration: messageDuration,
-                    persist: false,
-                    action: SnackBarAction(
-                      label: 'Undo',
-                      onPressed: () => service.restoreProducts([product]),
+          if (!viewOnly) ...[
+            const SizedBox(height: PasSpacing.generous),
+            Center(
+              child: TextButton(
+                key: const ValueKey('delete'),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.destructiveAction,
+                ),
+                onPressed: () async {
+                  final ok = await confirm(
+                    context,
+                    title: 'Delete ${product.title}?',
+                    message: 'Removes it from all devices.',
+                    action: 'Delete',
+                    destructive: true,
+                  );
+                  if (!ok || !context.mounted) return;
+                  final messenger = ScaffoldMessenger.of(context);
+                  await service.deleteProducts([product.id]);
+                  if (context.mounted) context.pop();
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text('Deleted ${product.title}'),
+                      behavior: SnackBarBehavior.floating,
+                      duration: messageDuration,
+                      persist: false,
+                      action: SnackBarAction(
+                        label: 'Undo',
+                        onPressed: () => service.restoreProducts([product]),
+                      ),
                     ),
-                  ),
-                );
-              },
-              child: const Text('Delete'),
+                  );
+                },
+                child: const Text('Delete'),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -309,6 +330,7 @@ class _ReorderCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
     final service = ref.read(inventoryServiceProvider);
+    final viewOnly = ref.watch(viewOnlyProvider);
     final status = switch (product.reorder) {
       ReorderState.none => 'Not on list',
       ReorderState.needed => 'To buy',
@@ -339,37 +361,39 @@ class _ReorderCard extends ConsumerWidget {
             spacing: PasSpacing.compact,
             runSpacing: PasSpacing.compact,
             children: [
-              switch (product.reorder) {
-                ReorderState.none => PasOutlinedButton.icon(
-                  key: const ValueKey('to-buy'),
-                  dense: true,
-                  onPressed: () =>
-                      service.setReorder([product], ReorderState.needed),
-                  icon: Icons.add_shopping_cart,
-                  label: 'Add to list',
-                ),
-                ReorderState.needed => PasOutlinedButton.icon(
-                  key: const ValueKey('mark-ordered'),
-                  dense: true,
-                  onPressed: () =>
-                      service.setReorder([product], ReorderState.ordered),
-                  icon: Icons.local_shipping_outlined,
-                  label: 'Mark ordered',
-                ),
-                ReorderState.ordered => PasOutlinedButton.icon(
-                  key: const ValueKey('mark-received'),
-                  dense: true,
-                  onPressed: () => receiveProducts(context, ref, [product]),
-                  icon: Icons.inventory_outlined,
-                  label: 'Received',
-                ),
-              },
-              if (product.reorder != ReorderState.none)
-                TextButton(
-                  onPressed: () =>
-                      service.setReorder([product], ReorderState.none),
-                  child: const Text('Remove'),
-                ),
+              if (!viewOnly) ...[
+                switch (product.reorder) {
+                  ReorderState.none => PasOutlinedButton.icon(
+                    key: const ValueKey('to-buy'),
+                    dense: true,
+                    onPressed: () =>
+                        service.setReorder([product], ReorderState.needed),
+                    icon: Icons.add_shopping_cart,
+                    label: 'Add to list',
+                  ),
+                  ReorderState.needed => PasOutlinedButton.icon(
+                    key: const ValueKey('mark-ordered'),
+                    dense: true,
+                    onPressed: () =>
+                        service.setReorder([product], ReorderState.ordered),
+                    icon: Icons.local_shipping_outlined,
+                    label: 'Mark ordered',
+                  ),
+                  ReorderState.ordered => PasOutlinedButton.icon(
+                    key: const ValueKey('mark-received'),
+                    dense: true,
+                    onPressed: () => receiveProducts(context, ref, [product]),
+                    icon: Icons.inventory_outlined,
+                    label: 'Received',
+                  ),
+                },
+                if (product.reorder != ReorderState.none)
+                  TextButton(
+                    onPressed: () =>
+                        service.setReorder([product], ReorderState.none),
+                    child: const Text('Remove'),
+                  ),
+              ],
               if (url != null && url.hasScheme)
                 TextButton.icon(
                   onPressed: () =>

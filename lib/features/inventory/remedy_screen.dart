@@ -165,24 +165,25 @@ class RemedyScreen extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: PasSpacing.generous),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: PasSpacing.page,
-                  ),
-                  child: MainButton.icon(
-                    key: const ValueKey('add-to-remedy'),
-                    icon: Icons.add,
-                    label: 'Add',
-                    onPressed: () => context.push(
-                      '/add',
-                      extra: AddRequest(
-                        draft: isRemedy || products.isEmpty
-                            ? ProductDraft(name: name)
-                            : ProductDraft.copyOf(products.first),
+                if (!ref.watch(viewOnlyProvider))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PasSpacing.page,
+                    ),
+                    child: MainButton.icon(
+                      key: const ValueKey('add-to-remedy'),
+                      icon: Icons.add,
+                      label: 'Add',
+                      onPressed: () => context.push(
+                        '/add',
+                        extra: AddRequest(
+                          draft: isRemedy || products.isEmpty
+                              ? ProductDraft(name: name)
+                              : ProductDraft.copyOf(products.first),
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
     );

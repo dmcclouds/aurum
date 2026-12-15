@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:veralume_domain/domain/sync/sync_transport.dart';
 
 import '../application/inventory_service.dart';
+import '../application/sharing.dart';
 import '../application/sync_engine.dart';
 import '../data/database.dart';
 import '../data/inventory_repository.dart';
@@ -27,13 +28,17 @@ class AppServices {
     required this.textRecognizer,
     required this.summaryWriter,
     required this.reminders,
+    this.sharing,
   }) : inventory = InventoryService(repository, isPro: () => purchases.isPro),
-       sync = SyncEngine(transport, repository);
+       sync = SyncEngine(transport, repository, sharing: sharing);
 
   final AurumDatabase database;
   final InventoryRepository repository;
   final PurchaseService purchases;
   final SyncTransport transport;
+
+  /// iCloud sharing; null where the platform has none.
+  final SharingPlatform? sharing;
   final OpenFdaClient openFda;
   final TextRecognizer textRecognizer;
   final SummaryWriter summaryWriter;

@@ -27,6 +27,7 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
     final colors = context.pasColors;
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final now = ref.watch(clockProvider)();
+    final viewOnly = ref.watch(viewOnlyProvider);
     final onList = products.where((p) => p.reorder == _tab).toList();
     final byVendor = shoppingListByVendor(onList);
     final neededCount = products
@@ -100,16 +101,20 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
           for (final entry in byVendor.entries) ...[
             SectionLabel(
               entry.key ?? 'No shop set',
-              trailing: TextButton(
-                onPressed: () => _tab == ReorderState.needed
-                    ? ref
-                          .read(inventoryServiceProvider)
-                          .setReorder(entry.value, ReorderState.ordered)
-                    : receiveProducts(context, ref, entry.value),
-                child: Text(
-                  _tab == ReorderState.needed ? 'All ordered' : 'All received',
-                ),
-              ),
+              trailing: viewOnly
+                  ? null
+                  : TextButton(
+                      onPressed: () => _tab == ReorderState.needed
+                          ? ref
+                                .read(inventoryServiceProvider)
+                                .setReorder(entry.value, ReorderState.ordered)
+                          : receiveProducts(context, ref, entry.value),
+                      child: Text(
+                        _tab == ReorderState.needed
+                            ? 'All ordered'
+                            : 'All received',
+                      ),
+                    ),
             ),
             for (final product in entry.value) _ListItem(product: product),
           ],
@@ -126,16 +131,17 @@ class _ReorderScreenState extends ConsumerState<ReorderScreen> {
                       onTap: () => context.push('/product/${product.id}'),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Add to list',
-                    icon: Icon(
-                      Icons.add_shopping_cart,
-                      color: colors.primaryAction,
+                  if (!viewOnly)
+                    IconButton(
+                      tooltip: 'Add to list',
+                      icon: Icon(
+                        Icons.add_shopping_cart,
+                        color: colors.primaryAction,
+                      ),
+                      onPressed: () => ref
+                          .read(inventoryServiceProvider)
+                          .setReorder([product], ReorderState.needed),
                     ),
-                    onPressed: () => ref
-                        .read(inventoryServiceProvider)
-                        .setReorder([product], ReorderState.needed),
-                  ),
                   const SizedBox(width: PasSpacing.compact),
                 ],
               ),
@@ -157,10 +163,12 @@ class _ListItem extends ConsumerWidget {
     final service = ref.read(inventoryServiceProvider);
     final url = Uri.tryParse(product.vendorUrl ?? '');
     final needed = product.reorder == ReorderState.needed;
+    final viewOnly = ref.watch(viewOnlyProvider);
 
     return SwipeAction(
       actionKey: ValueKey('swipe-off-list-${product.id}'),
       label: 'Off list',
+      enabled: !viewOnly,
       onAction: () async {
         await service.setReorder([product], ReorderState.none);
         if (context.mounted) {
@@ -211,15 +219,16 @@ class _ListItem extends ConsumerWidget {
                   onPressed: () =>
                       launchUrl(url, mode: LaunchMode.externalApplication),
                 ),
-              TextButton(
-                key: ValueKey(
-                  '${needed ? 'ordered' : 'received'}-${product.id}',
+              if (!viewOnly)
+                TextButton(
+                  key: ValueKey(
+                    '${needed ? 'ordered' : 'received'}-${product.id}',
+                  ),
+                  onPressed: () => needed
+                      ? service.setReorder([product], ReorderState.ordered)
+                      : receiveProducts(context, ref, [product]),
+                  child: Text(needed ? 'Ordered' : 'Received'),
                 ),
-                onPressed: () => needed
-                    ? service.setReorder([product], ReorderState.ordered)
-                    : receiveProducts(context, ref, [product]),
-                child: Text(needed ? 'Ordered' : 'Received'),
-              ),
             ],
           ),
         ),

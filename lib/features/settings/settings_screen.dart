@@ -7,6 +7,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/services.dart';
+import '../../application/sharing.dart';
 import '../../application/sync_engine.dart';
 import '../../domain/free_limit.dart';
 import '../common/widgets.dart';
@@ -22,6 +23,9 @@ class SettingsScreen extends ConsumerWidget {
     final isPro = ref.watch(isProProvider).value ?? false;
     final count = ref.watch(productsProvider).value?.length ?? 0;
     final sync = ref.watch(syncStateProvider).value;
+    final member = ref.watch(membershipProvider).value;
+    final viewOnly = ref.watch(viewOnlyProvider);
+    final shareEnded = ref.watch(shareEndedProvider).value ?? false;
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -123,6 +127,20 @@ class SettingsScreen extends ConsumerWidget {
                       ? null
                       : () => ref.read(appServicesProvider).sync.syncNow(),
                 ),
+              if (shareEnded)
+                PasListRow(
+                  key: const ValueKey('share-ended'),
+                  title: 'Sharing ended',
+                  subtitle: 'This is your own inventory again',
+                  showChevron: false,
+                  trailing: const Icon(Icons.close, size: 18),
+                  onTap: () => ref
+                      .read(repositoryProvider)
+                      .setSetting(shareEndedKey, null),
+                ),
+              // Sharing needs iCloud sync working on this device.
+              if (sync is! SyncOff && sync is! SyncUnavailable)
+                const _SharingRow(),
             ],
           ),
           const SizedBox(height: PasSpacing.generous),
@@ -130,12 +148,13 @@ class SettingsScreen extends ConsumerWidget {
             backgroundColor: context.pasColors.pageGround,
             header: 'Data',
             children: [
-              PasListRow(
-                key: const ValueKey('import-row'),
-                title: 'Import',
-                subtitle: 'Add products from a CSV file',
-                onTap: () => context.push('/settings/import'),
-              ),
+              if (!viewOnly)
+                PasListRow(
+                  key: const ValueKey('import-row'),
+                  title: 'Import',
+                  subtitle: 'Add products from a CSV file',
+                  onTap: () => context.push('/settings/import'),
+                ),
               PasListRow(
                 title: 'Export',
                 subtitle: 'Everything, as a CSV file',
@@ -143,8 +162,11 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: PasSpacing.generous),
-          const _DeleteAllData(),
+          // A member's inventory is the owner's: they leave it instead.
+          if (member == null) ...[
+            const SizedBox(height: PasSpacing.generous),
+            const _DeleteAllData(),
+          ],
           const SizedBox(height: PasSpacing.generous),
           Text(
             'Aurum Apothecary keeps track of what you have. It does not give '
@@ -306,9 +328,12 @@ class _DeleteAllData extends ConsumerWidget {
           isDestructive: true,
           showChevron: false,
           onTap: () async {
+            final status = ref.read(shareStatusProvider).value;
             final ok = await showDialog<bool>(
               context: context,
-              builder: (context) => const _EraseDialog(),
+              builder: (context) => _EraseDialog(
+                sharedWith: status is OwnerShareStatus ? status.people : 0,
+              ),
             );
             if (ok != true || !context.mounted) return;
             await ref.read(inventoryServiceProvider).deleteAllData();
@@ -323,7 +348,10 @@ class _DeleteAllData extends ConsumerWidget {
 }
 
 class _EraseDialog extends StatefulWidget {
-  const _EraseDialog();
+  const _EraseDialog({this.sharedWith = 0});
+
+  /// How many people the inventory is shared with: they lose it too.
+  final int sharedWith;
 
   static const phrase = 'ERASE';
 
@@ -351,9 +379,15 @@ class _EraseDialogState extends State<_EraseDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            "Every product, location and template, on all your devices. "
-            "This can't be undone. Export first to keep a copy.",
+          Text(
+            [
+              'Every product, location and template, on all your devices.',
+              if (widget.sharedWith == 1)
+                'Also for the person you share it with.',
+              if (widget.sharedWith > 1)
+                'Also for the ${widget.sharedWith} people you share it with.',
+              "This can't be undone. Export first to keep a copy.",
+            ].join(' '),
           ),
           const SizedBox(height: PasSpacing.comfortable),
           TextField(
@@ -446,5 +480,75 @@ class _DisplaySection extends ConsumerWidget {
         ),
       ],
     );
+  }
+}
+
+/// Sharing this inventory, or the shared one this device shows.
+class _SharingRow extends ConsumerWidget {
+  const _SharingRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final member = ref.watch(membershipProvider).value;
+    if (member != null) {
+      final owner = member.ownerDisplayName;
+      return PasListRow(
+        key: const ValueKey('shared-inventory-row'),
+        title: owner == null ? 'Shared inventory' : "$owner's inventory",
+        subtitle: member.viewOnly
+            ? 'Shared with you · View only'
+            : 'Shared with you · Can make changes',
+        onTap: () => _leave(context, ref, owner),
+      );
+    }
+    final status = ref.watch(shareStatusProvider).value;
+    final people = status is OwnerShareStatus ? status.people : 0;
+    return PasListRow(
+      key: const ValueKey('share-row'),
+      title: 'Share with family',
+      subtitle: switch (people) {
+        0 => 'Let others see or change this inventory',
+        1 => 'Shared with 1 person',
+        _ => 'Shared with $people people',
+      },
+      onTap: () async {
+        try {
+          await ref.read(appServicesProvider).sync.presentShare();
+        } on Object {
+          if (context.mounted) {
+            showMessage(context, "Couldn't open sharing. Try again.");
+          }
+        }
+      },
+    );
+  }
+
+  Future<void> _leave(
+    BuildContext context,
+    WidgetRef ref,
+    String? owner,
+  ) async {
+    final whose = owner == null ? 'the shared inventory' : "$owner's inventory";
+    final ok = await confirm(
+      context,
+      title: 'Leave $whose?',
+      message:
+          'This iPhone goes back to your own inventory. '
+          '${owner == null ? 'The shared one' : "$owner's"} stays as it is.',
+      action: 'Leave',
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await ref.read(appServicesProvider).sync.leave();
+      if (context.mounted) showMessage(context, 'Back to your own inventory');
+    } on Object {
+      if (context.mounted) {
+        showMessage(
+          context,
+          "Couldn't leave. Check your connection and try again.",
+        );
+      }
+    }
   }
 }

@@ -312,7 +312,9 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     ),
                   ),
                 ),
-                if (_withRange.activeFacetCount > 0)
+                // Saved views are shared records: not for View only.
+                if (_withRange.activeFacetCount > 0 &&
+                    !ref.watch(viewOnlyProvider))
                   Center(
                     child: TextButton(
                       onPressed: _saveAsView,

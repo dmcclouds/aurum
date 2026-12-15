@@ -28,7 +28,25 @@ class CloudKitChannel: NSObject {
   private static let containerIdentifier = "iCloud.com.xaleth.aurum"
 
   private let container: CKContainer
-  private let database: CKDatabase
+  private var channel: FlutterMethodChannel?
+
+  /// Whose inventory this device syncs. nil: the user's own, in their
+  /// private database. Otherwise the owner of a shared inventory this user
+  /// joined, whose zone is reached through the shared database. Set by Dart
+  /// (`setTarget`) before every sync run; never stored here.
+  private var sharedOwnerName: String?
+
+  private var database: CKDatabase {
+    sharedOwnerName == nil ? container.privateCloudDatabase : container.sharedCloudDatabase
+  }
+
+  /// A share accepted from an invitation, waiting for Dart to take it
+  /// (`takeAcceptedShare`). Kept until taken, so an invitation opened on a
+  /// cold launch, before Dart is listening, is not lost.
+  private var acceptedShare: [String: Any?]?
+
+  /// The sharing screen currently shown, held so its delegate stays alive.
+  private var sharingController: UICloudSharingController?
 
   /// Zones this session has already confirmed exist — `CKModifyRecordZonesOperation`
   /// treats saving an already-existing zone as a cheap no-op success, so
@@ -39,10 +57,10 @@ class CloudKitChannel: NSObject {
 
   init(messenger: FlutterBinaryMessenger) {
     self.container = CKContainer(identifier: Self.containerIdentifier)
-    self.database = container.privateCloudDatabase
     super.init()
 
     let channel = FlutterMethodChannel(name: "com.xaleth.aurum/cloudkit", binaryMessenger: messenger)
+    self.channel = channel
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self = self else { return }
       let args = call.arguments as? [String: Any?]
@@ -63,6 +81,22 @@ class CloudKitChannel: NSObject {
         let zoneName = args?["zoneName"] as? String ?? ""
         let changeToken = args?["changeToken"] as? String
         self.fetchChanges(zoneName: zoneName, changeToken: changeToken, result: result)
+      case "setTarget":
+        self.sharedOwnerName = args?["ownerName"] as? String
+        result(nil)
+      case "shareStatus":
+        let zoneName = args?["zoneName"] as? String ?? ""
+        self.shareStatus(zoneName: zoneName, result: result)
+      case "presentShare":
+        let zoneName = args?["zoneName"] as? String ?? ""
+        let title = args?["title"] as? String ?? ""
+        self.presentShare(zoneName: zoneName, title: title, result: result)
+      case "leaveShare":
+        let zoneName = args?["zoneName"] as? String ?? ""
+        self.leaveShare(zoneName: zoneName, result: result)
+      case "takeAcceptedShare":
+        result(self.acceptedShare)
+        self.acceptedShare = nil
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -174,6 +208,11 @@ class CloudKitChannel: NSObject {
   }
 
   private func zoneID(for zoneName: String) -> CKRecordZone.ID {
+    CKRecordZone.ID(zoneName: zoneName, ownerName: sharedOwnerName ?? CKCurrentUserDefaultName)
+  }
+
+  /// The user's own zone, whatever the current target.
+  private func ownZoneID(for zoneName: String) -> CKRecordZone.ID {
     CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
   }
 
@@ -182,6 +221,12 @@ class CloudKitChannel: NSObject {
   /// contract. Every one of the three real operations below calls this
   /// first; none of them assume the zone already exists.
   private func ensureZoneExists(zoneName: String, completion: @escaping (Error?) -> Void) {
+    // A shared zone is the owner's: a member cannot create it, and if it is
+    // gone the fetch says so (`shareGone`).
+    if sharedOwnerName != nil {
+      completion(nil)
+      return
+    }
     if ensuredZoneNames.contains(zoneName) {
       completion(nil)
       return
@@ -490,9 +535,14 @@ class CloudKitChannel: NSObject {
         }
         DispatchQueue.main.async {
           if let fetchError = fetchError {
+            // The owner stopped sharing or removed this user: the shared
+            // zone is gone for them. Named apart from every other failure,
+            // because it is the only one after which Aurum switches this
+            // device back to the user's own inventory.
+            let gone = self.sharedOwnerName != nil && Self.isShareGone(fetchError)
             result(
               FlutterError(
-                code: "fetchChangesFailed",
+                code: gone ? "shareGone" : "fetchChangesFailed",
                 message: Self.describe(fetchError),
                 details: Self.retryAfterSeconds(fetchError).map {
                   ["retryAfterSeconds": $0]
@@ -511,6 +561,217 @@ class CloudKitChannel: NSObject {
       }
       self.database.add(operation)
     }
+  }
+
+  // MARK: - Sharing
+
+  /// True when [error] says the shared zone is no longer reachable by this
+  /// user: deleted, unshared, or their access removed.
+  private static func isShareGone(_ error: Error) -> Bool {
+    guard let ckError = error as? CKError else { return false }
+    let goneCodes: Set<CKError.Code> = [.zoneNotFound, .userDeletedZone, .unknownItem]
+    if goneCodes.contains(ckError.code) { return true }
+    if let partials = ckError.partialErrorsByItemID, !partials.isEmpty {
+      return partials.values.allSatisfy { ($0 as? CKError).map { goneCodes.contains($0.code) } ?? false }
+    }
+    return false
+  }
+
+  private static func permissionString(_ permission: CKShare.ParticipantPermission) -> String {
+    switch permission {
+    case .readWrite: return "readWrite"
+    case .readOnly: return "readOnly"
+    default: return "none"
+    }
+  }
+
+  private static func ownerDisplayName(_ share: CKShare) -> String? {
+    guard let components = share.owner.userIdentity.nameComponents else { return nil }
+    let name = PersonNameComponentsFormatter.localizedString(from: components, style: .default)
+    return name.isEmpty ? nil : name
+  }
+
+  private func zoneWideShareID(in zoneID: CKRecordZone.ID) -> CKRecord.ID {
+    CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)
+  }
+
+  /// For a member: their permission and the owner's name, or `shareGone`.
+  /// For the owner: whether the inventory is shared, and with how many.
+  private func shareStatus(zoneName: String, result: @escaping FlutterResult) {
+    let member = sharedOwnerName != nil
+    let shareID = zoneWideShareID(in: member ? zoneID(for: zoneName) : ownZoneID(for: zoneName))
+    let db = member ? container.sharedCloudDatabase : container.privateCloudDatabase
+    db.fetch(withRecordID: shareID) { record, error in
+      DispatchQueue.main.async {
+        if let error = error {
+          if !member, (error as? CKError)?.code == .unknownItem
+            || (error as? CKError)?.code == .zoneNotFound
+          {
+            result(["role": "owner", "people": 0])
+          } else if member, Self.isShareGone(error) {
+            result(FlutterError(code: "shareGone", message: Self.describe(error), details: nil))
+          } else {
+            result(FlutterError(code: "shareStatusFailed", message: Self.describe(error), details: nil))
+          }
+          return
+        }
+        guard let share = record as? CKShare else {
+          result(["role": member ? "member" : "owner", "people": 0])
+          return
+        }
+        if member {
+          result([
+            "role": "member",
+            "permission": Self.permissionString(share.currentUserParticipant?.permission ?? .unknown),
+            "ownerName": Self.ownerDisplayName(share),
+          ])
+        } else {
+          let people = share.participants.filter { $0.role != .owner }.count
+          result(["role": "owner", "people": people])
+        }
+      }
+    }
+  }
+
+  /// Shows Apple's sharing screen for the user's own inventory, creating
+  /// the share first if there is none. Invitations, permissions (Can make
+  /// changes / View only), removing people and Stop Sharing all happen on
+  /// that screen. Dart hears `shareChanged` after a change there.
+  private func presentShare(zoneName: String, title: String, result: @escaping FlutterResult) {
+    // Only the user's own inventory is shared from here; Dart never offers
+    // it to a member.
+    guard sharedOwnerName == nil else {
+      result(FlutterError(code: "shareFailed", message: "A member cannot share", details: nil))
+      return
+    }
+    // The zone must exist before it can be shared: a new user may not have
+    // synced yet.
+    ensureZoneExists(zoneName: zoneName) { [weak self] zoneError in
+      guard let self = self else { return }
+      if let zoneError = zoneError {
+        DispatchQueue.main.async {
+          result(FlutterError(code: "shareFailed", message: Self.describe(zoneError), details: nil))
+        }
+        return
+      }
+      self.fetchOrCreateShare(zoneName: zoneName, title: title, result: result)
+    }
+  }
+
+  private func fetchOrCreateShare(zoneName: String, title: String, result: @escaping FlutterResult) {
+    let zoneID = ownZoneID(for: zoneName)
+    let db = container.privateCloudDatabase
+    db.fetch(withRecordID: zoneWideShareID(in: zoneID)) { [weak self] record, error in
+      guard let self = self else { return }
+      if let share = record as? CKShare {
+        DispatchQueue.main.async { self.showSharingController(share: share, result: result) }
+        return
+      }
+      if let error = error, (error as? CKError)?.code != .unknownItem {
+        DispatchQueue.main.async {
+          result(FlutterError(code: "shareFailed", message: Self.describe(error), details: nil))
+        }
+        return
+      }
+      let share = CKShare(recordZoneID: zoneID)
+      share[CKShare.SystemFieldKey.title] = title as CKRecordValue
+      // Nobody gets in by the link alone: only people the owner invites.
+      share.publicPermission = .none
+      let operation = CKModifyRecordsOperation(recordsToSave: [share], recordIDsToDelete: nil)
+      operation.modifyRecordsCompletionBlock = { saved, _, saveError in
+        DispatchQueue.main.async {
+          if let saveError = saveError {
+            result(FlutterError(code: "shareFailed", message: Self.describe(saveError), details: nil))
+            return
+          }
+          let savedShare = (saved?.first as? CKShare) ?? share
+          self.showSharingController(share: savedShare, result: result)
+        }
+      }
+      db.add(operation)
+    }
+  }
+
+  private func showSharingController(share: CKShare, result: @escaping FlutterResult) {
+    guard let presenter = Self.topViewController() else {
+      result(FlutterError(code: "shareFailed", message: "Nothing to present on", details: nil))
+      return
+    }
+    let controller = UICloudSharingController(share: share, container: container)
+    controller.availablePermissions = [.allowPrivate, .allowReadWrite, .allowReadOnly]
+    controller.delegate = self
+    // iPad shows it as a popover, which needs an anchor.
+    if let popover = controller.popoverPresentationController {
+      popover.sourceView = presenter.view
+      popover.sourceRect = CGRect(
+        x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0)
+      popover.permittedArrowDirections = []
+    }
+    sharingController = controller
+    presenter.present(controller, animated: true)
+    result(nil)
+  }
+
+  private static func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let window = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }
+    var top = window?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
+  }
+
+  /// A member leaves: deleting the shared zone from their shared database
+  /// removes them from the share. The owner's data is untouched.
+  private func leaveShare(zoneName: String, result: @escaping FlutterResult) {
+    guard let owner = sharedOwnerName else {
+      result(nil)
+      return
+    }
+    let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: owner)
+    let operation = CKModifyRecordZonesOperation(recordZonesToSave: nil, recordZoneIDsToDelete: [zoneID])
+    operation.modifyRecordZonesCompletionBlock = { _, _, error in
+      DispatchQueue.main.async {
+        // Already gone counts as left.
+        if let error = error, !Self.isShareGone(error) {
+          result(FlutterError(code: "leaveFailed", message: Self.describe(error), details: nil))
+        } else {
+          result(nil)
+        }
+      }
+    }
+    container.sharedCloudDatabase.add(operation)
+  }
+
+  /// Accepts an invitation the user tapped (see SceneDelegate), then tells
+  /// Dart, which asks whether to join.
+  func acceptShare(_ metadata: CKShare.Metadata) {
+    let operation = CKAcceptSharesOperation(shareMetadatas: [metadata])
+    operation.perShareResultBlock = { [weak self] acceptedMetadata, shareResult in
+      DispatchQueue.main.async {
+        guard let self = self else { return }
+        let zoneID = acceptedMetadata.share.recordID.zoneID
+        switch shareResult {
+        case .success(let share):
+          self.acceptedShare = [
+            "zoneName": zoneID.zoneName,
+            "ownerName": zoneID.ownerName,
+            "permission": Self.permissionString(acceptedMetadata.participantPermission),
+            "ownerDisplayName": Self.ownerDisplayName(share),
+          ]
+        case .failure(let error):
+          self.acceptedShare = [
+            "error": Self.describe(error)
+          ]
+        }
+        self.channel?.invokeMethod("shareAccepted", arguments: nil)
+      }
+    }
+    // The invitation can come from another container only by mistake;
+    // accepting it there would never reach Aurum's data.
+    guard metadata.containerIdentifier == Self.containerIdentifier else { return }
+    container.add(operation)
   }
 
   // MARK: - Record <-> wire-format encoding
@@ -574,3 +835,39 @@ class CloudKitChannel: NSObject {
     return try? NSKeyedUnarchiver.unarchivedObject(ofClass: CKServerChangeToken.self, from: data)
   }
 }
+
+extension CloudKitChannel: UICloudSharingControllerDelegate {
+  func itemTitle(for csc: UICloudSharingController) -> String? {
+    "Aurum inventory"
+  }
+
+  func cloudSharingController(
+    _ csc: UICloudSharingController, failedToSaveShareWithError error: Error
+  ) {
+    channel?.invokeMethod("shareChanged", arguments: nil)
+  }
+
+  func cloudSharingControllerDidSaveShare(_ csc: UICloudSharingController) {
+    channel?.invokeMethod("shareChanged", arguments: nil)
+  }
+
+  func cloudSharingControllerDidStopSharing(_ csc: UICloudSharingController) {
+    channel?.invokeMethod("shareChanged", arguments: nil)
+  }
+}
+
+extension CloudKitChannel: FlutterSceneLifeCycleDelegate {
+  /// Aurum opened from a sharing invitation: accept it. Returns false so
+  /// Flutter and other plugins still handle the connection as usual.
+  func scene(
+    _ scene: UIScene,
+    willConnectTo session: UISceneSession,
+    options connectionOptions: UIScene.ConnectionOptions?
+  ) -> Bool {
+    if let metadata = connectionOptions?.cloudKitShareMetadata {
+      acceptShare(metadata)
+    }
+    return false
+  }
+}
+

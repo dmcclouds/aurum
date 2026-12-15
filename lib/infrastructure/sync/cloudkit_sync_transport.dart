@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:veralume_domain/domain/sync/sync_transport.dart';
+
+import '../../application/sharing.dart';
 
 /// Thin `MethodChannel` wrapper around `ios/Runner/CloudKitChannel.swift`.
 ///
@@ -7,8 +11,24 @@ import 'package:veralume_domain/domain/sync/sync_transport.dart';
 /// channel name changed, so both apps share one proven CloudKit layer.
 /// Keep the two in step. Community CloudKit packages were evaluated for
 /// VeraLume and lack custom zones and incremental fetch, which sync needs.
-class CloudKitSyncTransport implements SyncTransport {
+///
+/// Also Aurum's iCloud sharing ([SharingPlatform]), over the same channel:
+/// sharing decides which zone the sync calls reach.
+class CloudKitSyncTransport implements SyncTransport, SharingPlatform {
+  CloudKitSyncTransport() {
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'shareAccepted':
+          _events.add(SharingEvent.accepted);
+        case 'shareChanged':
+          _events.add(SharingEvent.changed);
+      }
+      return null;
+    });
+  }
+
   static const _channel = MethodChannel('com.xaleth.aurum/cloudkit');
+  final _events = StreamController<SharingEvent>.broadcast();
 
   @override
   Future<CloudKitAccountStatus> accountStatus() async {
@@ -111,10 +131,16 @@ class CloudKitSyncTransport implements SyncTransport {
     String zoneName, {
     String? changeToken,
   }) async {
-    final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
-      'fetchChanges',
-      {'zoneName': zoneName, 'changeToken': changeToken},
-    );
+    final Map<Object?, Object?>? raw;
+    try {
+      raw = await _channel.invokeMethod<Map<Object?, Object?>>('fetchChanges', {
+        'zoneName': zoneName,
+        'changeToken': changeToken,
+      });
+    } on PlatformException catch (error) {
+      if (error.code == 'shareGone') throw const ShareGoneException();
+      rethrow;
+    }
     if (raw == null) {
       return SyncFetchResult(
         changedRecords: const [],
@@ -134,6 +160,70 @@ class CloudKitSyncTransport implements SyncTransport {
       deletedRecordNames: deleted,
       changeToken: raw['changeToken'] as String?,
       hasMore: raw['hasMore'] as bool? ?? false,
+    );
+  }
+
+  // -------------------------------------------------------------- sharing
+
+  @override
+  Stream<SharingEvent> get events => _events.stream;
+
+  @override
+  Future<void> setTarget(String? ownerName) =>
+      _channel.invokeMethod<void>('setTarget', {'ownerName': ownerName});
+
+  @override
+  Future<ShareStatus> shareStatus(String zoneName) async {
+    final Map<Object?, Object?>? raw;
+    try {
+      raw = await _channel.invokeMethod<Map<Object?, Object?>>('shareStatus', {
+        'zoneName': zoneName,
+      });
+    } on PlatformException catch (error) {
+      if (error.code == 'shareGone') throw const ShareGoneException();
+      rethrow;
+    }
+    if (raw?['role'] == 'member') {
+      return MemberShareStatus(
+        // A permission this version does not know is treated as the safe
+        // one.
+        SharePermission.fromName(raw?['permission'] as String?) ??
+            SharePermission.readOnly,
+        raw?['ownerName'] as String?,
+      );
+    }
+    return OwnerShareStatus((raw?['people'] as int?) ?? 0);
+  }
+
+  @override
+  Future<void> present(String zoneName, String title) =>
+      _channel.invokeMethod<void>('presentShare', {
+        'zoneName': zoneName,
+        'title': title,
+      });
+
+  @override
+  Future<void> leave(String zoneName) =>
+      _channel.invokeMethod<void>('leaveShare', {'zoneName': zoneName});
+
+  @override
+  Future<AcceptedShare?> takeAccepted() async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'takeAcceptedShare',
+    );
+    if (raw == null) return null;
+    final error = raw['error'];
+    if (error is String) throw StateError(error);
+    final zoneName = raw['zoneName'];
+    final ownerName = raw['ownerName'];
+    if (zoneName is! String || ownerName is! String) return null;
+    return AcceptedShare(
+      zoneName: zoneName,
+      ownerName: ownerName,
+      permission:
+          SharePermission.fromName(raw['permission'] as String?) ??
+          SharePermission.readOnly,
+      ownerDisplayName: raw['ownerDisplayName'] as String?,
     );
   }
 

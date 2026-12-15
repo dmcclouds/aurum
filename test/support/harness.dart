@@ -62,16 +62,18 @@ class TestApp {
   static TestApp create({
     bool pro = false,
     Map<String, Map<String, Object?>> fda = const {},
+    FakeCloud? cloud,
   }) {
     final clock = TestClock(DateTime(2026, 3, 1, 9));
     final db = memoryDatabase();
     final purchases = FakePurchases(isPro: pro);
-    final cloud = FakeCloud();
+    cloud ??= FakeCloud();
     final services = AppServices(
       database: db,
       repository: InventoryRepository(db, clock: clock.call),
       purchases: purchases,
       transport: cloud,
+      sharing: cloud,
       openFda: OpenFdaClient(
         client: MockClient((request) async {
           final search = request.url.queryParameters['search'] ?? '';

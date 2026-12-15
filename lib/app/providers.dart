@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/inventory_service.dart';
+import '../application/sharing.dart';
 import '../application/sync_engine.dart';
 import '../data/inventory_repository.dart';
 import '../domain/barcode_entry.dart';
@@ -318,3 +319,38 @@ Future<EntryDefaults> readEntryDefaults(InventoryRepository repo) async {
 
 Future<void> saveEntryDefaults(InventoryRepository repo, EntryDefaults d) =>
     repo.setSetting(_defaultsKey, jsonEncode(d.toJson()));
+
+/// The shared inventory this device shows, or null for the user's own.
+final membershipProvider = StreamProvider<Membership?>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(membershipKey)
+      .map(Membership.decode),
+);
+
+/// True while this device shows a shared inventory as View only: editing
+/// is hidden. The repository refuses writes then too.
+final viewOnlyProvider = Provider<bool>(
+  (ref) => ref.watch(membershipProvider).value?.viewOnly ?? false,
+);
+
+/// The owner stopped sharing and this device went back to the user's own
+/// inventory; Settings says so until dismissed.
+final shareEndedProvider = StreamProvider<bool>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(shareEndedKey)
+      .map((value) => value == 'true'),
+);
+
+/// Sharing for this device's inventory, refreshed after each sync and each
+/// change on Apple's sharing screen.
+final shareStatusProvider = FutureProvider<ShareStatus?>((ref) async {
+  final sync = ref.watch(appServicesProvider).sync;
+  ref.watch(syncStateProvider);
+  final subscription = sync.sharingEvents.listen((event) {
+    if (event == SharingEvent.changed) ref.invalidateSelf();
+  });
+  ref.onDispose(subscription.cancel);
+  return sync.shareStatus();
+});
