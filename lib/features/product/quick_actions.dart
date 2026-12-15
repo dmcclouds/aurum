@@ -183,7 +183,8 @@ void changeCount(
   }
 }
 
-/// What a product is and where, with − and + beside each place, Move…,
+/// What a product is and where, with − and + beside each place (tap one to
+/// move it),
 /// and the Reorder list: the Find sheet and a row's press-and-hold menu.
 class ProductPanel extends ConsumerWidget {
   const ProductPanel({required this.product, required this.tell, super.key});
@@ -247,17 +248,14 @@ class ProductPanel extends ConsumerWidget {
                       count,
                       tell: tell,
                     ),
-                    trailing: (index) => TextButton(
-                      key: ValueKey('move-$index'),
-                      onPressed: () => moveAndTell(
-                        context,
-                        ref,
-                        product,
-                        product.places[index],
-                        tell: tell,
-                      ),
-                      child: const Text('Move…'),
+                    onTap: (index) => moveAndTell(
+                      context,
+                      ref,
+                      product,
+                      product.places[index],
+                      tell: tell,
                     ),
+                    tapHint: 'Move',
                   ),
           ),
         if (!viewOnly)

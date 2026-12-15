@@ -458,7 +458,7 @@ class QuantityStepper extends StatelessWidget {
               if (number != null && number >= min) onChanged(number);
             },
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 56, minHeight: 44),
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               child: Center(
                 child: Text(
                   '$value',

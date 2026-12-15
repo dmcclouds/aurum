@@ -47,7 +47,7 @@ class PlaceRows extends ConsumerWidget {
     required this.places,
     required this.onCount,
     this.onTap,
-    this.trailing,
+    this.tapHint,
     this.min = 0,
     this.hint,
     super.key,
@@ -58,11 +58,12 @@ class PlaceRows extends ConsumerWidget {
   /// The count of [places] at an index changed.
   final void Function(int index, int count) onCount;
 
-  /// A tap on a place's name, to change the place.
+  /// A tap on a place's name: to change the place, or to move what is
+  /// there.
   final void Function(int index)? onTap;
 
-  /// Extra controls after a row's stepper ("Move…").
-  final Widget Function(int index)? trailing;
+  /// What a tap on a place's name does, for VoiceOver: "Move".
+  final String? tapHint;
   final int min;
 
   /// Under a place's name: "next free" for a suggested slot.
@@ -81,32 +82,35 @@ class PlaceRows extends ConsumerWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: InkWell(
-                    key: ValueKey('place-name-$index'),
-                    onTap: onTap == null ? null : () => onTap!(index),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: PasSpacing.standard,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            placeLabel(tree, stock),
-                            style: PasTypography.bodyLarge.copyWith(
-                              color: onTap == null
-                                  ? colors.evidenceText
-                                  : colors.primaryAction,
-                            ),
-                          ),
-                          if (hint?.call(index) case final text?)
+                  child: Semantics(
+                    hint: tapHint,
+                    child: InkWell(
+                      key: ValueKey('place-name-$index'),
+                      onTap: onTap == null ? null : () => onTap!(index),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: PasSpacing.standard,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              text,
-                              style: PasTypography.caption.copyWith(
-                                color: colors.conclusionText,
+                              placeLabel(tree, stock),
+                              style: PasTypography.bodyLarge.copyWith(
+                                color: onTap == null
+                                    ? colors.evidenceText
+                                    : colors.primaryAction,
                               ),
                             ),
-                        ],
+                            if (hint?.call(index) case final text?)
+                              Text(
+                                text,
+                                style: PasTypography.caption.copyWith(
+                                  color: colors.conclusionText,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -118,7 +122,6 @@ class PlaceRows extends ConsumerWidget {
                   label: placeLabel(tree, stock),
                   onChanged: (count) => onCount(index, count),
                 ),
-                ?trailing?.call(index),
                 const SizedBox(width: PasSpacing.compact),
               ],
             ),

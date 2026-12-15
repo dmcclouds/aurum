@@ -143,7 +143,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('quantity-plus-0')));
     expect((await _stored(app)).quantity, 2);
 
-    await tapAndSettle(tester, find.byKey(const ValueKey('move-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-name-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('how-many-ok')));
     await tapAndSettle(tester, find.text('Car').last);
     expect((await _stored(app)).places, const [

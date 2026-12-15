@@ -26,7 +26,7 @@ before each release.
 - [ ] The label camera shows a frame with dimmed surroundings. Text outside the frame (a second
       label, a shelf tag) is not read; text slightly over the edge still is.
 - [ ] Scan a product you own: the sheet says how many you have and where, with − and + beside each
-      location, Move…, Add to Reorder list and Open product. Taking the last one shows "…: out"
+      location (tap one to move it), Add to Reorder list and Open product. Taking the last one shows "…: out"
       in the sheet with Undo and Reorder.
 - [ ] Press and hold a product on a remedy page opens the menu (with a haptic), not the product.
 - [ ] The barcode scanner only scans a barcode inside its frame: hold two tubes so one code is
@@ -54,8 +54,8 @@ before each release.
       you type 40. "N in all" adds them up.
 - [ ] Taking the last one: the product stays (notes, barcode kept) and shows Out; the message reads
       "…: out · Removed from Kitchen" with Undo and Reorder. Reorder puts it on the list.
-- [ ] Move… on a location with 3 asks How many?; with 1 it goes straight to where. Undo puts it
-      back.
+- [ ] Tapping a location with 3 asks How many?; with 1 it goes straight to where. Undo puts it
+      back. On a product page, "Basement" and similar names fit on one line.
 - [ ] Add to another place, then Received on the Reorder list: it starts where the last one was.
 - [ ] Add something you have (same remedy, potency, maker): "You have this · Saving adds to it."
       shows with its current locations; saving adds the new location. "Save as new product

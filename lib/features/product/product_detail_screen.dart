@@ -139,12 +139,9 @@ class ProductDetailScreen extends ConsumerWidget {
                 places: product.places,
                 onCount: (index, count) =>
                     changeCount(context, ref, product, index, count),
-                trailing: (index) => TextButton(
-                  key: ValueKey('move-$index'),
-                  onPressed: () =>
-                      moveAndTell(context, ref, product, product.places[index]),
-                  child: const Text('Move…'),
-                ),
+                onTap: (index) =>
+                    moveAndTell(context, ref, product, product.places[index]),
+                tapHint: 'Move',
               ),
             ),
           if (!viewOnly) ...[

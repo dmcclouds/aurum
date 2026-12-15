@@ -2,6 +2,7 @@ import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
@@ -145,7 +146,7 @@ void main() {
     await showProducts(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
 
-    await tapAndSettle(tester, find.byKey(const ValueKey('move-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-name-0')));
     expect(find.text('How many?'), findsOneWidget);
     await tapAndSettle(
       tester,
@@ -160,7 +161,7 @@ void main() {
     expect(find.text('Moved to Car'), findsOneWidget);
 
     // One in the kitchen: straight to where.
-    await tapAndSettle(tester, find.byKey(const ValueKey('move-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-name-0')));
     expect(find.text('How many?'), findsNothing);
     await tapAndSettle(tester, find.text('Car').last);
     expect((await app.repo.product('a'))!.places, const [
@@ -169,6 +170,46 @@ void main() {
 
     await tapAndSettle(tester, find.text('Undo'));
     expect((await app.repo.product('a'))!.places, hasLength(2));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Where it is gives a location its whole name on one line, and '
+      'tapping it moves', (tester) async {
+    final app = TestApp.create();
+    final basement = await app.services.inventory.createLocation(
+      name: 'Basement',
+    );
+    final kitchen = await app.services.inventory.createLocation(
+      name: 'Kitchen',
+    );
+    await app.repo.saveProduct(
+      _arnica(
+        places: [
+          Stock(locationId: basement.id, count: 12),
+          Stock(locationId: kitchen.id),
+        ],
+      ),
+    );
+    await app.launch(tester);
+    await showProducts(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+
+    // No Move… button: the name has the room, so it does not wrap.
+    expect(find.text('Move…'), findsNothing);
+    expect(
+      tester.getSize(find.text('Basement')).height,
+      tester.getSize(find.text('Kitchen')).height,
+    );
+    // VoiceOver: "Basement … Move".
+    final name = tester
+        .getSemantics(find.byKey(const ValueKey('place-name-0')))
+        .getSemanticsData();
+    expect(name.label, contains('Basement'));
+    expect(name.hint, 'Move');
+    expect(name.hasAction(SemanticsAction.tap), isTrue);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-name-0')));
+    expect(find.text('How many?'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

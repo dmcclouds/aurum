@@ -67,8 +67,8 @@ const helpSections = <HelpSection>[
         'are. Where it is lists each location with how many are there: '
         'Kitchen 2, Travel kit slot 3.',
     'Use − and + beside a location as you use one up or add one. Add to '
-        'another place keeps some somewhere else. Move… moves them, and asks '
-        'how many if there is more than one.',
+        'another place keeps some somewhere else. Tap a location to move '
+        'what is there; it asks how many if there is more than one.',
     'When the last one goes, the product shows Out and is kept, with its '
         'notes and barcode. The message offers Reorder to put it on the list.',
     'The count at the top of the Inventory tab includes every one: a product '
@@ -124,9 +124,9 @@ const helpSections = <HelpSection>[
         'product shows the rest. If you have none, Add it adds it.',
   ]),
   HelpSection('Changing and deleting', [
-    'Open a product and tap Edit to change it.',
-    'Press and hold a product for its locations with − and +, Move…, the '
-        'Reorder list and Open product.',
+    'Open a product and tap Edit to change it or add a note.',
+    'Press and hold a product for its locations with − and + (tap one to '
+        'move it), the Reorder list and Open product.',
     'To move or delete several at once, tap Select on the Inventory tab, '
         'tap each one, then choose Move, Reorder or Delete. Move moves every '
         'one of each product.',
