@@ -276,6 +276,7 @@ Future<bool> confirm(
   required String action,
   String? message,
   bool destructive = false,
+  String cancelLabel = 'Cancel',
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -284,10 +285,12 @@ Future<bool> confirm(
       content: message == null ? null : Text(message),
       actions: [
         TextButton(
+          key: const ValueKey('confirm-cancel'),
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(cancelLabel),
         ),
         TextButton(
+          key: const ValueKey('confirm-action'),
           onPressed: () => Navigator.pop(context, true),
           style: destructive
               ? TextButton.styleFrom(

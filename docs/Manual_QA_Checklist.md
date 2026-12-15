@@ -123,6 +123,10 @@ of its own.
       search box empty and Filter · 1.
 - [ ] Messages read short: "Arnica montana 30C · 4 in all", "Moved to Car".
 - [ ] Adding from the + inside a location opens Add with no glitch in the transition.
+- [ ] On Add or Edit, Cancel with nothing changed closes at once. After typing anything, it asks
+      Discard changes? with Keep editing and Discard.
+- [ ] Remedies › a remedy › its only product › Delete product: you land on the list, not an empty
+      page, and Undo brings it back.
 - [ ] Swiping a product row does nothing. On the Reorder list, swipe left shows Off list; it doesn't
       fight the iOS back swipe or vertical scrolling.
 - [ ] Press and hold a product row, a location row and a filled slot: each opens its menu. A product

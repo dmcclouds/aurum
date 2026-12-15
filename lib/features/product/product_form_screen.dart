@@ -95,7 +95,50 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   String? _nameError;
   bool _saving = false;
 
+  /// The form as it was opened (or last saved, with Save and add another),
+  /// to tell whether Cancel would lose anything.
+  String? _baseline;
+
   bool get _isEdit => widget.productId != null;
+
+  /// Everything the form holds, as one value to compare.
+  String _snapshot() => [
+    _kind.name,
+    for (final c in [
+      _name,
+      _potency,
+      _strength,
+      _maker,
+      _sizeAmount,
+      _barcode,
+      _pelletSize,
+      _notes,
+    ])
+      c.text.trim(),
+    _form,
+    _sizeUnit,
+    _tags.join(','),
+    for (final p in _places) '${p.locationId}/${p.slot}/${p.count}',
+    for (final row in _ingredients)
+      '${row.name.text.trim()}/${row.potency.text.trim()}',
+  ].join('|');
+
+  bool get _changed => _baseline != null && _snapshot() != _baseline;
+
+  /// Cancel, or a back gesture: asks first when something would be lost.
+  Future<void> _cancel() async {
+    if (_changed) {
+      final discard = await confirm(
+        context,
+        title: 'Discard changes?',
+        action: 'Discard',
+        cancelLabel: 'Keep editing',
+        destructive: true,
+      );
+      if (!discard || !mounted) return;
+    }
+    context.pop();
+  }
 
   @override
   void initState() {
@@ -130,6 +173,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
     if (!mounted) return;
     setState(() => _loading = false);
+    _baseline = _snapshot();
     if (widget.request.scan) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scan());
     }
@@ -506,6 +550,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _places = [Stock(locationId: _places.firstOrNull?.locationId)];
       _suggestSlot();
     });
+    _baseline = _snapshot();
   }
 
   // ------------------------------------------------------------------- UI
@@ -518,12 +563,23 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         body: Center(child: CircularProgressIndicator.adaptive()),
       );
     }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancel();
+      },
+      child: _scaffold(context, colors),
+    );
+  }
+
+  Widget _scaffold(BuildContext context, PasColorTokens colors) {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
         title: Text(_isEdit ? 'Edit' : 'Add'),
         leading: TextButton(
-          onPressed: () => context.pop(),
+          key: const ValueKey('cancel'),
+          onPressed: _cancel,
           child: const Text('Cancel'),
         ),
         leadingWidth: 90,

@@ -223,4 +223,69 @@ void main() {
     expect((await app.repo.barcode('306960123456'))?.name, 'Arnica montana');
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('Cancel with nothing entered closes Add at once', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('cancel')));
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(find.byKey(const ValueKey('save')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Cancel after typing asks: Keep editing stays, Discard closes '
+      'and saves nothing', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('cancel')));
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Keep editing'));
+    expect(fieldWithText('Sepia'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('cancel')));
+    await tapAndSettle(tester, find.text('Discard'));
+    expect(find.byKey(const ValueKey('save')), findsNothing);
+    expect(await app.repo.productCount(), 0);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Edit: Cancel closes at once until something changes, then '
+      'asks', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('a', 'Sepia', potency: '30C'));
+    await app.launch(tester);
+    final context = tester.element(find.byType(Scaffold).first);
+    unawaited(GoRouter.of(context).push('/product/a/edit'));
+    await settle(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('cancel')));
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(find.byKey(const ValueKey('save')), findsNothing);
+
+    unawaited(GoRouter.of(context).push('/product/a/edit'));
+    await settle(tester);
+    await enter(tester, fieldIn(const ValueKey('potency')), '200C');
+    await tapAndSettle(tester, find.byKey(const ValueKey('cancel')));
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Discard'));
+    expect((await app.repo.product('a'))!.potency?.label, '30C');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('after Save and add another, Cancel on the fresh form closes '
+      'at once', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save-add-another')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('cancel')));
+    expect(find.text('Discard changes?'), findsNothing);
+    expect(await app.repo.productCount(), 1);
+    await app.close(tester);
+  }, variant: ios);
 }
