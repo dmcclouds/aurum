@@ -31,10 +31,14 @@ void main() {
     final export = tester.getTopLeft(find.text('Export')).dy;
     expect(tester.getTopLeft(idRow).dy, greaterThan(export));
     expect(find.text(r'$RCAnonymousID:test-customer'), findsOneWidget);
+    expect(
+      find.descendant(of: idRow, matching: find.text('ID')),
+      findsOneWidget,
+    );
 
     await tapAndSettle(tester, idRow);
     expect(copied, r'$RCAnonymousID:test-customer');
-    expect(find.text('Customer ID copied'), findsOneWidget);
+    expect(find.text('ID copied'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

@@ -191,7 +191,7 @@ of its own.
 - [ ] Adding the 21st product shows the paywall with the App Store price.
 - [ ] Buying unlocks at once and survives a relaunch while offline.
 - [ ] "Restore purchase" works on a second device.
-- [ ] The Customer ID at the bottom of Settings matches the customer in RevenueCat, and tapping it
+- [ ] The ID at the bottom of Settings matches the customer in RevenueCat, and tapping it
       copies it. It is hidden in builds without a RevenueCat key.
 - [ ] A Family Sharing member gets Pro.
 - [ ] Importing 30 rows on Free offers "Add the first N".

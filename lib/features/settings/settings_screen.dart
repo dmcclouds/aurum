@@ -227,19 +227,19 @@ class _CustomerId extends ConsumerWidget {
           padding: const EdgeInsets.only(top: PasSpacing.generous),
           child: Semantics(
             button: true,
-            label: 'Customer ID $id. Copy',
+            label: 'ID $id. Copy',
             excludeSemantics: true,
             child: GestureDetector(
               key: const ValueKey('customer-id'),
               behavior: HitTestBehavior.opaque,
               onTap: () async {
                 await Clipboard.setData(ClipboardData(text: id));
-                if (context.mounted) showMessage(context, 'Customer ID copied');
+                if (context.mounted) showMessage(context, 'ID copied');
               },
               child: Column(
                 children: [
                   Text(
-                    'Customer ID',
+                    'ID',
                     style: PasTypography.caption.copyWith(
                       color: colors.conclusionText,
                     ),

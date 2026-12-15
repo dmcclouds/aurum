@@ -176,7 +176,7 @@ const helpSections = <HelpSection>[
         'have, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
-    'Need help with a purchase? The Customer ID at the bottom of Settings '
+    'Need help with a purchase? The ID at the bottom of Settings '
         'identifies it. Tap it to copy.',
   ]),
   HelpSection('Import and export', [
