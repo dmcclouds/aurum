@@ -39,7 +39,7 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-5')));
     await tapAndSettle(tester, find.byKey(const ValueKey('fill-new-product')));
-    expect(find.text('Case B › Slot 5'), findsOneWidget);
+    expect(find.text('Case B · Slot 5'), findsOneWidget);
     expect(find.text('next free'), findsNothing, reason: 'the slot tapped');
     await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));

@@ -66,10 +66,11 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('How many, and where', [
     'Each product is one entry, however many you have and wherever they '
-        'are. Where it is lists each location with how many are there: '
-        'Kitchen 2, Travel kit slot 3.',
+        'are. Where it is lists each location with how many are there: where '
+        'it sits first (Container A · Slot 14), then what that is in '
+        '(Kitchen › Desk).',
     'Use − and + beside a location as you use one up or add one. Add to '
-        'another place keeps some somewhere else. Tap a location to move '
+        'another location keeps some somewhere else. Tap a location to move '
         'what is there; it asks how many if there is more than one.',
     'When the last one goes, the product shows Out and is kept, with its '
         'notes and barcode. The message offers Reorder to put it on the list.',

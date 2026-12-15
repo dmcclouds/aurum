@@ -161,7 +161,7 @@ class ProductDetailScreen extends ConsumerWidget {
                     await service.addToExisting(product, [at]);
                   },
                   icon: const Icon(Icons.add),
-                  label: const Text('Add to another place'),
+                  label: const Text('Add to another location'),
                 ),
               ),
             ),

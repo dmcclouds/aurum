@@ -16,6 +16,22 @@ String placeLabel(LocationTree locations, Stock stock) {
   return label.isEmpty ? 'No location' : label;
 }
 
+/// A place in two lines: where the bottle sits ("Container A · Slot 14"),
+/// then what that location is in ("Kitchen › Desk"), null at the top level.
+(String, String?) placeLines(LocationTree locations, Stock stock) {
+  final path = stock.locationId == null
+      ? const <Location>[]
+      : locations.pathTo(stock.locationId!);
+  if (path.isEmpty) return ('No location', null);
+  final main = stock.slot == null
+      ? path.last.name
+      : '${path.last.name} · Slot ${stock.slot}';
+  final within = path.length < 2
+      ? null
+      : path.sublist(0, path.length - 1).map((l) => l.name).join(' › ');
+  return (main, within);
+}
+
 /// Asks for a place: a location, then, in a case, a slot (a case with
 /// numbered slots always uses one). Returns null if dismissed.
 Future<Stock?> pickPlace(
@@ -41,7 +57,9 @@ Future<Stock?> pickPlace(
   return Stock(locationId: location.id, slot: slot);
 }
 
-/// A product's places as rows, each with − and + for its count.
+/// A product's places as rows, each with − and + for its count, always at
+/// hand. Each row names where the bottle sits, in bold, over what that
+/// location is in, so rows stay one shape however deep the outline goes.
 class PlaceRows extends ConsumerWidget {
   const PlaceRows({
     required this.places,
@@ -77,62 +95,90 @@ class PlaceRows extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tree = ref.watch(locationTreeProvider);
-    final colors = context.pasColors;
     return CardList(
       children: [
         for (final (index, stock) in places.indexed)
-          Padding(
-            key: ValueKey('place-$index'),
-            padding: const EdgeInsets.only(left: PasSpacing.page),
-            child: Row(
-              children: [
-                Expanded(
+          if (placeholder?.call(index) case final text?)
+            _row(context, index, stock, text, null, tree)
+          else if (placeLines(tree, stock) case (final main, final within))
+            _row(context, index, stock, main, within, tree),
+      ],
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    int index,
+    Stock stock,
+    String main,
+    String? within,
+    LocationTree tree,
+  ) {
+    final colors = context.pasColors;
+    final full = within == null ? main : '$within › $main';
+    final note = hint?.call(index);
+    return Padding(
+      key: ValueKey('place-$index'),
+      padding: const EdgeInsets.only(left: PasSpacing.page),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              hint: tapHint,
+              child: InkWell(
+                key: ValueKey('place-name-$index'),
+                onTap: onTap == null ? null : () => onTap!(index),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: PasSpacing.standard,
+                  ),
                   child: Semantics(
-                    hint: tapHint,
-                    child: InkWell(
-                      key: ValueKey('place-name-$index'),
-                      onTap: onTap == null ? null : () => onTap!(index),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: PasSpacing.standard,
+                    label: note == null ? full : '$full, $note',
+                    excludeSemantics: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          main,
+                          style: PasTypography.bodyLarge.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: onTap == null
+                                ? colors.evidenceText
+                                : colors.primaryAction,
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              placeholder?.call(index) ??
-                                  placeLabel(tree, stock),
-                              style: PasTypography.bodyLarge.copyWith(
-                                color: onTap == null
-                                    ? colors.evidenceText
-                                    : colors.primaryAction,
-                              ),
+                        if (within != null)
+                          Text(
+                            within,
+                            key: ValueKey('place-within-$index'),
+                            style: PasTypography.bodySmall.copyWith(
+                              color: colors.conclusionText,
                             ),
-                            if (hint?.call(index) case final text?)
-                              Text(
-                                text,
-                                style: PasTypography.caption.copyWith(
-                                  color: colors.conclusionText,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+                          ),
+                        if (note != null)
+                          Text(
+                            note,
+                            style: PasTypography.caption.copyWith(
+                              color: colors.conclusionText,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
-                QuantityStepper(
-                  id: '-$index',
-                  value: stock.count,
-                  min: min,
-                  label: placeLabel(tree, stock),
-                  onChanged: (count) => onCount(index, count),
-                ),
-                const SizedBox(width: PasSpacing.compact),
-              ],
+              ),
             ),
           ),
-      ],
+          QuantityStepper(
+            id: '-$index',
+            value: stock.count,
+            min: min,
+            label: placeLabel(tree, stock),
+            onChanged: (count) => onCount(index, count),
+          ),
+          const SizedBox(width: PasSpacing.compact),
+        ],
+      ),
     );
   }
 }

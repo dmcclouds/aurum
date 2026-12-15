@@ -58,13 +58,13 @@ void main() {
       // A case always uses a slot: choosing it asks which, starting on the
       // first free one.
       await tapAndSettle(tester, find.text('Slot 2'));
-      expect(find.text('Case B › Slot 2'), findsOneWidget);
+      expect(find.text('Case B · Slot 2'), findsOneWidget);
 
       await tapAndSettle(
         tester,
         find.byKey(const ValueKey('save-add-another')),
       );
-      await reveal(tester, find.text('Case B › Slot 3'));
+      await reveal(tester, find.text('Case B · Slot 3'));
       expect(find.text('next free'), findsOneWidget);
       await reveal(tester, fieldWithText('Boiron'));
       expect(fieldWithText('Boiron'), findsOneWidget);

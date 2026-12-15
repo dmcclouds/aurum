@@ -57,7 +57,10 @@ before each release.
       "…: out · Removed from Kitchen" with Undo and Reorder. Reorder puts it on the list.
 - [ ] Tapping a location with 3 asks How many?; with 1 it goes straight to where. Undo puts it
       back. On a product page, "Basement" and similar names fit on one line.
-- [ ] Add to another place, then Received on the Reorder list: it starts where the last one was.
+- [ ] A product in three locations, one four levels deep: each row shows where it sits in bold
+      (Container A · Slot 14) over what it is in (Kitchen › Desk), with − and + on every row.
+      VoiceOver reads the whole path, then Move.
+- [ ] Add to another location, then Received on the Reorder list: it starts where the last one was.
 - [ ] Add something you have (same remedy, potency, maker): "You have this · Saving adds to it."
       shows with its current locations; saving adds the new location. "Save as new product
       instead" keeps it separate. Another maker or size is not a match.

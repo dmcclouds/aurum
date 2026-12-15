@@ -173,6 +173,51 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Where it is: each location in two lines, where it sits over '
+      'what it is in, with − and + on every row', (tester) async {
+    final app = TestApp.create();
+    final service = app.services.inventory;
+    final kitchen = await service.createLocation(name: 'Kitchen');
+    final desk = await service.createLocation(
+      name: 'Desk',
+      parentId: kitchen.id,
+    );
+    final box = await service.createLocation(
+      name: 'Container A',
+      parentId: desk.id,
+      slotCount: 20,
+    );
+    final basement = await service.createLocation(name: 'Basement');
+    await app.repo.saveProduct(
+      _arnica(
+        places: [
+          Stock(locationId: basement.id),
+          Stock(locationId: box.id, slot: 14, count: 2),
+          const Stock(),
+        ],
+      ),
+    );
+    await app.launch(tester);
+    await showProducts(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+
+    expect(find.text('Basement'), findsOneWidget);
+    expect(find.byKey(const ValueKey('place-within-0')), findsNothing);
+    expect(find.text('Container A · Slot 14'), findsOneWidget);
+    expect(find.text('Kitchen › Desk'), findsOneWidget);
+    expect(find.text('No location'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      expect(find.byKey(ValueKey('quantity-plus-$i')), findsOneWidget);
+    }
+    // VoiceOver reads the whole path.
+    final row = tester
+        .getSemantics(find.byKey(const ValueKey('place-name-1')))
+        .getSemanticsData();
+    expect(row.label, contains('Kitchen › Desk › Container A · Slot 14'));
+    expect(find.text('Add to another location'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Where it is gives a location its whole name on one line, and '
       'tapping it moves', (tester) async {
     final app = TestApp.create();
