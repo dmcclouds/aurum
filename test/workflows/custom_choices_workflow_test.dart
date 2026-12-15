@@ -49,6 +49,8 @@ void main() {
     await tapAndSettle(tester, find.text('Use'));
 
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    await answerNoLocation(tester);
     final saved = (await app.repo.products()).single;
     expect(saved.form, 'Suppositories');
     expect(saved.sizeUnit, 'vials');

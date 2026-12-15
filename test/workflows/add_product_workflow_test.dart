@@ -24,6 +24,8 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
+    await answerNoLocation(tester);
+
     final saved = (await app.repo.products()).single;
     expect(saved.title, 'Arnica montana 200C');
     expect(saved.maker, 'Boiron');
@@ -69,6 +71,9 @@ void main() {
 
       await enter(tester, fieldIn(const ValueKey('name')), 'Bryonia alba');
       await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+      // The next free slot is suggested, and confirmed in one tap.
+      expect(find.text('Which slot in Case B?'), findsOneWidget);
+      await tapAndSettle(tester, find.text('Slot 3'));
 
       final products = await app.repo.products();
       final bell = products.firstWhere((p) => p.name == 'Belladonna');
@@ -92,6 +97,7 @@ void main() {
     await enter(tester, fieldIn(const ValueKey('name')), 'Belladonna');
     await enter(tester, fieldIn(const ValueKey('maker')), 'Corner Pharmacy');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('add')));
     await reveal(tester, find.byKey(const ValueKey('maker')));
@@ -119,6 +125,9 @@ void main() {
     expect(find.text('next free'), findsOneWidget);
     await enter(tester, fieldIn(const ValueKey('name')), 'Belladonna');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    // A suggested slot is confirmed, not assumed.
+    expect(find.text('Which slot in Kit?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Slot 2'));
 
     await tapAndSettle(tester, find.byKey(const ValueKey('add-here')));
     expect(find.text('next free'), findsNothing, reason: 'none is free');
@@ -144,6 +153,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('add')));
     await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
 
     expect(find.text('Aurum Pro'), findsOneWidget);
     expect(find.text(r'Unlock Pro for $9.99'), findsOneWidget);
@@ -164,6 +174,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('add')));
     await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
     await tapAndSettle(tester, find.text('Not now'));
 
     expect(await app.repo.productCount(), 20);
@@ -283,9 +294,48 @@ void main() {
     await tapAndSettle(tester, find.text('Add a remedy'));
     await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
     await tapAndSettle(tester, find.byKey(const ValueKey('save-add-another')));
+    await answerNoLocation(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('cancel')));
     expect(find.text('Discard changes?'), findsNothing);
     expect(await app.repo.productCount(), 1);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Add never assumes where: the last location is not filled in, '
+      'and Save asks', (tester) async {
+    final app = TestApp.create();
+    final kitchen = await app.services.inventory.createLocation(
+      name: 'Kitchen',
+    );
+    await app.launch(tester);
+
+    // A first product in the Kitchen, chosen on the form.
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    expect(find.text('Choose a location'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-name-0')));
+    await tapAndSettle(tester, find.text('Kitchen').last);
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(find.text('Where is it?'), findsNothing, reason: 'chosen already');
+
+    // The next starts unchosen, not in the Kitchen.
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    expect(find.text('Choose a location'), findsOneWidget);
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sulphur');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(find.text('Where is it?'), findsOneWidget);
+
+    // Cancelling the question saves nothing and keeps the form.
+    await tapAndSettle(tester, find.text('Cancel').last);
+    expect(await app.repo.productCount(), 1);
+    expect(fieldWithText('Sulphur'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await tapAndSettle(tester, find.text('Kitchen').last);
+    final sulphur = (await app.repo.products()).firstWhere(
+      (p) => p.name == 'Sulphur',
+    );
+    expect(sulphur.places, [Stock(locationId: kitchen.id)]);
     await app.close(tester);
   }, variant: ios);
 }

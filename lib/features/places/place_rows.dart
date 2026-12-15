@@ -50,6 +50,7 @@ class PlaceRows extends ConsumerWidget {
     this.tapHint,
     this.min = 0,
     this.hint,
+    this.placeholder,
     super.key,
   });
 
@@ -68,6 +69,10 @@ class PlaceRows extends ConsumerWidget {
 
   /// Under a place's name: "next free" for a suggested slot.
   final String? Function(int index)? hint;
+
+  /// In place of a place's name, for one not chosen yet: "Choose a
+  /// location".
+  final String? Function(int index)? placeholder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -95,7 +100,8 @@ class PlaceRows extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              placeLabel(tree, stock),
+                              placeholder?.call(index) ??
+                                  placeLabel(tree, stock),
                               style: PasTypography.bodyLarge.copyWith(
                                 color: onTap == null
                                     ? colors.evidenceText

@@ -36,8 +36,10 @@ const helpSections = <HelpSection>[
     'If you already have it, Aurum says You have this, and saving adds to '
         'it. Tap Save as new product instead to keep it separate, such as a '
         'different batch you want to tell apart.',
-    'Save and add another keeps the maker, form, size and location, and moves to '
-        'the next free slot, so a shelf or a case goes in quickly.',
+    'Choose where it goes under Where it is. If you have not, Save asks, '
+        'with your last location highlighted and No location as a choice.',
+    'Save and add another keeps the maker, form, size and location, and '
+        'suggests the next free slot, so a shelf or a case goes in quickly.',
     'Choose Other at the top for supplements, flower essences and oils.',
   ]),
   HelpSection('Combinations', [
@@ -90,8 +92,9 @@ const helpSections = <HelpSection>[
         'as Arn. or Nat-m.; combinations and other products show their name.',
     'Tap an empty slot to put one of your products there, or add a new one. '
         'If that product is also somewhere else, choose Moved from there or '
-        'Add new. When you add to a case, Aurum suggests the next free slot; '
-        'when the case is full, choose a slot to share.',
+        'Add new. When you add to a case, Aurum suggests the next free slot '
+        'and Save asks you to confirm it; when the case is full, choose a '
+        'slot to share.',
     'A slot can hold more than one product.',
     'Press and hold a filled slot for Remove (frees the slot), Move…, Add to '
         'Reorder list and Open product.',

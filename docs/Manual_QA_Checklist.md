@@ -71,8 +71,11 @@ before each release.
       elsewhere asks "Also in Kitchen": Moved from Kitchen, or Add new.
 - [ ] Press and hold a filled slot: Remove (frees slot), Move…, Add to Reorder list, Open product.
       No Delete.
-- [ ] Add from inside a case suggests "Slot N · next free"; a full case asks for a slot to share.
-- [ ] "Save and add another" moves on to the next free slot.
+- [ ] Add from the + shows Choose a location, never the last one used. Saving without choosing asks
+      Where is it?, with the last location highlighted and No location as a choice.
+- [ ] Add from inside a case suggests "Slot N · next free"; Save asks Which slot?, with Slot N
+      one tap away. A full case asks for a slot to share.
+- [ ] "Save and add another" suggests the next free slot, confirmed the same way.
 - [ ] Turning a plain location with products into a case gives them the free slots.
 
 ## Sync (two devices, same Apple ID)

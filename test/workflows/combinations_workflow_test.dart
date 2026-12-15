@@ -40,6 +40,7 @@ void main() {
     );
     expect(fieldWithText('Allium cepa'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
 
     final saved = (await app.repo.products()).single;
     expect(saved.kind, ProductKind.combination);
@@ -59,6 +60,7 @@ void main() {
     expect(find.text("Fill in Traumeel's 14 remedies"), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
 
     final saved = (await app.repo.products()).single;
     expect(saved.kind, ProductKind.combination);
@@ -76,6 +78,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
     expect(find.text('Remedies (optional)'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
 
     final saved = (await app.repo.products()).single;
     expect(saved.kind, ProductKind.combination);
@@ -114,6 +117,8 @@ void main() {
       '4X, lots',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    // A mistake is shown before anything is asked.
+    expect(find.text('Where is it?'), findsNothing);
     expect(
       find.textContaining('Check the potency of Belladonna'),
       findsOneWidget,
@@ -126,6 +131,7 @@ void main() {
       '4X, 30X',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
     final saved = (await app.repo.products()).single;
     expect(saved.ingredients.map((i) => i.label), [
       'Belladonna 4X',
@@ -186,6 +192,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
     await tapAndSettle(tester, find.text('Ointment').last);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
 
     final saved = (await app.repo.products()).single;
     expect(saved.form, 'Ointment');
@@ -212,6 +219,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
     await tapAndSettle(tester, find.text('Ointment').last);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
 
     final saved = (await app.repo.products()).single;
     final pellets = knownCombinationNamed('HemCalm')!;
@@ -278,6 +286,7 @@ void main() {
     await settle(tester);
     expect(find.byKey(const ValueKey('formula-other-form')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
     final saved = (await app.repo.products()).single;
     expect(saved.form, 'Tablets');
     expect(saved.ingredients, hasLength(14));

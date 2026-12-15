@@ -85,6 +85,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   /// user picks one.
   int? _suggestedSlot;
 
+  /// On Add, whether the user has chosen where it goes. A location they
+  /// started from counts; the last one used and a suggested slot do not, so
+  /// Save asks.
+  bool _whereChosen = true;
+
+  /// The last location used, highlighted when asking where.
+  String? _lastLocationId;
+
   /// Save as a new product even though it matches one already owned.
   bool _asNew = false;
   List<String> _tags = [];
@@ -161,13 +169,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       // type. (Save and add another still keeps it, for a run from one
       // maker.)
       _form = defaults.form;
-      _places = [
-        Stock(
-          locationId: widget.request.locationId ?? defaults.locationId,
-          slot: widget.request.slot,
-        ),
-      ];
-      if (widget.request.slot == null) _suggestSlot();
+      _lastLocationId = defaults.locationId;
+      final from = widget.request.locationId;
+      _places = [Stock(locationId: from, slot: widget.request.slot)];
+      if (from == null) {
+        _whereChosen = false;
+      } else if (widget.request.slot == null) {
+        _suggestSlot();
+        _whereChosen = _suggestedSlot == null;
+      }
       final draft = widget.request.draft;
       if (draft != null) _applyDraft(draft);
     }
@@ -454,6 +464,35 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
   }
 
+  /// On Add, asks where it goes unless the user has chosen: the location
+  /// (with the last one used highlighted, and No location a choice), or,
+  /// for a suggested slot, which slot (the suggestion is one tap).
+  Future<bool> _confirmWhere() async {
+    if (_isEdit || _whereChosen || _places.isEmpty) return true;
+    final first = _places.first;
+    final Stock? picked;
+    if (first.locationId == null) {
+      picked = await pickPlace(
+        context,
+        ref,
+        current: _lastLocationId,
+        title: 'Where is it?',
+      );
+    } else {
+      final slot = await askSlot(context, ref, first.locationId!);
+      picked = slot == null
+          ? null
+          : Stock(locationId: first.locationId, slot: slot);
+    }
+    if (picked == null || !mounted) return false;
+    setState(() {
+      _places[0] = picked!.withCount(first.count);
+      _whereChosen = true;
+      _suggestedSlot = null;
+    });
+    return true;
+  }
+
   /// A place in a full case has no slot yet: asks for one to share.
   Future<bool> _fillMissingSlots() async {
     final tree = ref.read(locationTreeProvider);
@@ -477,6 +516,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Future<void> _save({bool another = false}) async {
     if (_saving) return;
     if (_build() == null) return;
+    if (!await _confirmWhere() || !mounted) return;
     if (!await _fillMissingSlots() || !mounted) return;
     final built = _build();
     if (built == null) return;
@@ -549,6 +589,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _setIngredients(const []);
       _places = [Stock(locationId: _places.firstOrNull?.locationId)];
       _suggestSlot();
+      _whereChosen = _suggestedSlot == null;
     });
     _baseline = _snapshot();
   }
@@ -1014,17 +1055,22 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             PlaceRows(
               places: _places,
               hint: (index) => index == _suggestedSlot ? 'next free' : null,
+              placeholder: (index) =>
+                  index == 0 && !_whereChosen && _places[0].locationId == null
+                  ? 'Choose a location'
+                  : null,
               onTap: (index) async {
                 final stock = _places[index];
                 final picked = await pickPlace(
                   context,
                   ref,
-                  current: stock.locationId,
+                  current: stock.locationId ?? _lastLocationId,
                 );
                 if (picked == null) return;
                 setState(() {
                   _places[index] = picked.withCount(stock.count);
                   if (_suggestedSlot == index) _suggestedSlot = null;
+                  if (index == 0) _whereChosen = true;
                 });
               },
               onCount: (index, count) => setState(

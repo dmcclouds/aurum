@@ -178,3 +178,10 @@ Future<void> goBack(WidgetTester tester) async {
 /// Remedies.
 Future<void> showProducts(WidgetTester tester) =>
     tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
+
+/// Answers Add's "Where is it?" (asked on Save when no location was chosen)
+/// with No location.
+Future<void> answerNoLocation(WidgetTester tester) async {
+  expect(find.text('Where is it?'), findsOneWidget);
+  await tapAndSettle(tester, find.text('No location').last);
+}
