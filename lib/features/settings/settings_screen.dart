@@ -51,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               if (isPro)
                 const PasListRow(
-                  title: 'Pro is unlocked',
+                  title: 'Pro unlocked',
                   subtitle: 'No limit on products',
                   showChevron: false,
                 )
@@ -73,7 +73,7 @@ class SettingsScreen extends ConsumerWidget {
                       if (context.mounted) {
                         showMessage(
                           context,
-                          pro ? 'Pro is unlocked.' : 'No purchase found.',
+                          pro ? 'Pro unlocked' : 'No purchase found',
                         );
                       }
                     } on Object {

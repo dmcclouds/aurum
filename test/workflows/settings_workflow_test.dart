@@ -148,4 +148,28 @@ void main() {
     expect(await app.services.sync.isOn(), isTrue);
     await app.close(tester);
   }, variant: ios);
+
+  for (final pro in [false, true]) {
+    testWidgets('Settings › Aurum Pro reads '
+        '${pro ? 'Pro unlocked' : 'Unlock Pro'}', (tester) async {
+      final app = TestApp.create(pro: pro);
+      await app.launch(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+      await reveal(
+        tester,
+        pro
+            ? find.text('Pro unlocked')
+            : find.byKey(const ValueKey('unlock-pro')),
+      );
+      if (pro) {
+        expect(find.text('Pro unlocked'), findsOneWidget);
+        expect(find.byKey(const ValueKey('unlock-pro')), findsNothing);
+      } else {
+        expect(find.byKey(const ValueKey('unlock-pro')), findsOneWidget);
+        expect(find.text('0 of 20 free products used'), findsOneWidget);
+        expect(find.text('Pro unlocked'), findsNothing);
+      }
+      await app.close(tester);
+    }, variant: ios);
+  }
 }
