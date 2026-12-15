@@ -61,7 +61,9 @@ before each release.
 - [ ] Check the CloudKit Console's **Production** environment, not Development: it lists Product,
       Location, Barcode, CaseTemplate and SavedView, each with a `payloadJSON` String field. If
       any is missing, every save of that type fails with "Cannot create new type X in production
-      schema".
+      schema". Family sharing also needs `cloudkit.share` (fields `cloudkit.title`,
+      `cloudkit.type` String, `cloudkit.thumbnailImageData` Bytes): Production never creates it, so add
+      it in Development and deploy.
 - [ ] An edit on device A shows on B after B is opened. Deletes sync too.
 - [ ] Editing the same product on both while offline keeps the later edit on both devices.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
