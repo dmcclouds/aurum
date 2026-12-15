@@ -175,8 +175,9 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Select: Move moves every one of each, asking first, into the '
-      'free slots of a case; what does not fit stays', (tester) async {
+  testWidgets('Select: Move checks first: into a case without a free slot for '
+      'every bottle nothing moves; Choose another; then it moves, asking '
+      'first', (tester) async {
     final app = TestApp.create();
     await _places(app);
     await app.repo.saveProducts([
@@ -190,20 +191,53 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('product-b')));
     await tapAndSettle(tester, find.byKey(const ValueKey('bulk-move')));
     await tapAndSettle(tester, find.text('Kit  ·  2 slots').last);
-    expect(find.text('Move 2 products to Kit?'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Move').last);
-
-    final a = await _stored(app);
-    final b = (await app.repo.product('b'))!;
-    expect(a.places, const [
-      Stock(locationId: 'kit', slot: 1),
-      Stock(locationId: 'kit', slot: 2),
+    expect(find.text('Not enough room in Kit'), findsOneWidget);
+    expect(
+      find.text(
+        'These 2 products need 4 slots. Kit has 2 free. Nothing was '
+        'moved.',
+      ),
+      findsOneWidget,
+    );
+    expect((await _stored(app)).places, const [
+      Stock(locationId: 'k', count: 2),
     ]);
-    expect(b.places, const [Stock(locationId: 'c', count: 2)]);
-    expect(find.text('Moved to Kit · 2 stayed: no free slot'), findsOneWidget);
+    expect((await app.repo.product('b'))!.places, const [
+      Stock(locationId: 'c', count: 2),
+    ]);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('choose-another')));
+    expect(find.text('Move to'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Car').last);
+    expect(find.text('Move 2 products to Car?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Move').last);
+    expect((await _stored(app)).places, const [
+      Stock(locationId: 'c', count: 2),
+    ]);
+    expect(find.text('Moved to Car'), findsOneWidget);
     await tapAndSettle(tester, find.text('Undo'));
     expect((await _stored(app)).places, const [
       Stock(locationId: 'k', count: 2),
+    ]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Select: Move into a case with room gives each bottle a free '
+      'slot', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(_arnica(count: 2));
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('select')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('bulk-move')));
+    await tapAndSettle(tester, find.text('Kit  ·  2 slots').last);
+    expect(find.text('Not enough room in Kit'), findsNothing);
+    await tapAndSettle(tester, find.text('Move').last);
+    expect((await _stored(app)).places, const [
+      Stock(locationId: 'kit', slot: 1),
+      Stock(locationId: 'kit', slot: 2),
     ]);
     await app.close(tester);
   }, variant: ios);

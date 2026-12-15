@@ -6,9 +6,11 @@ import '../../app/providers.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
-import 'location_picker.dart';
 
-/// Creates a place, or edits [existing]. Returns the saved place.
+/// Creates a location inside [parentId] (at the top level when null), or
+/// edits [existing]: its name, and whether it is a case with slots. Where a
+/// location sits is changed with Move to…, not here. Returns the saved
+/// location.
 Future<Location?> showLocationEditor(
   BuildContext context, {
   Location? existing,
@@ -35,7 +37,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
     text: widget.existing?.slotCount?.toString() ?? '',
   );
   late bool _isCase = widget.existing?.isCase ?? false;
-  late String? _parentId = widget.existing?.parentId ?? widget.parentId;
+  late final String? _parentId = widget.existing?.parentId ?? widget.parentId;
   String? _error;
 
   @override
@@ -58,6 +60,16 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
     }
     final service = ref.read(inventoryServiceProvider);
     final existing = widget.existing;
+    // A case holds slots, not locations.
+    if (_isCase &&
+        existing != null &&
+        ref.read(locationTreeProvider).childrenOf(existing.id).isNotEmpty) {
+      setState(
+        () => _error =
+            'It holds other locations, and a case cannot. Move them first.',
+      );
+      return;
+    }
     Location saved;
     if (existing == null) {
       saved = await service.createLocation(
@@ -87,7 +99,6 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
       }
       saved = existing.copyWith(
         name: name,
-        parentId: () => _parentId,
         slotCount: () => _isCase ? slots : null,
       );
       await service.updateLocation(saved);
@@ -97,25 +108,11 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
     if (mounted) Navigator.pop(context, saved);
   }
 
-  Future<void> _chooseParent() async {
-    final existing = widget.existing;
-    final tree = ref.read(locationTreeProvider);
-    final choice = await pickLocation(
-      context,
-      current: _parentId,
-      title: 'Located in',
-      exclude: existing == null ? const {} : tree.subtreeIds(existing.id),
-    );
-    if (choice != null) setState(() => _parentId = choice.locationId);
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final tree = ref.watch(locationTreeProvider);
-    final parentLabel = _parentId == null
-        ? 'Nowhere (top level)'
-        : tree.label(_parentId);
+    final parentLabel = _parentId == null ? null : tree.label(_parentId);
 
     return SafeArea(
       child: Padding(
@@ -138,6 +135,27 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (parentLabel != null && parentLabel.isNotEmpty) ...[
+                    Text.rich(
+                      key: const ValueKey('place-inside'),
+                      TextSpan(
+                        text: 'Inside ',
+                        children: [
+                          TextSpan(
+                            text: parentLabel,
+                            style: TextStyle(
+                              color: colors.evidenceText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                    const SizedBox(height: PasSpacing.comfortable),
+                  ],
                   PasTextField(
                     key: const ValueKey('place-name'),
                     controller: _name,
@@ -151,13 +169,8 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
                     backgroundColor: context.pasColors.elevatedSurface,
                     children: [
                       PasListRow(
-                        title: 'Located in',
-                        subtitle: parentLabel,
-                        onTap: _chooseParent,
-                      ),
-                      PasListRow(
-                        title: 'Numbered slots',
-                        subtitle: 'For a case or box',
+                        title: 'Case with slots',
+                        subtitle: 'Numbered slots, one bottle each',
                         trailing: Switch.adaptive(
                           key: const ValueKey('place-is-case'),
                           value: _isCase,

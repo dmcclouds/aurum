@@ -121,12 +121,14 @@ of its own.
 - [ ] Places and a place's contents use rounded cards like the rest of the app. Kits and Find are
       labelled in words.
 - [ ] The tab and every label say Location, not Place.
-- [ ] A location's menu has Edit location, Move contents and Delete location only.
+- [ ] A location's ⋯ menu has Add a location inside, Edit, Move to…, Move contents… and Delete
+      location; a case's has no Add a location inside.
 - [ ] With a filter on, the × on Filter clears it and leaves the search text.
 - [ ] On a product page, tap a tag: Inventory opens showing everything with that tag, with the
       search box empty and Filter · 1.
 - [ ] Messages read short: "Arnica montana 30C · 4 in all", "Moved to Car".
-- [ ] Adding from the + inside a location opens Add with no glitch in the transition.
+- [ ] A location's page has no + button. Tapping an empty slot, then New product, opens Add with
+      no glitch in the transition.
 - [ ] On Add or Edit, Cancel with nothing changed closes at once. After typing anything, it asks
       Discard changes? with Keep editing and Discard.
 - [ ] Remedies › a remedy › its only product › Delete product: you land on the list, not an empty
@@ -135,8 +137,8 @@ of its own.
       fight the iOS back swipe or vertical scrolling.
 - [ ] Press and hold a product row, a location row and a filled slot: each opens its menu. A product
       row's menu has no Delete; Delete product is at the foot of its page and asks first.
-- [ ] Select › Move: "Move 3 products to Car?" moves every one of each, with Undo. Into a nearly
-      full case, the message says how many stayed.
+- [ ] Select › Move: "Move 3 products to Car?" moves every one of each, with Undo. Into a case
+      without a free slot for every bottle, "Not enough room" shows and nothing moves.
 - [ ] Settings › Delete all data: Delete stays off until ERASE is typed. After it, a second device
       empties at its next sync; learned barcodes still fill a scan.
 - [ ] Settings › iCloud sync: on after a fresh install. Off asks first; edits made while off don't
@@ -173,15 +175,26 @@ of its own.
 - [ ] Chips are coloured by range (Ø, X, below 30C, 30C, 200C, 1M and up, LM) and read clearly in
       light and dark mode. The out dot stands out on every colour.
 
+## Locations outline
+
+- [ ] Locations shows an outline. + adds at the top level; ⋯ › Add a location inside adds under it,
+      its parent opens and the new row glows briefly. Open levels stay open after relaunch.
+- [ ] A five-level outline (Kitchen › Desk › Container A › …) still fits; names wrap, not cut off.
+- [ ] The location pickers (Add's Where is it?, Move to) have no New location button, and say
+      locations are set up on the Locations tab.
+- [ ] Move to…: the picker leaves out the location itself, what is inside it, and cases; Top level
+      is a choice. The location moves with everything in it; Undo puts it back.
+
 ## Move contents
 
-- [ ] Place menu › Move contents moves every product and inner place to the chosen place, then asks
-      whether to delete the emptied one. Into a case too small, the rest stay and the message says
-      how many.
+- [ ] ⋯ › Move contents… moves every product and inner location to the chosen place, then asks
+      whether to delete the emptied one. Into a case too small (Container B with 15 into Container
+      A with 5 free), "Not enough room in Container A" shows, nothing moves, and Choose another
+      reopens the picker. Into a case, a location holding other locations is refused.
 
 ## Maker kits
 
-- [ ] Places › kit button lists Boiron, Helios and Washington Homeopathic kits. Adding one creates a
+- [ ] Locations › Kits ("Add a manufacturer's kit") lists Boiron, Helios and Washington Homeopathic kits. Adding one creates a
       case with a slot per bottle, fills it, and opens it. A remedy you already have is added to
       that product, not made a second time.
 - [ ] On the free version, a large kit offers Pro, or adding only what fits. Not now adds nothing,

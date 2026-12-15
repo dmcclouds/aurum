@@ -13,7 +13,7 @@ import 'location_picker.dart';
 /// dismissed.
 Future<MakerKit?> pickMakerKit(
   BuildContext context, {
-  String title = "Add a maker's kit",
+  String title = "Add a manufacturer's kit",
 }) => showPasModalSheet<MakerKit>(
   context: context,
   isScrollControlled: true,

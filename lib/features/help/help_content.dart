@@ -84,32 +84,36 @@ const helpSections = <HelpSection>[
     'Swipe left to take something off the list. Share list sends it as text.',
   ]),
   HelpSection('Locations and cases', [
-    'In Locations, tap + to add where you keep things. Locations can sit inside '
-        'other locations, as deep as you like: Office › Cabinet › Top shelf. Set '
-        'this with Located in.',
-    'Turn on Numbered slots for a case or box. Everything in a case has a '
+    'Locations are set up only on the Locations tab, as an outline: tap + '
+        'for a room or a bag, then ⋯ › Add a location inside for a shelf, a '
+        'box or a case in it, as deep as you like: Office › Cabinet › Top '
+        'shelf. Tap the arrow to open or close a level; tap a name to open it.',
+    'Turn on Case with slots for a case or box: one bottle to a slot. A '
+        'case holds slots, not other locations. Everything in a case has a '
         'slot. The grid shows the standard abbreviation of each remedy, such '
         'as Arn. or Nat-m.; combinations and other products show their name.',
-    'Tap an empty slot to put one of your products there, or add a new one. '
+    'Tap an empty slot to put a product there: one you have, or a new one. '
         'If that product is also somewhere else, choose Moved from there or '
-        'Add new. When you add to a case, Aurum suggests the next free slot '
-        'and Save asks you to confirm it; when the case is full, choose a '
-        'slot to share.',
+        'Add new. Other products are added from Inventory. When you add to a '
+        'case, Aurum suggests the next free slot and Save asks you to confirm '
+        'it; when the case is full, choose a slot to share.',
     'A slot can hold more than one product.',
     'Press and hold a filled slot for Remove (frees the slot), Move…, Add to '
         'Reorder list and Open product.',
     'List shows a case one slot per row, with full names; Grid shows it as '
         'the box looks. Aurum remembers your choice.',
-    'To rename a location or put it somewhere else, use Edit location; everything '
-        'in it goes with it. To empty it into another location, use Move '
-        'contents. Into a case, remedies fill the free slots; what does not '
-        'fit stays where it was, and Aurum says how many.',
+    "A location's ⋯ menu: Edit renames it; Move to… puts it, with "
+        'everything in it, inside another location or at the top level; Move '
+        'contents… empties it into another location.',
+    'Moving into a case is checked first: every bottle needs an empty slot. '
+        'If they do not all fit, nothing moves and Aurum says how many slots '
+        'are free. The same goes for Select › Move.',
     'Deleting a location that holds anything asks first. Delete all deletes '
         'what is in it too; Keep products moves them up one level.',
   ]),
   HelpSection('Kits', [
-    'Have a kit from Boiron, Helios or Washington Homeopathic? Tap Kits in '
-        'Locations and choose it. Aurum adds it as a case with every remedy '
+    "Have a manufacturer's kit from Boiron, Helios or Washington "
+        'Homeopathic? Tap Kits in Locations and choose it. Aurum adds it as a case with every remedy '
         'in its slot. A remedy you already have is added to that product.',
     "Slots follow the maker's list, which may differ from your case; move "
         'any remedy to its real slot. Check the contents against your kit.',

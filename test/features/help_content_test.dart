@@ -49,6 +49,11 @@ void main() {
       'Ordered',
       'as a view',
       'Swipe a product',
+      'Located in',
+      'Numbered slots',
+      'Edit location',
+      'stays where it was',
+      "maker's kit",
     ]) {
       expect(text, isNot(contains(gone)), reason: gone);
     }

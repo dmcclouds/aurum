@@ -108,7 +108,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Container A'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.text('Move contents'));
+    await tapAndSettle(tester, find.text('Move contents…'));
     expect(find.text('Move contents to'), findsOneWidget);
     await tapAndSettle(tester, find.text('Container B').last);
 
@@ -136,7 +136,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Container A'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.text('Move contents'));
+    await tapAndSettle(tester, find.text('Move contents…'));
     await tapAndSettle(tester, find.text('Container B').last);
     await tapAndSettle(tester, find.text('Cancel').last);
 

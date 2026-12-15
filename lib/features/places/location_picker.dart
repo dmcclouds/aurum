@@ -4,7 +4,6 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../domain/location.dart';
-import 'location_editor.dart';
 
 /// The user's answer from the picker: a place, or deliberately none.
 class LocationChoice {
@@ -13,12 +12,16 @@ class LocationChoice {
 }
 
 /// Lets the user choose where something is kept. Returns null if
-/// dismissed, so "no place" and "cancelled" are never confused.
+/// dismissed, so "no place" and "cancelled" are never confused. It only
+/// chooses: locations are created on the Locations tab. [exclude] leaves
+/// out those locations and everything inside them; [noneLabel] names the
+/// choice of none ("Top level" when moving a location).
 Future<LocationChoice?> pickLocation(
   BuildContext context, {
   String? current,
   String title = 'Location',
   bool allowNone = true,
+  String noneLabel = 'No location',
   Set<String> exclude = const {},
 }) => showPasModalSheet<LocationChoice>(
   context: context,
@@ -27,6 +30,7 @@ Future<LocationChoice?> pickLocation(
     current: current,
     title: title,
     allowNone: allowNone,
+    noneLabel: noneLabel,
     exclude: exclude,
   ),
 );
@@ -36,12 +40,14 @@ class _LocationPicker extends ConsumerWidget {
     required this.current,
     required this.title,
     required this.allowNone,
+    required this.noneLabel,
     required this.exclude,
   });
 
   final String? current;
   final String title;
   final bool allowNone;
+  final String noneLabel;
   final Set<String> exclude;
 
   @override
@@ -77,7 +83,7 @@ class _LocationPicker extends ConsumerWidget {
                 if (allowNone)
                   _row(
                     context,
-                    label: 'No location',
+                    label: noneLabel,
                     icon: Icons.remove_circle_outline,
                     depth: 0,
                     selected: current == null,
@@ -98,30 +104,19 @@ class _LocationPicker extends ConsumerWidget {
                     onTap: () =>
                         Navigator.pop(context, LocationChoice(location.id)),
                   ),
-                if (rows.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(PasSpacing.page),
-                    child: Text(
-                      'No locations yet.',
-                      style: PasTypography.bodyStandard.copyWith(
-                        color: colors.conclusionText,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(PasSpacing.comfortable),
-            child: PasOutlinedButton.icon(
-              onPressed: () async {
-                final created = await showLocationEditor(context);
-                if (created != null && context.mounted) {
-                  Navigator.pop(context, LocationChoice(created.id));
-                }
-              },
-              icon: Icons.add,
-              label: 'New location',
+            key: const ValueKey('picker-note'),
+            padding: const EdgeInsets.all(PasSpacing.page),
+            child: Text(
+              tree.roots.isEmpty
+                  ? 'No locations yet. Add them on the Locations tab.'
+                  : 'Locations are set up on the Locations tab.',
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
             ),
           ),
         ],
@@ -165,4 +160,44 @@ class _LocationPicker extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Why a move into a case does not fit: one bottle to a slot.
+String notEnoughRoom({
+  required String what,
+  required String into,
+  required int needed,
+  required int free,
+  bool plural = false,
+}) =>
+    '$what ${plural ? 'need' : 'needs'} '
+    '${needed == 1 ? '1 slot' : '$needed slots'}. '
+    '$into has ${free == 0 ? 'none' : '$free'} free. Nothing was moved.';
+
+/// Says a move cannot be made: nothing moved. True for Choose another.
+Future<bool> showCannotMove(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) async {
+  final again = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog.adaptive(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          key: const ValueKey('choose-another'),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Choose another'),
+        ),
+        TextButton(
+          key: const ValueKey('cannot-move-ok'),
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
+  return again ?? false;
 }

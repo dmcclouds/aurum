@@ -16,8 +16,9 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Add a location'));
-    expect(find.text('Located in'), findsOneWidget);
-    expect(find.text('Nowhere (top level)'), findsOneWidget);
+    // Where it sits comes from where it was added, not a field.
+    expect(find.text('Located in'), findsNothing);
+    expect(find.byKey(const ValueKey('place-inside')), findsNothing);
     await enter(tester, fieldIn(const ValueKey('place-name')), 'Case B');
     await tapAndSettle(tester, find.byKey(const ValueKey('place-is-case')));
     await enter(tester, fieldIn(const ValueKey('place-slots')), '12');
@@ -28,6 +29,13 @@ void main() {
 
     await tapAndSettle(tester, find.text('Case B'));
     expect(find.text('12 of 12 slots free · 0 products'), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-here')), findsNothing);
+    expect(
+      find.text(
+        'Tap an empty slot to put a product there: one you have, or a new one.',
+      ),
+      findsOneWidget,
+    );
 
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-5')));
     await tapAndSettle(tester, find.byKey(const ValueKey('fill-new-product')));

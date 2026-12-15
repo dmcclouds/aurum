@@ -11,7 +11,6 @@ import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
-import '../product/product_form_screen.dart';
 import '../product/quick_actions.dart';
 import 'case_grid.dart';
 import 'fill_slot.dart';
@@ -19,23 +18,92 @@ import 'location_editor.dart';
 import 'location_picker.dart';
 import 'maker_kits_sheet.dart';
 
-/// Counts what is in [location] and everything inside it.
-int _countIn(LocationTree tree, Location location, List<Product> products) {
-  final scope = tree.subtreeIds(location.id);
-  return products
-      .expand((p) => p.places)
-      .where((s) => scope.contains(s.locationId))
-      .fold(0, (sum, s) => sum + s.count);
+/// What is held directly in [location], counting every bottle.
+int _heldIn(Location location, List<Product> products) => products
+    .expand((p) => p.places)
+    .where((s) => s.locationId == location.id)
+    .fold(0, (sum, s) => sum + s.count);
+
+/// A location's line in the outline: "Case · 38 of 50 slots free", or
+/// "2 products · 1 inside".
+String _summary(LocationTree tree, Location location, List<Product> products) {
+  if (location.isCase) {
+    final free = freeSlots(location, products).length;
+    return 'Case · $free of ${location.slotCount} slots free';
+  }
+  final held = _heldIn(location, products);
+  final inside = tree.childrenOf(location.id).length;
+  final parts = [
+    if (held > 0) held == 1 ? '1 product' : '$held products',
+    if (inside > 0) '$inside inside',
+  ];
+  return parts.isEmpty ? 'Empty' : parts.join(' · ');
 }
 
-class PlacesScreen extends ConsumerWidget {
+/// The Locations tab: every location as an outline, each level opened and
+/// closed in place. Locations are created only here: + at the top level,
+/// a location's ⋯ › Add a location inside for one under it.
+class PlacesScreen extends ConsumerStatefulWidget {
   const PlacesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlacesScreen> createState() => _PlacesScreenState();
+}
+
+class _PlacesScreenState extends ConsumerState<PlacesScreen> {
+  /// A location just added, highlighted for a moment where it appears.
+  String? _added;
+  Timer? _addedTimer;
+
+  @override
+  void dispose() {
+    _addedTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _setOpen(String id, {required bool open}) {
+    final current = {...?ref.read(openLocationsProvider).value};
+    if (open) {
+      current.add(id);
+    } else {
+      current.remove(id);
+    }
+    return ref
+        .read(repositoryProvider)
+        .setSetting(
+          openLocationsKey,
+          current.isEmpty ? null : current.join(','),
+        );
+  }
+
+  Future<void> _add({Location? inside}) async {
+    final created = await showLocationEditor(context, parentId: inside?.id);
+    if (created == null || !mounted) return;
+    if (inside != null) await _setOpen(inside.id, open: true);
+    if (!mounted) return;
+    setState(() => _added = created.id);
+    _addedTimer?.cancel();
+    _addedTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _added = null);
+    });
+  }
+
+  Future<void> _menu(Location location) async {
+    final choice = await askLocationAction(context, ref, location);
+    if (choice == null || !mounted) return;
+    if (choice == 'add-inside') {
+      await _add(inside: location);
+    } else {
+      await locationAction(context, ref, location, choice);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.pasColors;
     final tree = ref.watch(locationTreeProvider);
     final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final open = ref.watch(openLocationsProvider).value ?? const <String>{};
     final viewOnly = ref.watch(viewOnlyProvider);
     final unplaced = products
         .where(
@@ -44,6 +112,35 @@ class PlacesScreen extends ConsumerWidget {
           ),
         )
         .length;
+
+    final rows = <Widget>[];
+    void walk(Location location, int depth) {
+      final children = tree.childrenOf(location.id);
+      final isOpen = open.contains(location.id);
+      rows.add(
+        _OutlineRow(
+          key: ValueKey('place-${location.id}'),
+          location: location,
+          depth: depth,
+          summary: _summary(tree, location, products),
+          hasChildren: children.isNotEmpty,
+          isOpen: isOpen,
+          highlighted: _added == location.id,
+          onToggle: () => _setOpen(location.id, open: !isOpen),
+          onOpen: () => context.push('/places/${location.id}'),
+          onMore: viewOnly ? null : () => _menu(location),
+        ),
+      );
+      if (isOpen) {
+        for (final child in children) {
+          walk(child, depth + 1);
+        }
+      }
+    }
+
+    for (final root in tree.roots) {
+      walk(root, 0);
+    }
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -60,7 +157,7 @@ class PlacesScreen extends ConsumerWidget {
               key: const ValueKey('new-place'),
               tooltip: 'New location',
               icon: const Icon(Icons.add),
-              onPressed: () => showLocationEditor(context),
+              onPressed: _add,
             ),
           ],
         ],
@@ -75,73 +172,191 @@ class PlacesScreen extends ConsumerWidget {
             )
           : tree.roots.isEmpty
           ? Center(
-              child: PasEmptyState(
-                icon: Icons.place_outlined,
-                title: 'No locations yet',
-                message:
-                    "Cabinets, shelves and cases. For a maker's kit, tap "
-                    'Kits.',
-                primaryActionLabel: 'Add a location',
-                onPrimaryAction: () => showLocationEditor(context),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PasEmptyState(
+                      icon: Icons.place_outlined,
+                      title: 'No locations yet',
+                      message:
+                          "Start with a room or a bag. Then add what's "
+                          'inside it: a shelf, a box, a case with slots.',
+                      primaryActionLabel: 'Add a location',
+                      onPrimaryAction: _add,
+                    ),
+                    TextButton(
+                      key: const ValueKey('empty-add-kit'),
+                      onPressed: () => addMakerKit(context, ref),
+                      child: const Text("Or add a manufacturer's kit"),
+                    ),
+                  ],
+                ),
               ),
             )
           : ListView(
               padding: const EdgeInsets.only(bottom: PasSpacing.section),
               children: [
                 const SizedBox(height: PasSpacing.compact),
-                CardList(
-                  children: [
-                    for (final location in tree.roots)
-                      _placeRow(context, ref, tree, location, products),
-                  ],
-                ),
+                CardList(children: rows),
+                if (!viewOnly)
+                  _note(
+                    context,
+                    'Tap a name to open it. Use ⋯ to add a location inside, '
+                    'edit or move it.',
+                  ),
                 if (unplaced > 0)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      PasSpacing.page,
-                      PasSpacing.standard,
-                      PasSpacing.page,
-                      0,
-                    ),
-                    child: Text(
-                      unplaced == 1
-                          ? '1 product without a location'
-                          : '$unplaced products without a location',
-                      style: PasTypography.bodySmall.copyWith(
-                        color: colors.conclusionText,
-                      ),
-                    ),
+                  _note(
+                    context,
+                    unplaced == 1
+                        ? '1 product without a location'
+                        : '$unplaced products without a location',
                   ),
               ],
             ),
     );
   }
+
+  Widget _note(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      PasSpacing.page,
+      PasSpacing.standard,
+      PasSpacing.page,
+      0,
+    ),
+    child: Text(
+      text,
+      style: PasTypography.bodySmall.copyWith(
+        color: context.pasColors.conclusionText,
+      ),
+    ),
+  );
 }
 
+/// One location in the outline: a chevron to open or close its level, its
+/// name and summary (tap to open it), and ⋯ for its actions.
+class _OutlineRow extends StatelessWidget {
+  const _OutlineRow({
+    required this.location,
+    required this.depth,
+    required this.summary,
+    required this.hasChildren,
+    required this.isOpen,
+    required this.highlighted,
+    required this.onToggle,
+    required this.onOpen,
+    required this.onMore,
+    super.key,
+  });
+
+  final Location location;
+  final int depth;
+  final String summary;
+  final bool hasChildren;
+  final bool isOpen;
+  final bool highlighted;
+  final VoidCallback onToggle;
+  final VoidCallback onOpen;
+  final VoidCallback? onMore;
+
+  /// Each level steps in less after the fourth, so deep outlines still fit.
+  double get _indent {
+    var indent = 0.0;
+    for (var level = 1; level <= depth; level++) {
+      indent += level <= 4 ? 22 : 8;
+    }
+    return indent;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      color: highlighted
+          ? colors.primaryAction.withValues(alpha: 0.12)
+          : Colors.transparent,
+      padding: EdgeInsets.only(left: _indent),
+      child: Row(
+        children: [
+          if (hasChildren)
+            IconButton(
+              key: ValueKey('open-${location.id}'),
+              tooltip: isOpen
+                  ? 'Close ${location.name}'
+                  : 'Open ${location.name}',
+              icon: Icon(
+                isOpen ? Icons.expand_more : Icons.chevron_right,
+                color: colors.conclusionText,
+              ),
+              onPressed: onToggle,
+            )
+          else
+            const SizedBox(width: 48),
+          Icon(
+            location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
+            size: 20,
+            color: colors.primaryAction,
+          ),
+          Expanded(
+            child: InkWell(
+              key: ValueKey('place-name-${location.id}'),
+              onTap: onOpen,
+              onLongPress: onMore,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PasSpacing.standard,
+                  vertical: PasSpacing.standard,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      location.name,
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      summary,
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (onMore != null)
+            IconButton(
+              key: ValueKey('place-more-${location.id}'),
+              tooltip: '${location.name} options',
+              icon: Icon(Icons.more_horiz, color: colors.conclusionText),
+              onPressed: onMore,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A location inside another, as a row on that location's page.
 Widget _placeRow(
   BuildContext context,
   WidgetRef ref,
   LocationTree tree,
   Location location,
   List<Product> products,
-) {
-  final count = _countIn(tree, location, products);
-  final children = tree.childrenOf(location.id).length;
-  final parts = [
-    if (location.isCase) '${location.slotCount} slots',
-    if (children > 0)
-      children == 1 ? '1 location inside' : '$children locations inside',
-    count == 1 ? '1 product' : '$count products',
-  ];
-  return CardRow(
-    key: ValueKey('place-${location.id}'),
-    title: location.name,
-    subtitle: parts.join(' · '),
-    icon: location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
-    onTap: () => context.push('/places/${location.id}'),
-    onLongPress: () => showLocationMenu(context, ref, location),
-  );
-}
+) => CardRow(
+  key: ValueKey('place-${location.id}'),
+  title: location.name,
+  subtitle: _summary(tree, location, products),
+  icon: location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
+  onTap: () => context.push('/places/${location.id}'),
+  onLongPress: () => showLocationMenu(context, ref, location),
+);
 
 /// One place: what is inside it, and, for a case, its slots.
 class LocationScreen extends ConsumerWidget {
@@ -219,16 +434,6 @@ class LocationScreen extends ConsumerWidget {
             ),
         ],
       ),
-      floatingActionButton: viewOnly
-          ? null
-          : GoldFab(
-              key: const ValueKey('add-here'),
-              tooltip: 'Add here',
-              onPressed: () => context.push(
-                '/add',
-                extra: AddRequest(locationId: location.id),
-              ),
-            ),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -314,6 +519,26 @@ class LocationScreen extends ConsumerWidget {
                       },
                     ),
             ),
+            if (!viewOnly)
+              SliverToBoxAdapter(
+                child: Padding(
+                  key: const ValueKey('slot-hint'),
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.section,
+                    PasSpacing.standard,
+                    PasSpacing.section,
+                    0,
+                  ),
+                  child: Text(
+                    'Tap an empty slot to put a product there: one you have, '
+                    'or a new one.',
+                    textAlign: TextAlign.center,
+                    style: PasTypography.bodySmall.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                ),
+              ),
           ],
           if (unslotted.isNotEmpty)
             SliverToBoxAdapter(
@@ -355,39 +580,43 @@ class LocationScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: PasSpacing.fabClearance),
-          ),
+          const SliverToBoxAdapter(child: SizedBox(height: PasSpacing.section)),
         ],
       ),
     );
   }
 }
 
-/// What can be done to a location: its ••• menu, and the sheet a press and
-/// hold on its row opens.
+/// What can be done to a location: its ⋯ menu, on its row and its page. A
+/// case holds slots, not locations, so it has no Add a location inside.
 List<(String, String)> _locationActions(Location location) => [
-  ('edit', 'Edit location'),
-  ('move-contents', 'Move contents'),
+  if (!location.isCase) ('add-inside', 'Add a location inside'),
+  ('edit', 'Edit'),
+  ('move-to', 'Move to…'),
+  ('move-contents', 'Move contents…'),
   ('delete', 'Delete location'),
 ];
 
-/// The actions of [location] as a sheet, for a press and hold on its row.
-Future<void> showLocationMenu(
+/// Asks which action, as a sheet. Null when dismissed, or view only (a
+/// location's actions all change it).
+Future<String?> askLocationAction(
   BuildContext context,
   WidgetRef ref,
   Location location,
 ) async {
-  // View only: a location's actions all change it.
-  if (ref.read(viewOnlyProvider)) return;
+  if (ref.read(viewOnlyProvider)) return null;
   unawaited(HapticFeedback.mediumImpact());
-  final choice = await showPasModalSheet<String>(
+  final path = ref.read(locationTreeProvider).label(location.id);
+  return showPasModalSheet<String>(
     context: context,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(title: Text(location.name, style: PasTypography.title)),
+          ListTile(
+            title: Text(location.name, style: PasTypography.title),
+            subtitle: path == location.name ? null : Text(path),
+          ),
           for (final (value, label) in _locationActions(location))
             ListTile(
               key: ValueKey('location-menu-$value'),
@@ -403,6 +632,15 @@ Future<void> showLocationMenu(
       ),
     ),
   );
+}
+
+/// The actions of [location] as a sheet, for a press and hold on its row.
+Future<void> showLocationMenu(
+  BuildContext context,
+  WidgetRef ref,
+  Location location,
+) async {
+  final choice = await askLocationAction(context, ref, location);
   if (choice == null || !context.mounted) return;
   await locationAction(context, ref, location, choice);
 }
@@ -415,8 +653,12 @@ Future<bool> locationAction(
   String choice,
 ) async {
   switch (choice) {
+    case 'add-inside':
+      await showLocationEditor(context, parentId: location.id);
     case 'edit':
       await showLocationEditor(context, existing: location);
+    case 'move-to':
+      await _moveLocation(context, ref, location);
     case 'move-contents':
       await _moveContents(context, ref, location);
     case 'delete':
@@ -425,8 +667,53 @@ Future<bool> locationAction(
   return false;
 }
 
+/// Move to…: [location], with everything inside it, goes inside another
+/// location or to the top level. Not into itself, anything inside it, or a
+/// case (a case holds slots, not locations).
+Future<void> _moveLocation(
+  BuildContext context,
+  WidgetRef ref,
+  Location location,
+) async {
+  final tree = ref.read(locationTreeProvider);
+  final choice = await pickLocation(
+    context,
+    title: 'Move ${location.name} to',
+    current: location.parentId,
+    noneLabel: 'Top level',
+    exclude: {
+      location.id,
+      for (final l in tree.all)
+        if (l.isCase) l.id,
+    },
+  );
+  if (choice == null || !context.mounted) return;
+  if (choice.locationId == location.parentId) return;
+  final service = ref.read(inventoryServiceProvider);
+  final before = location.parentId;
+  await service.updateLocation(
+    location.copyWith(parentId: () => choice.locationId),
+  );
+  if (!context.mounted) return;
+  final to = choice.locationId == null
+      ? 'the top level'
+      : tree[choice.locationId]!.name;
+  showMessage(
+    context,
+    'Moved ${location.name} to $to',
+    onUndo: () async {
+      final now = ref.read(locationTreeProvider)[location.id];
+      if (now != null) {
+        await service.updateLocation(now.copyWith(parentId: () => before));
+      }
+    },
+  );
+}
+
 /// Moves everything in [location] to another place, then offers to delete
-/// the now-empty place.
+/// the now-empty place. Checked first: into a case, every bottle needs an
+/// empty slot, and a case cannot take the locations inside [location]. If
+/// it does not all fit, nothing moves.
 Future<void> _moveContents(
   BuildContext context,
   WidgetRef ref,
@@ -434,28 +721,59 @@ Future<void> _moveContents(
 ) async {
   final tree = ref.read(locationTreeProvider);
   final products = ref.read(productsProvider).value ?? const <Product>[];
-  final hasContents =
-      products.any((p) => p.locationIds.contains(location.id)) ||
-      tree.childrenOf(location.id).isNotEmpty;
-  if (!hasContents) {
+  final inner = tree.childrenOf(location.id);
+  final contents = contentsOf(location, products);
+  if (contents.isEmpty && inner.isEmpty) {
     showMessage(context, '${location.name} is empty.');
     return;
   }
-  // The place itself, and everything inside it, cannot be the target.
-  final choice = await pickLocation(
-    context,
-    title: 'Move contents to',
-    allowNone: false,
-    exclude: {location.id},
-  );
-  if (choice == null || !context.mounted) return;
-  final target = tree[choice.locationId];
-  if (target == null) return;
+  Location? target;
+  while (target == null) {
+    // The place itself, and everything inside it, cannot be the target.
+    final choice = await pickLocation(
+      context,
+      title: 'Move contents to',
+      allowNone: false,
+      exclude: {location.id},
+    );
+    if (choice == null || !context.mounted) return;
+    final picked = tree[choice.locationId];
+    if (picked == null) return;
+    String? problem;
+    String? title;
+    if (picked.isCase && inner.isNotEmpty) {
+      title = "${picked.name} can't hold locations";
+      problem =
+          'A case holds slots, not locations, and ${location.name} has '
+          '${inner.length == 1 ? 'a location' : '${inner.length} locations'} '
+          'inside it. Nothing was moved.';
+    } else {
+      final room = roomFor(picked, contents, products);
+      if (room.needed > room.free) {
+        title = 'Not enough room in ${picked.name}';
+        problem = notEnoughRoom(
+          what: location.name,
+          into: picked.name,
+          needed: room.needed,
+          free: room.free,
+        );
+      }
+    }
+    if (problem == null) {
+      target = picked;
+    } else {
+      final again = await showCannotMove(
+        context,
+        title: title!,
+        message: problem,
+      );
+      if (!again || !context.mounted) return;
+    }
+  }
 
   final service = ref.read(inventoryServiceProvider);
   final (:moved, :left) = await service.moveContents(location, target);
   if (!context.mounted) return;
-  // Into a full case, some may have stayed: the place is not empty then.
   final delete =
       left == 0 &&
       await confirm(
@@ -471,12 +789,9 @@ Future<void> _moveContents(
   if (context.mounted) {
     showMessage(
       context,
-      [
-        moved == 1
-            ? 'Moved 1 product to ${target.name}'
-            : 'Moved $moved products to ${target.name}',
-        if (left > 0) '$left stayed: no free slot',
-      ].join(' · '),
+      moved == 1
+          ? 'Moved 1 product to ${target.name}'
+          : 'Moved $moved products to ${target.name}',
     );
   }
 }

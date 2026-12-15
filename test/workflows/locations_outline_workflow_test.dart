@@ -1,0 +1,274 @@
+import 'package:aurum/domain/inventory_rules.dart';
+import 'package:aurum/domain/location.dart';
+import 'package:aurum/domain/product.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+import '../support/harness.dart';
+
+final _t = DateTime.utc(2026);
+
+Location _place(String id, String name, {String? parent, int? slots}) =>
+    Location(
+      id: id,
+      name: name,
+      parentId: parent,
+      slotCount: slots,
+      createdAt: _t,
+      updatedAt: _t,
+    );
+
+Future<void> _more(WidgetTester tester, String id, String action) async {
+  await tapAndSettle(tester, find.byKey(ValueKey('place-more-$id')));
+  await tapAndSettle(tester, find.byKey(ValueKey('location-menu-$action')));
+}
+
+void main() {
+  group('roomFor', () {
+    test('into a case, each bottle needs an empty slot; a shared slot is not '
+        'free', () {
+      final kit = _place('kit', 'Kit', slots: 4);
+      final room = roomFor(
+        kit,
+        [
+          (
+            testProduct('a', 'Arnica montana', locationId: 'b', count: 2),
+            const [Stock(locationId: 'b', count: 2)],
+          ),
+        ],
+        [testProduct('x', 'Sepia', locationId: 'kit', slot: 1)],
+      );
+      expect(room, (needed: 2, free: 3));
+    });
+
+    test('anywhere but a case, everything fits', () {
+      final room = roomFor(_place('d', 'Drawer'), [
+        (testProduct('a', 'Arnica montana', count: 9), const [Stock(count: 9)]),
+      ], const []);
+      expect(room.needed <= room.free, isTrue);
+    });
+  });
+
+  testWidgets('the outline: + adds at the top level; ⋯ › Add a location '
+      'inside adds under it and opens it; a case has no Add inside', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    expect(find.text("Or add a manufacturer's kit"), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('new-place')));
+    await enter(tester, fieldIn(const ValueKey('place-name')), 'Kitchen');
+    await tapAndSettle(tester, find.text('Save'));
+    final kitchen = (await app.repo.locations()).single;
+    expect(kitchen.parentId, isNull);
+
+    await _more(tester, kitchen.id, 'add-inside');
+    expect(find.text('Kitchen'), findsWidgets);
+    expect(find.byKey(const ValueKey('place-inside')), findsOneWidget);
+    await enter(tester, fieldIn(const ValueKey('place-name')), 'Desk');
+    await tapAndSettle(tester, find.text('Save'));
+    final desk = (await app.repo.locations()).firstWhere(
+      (l) => l.name == 'Desk',
+    );
+    expect(desk.parentId, kitchen.id);
+    // Its parent opened to show it.
+    expect(find.byKey(ValueKey('place-${desk.id}')), findsOneWidget);
+    expect(find.text('1 inside'), findsOneWidget);
+
+    await _more(tester, desk.id, 'add-inside');
+    await enter(tester, fieldIn(const ValueKey('place-name')), 'Case A');
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-is-case')));
+    await enter(tester, fieldIn(const ValueKey('place-slots')), '10');
+    await tapAndSettle(tester, find.text('Save'));
+    final caseA = (await app.repo.locations()).firstWhere(
+      (l) => l.name == 'Case A',
+    );
+    expect(caseA.parentId, desk.id);
+    expect(find.text('Case · 10 of 10 slots free'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(ValueKey('place-more-${caseA.id}')));
+    expect(
+      find.byKey(const ValueKey('location-menu-add-inside')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('location-menu-move-to')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the outline opens and closes a level, and remembers it', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveLocation(_place('k', 'Kitchen'));
+    await app.repo.saveLocation(_place('d', 'Desk', parent: 'k'));
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+
+    expect(find.text('Desk'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('open-k')));
+    expect(find.text('Desk'), findsOneWidget);
+    expect(await app.repo.setting('locations.open'), 'k');
+    await tapAndSettle(tester, find.byKey(const ValueKey('open-k')));
+    expect(find.text('Desk'), findsNothing);
+
+    // Tapping the name opens the location's page.
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-name-k')));
+    expect(find.byKey(const ValueKey('place-menu')), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-here')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Move to…: a location moves with what is in it, never into '
+      'itself, what is inside it, or a case; Undo puts it back', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveLocation(_place('k', 'Kitchen'));
+    await app.repo.saveLocation(_place('o', 'Office'));
+    await app.repo.saveLocation(_place('d', 'Desk', parent: 'k'));
+    await app.repo.saveLocation(_place('dr', 'Drawer', parent: 'd'));
+    await app.repo.saveLocation(_place('kit', 'Kit', slots: 4));
+    await app.repo.saveProduct(testProduct('a', 'Sepia', locationId: 'dr'));
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('open-k')));
+
+    await _more(tester, 'd', 'move-to');
+    expect(find.text('Move Desk to'), findsOneWidget);
+    expect(find.text('Top level'), findsOneWidget);
+    expect(find.text('Kit  ·  4 slots'), findsNothing, reason: 'a case');
+    expect(find.text('Drawer'), findsNothing, reason: 'inside Desk');
+    expect(find.text('New location'), findsNothing, reason: 'only chooses');
+    await tapAndSettle(tester, find.text('Office').last);
+
+    final desk = (await app.repo.locations()).firstWhere((l) => l.id == 'd');
+    expect(desk.parentId, 'o');
+    final drawer = (await app.repo.locations()).firstWhere((l) => l.id == 'dr');
+    expect(drawer.parentId, 'd', reason: 'it went with Desk');
+    expect((await app.repo.product('a'))!.locationId, 'dr');
+    expect(find.text('Moved Desk to Office'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(
+      (await app.repo.locations()).firstWhere((l) => l.id == 'd').parentId,
+      'k',
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Move contents checks first: into a case without a slot for '
+      'every bottle, nothing moves; Choose another then moves it all', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveLocation(_place('a', 'Container A', slots: 5));
+    await app.repo.saveLocation(_place('b', 'Container B', slots: 15));
+    await app.repo.saveLocation(_place('s', 'Shelf'));
+    await app.repo.saveProducts([
+      for (var i = 1; i <= 15; i++)
+        testProduct('$i', 'Remedy $i', locationId: 'b', slot: i),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+
+    await _more(tester, 'b', 'move-contents');
+    await tapAndSettle(tester, find.text('Container A  ·  5 slots').last);
+    expect(find.text('Not enough room in Container A'), findsOneWidget);
+    expect(
+      find.text(
+        'Container B needs 15 slots. Container A has 5 free. Nothing was '
+        'moved.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      (await app.repo.products()).every((p) => p.locationId == 'b'),
+      isTrue,
+    );
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('choose-another')));
+    await tapAndSettle(tester, find.text('Shelf').last);
+    expect(
+      (await app.repo.products()).every(
+        (p) => p.locationId == 's' && p.slot == null,
+      ),
+      isTrue,
+    );
+    await tapAndSettle(tester, find.text('Cancel').last);
+    expect(find.text('Moved 15 products to Shelf'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Move contents: a case cannot take the locations inside', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveLocation(_place('k', 'Kitchen'));
+    await app.repo.saveLocation(_place('d', 'Desk', parent: 'k'));
+    await app.repo.saveLocation(_place('kit', 'Kit', slots: 20));
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+
+    await _more(tester, 'k', 'move-contents');
+    await tapAndSettle(tester, find.text('Kit  ·  20 slots').last);
+    expect(find.text("Kit can't hold locations"), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('cannot-move-ok')));
+    expect(
+      (await app.repo.locations()).firstWhere((l) => l.id == 'd').parentId,
+      'k',
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Edit: a location holding others cannot become a case', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveLocation(_place('k', 'Kitchen'));
+    await app.repo.saveLocation(_place('d', 'Desk', parent: 'k'));
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+
+    await _more(tester, 'k', 'edit');
+    expect(find.text('Located in'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-is-case')));
+    await enter(tester, fieldIn(const ValueKey('place-slots')), '10');
+    await tapAndSettle(tester, find.text('Save'));
+    expect(
+      find.text(
+        'It holds other locations, and a case cannot. Move them first.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      (await app.repo.locations()).firstWhere((l) => l.id == 'k').isCase,
+      isFalse,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a location picker only chooses, and says where locations are '
+      'set up', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('x', 'Arnica montana'));
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(find.text('Where is it?'), findsOneWidget);
+    expect(find.text('New location'), findsNothing);
+    expect(
+      find.text('No locations yet. Add them on the Locations tab.'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('No location').last);
+    final sepia = (await app.repo.products()).firstWhere(
+      (p) => p.name == 'Sepia',
+    );
+    expect(sepia.places, const [Stock()]);
+    await app.close(tester);
+  }, variant: ios);
+}

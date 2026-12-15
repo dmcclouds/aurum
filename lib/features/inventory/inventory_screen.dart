@@ -6,6 +6,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/inventory_rules.dart';
+import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../capture/capture.dart';
@@ -506,15 +507,35 @@ class _BulkBar extends ConsumerWidget {
 
 extension on _BulkBar {
   /// Moves everything of each selected product to one place, after asking.
-  /// Into a case, what has no free slot stays where it was.
+  /// Into a case, checked first: every bottle needs an empty slot, and if
+  /// they do not all fit nothing moves.
   Future<void> _move(BuildContext context, WidgetRef ref) async {
     final selected = _selected(ref);
-    final choice = await pickLocation(context, title: 'Move to');
-    if (choice == null || !context.mounted) return;
     final tree = ref.read(locationTreeProvider);
-    final to = tree[choice.locationId];
-    final name = to?.name ?? 'no location';
+    final all = ref.read(productsProvider).value ?? const <Product>[];
     final count = selected.length;
+    Location? to;
+    while (true) {
+      final choice = await pickLocation(context, title: 'Move to');
+      if (choice == null || !context.mounted) return;
+      to = tree[choice.locationId];
+      if (to == null) break;
+      final room = roomFor(to, [for (final p in selected) (p, p.places)], all);
+      if (room.needed <= room.free) break;
+      final again = await showCannotMove(
+        context,
+        title: 'Not enough room in ${to.name}',
+        message: notEnoughRoom(
+          what: count == 1 ? selected.single.title : 'These $count products',
+          into: to.name,
+          needed: room.needed,
+          free: room.free,
+          plural: count > 1,
+        ),
+      );
+      if (!again || !context.mounted) return;
+    }
+    final name = to?.name ?? 'no location';
     final ok = await confirm(
       context,
       title: count == 1
@@ -525,13 +546,11 @@ extension on _BulkBar {
     );
     if (!ok || !context.mounted) return;
     final service = ref.read(inventoryServiceProvider);
-    final left = await service.moveProducts(selected, to);
+    await service.moveProducts(selected, to);
     if (!context.mounted) return;
     showMessage(
       context,
-      left == 0
-          ? 'Moved to $name'
-          : 'Moved to $name · $left stayed: no free slot',
+      'Moved to $name',
       onUndo: () => service.updateProducts(selected),
     );
   }

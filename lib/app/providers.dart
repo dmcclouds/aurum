@@ -59,6 +59,20 @@ final caseAsListProvider = StreamProvider<bool>(
       .map((value) => value == 'true'),
 );
 
+/// The locations opened in the Locations outline, on this device.
+const openLocationsKey = 'locations.open';
+
+final openLocationsProvider = StreamProvider<Set<String>>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(openLocationsKey)
+      .map(
+        (value) => value == null || value.isEmpty
+            ? const <String>{}
+            : value.split(',').toSet(),
+      ),
+);
+
 final productsProvider = StreamProvider<List<Product>>(
   (ref) => ref.watch(repositoryProvider).watchProducts(),
 );

@@ -107,8 +107,8 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Add into a case suggests the next free slot; a full case asks '
-      'for one to share', (tester) async {
+  testWidgets('Add into a case asks which slot, the next free one suggested; '
+      'a full case asks for one to share', (tester) async {
     final app = TestApp.create();
     final kit = await app.services.inventory.createLocation(
       name: 'Kit',
@@ -118,21 +118,25 @@ void main() {
       testProduct('x', 'Sepia', locationId: kit.id, slot: 1),
     );
     await app.launch(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
-    await tapAndSettle(tester, find.text('Kit'));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-here')));
-    expect(find.text('Kit › Slot 2'), findsOneWidget);
-    expect(find.text('next free'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
     await enter(tester, fieldIn(const ValueKey('name')), 'Belladonna');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(find.text('Where is it?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Kit  ·  2 slots'));
     // A suggested slot is confirmed, not assumed.
     expect(find.text('Which slot in Kit?'), findsOneWidget);
     await tapAndSettle(tester, find.text('Slot 2'));
+    expect(
+      (await app.repo.products())
+          .firstWhere((p) => p.name == 'Belladonna')
+          .places,
+      [Stock(locationId: kit.id, slot: 2)],
+    );
 
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-here')));
-    expect(find.text('next free'), findsNothing, reason: 'none is free');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
     await enter(tester, fieldIn(const ValueKey('name')), 'Bryonia alba');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await tapAndSettle(tester, find.text('Kit  ·  2 slots'));
     expect(find.text('Which slot in Kit?'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-1')).last);
 

@@ -200,6 +200,44 @@ int? nextFreeSlot(Location caseLocation, Iterable<Product> products) =>
   ],
 );
 
+/// Whether everything in [moving] fits in [to]: into a case, each bottle
+/// needs an empty slot of its own (a slot holding anything is not counted,
+/// though a slot can be shared). Anywhere else, everything fits. Checked
+/// before a move, so a move into a case too small changes nothing.
+({int needed, int free}) roomFor(
+  Location to,
+  Iterable<(Product, Iterable<Stock>)> moving,
+  Iterable<Product> allProducts,
+) {
+  if (!to.isCase) return (needed: 0, free: 0);
+  var needed = 0;
+  for (final (_, stocks) in moving) {
+    for (final stock in stocks) {
+      // Already in a slot there: it stays where it is.
+      if (stock.locationId == to.id && stock.slot != null) continue;
+      needed += stock.count;
+    }
+  }
+  return (needed: needed, free: freeSlots(to, allProducts).length);
+}
+
+/// What Move contents would move out of [from]: each product held there,
+/// with its places there, in slot order.
+List<(Product, List<Stock>)> contentsOf(
+  Location from,
+  Iterable<Product> allProducts,
+) => [
+  for (final product in allProducts)
+    if (product.locationIds.contains(from.id))
+      (
+        product,
+        [
+          for (final s in product.places)
+            if (s.locationId == from.id) s,
+        ]..sort((a, b) => (a.slot ?? 1 << 30).compareTo(b.slot ?? 1 << 30)),
+      ),
+];
+
 /// Products moved into [to]: every one of [moving] goes there. Into a case
 /// each one needs a slot: a slot number that is free there is kept, then
 /// the free slots are used in order. What does not fit stays where it was,
@@ -278,18 +316,7 @@ contentsAfterMoving(
   Iterable<Product> allProducts,
   DateTime now,
 ) {
-  final moving = [
-    for (final product in allProducts)
-      if (product.locationIds.contains(from.id))
-        (
-          product,
-          [
-            for (final s in product.places)
-              if (s.locationId == from.id) s,
-          ]..sort((a, b) => (a.slot ?? 1 << 30).compareTo(b.slot ?? 1 << 30)),
-        ),
-  ];
-  final placed = placeInto(to, moving, allProducts, now);
+  final placed = placeInto(to, contentsOf(from, allProducts), allProducts, now);
   return (
     locations: [
       for (final child in allLocations)
