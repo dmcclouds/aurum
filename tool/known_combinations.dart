@@ -18,6 +18,14 @@ const _displayNames = {
   'Cold and Cough 4 Kids': "Cold 'n Cough 4 Kids",
 };
 
+/// Ingredients on the box that the FDA listing leaves out, checked
+/// against the label. Keyed by brand as the FDA lists it.
+const _labelAdditions = <String, List<(String, String)>>{
+  // The box lists Luffa operculata 12X; the FDA listing (54973-3012)
+  // does not. Checked December 2026.
+  'Seasonal Allergy Relief': [('Luffa operculata', '12X')],
+};
+
 void main() {
   final raw =
       jsonDecode(File('tool/combinations_fda.json').readAsStringSync())
@@ -44,7 +52,7 @@ void main() {
         in (entry['forms']! as List<Object?>).cast<Map<String, Object?>>()) {
       final form = formFromFdaDosage(listing['form'] as String?);
       // A to Z, as labels list them.
-      final pairs = [
+      final pairs = <(String, String, String)>[
         for (final pair in (listing['ingredients']! as List<Object?>))
           if (pair case [final String fdaName, final String strength])
             (
@@ -52,13 +60,19 @@ void main() {
               potencyFromFdaStrength(strength)?.label ?? '',
               fdaName,
             ),
+        for (final (remedy, potency)
+            in _labelAdditions[brand] ?? const <(String, String)>[])
+          (remedy, potency, '(label) $remedy'),
       ]..sort((a, b) => a.$1.toLowerCase().compareTo(b.$1.toLowerCase()));
       for (final (remedy, _, fdaName) in pairs) {
         if (!remedyCatalog.contains(remedy)) unknown.add('$fdaName → $remedy');
       }
       final ingredients = [for (final (r, p, _) in pairs) (r, p)];
       final key = ingredients.map((i) => '${i.$1}|${i.$2}').join(';');
-      final variant = variants.putIfAbsent(key, () => (<String>[], ingredients));
+      final variant = variants.putIfAbsent(
+        key,
+        () => (<String>[], ingredients),
+      );
       if (form != null && !variant.$1.contains(form)) variant.$1.add(form);
     }
     if (variants.length > 1) split.add(name);

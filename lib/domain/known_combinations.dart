@@ -558,6 +558,7 @@ const knownCombinations = <KnownCombination>[
       ('Cucumis sativus', '12X'),
       ('Galphimia glauca', '12X'),
       ('Histaminum', '12X'),
+      ('Luffa operculata', '12X'),
       ('Natrum muriaticum', '6X'),
       ('Nux vomica', '6X'),
     ],

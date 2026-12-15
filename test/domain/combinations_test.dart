@@ -142,6 +142,14 @@ void main() {
       expect(draft.ingredients, hasLength(coldCalm.ingredients.length));
     });
 
+    test("Hyland's Seasonal Allergy Relief holds all seven remedies on the "
+        'box, though the FDA listing leaves out Luffa operculata', () {
+      final allergy = knownCombinationNamed('Seasonal Allergy Relief')!;
+      expect(allergy.maker, "Hyland's");
+      expect(allergy.ingredients, hasLength(7));
+      expect(allergy.ingredients, contains(('Luffa operculata', '12X')));
+    });
+
     test('a label naming one is read as that combination, the longest '
         'name winning', () {
       final draft = readLabel('BOIRON\nColdCalm\nCold relief\n60 tablets');

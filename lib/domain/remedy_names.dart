@@ -309,6 +309,7 @@ Leptandra virginica | lept |
 Lilium tigrinum | lil-t | Lilium lancifolium
 Lithium carbonicum | lith-c |
 Lobelia inflata | lob | Lobelia
+Luffa operculata | luf-op | Luffa
 Lycopodium clavatum | lyc | Lycopodium
 Lycopus virginicus | lycps |
 Magnesia carbonica | mag-c | Magnesium carbonicum
