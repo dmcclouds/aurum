@@ -181,8 +181,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         padding: const EdgeInsets.all(PasSpacing.page),
         children: [
           Text(
-            'A list from Excel, Numbers or Google Sheets, saved as a CSV '
-            'file. Only a Name column is needed.',
+            'A CSV file. Only a Name column is needed.',
             style: PasTypography.bodyStandard.copyWith(
               color: colors.conclusionText,
             ),

@@ -186,12 +186,10 @@ const helpSections = <HelpSection>[
         'identifies it. Tap it to copy.',
   ]),
   HelpSection('Import and export', [
-    'Settings › Export makes a CSV file of everything, which opens in Excel, '
-        'Numbers or Google Sheets.',
-    'Settings › Import reads a CSV file, such as a list saved from one of '
-        'those. Only a Name column is needed. Locations '
-        'are matched by name and created if they are new; write nested locations '
-        'as "Office > Cabinet". Commas, semicolons or tabs all work.',
+    'Settings › Export saves everything as a CSV file.',
+    'Settings › Import reads a CSV file. Only a Name column is needed. '
+        'Locations are matched by name, or created; write nested ones as '
+        '"Office > Cabinet".',
     'Dates can be written 2027-12, 12/2027, 12/31/2027 or Dec 2027. A date '
         'that cannot be read is left blank and listed after the import.',
     'Anything already in your inventory, in the same location, is not added '
