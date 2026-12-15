@@ -173,6 +173,13 @@ void main() {
     await app.repo.saveProduct(testProduct('a', 'Arnica montana'));
     await app.launch(tester);
     expect(find.byKey(const ValueKey('views-tip')), findsOneWidget);
+    expect(
+      find.text(
+        'Remedies: one entry per remedy, which includes every potency you '
+        'have. Products: one entry per product.',
+      ),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('close-views-tip')));
     expect(find.byKey(const ValueKey('views-tip')), findsNothing);
     expect(await app.repo.setting('tips.views'), 'true');

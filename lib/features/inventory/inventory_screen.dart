@@ -318,8 +318,8 @@ class _ViewsTip extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.only(top: PasSpacing.tight),
               child: Text(
-                'Remedies: one card per remedy, with every potency you have. '
-                'Products: each product on its own row.',
+                'Remedies: one entry per remedy, which includes every '
+                'potency you have. Products: one entry per product.',
                 style: PasTypography.bodySmall.copyWith(
                   color: colors.conclusionText,
                 ),
