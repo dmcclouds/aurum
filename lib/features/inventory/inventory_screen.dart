@@ -79,7 +79,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 
   Future<void> _whereIsIt() async {
-    final code = await scanBarcode(context);
+    final code = await scanBarcode(context, ref);
     if (code == null || !mounted) return;
     final services = ref.read(appServicesProvider);
     final match = await lookUpBarcode(services, code);

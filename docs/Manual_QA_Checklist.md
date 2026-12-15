@@ -18,6 +18,8 @@ before each release.
       carries 0696 where its FDA code has 0220.
 - [ ] Find on a known barcode you don't have shows "Not in inventory" with the product's name, maker
       and form, and Add it.
+- [ ] Editing a product, the scan button by Barcode (More details) scans with the camera and fills
+      only the barcode; after saving, scanning that barcode finds the product.
 - [ ] Unlock Pro with RevenueCat or the App Store misconfigured names the RevenueCat error code.
 - [ ] Read label works on a curved tube and on a flat box. Lot and expiry lines are ignored.
 - [ ] Read label from a photo-library image works (Photos, on the label camera).

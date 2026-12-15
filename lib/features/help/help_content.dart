@@ -24,7 +24,9 @@ const helpSections = <HelpSection>[
         'montana, 200C and Boiron. A number on its own reads as C.',
     'Scan barcode fills the details from a barcode you have saved before, or '
         'from the FDA directory. Many remedies are not listed there; fill it in '
-        'once and Aurum knows that barcode from then on.',
+        'once and Aurum knows that barcode from then on. To give a product '
+        'you entered by hand its barcode, tap the scan button by Barcode, '
+        'under More details; only the barcode changes.',
     'Read label takes a photo and reads it on your phone. Fit the remedy name '
         'in the frame; only what is inside it is read. If the name could be '
         'more than one remedy, choose it from the list or tap Other. Check each '

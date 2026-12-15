@@ -300,7 +300,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   // ---------------------------------------------------------------- capture
 
   Future<void> _scan() async {
-    final code = await scanBarcode(context);
+    final code = await scanBarcode(context, ref);
     if (code == null || !mounted) return;
     final services = ref.read(appServicesProvider);
     showMessage(context, 'Looking up $code…');
@@ -323,6 +323,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           'Barcode not found. Enter it once to remember it.',
         );
     }
+  }
+
+  Future<void> _scanBarcodeOnly() async {
+    final code = await scanBarcode(context, ref);
+    if (code == null || !mounted) return;
+    setState(() => _barcode.text = code.replaceAll(RegExp(r'\D'), ''));
   }
 
   Future<void> _readLabel() async {
@@ -1146,11 +1152,25 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         autocorrect: false,
       ),
       const SizedBox(height: PasSpacing.comfortable),
-      PasTextField(
-        key: const ValueKey('barcode'),
-        controller: _barcode,
-        label: 'Barcode',
-        keyboardType: TextInputType.number,
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: PasTextField(
+              key: const ValueKey('barcode'),
+              controller: _barcode,
+              label: 'Barcode',
+              keyboardType: TextInputType.number,
+            ),
+          ),
+          // Fills only the barcode: what is already entered stays.
+          IconButton(
+            key: const ValueKey('scan-barcode-only'),
+            tooltip: 'Scan barcode',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: _scanBarcodeOnly,
+          ),
+        ],
       ),
       const SizedBox(height: PasSpacing.comfortable),
       _label('Tags'),

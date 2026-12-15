@@ -5,7 +5,6 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../application/inventory_service.dart';
-import '../../domain/free_limit.dart';
 import '../../domain/product.dart';
 import '../../infrastructure/purchases.dart';
 import '../common/widgets.dart';
@@ -141,7 +140,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
               const SizedBox(height: PasSpacing.compact),
               Text(
-                'Unlimited products. Free holds $freeProductLimit.',
+                'Unlimited products.',
                 textAlign: TextAlign.center,
                 style: PasTypography.bodyStandard.copyWith(
                   color: colors.conclusionText,

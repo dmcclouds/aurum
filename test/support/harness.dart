@@ -5,6 +5,7 @@ import 'package:aurum/app/providers.dart';
 import 'package:aurum/app/services.dart';
 import 'package:aurum/data/inventory_repository.dart';
 import 'package:aurum/domain/expiry_reminders.dart';
+import 'package:aurum/features/capture/capture.dart';
 import 'package:aurum/infrastructure/app_group_summary.dart';
 import 'package:aurum/infrastructure/open_fda_client.dart';
 import 'package:aurum/infrastructure/reminders.dart';
@@ -57,6 +58,9 @@ class TestApp {
   final FakeCloud cloud;
   final TestClock clock;
 
+  /// What the barcode scanner reads next; null is a cancelled scan.
+  String? scannedCode;
+
   InventoryRepository get repo => services.repository;
 
   static TestApp create({
@@ -107,6 +111,7 @@ class TestApp {
         overrides: [
           appServicesProvider.overrideWithValue(services),
           clockProvider.overrideWithValue(clock.call),
+          barcodeScannerProvider.overrideWithValue((_) async => scannedCode),
         ],
         child: const AurumApp(),
       ),

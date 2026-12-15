@@ -1,6 +1,7 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
@@ -47,7 +48,15 @@ Future<BarcodeMatch> lookUpBarcode(AppServices services, String rawCode) async {
 }
 
 /// Opens the camera to scan a barcode. Returns the code, or null.
-Future<String?> scanBarcode(BuildContext context) =>
+Future<String?> scanBarcode(BuildContext context, WidgetRef ref) =>
+    ref.read(barcodeScannerProvider)(context);
+
+/// The camera scanner; tests replace it, since there is no camera there.
+final barcodeScannerProvider = Provider<Future<String?> Function(BuildContext)>(
+  (ref) => _openScanner,
+);
+
+Future<String?> _openScanner(BuildContext context) =>
     Navigator.of(context).push<String>(
       MaterialPageRoute(
         fullscreenDialog: true,

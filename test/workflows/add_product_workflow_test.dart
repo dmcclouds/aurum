@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:aurum/domain/product.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import '../support/fakes.dart';
 import '../support/harness.dart';
@@ -158,6 +161,32 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     expect((await app.repo.products()).single.reorder, ReorderState.needed);
+    await app.close(tester);
+  }, variant: ios);
+  testWidgets('a barcode scanned into a product being edited fills only '
+      'the barcode, and is remembered', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(
+      testProduct('a', 'Arnica montana', potency: '30C'),
+    );
+    app.scannedCode = '306960123456';
+    await app.launch(tester);
+    final context = tester.element(find.byType(Scaffold).first);
+    unawaited(GoRouter.of(context).push('/product/a/edit'));
+    await settle(tester);
+
+    await reveal(tester, find.byKey(const ValueKey('more-details')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('more-details')));
+    await reveal(tester, find.byKey(const ValueKey('scan-barcode-only')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('scan-barcode-only')));
+
+    expect(fieldWithText('306960123456'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.product('a'))!;
+    expect(saved.barcode, '306960123456');
+    expect(saved.title, 'Arnica montana 30C');
+    expect((await app.repo.barcode('306960123456'))?.name, 'Arnica montana');
     await app.close(tester);
   }, variant: ios);
 }
