@@ -23,7 +23,8 @@ class RemedyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
-    final all = ref.watch(productsProvider).value ?? const <Product>[];
+    final loaded = ref.watch(productsProvider);
+    final all = loaded.value ?? const <Product>[];
     final tree = ref.watch(locationTreeProvider);
     final products = all.where((p) => p.name == name).toList();
     // Combinations with this remedy among their ingredients.
@@ -56,6 +57,20 @@ class RemedyScreen extends ConsumerWidget {
         .nonNulls
         .toSet()
         .length;
+
+    // Nothing left here (its last product was deleted from the page on top):
+    // back to the list as soon as this page is in front again, rather than
+    // an empty page.
+    final empty = loaded.hasValue && products.isEmpty && alsoIn.isEmpty;
+    if (empty && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted &&
+            (ModalRoute.of(context)?.isCurrent ?? false) &&
+            context.canPop()) {
+          context.pop();
+        }
+      });
+    }
 
     return Scaffold(
       backgroundColor: colors.pageGround,

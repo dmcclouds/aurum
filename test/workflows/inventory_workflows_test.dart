@@ -230,4 +230,53 @@ void main() {
     expect(find.text('arnica'), findsNothing);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('deleting the last product of a remedy from its remedy page '
+      'returns to the list, not an empty page', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', potency: '30C'),
+      testProduct('s', 'Sepia', potency: '30C'),
+    ]);
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.text('Sepia'));
+    expect(find.byKey(const ValueKey('remedy-screen')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-s')));
+    await reveal(tester, find.byKey(const ValueKey('delete')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete')));
+    await tapAndSettle(tester, find.text('Delete').last);
+
+    expect(find.text('No products'), findsNothing);
+    expect(find.byKey(const ValueKey('remedy-list')), findsOneWidget);
+    expect(find.text('Arnica montana'), findsOneWidget);
+    expect(find.text('Sepia'), findsNothing);
+
+    // Undo brings it back to the list.
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(find.text('Sepia'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('deleting one of two on a remedy page stays on the page', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('s1', 'Sepia', potency: '30C'),
+      testProduct('s2', 'Sepia', potency: '200C'),
+    ]);
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.text('Sepia'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-s1')));
+    await reveal(tester, find.byKey(const ValueKey('delete')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete')));
+    await tapAndSettle(tester, find.text('Delete').last);
+
+    expect(find.byKey(const ValueKey('remedy-screen')), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-s2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-s1')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
 }
