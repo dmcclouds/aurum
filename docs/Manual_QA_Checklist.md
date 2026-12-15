@@ -140,7 +140,8 @@ of its own.
       ointment's.
 - [ ] Choose Tablets, then type Traumeel: the button reads "Fill in Traumeel's ointment remedies
       (14)", the form stays Tablets, and a note says the list is for the ointment.
-- [ ] Settings › Display: Light and Dark switch at once and stay after relaunch; Automatic follows
+- [ ] Settings › Display is Automatic on a fresh install, with the iPhone in Dark mode or Light.
+      Light and Dark switch at once and stay after relaunch; Automatic follows
       the iPhone's Display & Brightness, including when it changes while Aurum is open.
 - [ ] [REGRESSION] Swipe a product off the Reorder list: "Off the Reorder list" with Undo shows, then goes
       away by itself after a few seconds. The same for Deleted messages.
