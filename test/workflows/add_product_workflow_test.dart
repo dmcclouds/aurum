@@ -77,6 +77,24 @@ void main() {
     variant: ios,
   );
 
+  testWidgets('a new product starts with the maker blank; makers you have '
+      'are suggested', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('x', 'Sepia'));
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Belladonna');
+    await enter(tester, fieldIn(const ValueKey('maker')), 'Corner Pharmacy');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    await reveal(tester, find.byKey(const ValueKey('maker')));
+    expect(fieldWithText('Corner Pharmacy'), findsNothing);
+    await enter(tester, fieldIn(const ValueKey('maker')), 'Cor');
+    expect(find.text('Corner Pharmacy'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a duplicate shows where the one you have is', (tester) async {
     final app = TestApp.create();
     final kitchen = await app.services.inventory.createLocation(

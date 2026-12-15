@@ -74,7 +74,7 @@ void main() {
     await enter(tester, fieldIn(const ValueKey('name')), 'Grandma Cold Mix');
     expect(find.text('Combination remedy'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
-    expect(find.text('Remedies in it (optional)'), findsOneWidget);
+    expect(find.text('Remedies (optional)'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     final saved = (await app.repo.products()).single;

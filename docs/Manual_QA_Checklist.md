@@ -14,6 +14,11 @@ before each release.
 - [ ] Scanning a Boiron or Hyland's tube fills in name, potency and maker from openFDA. Note
       every barcode that does not; this coverage has not been verified.
 - [ ] A barcode saved once is recognised instantly the next time, even offline.
+- [ ] Boiron SinusCalm (barcode 3 06969 33804 9) is found in the FDA directory, though its barcode
+      carries 0696 where its FDA code has 0220.
+- [ ] Find on a known barcode you don't have shows "Not in inventory" with the product's name, maker
+      and form, and Add it.
+- [ ] Unlock Pro with RevenueCat or the App Store misconfigured names the RevenueCat error code.
 - [ ] Read label works on a curved tube and on a flat box. Lot and expiry lines are ignored.
 - [ ] Read label from a photo-library image works (Photos, on the label camera).
 - [ ] The label camera shows a frame with dimmed surroundings. Text outside the frame (a second

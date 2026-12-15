@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
@@ -145,6 +146,8 @@ class RevenueCatPurchaseService implements PurchaseService {
     final Package? package;
     try {
       package = await _package();
+    } on PlatformException catch (error) {
+      throw _unavailable(error);
     } on Object {
       throw const PurchaseUnavailable('The App Store could not be reached.');
     }
@@ -165,11 +168,29 @@ class RevenueCatPurchaseService implements PurchaseService {
     }
   }
 
+  /// Says why the unlock could not be offered. Only a network failure is
+  /// "could not be reached": a store or setup problem says so, with
+  /// RevenueCat's code, which identifies it for support.
+  static PurchaseUnavailable _unavailable(PlatformException error) {
+    final code = PurchasesErrorHelper.getErrorCode(error);
+    debugPrint('RevenueCat ${code.name}: ${error.message}');
+    return PurchaseUnavailable(switch (code) {
+      PurchasesErrorCode.networkError ||
+      PurchasesErrorCode.offlineConnectionError =>
+        'The App Store could not be reached. Check your connection.',
+      PurchasesErrorCode.storeProblemError =>
+        'The App Store had a problem. Try again later.',
+      _ => 'Aurum Pro is not available right now (${code.name}).',
+    });
+  }
+
   @override
   Future<bool> restore() async {
     if (!_configured) return _isPro;
     try {
       _onInfo(await Purchases.restorePurchases());
+    } on PlatformException catch (error) {
+      throw _unavailable(error);
     } on Object {
       throw const PurchaseUnavailable('The App Store could not be reached.');
     }

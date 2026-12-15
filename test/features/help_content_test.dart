@@ -41,9 +41,8 @@ void main() {
   test('the name examples it gives really work', () {
     expect(text, contains('"arn"'));
     expect(searchRemedyNames('arn').first, 'Arnica montana');
-    expect(text, contains('"nat-m" or "Natrium chloratum"'));
+    expect(text, contains('"nat-m" finds Natrum muriaticum'));
     expect(searchRemedyNames('nat-m').first, 'Natrum muriaticum');
-    expect(searchRemedyNames('Natrium chloratum').first, 'Natrum muriaticum');
   });
 
   test('names the sharing permissions Apple shows and Settings uses', () {

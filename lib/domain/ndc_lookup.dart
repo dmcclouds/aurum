@@ -21,15 +21,24 @@ String? ndcDigitsFromBarcode(String barcode) {
   return digits.substring(1, 11);
 }
 
-/// The three ways ten NDC digits can be split (4-4-2, 5-3-2, 5-4-1). The
-/// barcode does not say which one the labeler uses, so each is tried.
+/// Makers whose US barcodes start with another company number than the
+/// labeler code they list with the FDA, though the product and package
+/// digits after it match: Boiron's SinusCalm is barcode 3 0696 9338 04 9 and
+/// NDC 0220-9338-04. Barcode number -> FDA labeler code.
+const _barcodeLabelers = {'0696': '0220'};
+
+/// The ways ten NDC digits can be split (4-4-2, 5-3-2, 5-4-1). The barcode
+/// does not say which one the labeler uses, so each is tried; then a
+/// maker's FDA code for a barcode company number in [_barcodeLabelers].
 List<String> packageNdcCandidates(String tenDigits) {
   if (tenDigits.length != 10) return const [];
   final d = tenDigits;
+  final labeler = _barcodeLabelers[d.substring(0, 4)];
   return [
     '${d.substring(0, 4)}-${d.substring(4, 8)}-${d.substring(8)}',
     '${d.substring(0, 5)}-${d.substring(5, 8)}-${d.substring(8)}',
     '${d.substring(0, 5)}-${d.substring(5, 9)}-${d.substring(9)}',
+    if (labeler != null) '$labeler-${d.substring(4, 8)}-${d.substring(8)}',
   ];
 }
 

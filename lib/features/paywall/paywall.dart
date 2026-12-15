@@ -141,7 +141,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
               const SizedBox(height: PasSpacing.compact),
               Text(
-                'Free holds $freeProductLimit products. Pro has no limit.',
+                'Unlimited products. Free holds $freeProductLimit.',
                 textAlign: TextAlign.center,
                 style: PasTypography.bodyStandard.copyWith(
                   color: colors.conclusionText,
@@ -149,9 +149,9 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
               const SizedBox(height: PasSpacing.generous),
               for (final line in const [
+                'Add as many products as you like.',
                 'One payment. No subscription.',
                 'On all your devices, and shared with Family Sharing.',
-                'Everything you have stays editable.',
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: PasSpacing.compact),

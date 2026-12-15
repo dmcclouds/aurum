@@ -142,6 +142,20 @@ void main() {
     await tester.longPress(find.byKey(const ValueKey('slot-2')));
     await settle(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('menu-delete')));
+    // From a slot, Delete could read as "empty the slot": it asks, naming
+    // the product, and Cancel keeps it.
+    expect(find.text('Delete Sepia 30C?'), findsOneWidget);
+    expect(
+      find.text('Deletes the product itself, on all your devices.'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('Cancel'));
+    expect(await app.repo.products(), hasLength(1));
+
+    await tester.longPress(find.byKey(const ValueKey('slot-2')));
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('menu-delete')));
+    await tapAndSettle(tester, find.text('Delete').last);
     expect(await app.repo.products(), isEmpty);
     await app.close(tester);
   }, variant: ios);

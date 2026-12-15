@@ -275,6 +275,16 @@ Future<void> showProductMenu(
         onUndo: () => service.updateProduct(product),
       );
     case _Delete():
+      // The menu is also on a case's slot, where Delete could read as
+      // "empty this slot": say that it is the product that goes.
+      final ok = await confirm(
+        context,
+        title: 'Delete ${product.title}?',
+        message: 'Deletes the product itself, on all your devices.',
+        action: 'Delete',
+        destructive: true,
+      );
+      if (!ok || !context.mounted) return;
       await deleteWithUndo(context, ref, product, tell: say);
     case _Open():
       if (onOpen != null) {

@@ -91,7 +91,7 @@ class ProductDetailScreen extends ConsumerWidget {
           ),
           if (product.kind == ProductKind.combination &&
               product.ingredients.isNotEmpty) ...[
-            const SectionLabel('Remedies in it'),
+            const SectionLabel('Remedies'),
             _padded(
               _Section(
                 children: [

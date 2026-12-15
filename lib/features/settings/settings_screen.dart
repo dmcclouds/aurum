@@ -41,7 +41,6 @@ class SettingsScreen extends ConsumerWidget {
               PasListRow(
                 key: const ValueKey('help-row'),
                 title: 'Help',
-                subtitle: 'How everything works',
                 onTap: () => context.push('/settings/help'),
               ),
             ],
@@ -169,8 +168,7 @@ class SettingsScreen extends ConsumerWidget {
           ],
           const SizedBox(height: PasSpacing.generous),
           Text(
-            'Aurum Apothecary keeps track of what you have. It does not give '
-            'medical advice.',
+            'For inventory only. Not medical advice.',
             textAlign: TextAlign.center,
             style: PasTypography.caption.copyWith(color: colors.conclusionText),
           ),

@@ -115,7 +115,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _original = product;
     } else {
       final defaults = await readEntryDefaults(repo);
-      _maker.text = defaults.maker ?? '';
+      // The maker starts blank: the last one is often wrong for the next
+      // bottle, and makers already in the inventory are suggested as you
+      // type. (Save and add another still keeps it, for a run from one
+      // maker.)
       _form = defaults.form;
       _locationId = widget.request.locationId ?? defaults.locationId;
       if (widget.request.slot != null) {
@@ -830,7 +833,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           ),
           ?error,
           const SizedBox(height: PasSpacing.comfortable),
-          _label('Remedies in it (optional)'),
+          _label('Remedies (optional)'),
           for (final (index, row) in _ingredients.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: PasSpacing.compact),

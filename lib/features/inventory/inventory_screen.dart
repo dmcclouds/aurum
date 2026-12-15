@@ -715,6 +715,39 @@ class _FoundSheetState extends ConsumerState<_FoundSheet> {
             trailingLabel: 'Done',
             onTrailing: () => Navigator.pop(context),
           ),
+          // Known but not owned: say what it is, so adding it is a choice
+          // made knowing.
+          if (owned.isEmpty && draft != null && draft.name.isNotEmpty)
+            Padding(
+              key: const ValueKey('found-what'),
+              padding: const EdgeInsets.fromLTRB(
+                PasSpacing.page,
+                PasSpacing.compact,
+                PasSpacing.page,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    draft.kind == ProductKind.single && draft.potency != null
+                        ? '${draft.name} ${draft.potency!.label}'
+                        : draft.name,
+                    style: PasTypography.bodyLarge.copyWith(
+                      color: colors.evidenceText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if ([?draft.maker, ?draft.form].isNotEmpty)
+                    Text(
+                      [?draft.maker, ?draft.form].join(' · '),
+                      style: PasTypography.bodyStandard.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           if (owned.isEmpty && draft == null)
             Padding(
               padding: const EdgeInsets.all(PasSpacing.page),

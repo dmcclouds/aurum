@@ -18,9 +18,8 @@ const helpSections = <HelpSection>[
         'is, and how much is left. It does not suggest remedies or doses.',
   ]),
   HelpSection('Adding a remedy', [
-    'Tap + and type the name. Abbreviations and other names work: "arn" '
-        'finds Arnica montana, and "nat-m" or "Natrium chloratum" finds Natrum '
-        'muriaticum.',
+    'Tap + and type the name. Abbreviations work: "arn" finds Arnica '
+        'montana, and "nat-m" finds Natrum muriaticum.',
     'Type it all in one line to save time: "arn 200 boi" fills Arnica '
         'montana, 200C and Boiron. A number on its own reads as C.',
     'Scan barcode fills the details from a barcode you have saved before, or '
@@ -122,9 +121,9 @@ const helpSections = <HelpSection>[
     'Save a filter as a view to come back to it with one tap. Press and hold a '
         'view to rename or delete it.',
     'Find, at the top of the Inventory tab, scans a barcode and shows where '
-        'that product is. Then tap Empty, Low or Add to Reorder list right '
-        'there; '
-        'with spares, Used one opens the next.',
+        'that product is, or what it is if you have none. Tap Empty, Low or '
+        'Add to Reorder list right there; with spares, Used one opens the '
+        'next.',
   ]),
   HelpSection('Changing and deleting', [
     'Open a product and tap Edit to change it. Delete is at the bottom of '
@@ -132,15 +131,18 @@ const helpSections = <HelpSection>[
     'Swipe a product left and tap Delete. On the Reorder list, the same '
         'swipe takes it off the list.',
     'Press and hold a product, a filled slot or a location for a quick '
-        'menu: level, quantity, move, the Reorder list, or delete.',
+        'menu: level, quantity, move, the Reorder list, or delete. Delete '
+        'asks first, because it deletes the product, not just its slot.',
     'To change or delete several at once, tap Select on the Inventory tab, '
         'tap each one, then choose what to do.',
     'After a delete, Undo puts it back.',
-    'Settings › Display picks Light or Dark. Automatic follows your '
-        'iPhone.',
     'To start over, Settings › Delete all data deletes every product, '
         'location and template on all your devices. Type ERASE to confirm. '
         'Barcodes Aurum has learned are kept.',
+  ]),
+  HelpSection('Light and dark', [
+    'Settings › Display picks Light or Dark. Automatic follows your '
+        'iPhone.',
   ]),
   HelpSection('iCloud', [
     'Your inventory is kept on your iPhone or iPad and copied through your '

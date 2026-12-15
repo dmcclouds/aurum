@@ -105,11 +105,20 @@ Tablets
     });
 
     test('offers all three NDC splits', () {
-      expect(packageNdcCandidates('0696010512'), [
-        '0696-0105-12',
-        '06960-105-12',
-        '06960-1051-2',
+      expect(packageNdcCandidates('0123456789'), [
+        '0123-4567-89',
+        '01234-567-89',
+        '01234-5678-9',
       ]);
+    });
+
+    test("a Boiron barcode is also tried under Boiron's FDA code", () {
+      // SinusCalm 60 tablets: barcode 3 06969 33804 9, NDC 0220-9338-04.
+      final candidates = packageNdcCandidates(
+        ndcDigitsFromBarcode('306969338049')!,
+      );
+      expect(candidates.first, '0696-9338-04');
+      expect(candidates.last, '0220-9338-04');
     });
   });
 

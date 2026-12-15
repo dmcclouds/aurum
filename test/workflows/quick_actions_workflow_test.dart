@@ -46,6 +46,34 @@ Future<void> _scan(WidgetTester tester) async {
 Future<Product> _stored(TestApp app) async => (await app.repo.product('a'))!;
 
 void main() {
+  testWidgets('scanning something known but not owned says what it is, '
+      'to add it', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    final context = tester.element(find.byType(Scaffold).first);
+    unawaited(
+      showFoundSheet(
+        context,
+        DirectoryMatch(
+          '306969338049',
+          ProductDraft(
+            kind: ProductKind.combination,
+            name: 'SinusCalm',
+            maker: 'Boiron',
+            form: 'Tablets',
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.text('Not in inventory'), findsOneWidget);
+    expect(find.text('SinusCalm'), findsOneWidget);
+    expect(find.text('Boiron · Tablets'), findsOneWidget);
+    expect(find.text('Add it'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('scan, then Empty: the last one goes on the list in one tap', (
     tester,
   ) async {
@@ -157,6 +185,8 @@ void main() {
     await tester.longPress(find.byKey(const ValueKey('product-a')));
     await settle(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('menu-delete')));
+    expect(find.text('Delete Arnica montana 30C?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Delete').last);
 
     expect(await app.repo.product('a'), isNull);
     expect(find.text('Deleted Arnica montana 30C'), findsOneWidget);
