@@ -35,8 +35,21 @@ Map<String, Object?> buildInventorySummary({
           ],
           'form': product.form,
           'quantity': product.quantity,
-          'level': product.level?.name,
-          'location': locations.label(product.locationId, slot: product.slot),
+          // Version 1 had one location per item: the first place is kept
+          // there, and every place is listed in places.
+          'location': product.places.isEmpty
+              ? ''
+              : locations.label(
+                  product.places.first.locationId,
+                  slot: product.places.first.slot,
+                ),
+          'places': [
+            for (final stock in product.places)
+              {
+                'location': locations.label(stock.locationId, slot: stock.slot),
+                'quantity': stock.count,
+              },
+          ],
         },
   ],
 };

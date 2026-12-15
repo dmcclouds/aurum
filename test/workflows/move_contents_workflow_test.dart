@@ -41,7 +41,8 @@ void main() {
       expect(moved.locations.single.parentId, 'b');
     });
 
-    test('into a case, slots are kept when free and cleared when not', () {
+    test('into a case, a free slot number is kept, and the rest fill the '
+        'free slots', () {
       final a = _place('a', 'Old case', slots: 10);
       final b = _place('b', 'New case', slots: 4);
       final moved = contentsAfterMoving(
@@ -57,7 +58,26 @@ void main() {
         _t,
       );
       final slots = {for (final p in moved.products) p.id: p.slot};
-      expect(slots, {'1': 1, '2': null, '3': null});
+      expect(slots, {'1': 1, '2': 3, '3': 4});
+      expect(moved.left, 0);
+    });
+
+    test('into a full case, what does not fit stays where it was', () {
+      final a = _place('a', 'Shelf');
+      final b = _place('b', 'Case', slots: 1);
+      final moved = contentsAfterMoving(
+        a,
+        b,
+        [a, b],
+        [
+          testProduct('1', 'Arnica montana', locationId: 'a'),
+          testProduct('2', 'Belladonna', locationId: 'a'),
+        ],
+        _t,
+      );
+      final where = {for (final p in moved.products) p.id: p.locationId};
+      expect(where, {'1': 'b', '2': 'a'});
+      expect(moved.left, 1);
     });
 
     test('out of a case into a plain place, slots are cleared', () {

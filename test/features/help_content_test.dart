@@ -1,5 +1,4 @@
 import 'package:aurum/domain/free_limit.dart';
-import 'package:aurum/domain/product.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
 import 'package:aurum/features/help/help_content.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,8 +15,8 @@ void main() {
       'Adding a remedy',
       'Combinations',
       'Potencies',
-      'Quantity',
-      'Levels and the Reorder list',
+      'How many, and where',
+      'Reorder list',
       'Locations and cases',
       'Kits',
       'Finding things',
@@ -32,10 +31,27 @@ void main() {
     }
   });
 
-  test('states the real free limit and expiry window', () {
+  test('states the real free limit', () {
     expect(text, contains('holds $freeProductLimit products'));
-    expect(expiringSoonDays, 90, reason: 'help says "within three months"');
-    expect(text, contains('within three months'));
+  });
+
+  test('the abbreviations it says a case shows are the real ones', () {
+    expect(text, contains('Arn. or Nat-m.'));
+    expect(remedyShortForm('Arnica montana'), 'Arn.');
+    expect(remedyShortForm('Natrum muriaticum'), 'Nat-m.');
+  });
+
+  test('says nothing of what was removed', () {
+    for (final gone in [
+      'Level',
+      'Expir',
+      'template',
+      'Ordered',
+      'as a view',
+      'Swipe a product',
+    ]) {
+      expect(text, isNot(contains(gone)), reason: gone);
+    }
   });
 
   test('the name examples it gives really work', () {

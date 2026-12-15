@@ -21,7 +21,6 @@ void main() {
       name: 'Sepia',
       sizeAmount: 80,
       sizeUnit: 'count',
-      level: StockLevel.full,
       createdAt: DateTime.utc(2026),
       updatedAt: DateTime.utc(2026),
     );

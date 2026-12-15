@@ -7,15 +7,14 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
-import '../../domain/case_template.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
-import '../paywall/paywall.dart';
 import '../product/product_form_screen.dart';
 import '../product/quick_actions.dart';
 import 'case_grid.dart';
+import 'fill_slot.dart';
 import 'location_editor.dart';
 import 'location_picker.dart';
 import 'maker_kits_sheet.dart';
@@ -23,7 +22,10 @@ import 'maker_kits_sheet.dart';
 /// Counts what is in [location] and everything inside it.
 int _countIn(LocationTree tree, Location location, List<Product> products) {
   final scope = tree.subtreeIds(location.id);
-  return products.where((p) => scope.contains(p.locationId)).length;
+  return products
+      .expand((p) => p.places)
+      .where((s) => scope.contains(s.locationId))
+      .fold(0, (sum, s) => sum + s.count);
 }
 
 class PlacesScreen extends ConsumerWidget {
@@ -34,11 +36,13 @@ class PlacesScreen extends ConsumerWidget {
     final colors = context.pasColors;
     final tree = ref.watch(locationTreeProvider);
     final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final templates =
-        ref.watch(templatesProvider).value ?? const <CaseTemplate>[];
     final viewOnly = ref.watch(viewOnlyProvider);
     final unplaced = products
-        .where((p) => p.locationId == null || tree[p.locationId] == null)
+        .where(
+          (p) => p.places.any(
+            (s) => s.locationId == null || tree[s.locationId] == null,
+          ),
+        )
         .length;
 
     return Scaffold(
@@ -108,79 +112,9 @@ class PlacesScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                // Templates exist to fill cases: nothing to do with them
-                // View only.
-                if (templates.isNotEmpty && !viewOnly) ...[
-                  const SectionLabel('Case templates'),
-                  CardList(
-                    children: [
-                      for (final template in templates)
-                        CardRow(
-                          title: template.name,
-                          subtitle:
-                              '${template.slots.length} remedies · ${template.slotCount} slots',
-                          icon: Icons.content_copy_outlined,
-                          onTap: () => _templateActions(context, ref, template),
-                        ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      PasSpacing.page,
-                      PasSpacing.compact,
-                      PasSpacing.page,
-                      0,
-                    ),
-                    child: Text(
-                      'Save a filled case as a template to fill others.',
-                      style: PasTypography.bodySmall.copyWith(
-                        color: colors.conclusionText,
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
     );
-  }
-
-  Future<void> _templateActions(
-    BuildContext context,
-    WidgetRef ref,
-    CaseTemplate template,
-  ) async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text(template.name, style: PasTypography.title)),
-            for (final slot in template.slots.take(6))
-              ListTile(dense: true, title: Text('${slot.slot}. ${slot.title}')),
-            if (template.slots.length > 6)
-              ListTile(
-                dense: true,
-                title: Text('and ${template.slots.length - 6} more'),
-              ),
-            ListTile(
-              leading: Icon(
-                Icons.delete_outline,
-                color: context.pasColors.destructiveAction,
-              ),
-              title: Text(
-                'Delete template',
-                style: TextStyle(color: context.pasColors.destructiveAction),
-              ),
-              onTap: () => Navigator.pop(context, 'delete'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (choice == 'delete') {
-      await ref.read(repositoryProvider).deleteTemplate(template.id);
-    }
   }
 }
 
@@ -221,7 +155,6 @@ class LocationScreen extends ConsumerWidget {
     final tree = ref.watch(locationTreeProvider);
     final location = tree[locationId];
     final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final now = ref.watch(clockProvider)();
     final asList = ref.watch(caseAsListProvider).value ?? false;
     final viewOnly = ref.watch(viewOnlyProvider);
 
@@ -232,8 +165,23 @@ class LocationScreen extends ConsumerWidget {
       );
     }
 
-    final here = products.where((p) => p.locationId == location.id).toList()
-      ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    final here =
+        products.where((p) => p.locationIds.contains(location.id)).toList()
+          ..sort(
+            (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+          );
+    // In a case everything has a slot; something left without one (from
+    // an older version, or a place deleted around it) still shows.
+    final unslotted = [
+      for (final p in here)
+        if (!location.isCase ||
+            p.places.any((s) => s.locationId == location.id && s.slot == null))
+          p,
+    ];
+    final heldHere = here
+        .expand((p) => p.places)
+        .where((s) => s.locationId == location.id)
+        .fold(0, (sum, s) => sum + s.count);
     final children = tree.childrenOf(location.id);
     final path = tree.pathTo(location.id);
     final parentLabel = path.length > 1
@@ -296,7 +244,7 @@ class LocationScreen extends ConsumerWidget {
                   ?parentLabel,
                   if (location.isCase)
                     '$free of ${location.slotCount} slots free',
-                  here.length == 1 ? '1 product' : '${here.length} products',
+                  heldHere == 1 ? '1 product' : '$heldHere products',
                 ].join(' · '),
                 style: PasTypography.bodySmall.copyWith(
                   color: colors.conclusionText,
@@ -337,24 +285,37 @@ class LocationScreen extends ConsumerWidget {
             ),
             SliverToBoxAdapter(
               child: asList
-                  ? _CaseList(location: location, products: products, now: now)
+                  ? _CaseList(location: location, products: products)
                   : CaseGrid(
                       location: location,
                       products: products,
                       shrinkWrap: true,
-                      onSlotLongPress: (occupant) =>
-                          showProductMenu(context, ref, occupant),
-                      onSlotTap: (slot, occupant) {
-                        if (occupant != null) {
-                          context.push('/product/${occupant.id}');
-                        } else if (!viewOnly) {
-                          _addToSlot(context, location, slot);
+                      onSlotLongPress: (slot, held) async {
+                        final product = await _whichOne(context, held);
+                        if (product == null || !context.mounted) return;
+                        await showSlotMenu(
+                          context,
+                          ref,
+                          product,
+                          _stockIn(product, location, slot),
+                        );
+                      },
+                      onSlotTap: (slot, held) async {
+                        if (held.isEmpty) {
+                          if (!viewOnly) {
+                            await fillSlot(context, ref, location, slot);
+                          }
+                          return;
+                        }
+                        final product = await _whichOne(context, held);
+                        if (product != null && context.mounted) {
+                          await context.push('/product/${product.id}');
                         }
                       },
                     ),
             ),
           ],
-          if (here.any((p) => !location.isCase || p.slot == null))
+          if (unslotted.isNotEmpty)
             SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -367,21 +328,15 @@ class LocationScreen extends ConsumerWidget {
                     const SizedBox(height: PasSpacing.compact),
                   CardList(
                     children: [
-                      for (final product in here.where(
-                        (p) => !location.isCase || p.slot == null,
-                      ))
-                        SwipeToDelete(
+                      for (final product in unslotted)
+                        ProductRow(
+                          key: ValueKey('product-${product.id}'),
                           product: product,
-                          child: ProductRow(
-                            key: ValueKey('product-${product.id}'),
-                            product: product,
-                            locations: tree,
-                            now: now,
-                            showLocation: false,
-                            onTap: () => context.push('/product/${product.id}'),
-                            onLongPress: () =>
-                                showProductMenu(context, ref, product),
-                          ),
+                          locations: tree,
+                          showLocation: false,
+                          onTap: () => context.push('/product/${product.id}'),
+                          onLongPress: () =>
+                              showProductMenu(context, ref, product),
                         ),
                     ],
                   ),
@@ -413,13 +368,7 @@ class LocationScreen extends ConsumerWidget {
 /// hold on its row opens.
 List<(String, String)> _locationActions(Location location) => [
   ('edit', 'Edit location'),
-  ('inside', 'Add a location inside'),
-  ('kit-here', 'Add a kit here'),
   ('move-contents', 'Move contents'),
-  if (location.isCase) ...[
-    ('save-template', 'Save as template'),
-    ('fill', 'Fill from a template'),
-  ],
   ('delete', 'Delete location'),
 ];
 
@@ -465,87 +414,13 @@ Future<bool> locationAction(
   Location location,
   String choice,
 ) async {
-  final service = ref.read(inventoryServiceProvider);
   switch (choice) {
     case 'edit':
       await showLocationEditor(context, existing: location);
-    case 'inside':
-      await showLocationEditor(context, parentId: location.id);
-    case 'kit-here':
-      await addMakerKit(context, ref, parentId: location.id);
     case 'move-contents':
       await _moveContents(context, ref, location);
     case 'delete':
       return deleteLocationWithConfirm(context, ref, location);
-    case 'save-template':
-      final name = await askText(
-        context,
-        title: 'Name this template',
-        initial: location.name,
-        hint: 'e.g. Travel case',
-      );
-      if (name == null) return false;
-      final template = await service.saveCaseAsTemplate(location, name);
-      if (context.mounted) {
-        showMessage(
-          context,
-          'Saved ${template.name} with ${template.slots.length} remedies.',
-        );
-      }
-    case 'fill':
-      final templates =
-          ref.read(templatesProvider).value ?? const <CaseTemplate>[];
-      final template = await showModalBottomSheet<CaseTemplate>(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-            ),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                const ListTile(title: Text('Fill empty slots from')),
-                for (final t in templates)
-                  ListTile(
-                    title: Text(t.name),
-                    subtitle: Text('${t.slots.length} remedies'),
-                    onTap: () => Navigator.pop(context, t),
-                  ),
-                ListTile(
-                  key: const ValueKey('fill-from-kit'),
-                  leading: const Icon(Icons.medical_services_outlined),
-                  title: const Text("A maker's kit"),
-                  onTap: () async {
-                    final kit = await pickMakerKit(
-                      context,
-                      title: 'Fill from a kit',
-                    );
-                    if (kit != null && context.mounted) {
-                      Navigator.pop(context, kit.template);
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      if (template == null || !context.mounted) return false;
-      final added = await addWithPaywall(
-        context,
-        ({partial = false}) =>
-            service.fillCaseFromTemplate(template, location, partial: partial),
-      );
-      if (added != null && context.mounted) {
-        showMessage(
-          context,
-          added.isEmpty
-              ? 'No empty slots to fill.'
-              : 'Added ${added.length} remedies.',
-        );
-      }
   }
   return false;
 }
@@ -560,7 +435,7 @@ Future<void> _moveContents(
   final tree = ref.read(locationTreeProvider);
   final products = ref.read(productsProvider).value ?? const <Product>[];
   final hasContents =
-      products.any((p) => p.locationId == location.id) ||
+      products.any((p) => p.locationIds.contains(location.id)) ||
       tree.childrenOf(location.id).isNotEmpty;
   if (!hasContents) {
     showMessage(context, '${location.name} is empty.');
@@ -578,14 +453,17 @@ Future<void> _moveContents(
   if (target == null) return;
 
   final service = ref.read(inventoryServiceProvider);
-  final count = await service.moveContents(location, target);
+  final (:moved, :left) = await service.moveContents(location, target);
   if (!context.mounted) return;
-  final delete = await confirm(
-    context,
-    title: 'Delete ${location.name}?',
-    action: 'Delete',
-    destructive: true,
-  );
+  // Into a full case, some may have stayed: the place is not empty then.
+  final delete =
+      left == 0 &&
+      await confirm(
+        context,
+        title: 'Delete ${location.name}?',
+        action: 'Delete',
+        destructive: true,
+      );
   if (delete) {
     await service.deleteLocation(location);
     if (context.mounted) context.pop();
@@ -593,44 +471,62 @@ Future<void> _moveContents(
   if (context.mounted) {
     showMessage(
       context,
-      count == 1
-          ? 'Moved 1 product to ${target.name}'
-          : 'Moved $count products to ${target.name}',
+      [
+        moved == 1
+            ? 'Moved 1 product to ${target.name}'
+            : 'Moved $moved products to ${target.name}',
+        if (left > 0) '$left stayed: no free slot',
+      ].join(' · '),
     );
   }
 }
 
-void _addToSlot(BuildContext context, Location location, int slot) =>
-    context.push(
-      '/add',
-      extra: AddRequest(locationId: location.id, slot: slot),
+/// Which of the products sharing a slot: asks only when there is more than
+/// one.
+Future<Product?> _whichOne(BuildContext context, List<Product> held) async {
+  if (held.length < 2) return held.firstOrNull;
+  return showPasModalSheet<Product>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final product in held)
+            ListTile(
+              title: Text(product.title),
+              subtitle: product.detailLine.isEmpty
+                  ? null
+                  : Text(product.detailLine),
+              onTap: () => Navigator.pop(context, product),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// [product]'s place in [slot] of [location].
+Stock _stockIn(Product product, Location location, int slot) =>
+    product.places.firstWhere(
+      (s) => s.locationId == location.id && s.slot == slot,
+      orElse: () => Stock(locationId: location.id, slot: slot),
     );
 
 /// A case as a list: one row per slot in order, with full names, so a big
 /// case reads easily on a phone. A slot holding more than one shows each;
 /// an empty slot is a row that adds to it.
 class _CaseList extends ConsumerWidget {
-  const _CaseList({
-    required this.location,
-    required this.products,
-    required this.now,
-  });
+  const _CaseList({required this.location, required this.products});
 
   final Location location;
   final List<Product> products;
-  final DateTime now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
     final viewOnly = ref.watch(viewOnlyProvider);
     final tree = ref.watch(locationTreeProvider);
-    final bySlot = <int, List<Product>>{};
-    for (final p in products) {
-      if (p.locationId == location.id && p.slot != null) {
-        bySlot.putIfAbsent(p.slot!, () => []).add(p);
-      }
-    }
+    final bySlot = slotOccupancy(location, products);
     Widget number(int slot) => SizedBox(
       width: 44,
       child: Padding(
@@ -652,32 +548,32 @@ class _CaseList extends ConsumerWidget {
           for (var slot = 1; slot <= (location.slotCount ?? 0); slot++)
             if (bySlot[slot] case final held?)
               for (final product in held)
-                SwipeToDelete(
-                  product: product,
-                  child: Row(
-                    children: [
-                      number(slot),
-                      Expanded(
-                        child: ProductRow(
-                          key: ValueKey('product-${product.id}'),
-                          product: product,
-                          locations: tree,
-                          now: now,
-                          showLocation: false,
-                          onTap: () => context.push('/product/${product.id}'),
-                          onLongPress: () =>
-                              showProductMenu(context, ref, product),
+                Row(
+                  children: [
+                    number(slot),
+                    Expanded(
+                      child: ProductRow(
+                        key: ValueKey('product-${product.id}'),
+                        product: product,
+                        locations: tree,
+                        showLocation: false,
+                        onTap: () => context.push('/product/${product.id}'),
+                        onLongPress: () => showSlotMenu(
+                          context,
+                          ref,
+                          product,
+                          _stockIn(product, location, slot),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 )
             else
               InkWell(
                 key: ValueKey('slot-row-$slot'),
                 onTap: viewOnly
                     ? null
-                    : () => _addToSlot(context, location, slot),
+                    : () => fillSlot(context, ref, location, slot),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: PasSpacing.standard,

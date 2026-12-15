@@ -7,435 +7,470 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
-import '../../application/inventory_service.dart';
+import '../../app/theme.dart';
+import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
-import '../places/case_grid.dart';
-import '../places/location_picker.dart';
+import '../places/place_rows.dart';
 
-/// Says what just happened, optionally with Undo. By default a message at
-/// the bottom of the screen; a sheet passes its own, because messages are
-/// drawn behind it.
-typedef Tell = void Function(String text, {VoidCallback? onUndo});
+/// Says what just happened, optionally with Undo and one more action. By
+/// default a message at the bottom of the screen; a sheet passes its own,
+/// because messages are drawn behind it.
+typedef Tell =
+    void Function(
+      String text, {
+      VoidCallback? onUndo,
+      String? actionLabel,
+      VoidCallback? onAction,
+    });
 
 Tell _tellFor(BuildContext context, Tell? tell) =>
     tell ??
-    (text, {onUndo}) {
-      if (context.mounted) showMessage(context, text, onUndo: onUndo);
+    (text, {onUndo, actionLabel, onAction}) {
+      if (context.mounted) {
+        showMessage(
+          context,
+          text,
+          onUndo: onUndo,
+          actionLabel: actionLabel,
+          onAction: onAction,
+        );
+      }
     };
 
-/// Sets [level] and says what happened when Empty opened a spare or put the
-/// product on the list, with Undo. Used wherever a level is set on one
-/// product.
-Future<void> setLevelAndTell(
+/// Where [at] is, for a message: "slot 3", or "Kitchen".
+String _whereFor(LocationTree tree, Stock at) =>
+    at.slot != null ? 'slot ${at.slot}' : placeLabel(tree, at);
+
+/// One fewer at [at]: − on a place, or Remove on a slot. When that was the
+/// last one, says so, with Undo and Reorder (offered, never automatic).
+/// [always] says what happened even when some are left (Remove).
+Future<void> removeOneAndTell(
   BuildContext context,
-  InventoryService service,
+  WidgetRef ref,
   Product product,
-  StockLevel? level, {
+  Stock at, {
+  Tell? tell,
+  bool always = false,
+}) async {
+  final say = _tellFor(context, tell);
+  final tree = ref.read(locationTreeProvider);
+  final service = ref.read(inventoryServiceProvider);
+  final after = await service.removeOne(product, at);
+  void undo() => service.updateProduct(product);
+  if (after.isOut) {
+    unawaited(HapticFeedback.mediumImpact());
+    final onList = product.reorder == ReorderState.needed;
+    say(
+      '${product.title}: out · Removed from ${_whereFor(tree, at)}',
+      onUndo: undo,
+      actionLabel: onList ? null : 'Reorder',
+      onAction: onList
+          ? null
+          : () => service.setReorder([after], ReorderState.needed),
+    );
+  } else if (always) {
+    say('Removed from ${_whereFor(tree, at)}', onUndo: undo);
+  }
+}
+
+/// Moves what is at [from] to a place the user picks. With more than one
+/// there, asks how many first.
+Future<void> moveAndTell(
+  BuildContext context,
+  WidgetRef ref,
+  Product product,
+  Stock from, {
   Tell? tell,
 }) async {
   final say = _tellFor(context, tell);
-  // With spares, Empty opens the next one (see withLevel).
-  final opensNext = level == StockLevel.empty && product.quantity > 1;
-  final addsToList =
-      (level == StockLevel.empty || level == StockLevel.low) &&
-      product.quantity <= 1 &&
-      product.reorder == ReorderState.none;
-  await service.setLevel(product, level);
-  if (opensNext) {
-    say(
-      'Next one opened · ${product.quantity - 1} left',
-      onUndo: () => service.updateProduct(product),
-    );
-  } else if (addsToList) {
-    say(
-      '${level == StockLevel.empty ? 'Empty' : 'Low'} · added to Reorder list',
-      onUndo: () => service.updateProduct(product),
+  var count = from.count;
+  if (count > 1) {
+    final chosen = await askHowMany(context, max: count);
+    if (chosen == null || !context.mounted) return;
+    count = chosen;
+  }
+  final to = await pickPlace(
+    context,
+    ref,
+    current: from.locationId,
+    title: 'Move to',
+  );
+  if (to == null || !context.mounted || to.sameSpot(from)) return;
+  final service = ref.read(inventoryServiceProvider);
+  await service.move(
+    product,
+    from: from,
+    count: count,
+    toLocationId: to.locationId,
+    toSlot: to.slot,
+  );
+  say(
+    'Moved to ${placeLabel(ref.read(locationTreeProvider), to)}',
+    onUndo: () => service.updateProduct(product),
+  );
+}
+
+/// How many, from 1 to [max]; all of them to start with.
+Future<int?> askHowMany(BuildContext context, {required int max}) {
+  var count = max;
+  return showDialog<int>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog.adaptive(
+        title: const Text('How many?'),
+        content: Material(
+          type: MaterialType.transparency,
+          child: Center(
+            heightFactor: 1,
+            child: QuantityStepper(
+              id: '-how-many',
+              value: count,
+              onChanged: (value) => setState(() => count = value.clamp(1, max)),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            key: const ValueKey('how-many-ok'),
+            onPressed: () => Navigator.pop(context, count),
+            child: const Text('Next'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Puts [product] on the Reorder list, or takes it off, and says so.
+Future<void> toggleReorder(
+  BuildContext context,
+  WidgetRef ref,
+  Product product, {
+  Tell? tell,
+}) async {
+  final say = _tellFor(context, tell);
+  final service = ref.read(inventoryServiceProvider);
+  final adding = product.reorder != ReorderState.needed;
+  await service.setReorder([
+    product,
+  ], adding ? ReorderState.needed : ReorderState.none);
+  say(
+    adding ? 'Added to Reorder list' : 'Off the Reorder list',
+    onUndo: () => service.updateProduct(product),
+  );
+}
+
+/// − and + on [product]'s place at [index]: + adds one there, − removes one
+/// (see [removeOneAndTell]).
+void changeCount(
+  BuildContext context,
+  WidgetRef ref,
+  Product product,
+  int index,
+  int count, {
+  Tell? tell,
+}) {
+  final at = product.places[index];
+  if (count > at.count) {
+    ref.read(inventoryServiceProvider).addOne(product, at);
+  } else if (count < at.count) {
+    removeOneAndTell(context, ref, product, at, tell: tell);
+  }
+}
+
+/// What a product is and where, with − and + beside each place, Move…,
+/// and the Reorder list: the Find sheet and a row's press-and-hold menu.
+class ProductPanel extends ConsumerWidget {
+  const ProductPanel({required this.product, required this.tell, super.key});
+
+  final Product product;
+  final Tell tell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    final viewOnly = ref.watch(viewOnlyProvider);
+    final onList = product.reorder == ReorderState.needed;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PasSpacing.page,
+            PasSpacing.compact,
+            PasSpacing.page,
+            PasSpacing.compact,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                product.title,
+                style: PasTypography.title.copyWith(color: colors.evidenceText),
+              ),
+              if (product.detailLine.isNotEmpty)
+                Text(
+                  product.detailLine,
+                  style: PasTypography.bodyStandard.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              if (product.isOut)
+                Text(
+                  'Out',
+                  style: PasTypography.bodyStandard.copyWith(
+                    color: context.aurum.empty,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (product.places.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+            child: viewOnly
+                ? PlacesText(product: product)
+                : PlaceRows(
+                    key: ValueKey('places-${product.id}'),
+                    places: product.places,
+                    onCount: (index, count) => changeCount(
+                      context,
+                      ref,
+                      product,
+                      index,
+                      count,
+                      tell: tell,
+                    ),
+                    trailing: (index) => TextButton(
+                      key: ValueKey('move-$index'),
+                      onPressed: () => moveAndTell(
+                        context,
+                        ref,
+                        product,
+                        product.places[index],
+                        tell: tell,
+                      ),
+                      child: const Text('Move…'),
+                    ),
+                  ),
+          ),
+        if (!viewOnly)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: ValueKey('list-${product.id}'),
+                onPressed: () =>
+                    toggleReorder(context, ref, product, tell: tell),
+                icon: Icon(
+                  onList
+                      ? Icons.remove_shopping_cart_outlined
+                      : Icons.shopping_basket_outlined,
+                ),
+                label: Text(
+                  onList ? 'Take off Reorder list' : 'Add to Reorder list',
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
 
-/// The few things done to a product in hand, one tap each: used one up,
-/// running low, or put it on the Reorder list.
-class QuickActions extends ConsumerWidget {
-  const QuickActions({super.key, required this.product, this.tell});
+/// A product's places as plain lines, for view only.
+class PlacesText extends ConsumerWidget {
+  const PlacesText({required this.product, super.key});
 
   final Product product;
-  final Tell? tell;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(viewOnlyProvider)) return const SizedBox.shrink();
-    final service = ref.read(inventoryServiceProvider);
-    final onList = product.reorder != ReorderState.none;
+    final tree = ref.watch(locationTreeProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final stock in product.places)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text(
+              '${placeLabel(tree, stock)} · ${stock.count}',
+              style: PasTypography.bodyStandard.copyWith(
+                color: context.pasColors.evidenceText,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// What the last action in a sheet did, with Undo and one more action.
+class SheetNoteData {
+  const SheetNoteData(
+    this.text, {
+    this.onUndo,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String text;
+  final VoidCallback? onUndo;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+}
+
+/// The note at the foot of a sheet: a message at the bottom of the screen
+/// would be drawn behind it.
+class SheetNote extends StatelessWidget {
+  const SheetNote({required this.note, required this.onDone, super.key});
+
+  final SheetNoteData note;
+
+  /// After Undo or the action: the note changes or goes.
+  final ValueChanged<SheetNoteData?> onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        PasSpacing.page,
-        0,
-        PasSpacing.page,
-        PasSpacing.compact,
-      ),
-      child: Wrap(
-        spacing: PasSpacing.compact,
-        runSpacing: PasSpacing.compact,
+      padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+      child: Row(
         children: [
-          _QuickButton(
-            key: ValueKey('quick-empty-${product.id}'),
-            icon: Icons.check_circle_outline,
-            // With spares this finishes one and opens the next.
-            label: product.quantity > 1 ? 'Used one' : 'Empty',
-            onPressed: product.level == StockLevel.empty
-                ? null
-                : () => setLevelAndTell(
-                    context,
-                    service,
-                    product,
-                    StockLevel.empty,
-                    tell: tell,
-                  ),
+          Icon(Icons.check, size: 18, color: colors.success),
+          const SizedBox(width: PasSpacing.compact),
+          Expanded(
+            child: Text(
+              note.text,
+              key: const ValueKey('sheet-note'),
+              style: PasTypography.bodyStandard.copyWith(
+                color: colors.evidenceText,
+              ),
+            ),
           ),
-          _QuickButton(
-            key: ValueKey('quick-low-${product.id}'),
-            icon: Icons.battery_2_bar,
-            label: 'Low',
-            onPressed: product.level == StockLevel.low
-                ? null
-                : () => setLevelAndTell(
-                    context,
-                    service,
-                    product,
-                    StockLevel.low,
-                    tell: tell,
-                  ),
-          ),
-          _QuickButton(
-            key: ValueKey('quick-list-${product.id}'),
-            icon: onList
-                ? Icons.shopping_basket
-                : Icons.shopping_basket_outlined,
-            label: onList ? 'On Reorder list' : 'Add to Reorder list',
-            onPressed: onList
-                ? null
-                : () async {
-                    final say = _tellFor(context, tell);
-                    await service.setReorder([product], ReorderState.needed);
-                    say(
-                      'Added to Reorder list',
-                      onUndo: () => service.updateProduct(product),
-                    );
-                  },
-          ),
+          if (note.onAction != null)
+            TextButton(
+              key: ValueKey('sheet-${note.actionLabel}'),
+              onPressed: () {
+                note.onAction!();
+                onDone(null);
+              },
+              child: Text(note.actionLabel!),
+            ),
+          if (note.onUndo != null)
+            TextButton(
+              key: const ValueKey('sheet-undo'),
+              onPressed: () {
+                note.onUndo!();
+                onDone(const SheetNoteData('Undone'));
+              },
+              child: const Text('Undo'),
+            ),
         ],
       ),
     );
   }
 }
 
-class _QuickButton extends StatelessWidget {
-  const _QuickButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
+/// A state that shows a [SheetNote]: the Find sheet and the product menu.
+mixin SheetNotes<T extends StatefulWidget> on State<T> {
+  SheetNoteData? note;
 
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    final enabled = onPressed != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: colors.primarySurface,
-        shape: StadiumBorder(side: BorderSide(color: colors.divider)),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onPressed == null
-              ? null
-              : () {
-                  HapticFeedback.selectionClick();
-                  onPressed!();
-                },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: enabled
-                        ? colors.primaryAction
-                        : colors.conclusionText,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: PasTypography.bodyStandard.copyWith(
-                      color: enabled
-                          ? colors.evidenceText
-                          : colors.conclusionText,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+  void tell(
+    String text, {
+    VoidCallback? onUndo,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    if (!mounted) return;
+    setState(
+      () => note = SheetNoteData(
+        text,
+        onUndo: onUndo,
+        actionLabel: actionLabel,
+        onAction: onAction,
       ),
     );
   }
+
+  Widget? get noteView => note == null
+      ? null
+      : SheetNote(note: note!, onDone: (next) => setState(() => note = next));
 }
 
-/// The long-press menu for one product: every everyday change without
-/// opening it. [onOpen] replaces the default of opening its page.
+/// A row's press and hold: the product's places with − and +, Move…, the
+/// Reorder list and Open product. No Delete: that is on the product page.
 Future<void> showProductMenu(
   BuildContext context,
   WidgetRef ref,
   Product product, {
   VoidCallback? onOpen,
-  Tell? tell,
 }) async {
-  // View only: nothing in the menu applies but Open, so press and hold
-  // simply opens the product.
-  if (ref.read(viewOnlyProvider)) {
+  void open() {
     if (onOpen != null) {
       onOpen();
     } else {
       unawaited(context.push('/product/${product.id}'));
     }
+  }
+
+  // View only: nothing in the menu changes anything, so press and hold
+  // simply opens the product.
+  if (ref.read(viewOnlyProvider)) {
+    open();
     return;
   }
-  final say = _tellFor(context, tell);
   unawaited(HapticFeedback.mediumImpact());
-  final action = await showPasModalSheet<_MenuAction>(
+  final opening = await showPasModalSheet<bool>(
     context: context,
     isScrollControlled: true,
-    builder: (context) => _ProductMenu(product: product),
+    builder: (context) => _ProductSheet(productId: product.id),
   );
-  if (action == null || !context.mounted) return;
-  final service = ref.read(inventoryServiceProvider);
-  switch (action) {
-    case _SetLevel(:final level):
-      await setLevelAndTell(context, service, product, level, tell: say);
-    case _AddOne():
-      await service.updateProduct(
-        product.copyWith(quantity: product.quantity + 1),
-      );
-    case _RemoveOne():
-      await service.updateProduct(
-        product.copyWith(quantity: product.quantity - 1),
-      );
-    case _Move():
-      final choice = await pickLocation(
-        context,
-        current: product.locationId,
-        title: 'Move to',
-      );
-      if (choice == null || !context.mounted) return;
-      final location = ref.read(locationTreeProvider)[choice.locationId];
-      int? slot;
-      if (location != null && location.isCase) {
-        slot = await askSlot(context, ref, location.id);
-      }
-      if (!context.mounted) return;
-      final resolved = await resolveSlot(
-        context,
-        ref,
-        product.copyWith(locationId: () => choice.locationId, slot: () => slot),
-      );
-      if (resolved == null) return;
-      final (moved, displaced) = resolved;
-      await service.updateProduct(moved);
-      if (displaced != null) {
-        await service.updateProduct(displaced.copyWith(slot: () => null));
-      }
-      say(
-        'Moved',
-        onUndo: () async {
-          await service.updateProduct(product);
-          if (displaced != null) await service.updateProduct(displaced);
-        },
-      );
-    case _SetList(:final state):
-      await service.setReorder([product], state);
-      say(
-        state == ReorderState.none
-            ? 'Off the Reorder list'
-            : 'Added to Reorder list',
-        onUndo: () => service.updateProduct(product),
-      );
-    case _Delete():
-      // The menu is also on a case's slot, where Delete could read as
-      // "empty this slot": say that it is the product that goes.
-      final ok = await confirm(
-        context,
-        title: 'Delete ${product.title}?',
-        message: 'Deletes the product itself, on all your devices.',
-        action: 'Delete',
-        destructive: true,
-      );
-      if (!ok || !context.mounted) return;
-      await deleteWithUndo(context, ref, product, tell: say);
-    case _Open():
-      if (onOpen != null) {
-        onOpen();
-      } else {
-        await context.push('/product/${product.id}');
-      }
-  }
+  if (opening == true && context.mounted) open();
 }
 
-sealed class _MenuAction {
-  const _MenuAction();
-}
+class _ProductSheet extends ConsumerStatefulWidget {
+  const _ProductSheet({required this.productId});
 
-class _SetLevel extends _MenuAction {
-  const _SetLevel(this.level);
-  final StockLevel? level;
-}
-
-class _AddOne extends _MenuAction {
-  const _AddOne();
-}
-
-class _RemoveOne extends _MenuAction {
-  const _RemoveOne();
-}
-
-class _Move extends _MenuAction {
-  const _Move();
-}
-
-class _SetList extends _MenuAction {
-  const _SetList(this.state);
-  final ReorderState state;
-}
-
-class _Open extends _MenuAction {
-  const _Open();
-}
-
-class _Delete extends _MenuAction {
-  const _Delete();
-}
-
-class _ProductMenu extends StatelessWidget {
-  const _ProductMenu({required this.product});
-
-  final Product product;
+  final String productId;
 
   @override
+  ConsumerState<_ProductSheet> createState() => _ProductSheetState();
+}
+
+class _ProductSheetState extends ConsumerState<_ProductSheet> with SheetNotes {
+  @override
   Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    void pick(_MenuAction action) => Navigator.pop(context, action);
+    final product = (ref.watch(productsProvider).value ?? const <Product>[])
+        .where((p) => p.id == widget.productId)
+        .firstOrNull;
     return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-        ),
-        child: ListView(
-          shrinkWrap: true,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PasSheetHeader(
-              title: product.title,
+              title: '',
               trailingLabel: 'Done',
               onTrailing: () => Navigator.pop(context),
             ),
+            if (product != null) ProductPanel(product: product, tell: tell),
+            ?noteView,
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                PasSpacing.page,
-                0,
-                PasSpacing.page,
-                PasSpacing.comfortable,
+              padding: const EdgeInsets.all(PasSpacing.page),
+              child: MainButton(
+                key: const ValueKey('menu-open'),
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Open product'),
               ),
-              child: LevelPicker(
-                value: product.level,
-                onChanged: (level) => pick(_SetLevel(level)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Quantity',
-                      style: PasTypography.bodyStandard.copyWith(
-                        color: colors.evidenceText,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('menu-minus'),
-                    tooltip: 'One fewer',
-                    onPressed: product.quantity > 1
-                        ? () => pick(const _RemoveOne())
-                        : null,
-                    icon: const Icon(Icons.remove_circle_outline),
-                  ),
-                  Text(
-                    '${product.quantity}',
-                    style: PasTypography.bodyStandard.copyWith(
-                      color: colors.evidenceText,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  IconButton(
-                    key: const ValueKey('menu-plus'),
-                    tooltip: 'One more',
-                    onPressed: () => pick(const _AddOne()),
-                    icon: const Icon(Icons.add_circle_outline),
-                  ),
-                ],
-              ),
-            ),
-            ListTile(
-              key: const ValueKey('menu-move'),
-              leading: const Icon(Icons.drive_file_move_outline),
-              title: const Text('Move'),
-              onTap: () => pick(const _Move()),
-            ),
-            if (product.reorder == ReorderState.none)
-              ListTile(
-                key: const ValueKey('menu-list'),
-                leading: const Icon(Icons.shopping_basket_outlined),
-                title: const Text('Add to Reorder list'),
-                onTap: () => pick(const _SetList(ReorderState.needed)),
-              )
-            else
-              ListTile(
-                key: const ValueKey('menu-list'),
-                leading: const Icon(Icons.remove_shopping_cart_outlined),
-                title: const Text('Take off Reorder list'),
-                onTap: () => pick(const _SetList(ReorderState.none)),
-              ),
-            ListTile(
-              key: const ValueKey('menu-open'),
-              leading: const Icon(Icons.open_in_new),
-              title: const Text('Open'),
-              onTap: () => pick(const _Open()),
-            ),
-            ListTile(
-              key: const ValueKey('menu-delete'),
-              leading: Icon(
-                Icons.delete_outline,
-                color: colors.destructiveAction,
-              ),
-              title: Text(
-                'Delete',
-                style: TextStyle(color: colors.destructiveAction),
-              ),
-              onTap: () => pick(const _Delete()),
             ),
           ],
         ),
@@ -444,42 +479,87 @@ class _ProductMenu extends StatelessWidget {
   }
 }
 
-/// Deletes [product] and offers Undo: from the quick menu and from a swipe.
-Future<void> deleteWithUndo(
+enum _SlotAction { remove, move, list, open }
+
+/// A filled slot's press and hold: Remove (frees the slot), Move…, Add to
+/// Reorder list, Open product.
+Future<void> showSlotMenu(
   BuildContext context,
   WidgetRef ref,
-  Product product, {
-  Tell? tell,
-}) async {
-  final say = _tellFor(context, tell);
-  final service = ref.read(inventoryServiceProvider);
+  Product product,
+  Stock at,
+) async {
+  if (ref.read(viewOnlyProvider)) {
+    unawaited(context.push('/product/${product.id}'));
+    return;
+  }
   unawaited(HapticFeedback.mediumImpact());
-  await service.deleteProducts([product.id]);
-  say(
-    'Deleted ${product.title}',
-    onUndo: () => service.restoreProducts([product]),
+  final onList = product.reorder == ReorderState.needed;
+  final action = await showPasModalSheet<_SlotAction>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) {
+      final colors = context.pasColors;
+      void pick(_SlotAction action) => Navigator.pop(context, action);
+      return SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PasSheetHeader(
+              title: '${product.title} · Slot ${at.slot}',
+              trailingLabel: 'Done',
+              onTrailing: () => Navigator.pop(context),
+            ),
+            ListTile(
+              key: const ValueKey('slot-remove'),
+              leading: const Icon(Icons.remove_circle_outline),
+              title: const Text('Remove'),
+              trailing: Text(
+                at.count > 1 ? '${at.count - 1} left' : 'frees slot',
+                style: PasTypography.bodySmall.copyWith(
+                  color: colors.conclusionText,
+                ),
+              ),
+              onTap: () => pick(_SlotAction.remove),
+            ),
+            ListTile(
+              key: const ValueKey('slot-move'),
+              leading: const Icon(Icons.drive_file_move_outline),
+              title: const Text('Move…'),
+              onTap: () => pick(_SlotAction.move),
+            ),
+            ListTile(
+              key: const ValueKey('slot-list'),
+              leading: Icon(
+                onList
+                    ? Icons.remove_shopping_cart_outlined
+                    : Icons.shopping_basket_outlined,
+              ),
+              title: Text(
+                onList ? 'Take off Reorder list' : 'Add to Reorder list',
+              ),
+              onTap: () => pick(_SlotAction.list),
+            ),
+            ListTile(
+              key: const ValueKey('slot-open'),
+              leading: const Icon(Icons.open_in_new),
+              title: const Text('Open product'),
+              onTap: () => pick(_SlotAction.open),
+            ),
+          ],
+        ),
+      );
+    },
   );
-}
-
-/// A product row that slides left to Delete, with Undo.
-class SwipeToDelete extends ConsumerWidget {
-  const SwipeToDelete({
-    required this.product,
-    required this.child,
-    this.enabled = true,
-    super.key,
-  });
-
-  final Product product;
-  final Widget child;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => SwipeAction(
-    actionKey: ValueKey('swipe-delete-${product.id}'),
-    label: 'Delete',
-    enabled: enabled && !ref.watch(viewOnlyProvider),
-    onAction: () => deleteWithUndo(context, ref, product),
-    child: child,
-  );
+  if (action == null || !context.mounted) return;
+  switch (action) {
+    case _SlotAction.remove:
+      await removeOneAndTell(context, ref, product, at, always: true);
+    case _SlotAction.move:
+      await moveAndTell(context, ref, product, at);
+    case _SlotAction.list:
+      await toggleReorder(context, ref, product);
+    case _SlotAction.open:
+      await context.push('/product/${product.id}');
+  }
 }

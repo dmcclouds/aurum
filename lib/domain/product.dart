@@ -18,12 +18,8 @@ enum ProductKind {
   other,
 }
 
-/// How full a product is. Levels, not counts: nobody counts pellets.
-enum StockLevel { full, half, low, empty }
-
-/// Where a product is in the reorder cycle. "Received" is an action, not a
-/// state: receiving an order returns the product to [none] at full stock.
-enum ReorderState { none, needed, ordered }
+/// Whether a product is on the Reorder list.
+enum ReorderState { none, needed }
 
 /// The physical form a remedy comes in.
 const productForms = <String>[
@@ -115,67 +111,53 @@ class Ingredient {
   int get hashCode => Object.hash(name, potency);
 }
 
-/// A date with no time of day, for expiry and opened dates, so a bottle that
-/// expires "March 2027" never shifts a day across time zones.
+/// Some of a product in one place: [count] of it in [locationId] (null:
+/// no location), in numbered [slot] when that place is a case. In a case
+/// every one has a slot, and each slot entry holds one.
 @immutable
-class CalendarDate implements Comparable<CalendarDate> {
-  const CalendarDate(this.year, this.month, [this.day = 1]);
+class Stock {
+  const Stock({this.locationId, this.slot, this.count = 1});
 
-  factory CalendarDate.fromDateTime(DateTime date) =>
-      CalendarDate(date.year, date.month, date.day);
+  final String? locationId;
+  final int? slot;
+  final int count;
 
-  final int year;
-  final int month;
-  final int day;
+  /// Whether this is the same spot as [other], whatever the counts.
+  bool sameSpot(Stock other) =>
+      other.locationId == locationId && other.slot == slot;
 
-  /// Parses "2027-03-15", "2027-03" or "2027/03".
-  static CalendarDate? tryParse(String? text) {
-    if (text == null) return null;
-    final match = RegExp(
-      r'^(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?$',
-    ).firstMatch(text.trim());
-    if (match == null) return null;
-    final year = int.parse(match.group(1)!);
-    final month = int.parse(match.group(2)!);
-    final day = match.group(3) == null ? 1 : int.parse(match.group(3)!);
-    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-    return CalendarDate(year, month, day);
-  }
+  Stock withCount(int count) =>
+      Stock(locationId: locationId, slot: slot, count: count);
 
-  DateTime toDateTime() => DateTime(year, month, day);
+  Map<String, Object?> toJson() => {
+    'locationId': locationId,
+    'slot': slot,
+    'count': count,
+  };
 
-  String toIso() =>
-      '${year.toString().padLeft(4, '0')}-'
-      '${month.toString().padLeft(2, '0')}-'
-      '${day.toString().padLeft(2, '0')}';
-
-  @override
-  int compareTo(CalendarDate other) =>
-      toDateTime().compareTo(other.toDateTime());
+  static Stock fromJson(Map<String, Object?> json) => Stock(
+    locationId: json['locationId'] as String?,
+    slot: (json['slot'] as num?)?.toInt(),
+    count: math.max(1, (json['count'] as num?)?.toInt() ?? 1),
+  );
 
   @override
   bool operator ==(Object other) =>
-      other is CalendarDate &&
-      other.year == year &&
-      other.month == month &&
-      other.day == day;
+      other is Stock &&
+      other.locationId == locationId &&
+      other.slot == slot &&
+      other.count == count;
 
   @override
-  int get hashCode => Object.hash(year, month, day);
+  int get hashCode => Object.hash(locationId, slot, count);
 
   @override
-  String toString() => toIso();
+  String toString() => 'Stock($locationId, $slot, $count)';
 }
 
-/// How close a product is to its expiry date.
-enum ExpiryStatus { none, ok, soon, expired }
-
-/// Days before expiry at which a product counts as expiring soon.
-const expiringSoonDays = 90;
-
-/// One product as it is kept: what it is, where it is and how many of it
-/// there are. Identical bottles in the same place are one product with a
-/// [quantity]; the same remedy kept in two places is two products.
+/// One product as it is kept: what it is, and how many of it there are in
+/// each place. One product is one real product, however many places it is
+/// in; with none left anywhere it is out, and stays with its notes.
 @immutable
 class Product {
   const Product({
@@ -192,16 +174,8 @@ class Product {
     this.sizeAmount,
     this.sizeUnit,
     this.pelletSize,
-    this.quantity = 1,
-    this.level,
-    this.locationId,
-    this.slot,
-    this.lot,
-    this.expiresOn,
-    this.openedOn,
-    this.price,
-    this.vendor,
-    this.vendorUrl,
+    this.places = const [],
+    this.lastPlace,
     this.barcode,
     this.notes,
     this.tags = const [],
@@ -230,28 +204,26 @@ class Product {
   final String? sizeUnit;
   final String? pelletSize;
 
-  /// How many identical bottles, tubes or vials: at least 1.
-  final int quantity;
+  /// Where it is and how many in each place. Empty: out.
+  final List<Stock> places;
 
-  /// How full the one in use is, only when the user has said. Null means
-  /// not set: nothing is shown and nothing is assumed.
-  final StockLevel? level;
-  final String? locationId;
-
-  /// The numbered slot inside a case, when the location is a case.
-  final int? slot;
-  final String? lot;
-  final CalendarDate? expiresOn;
-  final CalendarDate? openedOn;
-  final double? price;
-  final String? vendor;
-  final String? vendorUrl;
+  /// Where the last one was, once it is out: where Received puts the next.
+  final Stock? lastPlace;
   final String? barcode;
   final String? notes;
   final List<String> tags;
   final ReorderState reorder;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// How many in all places.
+  int get quantity => places.fold(0, (sum, s) => sum + s.count);
+
+  /// None left anywhere.
+  bool get isOut => places.isEmpty;
+
+  /// Every place it is in.
+  Set<String?> get locationIds => {for (final s in places) s.locationId};
 
   /// "Arnica montana 200C", "Arnicare", "Vitamin D3 1000 IU".
   String get title => switch (kind) {
@@ -291,18 +263,6 @@ class Product {
     ProductKind.other => const [],
   };
 
-  ExpiryStatus expiryStatus(DateTime now) {
-    final expires = expiresOn;
-    if (expires == null) return ExpiryStatus.none;
-    final today = DateTime(now.year, now.month, now.day);
-    final expiry = expires.toDateTime();
-    if (expiry.isBefore(today)) return ExpiryStatus.expired;
-    if (expiry.difference(today).inDays <= expiringSoonDays) {
-      return ExpiryStatus.soon;
-    }
-    return ExpiryStatus.ok;
-  }
-
   Product copyWith({
     ProductKind? kind,
     String? name,
@@ -314,16 +274,8 @@ class Product {
     double? Function()? sizeAmount,
     String? Function()? sizeUnit,
     String? Function()? pelletSize,
-    int? quantity,
-    StockLevel? Function()? level,
-    String? Function()? locationId,
-    int? Function()? slot,
-    String? Function()? lot,
-    CalendarDate? Function()? expiresOn,
-    CalendarDate? Function()? openedOn,
-    double? Function()? price,
-    String? Function()? vendor,
-    String? Function()? vendorUrl,
+    List<Stock>? places,
+    Stock? Function()? lastPlace,
     String? Function()? barcode,
     String? Function()? notes,
     List<String>? tags,
@@ -344,16 +296,8 @@ class Product {
       sizeAmount: sizeAmount == null ? this.sizeAmount : sizeAmount(),
       sizeUnit: sizeUnit == null ? this.sizeUnit : sizeUnit(),
       pelletSize: pelletSize == null ? this.pelletSize : pelletSize(),
-      quantity: quantity ?? this.quantity,
-      level: level == null ? this.level : level(),
-      locationId: locationId == null ? this.locationId : locationId(),
-      slot: slot == null ? this.slot : slot(),
-      lot: lot == null ? this.lot : lot(),
-      expiresOn: expiresOn == null ? this.expiresOn : expiresOn(),
-      openedOn: openedOn == null ? this.openedOn : openedOn(),
-      price: price == null ? this.price : price(),
-      vendor: vendor == null ? this.vendor : vendor(),
-      vendorUrl: vendorUrl == null ? this.vendorUrl : vendorUrl(),
+      places: places ?? this.places,
+      lastPlace: lastPlace == null ? this.lastPlace : lastPlace(),
       barcode: barcode == null ? this.barcode : barcode(),
       notes: notes == null ? this.notes : notes(),
       tags: tags ?? this.tags,
@@ -377,16 +321,8 @@ class Product {
     'sizeAmount': sizeAmount,
     'sizeUnit': sizeUnit,
     'pelletSize': pelletSize,
-    'quantity': quantity,
-    'level': level?.name,
-    'locationId': locationId,
-    'slot': slot,
-    'lot': lot,
-    'expiresOn': expiresOn?.toIso(),
-    'openedOn': openedOn?.toIso(),
-    'price': price,
-    'vendor': vendor,
-    'vendorUrl': vendorUrl,
+    'places': places.map((s) => s.toJson()).toList(),
+    'lastPlace': lastPlace?.toJson(),
     'barcode': barcode,
     'notes': notes,
     'tags': tags,
@@ -413,28 +349,37 @@ class Product {
     sizeAmount: (json['sizeAmount'] as num?)?.toDouble(),
     sizeUnit: json['sizeUnit'] as String?,
     pelletSize: json['pelletSize'] as String?,
-    // Absent in data written before quantities existed: one bottle.
-    quantity: math.max(1, (json['quantity'] as num?)?.toInt() ?? 1),
-    level: StockLevel.values.firstWhereOrNull((l) => l.name == json['level']),
-    locationId: json['locationId'] as String?,
-    slot: (json['slot'] as num?)?.toInt(),
-    lot: json['lot'] as String?,
-    expiresOn: CalendarDate.tryParse(json['expiresOn'] as String?),
-    openedOn: CalendarDate.tryParse(json['openedOn'] as String?),
-    price: (json['price'] as num?)?.toDouble(),
-    vendor: json['vendor'] as String?,
-    vendorUrl: json['vendorUrl'] as String?,
+    places: switch (json['places']) {
+      final List<Object?> list => [
+        for (final raw in list)
+          Stock.fromJson((raw! as Map).cast<String, Object?>()),
+      ],
+      // Written before places: one place, with its quantity.
+      _ => [
+        Stock(
+          locationId: json['locationId'] as String?,
+          slot: (json['slot'] as num?)?.toInt(),
+          count: math.max(1, (json['quantity'] as num?)?.toInt() ?? 1),
+        ),
+      ],
+    },
+    lastPlace: switch (json['lastPlace']) {
+      final Map<Object?, Object?> raw => Stock.fromJson(
+        raw.cast<String, Object?>(),
+      ),
+      _ => null,
+    },
     barcode: json['barcode'] as String?,
     notes: json['notes'] as String?,
     tags: [
       for (final tag in (json['tags'] as List<Object?>? ?? const []))
         tag! as String,
     ],
-    reorder: _enumByName(
-      ReorderState.values,
-      json['reorder'],
-      ReorderState.none,
-    ),
+    // "ordered" was a list state of its own before 1.0: still to arrive,
+    // so still on the list.
+    reorder: json['reorder'] == 'ordered'
+        ? ReorderState.needed
+        : _enumByName(ReorderState.values, json['reorder'], ReorderState.none),
     createdAt: DateTime.parse(json['createdAt']! as String),
     updatedAt: DateTime.parse(json['updatedAt']! as String),
   );

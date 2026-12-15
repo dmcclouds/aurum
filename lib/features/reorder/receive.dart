@@ -3,89 +3,130 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../domain/inventory_rules.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
-import '../places/case_grid.dart';
-import '../places/location_picker.dart';
+import '../places/place_rows.dart';
 
-/// Marks [products] as arrived: full, off the list, and put away. Asks
-/// where they go, defaulting to where each one was.
-Future<void> receiveProducts(
+/// An order of [product] arrived: how many, and where to put them, starting
+/// where the last one was. Takes it off the Reorder list.
+Future<void> receiveProduct(
   BuildContext context,
   WidgetRef ref,
-  List<Product> products,
+  Product product,
 ) async {
-  if (products.isEmpty) return;
-  final tree = ref.read(locationTreeProvider);
-  final service = ref.read(inventoryServiceProvider);
-  final places = products.map((p) => p.locationId).toSet();
-  final oldPlace = places.length == 1 && places.single != null
-      ? tree.label(
-          places.single,
-          slot: products.length == 1 ? products.single.slot : null,
-        )
-      : null;
-
-  final choice = await showPasModalSheet<String>(
+  final result = await showPasModalSheet<Stock>(
     context: context,
     isScrollControlled: true,
-    builder: (context) => SafeArea(
+    builder: (context) => _ReceiveSheet(product: product),
+  );
+  if (result == null || !context.mounted) return;
+  final service = ref.read(inventoryServiceProvider);
+  await service.receive(
+    product,
+    locationId: result.locationId,
+    slot: result.slot,
+    count: result.count,
+  );
+  if (context.mounted) {
+    showMessage(
+      context,
+      'Received ${product.title}',
+      onUndo: () => service.updateProduct(product),
+    );
+  }
+}
+
+class _ReceiveSheet extends ConsumerStatefulWidget {
+  const _ReceiveSheet({required this.product});
+
+  final Product product;
+
+  @override
+  ConsumerState<_ReceiveSheet> createState() => _ReceiveSheetState();
+}
+
+class _ReceiveSheetState extends ConsumerState<_ReceiveSheet> {
+  int _count = 1;
+  late Stock _place = receivingPlace(widget.product) ?? const Stock();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final tree = ref.watch(locationTreeProvider);
+    return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PasSheetHeader(
-            title: 'Location',
+            title: 'Received',
             leadingLabel: 'Cancel',
             onLeading: () => Navigator.pop(context),
+            trailingLabel: 'Done',
+            onTrailing: () => Navigator.pop(
+              context,
+              Stock(
+                locationId: _place.locationId,
+                slot: _place.slot,
+                count: _count,
+              ),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(PasSpacing.page),
-            child: PasListSection(
-              backgroundColor: context.pasColors.elevatedSurface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                PasListRow(
-                  key: const ValueKey('receive-same-place'),
-                  title: oldPlace == null
-                      ? 'Same locations'
-                      : 'Same: $oldPlace',
-                  onTap: () => Navigator.pop(context, 'same'),
+                Text(
+                  widget.product.title,
+                  style: PasTypography.title.copyWith(
+                    color: colors.evidenceText,
+                  ),
                 ),
-                PasListRow(
-                  title: 'Other location',
-                  onTap: () => Navigator.pop(context, 'other'),
+                const SizedBox(height: PasSpacing.comfortable),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'How many',
+                        style: PasTypography.bodyStandard.copyWith(
+                          color: colors.evidenceText,
+                        ),
+                      ),
+                    ),
+                    QuantityStepper(
+                      id: '-received',
+                      value: _count,
+                      onChanged: (count) => setState(() => _count = count),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: PasSpacing.comfortable),
+                PasListSection(
+                  backgroundColor: colors.elevatedSurface,
+                  children: [
+                    PasListRow(
+                      key: const ValueKey('receive-place'),
+                      title: 'Put it in',
+                      subtitle: placeLabel(tree, _place),
+                      onTap: () async {
+                        final picked = await pickPlace(
+                          context,
+                          ref,
+                          current: _place.locationId,
+                          title: 'Put it in',
+                        );
+                        if (picked != null) setState(() => _place = picked);
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
         ],
       ),
-    ),
-  );
-  if (choice == null || !context.mounted) return;
-
-  if (choice == 'same') {
-    await service.receive(products);
-  } else {
-    final picked = await pickLocation(
-      context,
-      title: 'Put it in',
-      allowNone: false,
-    );
-    if (picked == null || !context.mounted) return;
-    int? slot;
-    final location = tree[picked.locationId];
-    if (location != null && location.isCase && products.length == 1) {
-      slot = await askSlot(context, ref, location.id);
-    }
-    await service.receive(products, locationId: picked.locationId, slot: slot);
-  }
-  if (context.mounted) {
-    showMessage(
-      context,
-      products.length == 1
-          ? 'Received ${products.single.title}.'
-          : 'Received ${products.length}.',
     );
   }
 }

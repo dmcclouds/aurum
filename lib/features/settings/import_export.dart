@@ -79,6 +79,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         result.rows,
         service: service,
         existingLocations: await repo.locations(),
+        existingProducts: await repo.products(),
         now: ref.read(clockProvider)(),
       );
       final plan = planImport(prepared.products, await repo.products());
@@ -98,8 +99,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   : '$count are already in inventory',
             ),
             content: const Text(
-              'Same product in the same location. Add the file’s quantities '
-              'to them, or skip them?',
+              'Add the file’s quantities to them, or skip them?',
             ),
             actions: [
               TextButton(
@@ -138,10 +138,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         added = result;
       }
       if (addToExisting) {
-        await service.updateProducts([
-          for (final (incoming, existing) in plan.matches)
-            existing.copyWith(quantity: existing.quantity + incoming.quantity),
-        ]);
+        for (final (incoming, existing) in plan.matches) {
+          await service.addToExisting(existing, incoming.places);
+        }
       }
       if (!mounted) return;
 

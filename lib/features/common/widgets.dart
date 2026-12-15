@@ -3,143 +3,24 @@ import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/theme.dart';
+import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 
-/// A product's level as a small coloured pill with its name, so level is
-/// never shown by colour alone.
-class LevelBadge extends StatelessWidget {
-  const LevelBadge(this.level, {super.key});
-
-  final StockLevel level;
-
-  @override
-  Widget build(BuildContext context) {
-    final aurum = context.aurum;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: aurum.levelTint(level),
-        borderRadius: PasRadius.pillRadius,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          LevelGauge(level, size: 10),
-          const SizedBox(width: 5),
-          Text(
-            levelLabel(level),
-            style: PasTypography.caption.copyWith(
-              color: aurum.level(level),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A tiny vial filled to the product's level.
-class LevelGauge extends StatelessWidget {
-  const LevelGauge(this.level, {super.key, this.size = 14});
-
-  final StockLevel level;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = context.aurum.level(level);
-    final fill = switch (level) {
-      StockLevel.full => 1.0,
-      StockLevel.half => 0.55,
-      StockLevel.low => 0.25,
-      StockLevel.empty => 0.0,
-    };
-    return Container(
-      width: size * 0.62,
-      height: size,
-      decoration: BoxDecoration(
-        border: Border.all(color: color, width: 1.4),
-        borderRadius: BorderRadius.circular(size * 0.2),
-      ),
-      alignment: Alignment.bottomCenter,
-      child: FractionallySizedBox(
-        heightFactor: fill,
-        widthFactor: 1,
-        child: ColoredBox(color: color),
-      ),
-    );
-  }
-}
-
-/// Four buttons for Full, Half, Low and Empty: one tap sets the level, and
-/// tapping the chosen one again clears it. Nothing is chosen until the user
-/// chooses.
-class LevelPicker extends StatelessWidget {
-  const LevelPicker({required this.value, required this.onChanged, super.key});
-
-  final StockLevel? value;
-  final ValueChanged<StockLevel?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final aurum = context.aurum;
-    final colors = context.pasColors;
-    return Row(
-      children: [
-        for (final level in StockLevel.values) ...[
-          if (level != StockLevel.full)
-            const SizedBox(width: PasSpacing.compact),
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: level == value,
-              label: 'Level ${levelLabel(level)}',
-              excludeSemantics: true,
-              child: InkWell(
-                key: ValueKey('level-${level.name}'),
-                borderRadius: PasRadius.mediumRadius,
-                onTap: () => onChanged(level == value ? null : level),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: PasSpacing.standard,
-                  ),
-                  decoration: BoxDecoration(
-                    color: level == value
-                        ? aurum.levelTint(level)
-                        : colors.secondarySurface,
-                    borderRadius: PasRadius.mediumRadius,
-                    border: Border.all(
-                      color: level == value
-                          ? aurum.level(level)
-                          : Colors.transparent,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      LevelGauge(level, size: 18),
-                      const SizedBox(height: PasSpacing.tight),
-                      Text(
-                        levelLabel(level),
-                        style: PasTypography.label.copyWith(
-                          color: level == value
-                              ? aurum.level(level)
-                              : colors.conclusionText,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
+/// Where [product] is, in a few words: its biggest place and how many
+/// more, "Kitchen 4 · +4 more". A slot counts as its case. "Out" when none
+/// are left.
+String placesSummary(Product product, LocationTree locations) {
+  final places = placesByCount(product);
+  if (places.isEmpty) return 'Out';
+  final first = places.first;
+  final name = first.locationId == null
+      ? 'No location'
+      : locations[first.locationId]?.name ?? 'No location';
+  return [
+    first.count > 1 ? '$name ${first.count}' : name,
+    if (places.length > 1) '+${places.length - 1} more',
+  ].join(' · ');
 }
 
 /// One product in a list: what it is, where it is, how full it is.
@@ -147,7 +28,6 @@ class ProductRow extends StatelessWidget {
   const ProductRow({
     required this.product,
     required this.locations,
-    required this.now,
     this.onTap,
     this.onLongPress,
     this.selected,
@@ -162,7 +42,6 @@ class ProductRow extends StatelessWidget {
   /// form and size lead: they are what tells two 200Cs apart.
   final bool underRemedy;
   final LocationTree locations;
-  final DateTime now;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
@@ -173,7 +52,7 @@ class ProductRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final where = locations.label(product.locationId, slot: product.slot);
+    final where = product.isOut ? '' : placesSummary(product, locations);
     final leadsWithDetails = underRemedy && product.detailLine.isNotEmpty;
     // Under its remedy and potency the title would only repeat them: with
     // no maker, form or size, where it is tells two 30Cs apart.
@@ -193,7 +72,6 @@ class ProductRow extends StatelessWidget {
             ? '1 remedy'
             : '${product.ingredients.length} remedies',
     ].join(' · ');
-    final expiry = product.expiryStatus(now);
 
     return InkWell(
       onTap: onTap,
@@ -278,23 +156,22 @@ class ProductRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (product.level != null) LevelBadge(product.level!),
-                if (product.reorder != ReorderState.none ||
-                    expiry == ExpiryStatus.expired ||
-                    expiry == ExpiryStatus.soon)
+                if (product.isOut)
+                  Text(
+                    'Out',
+                    key: const ValueKey('out-label'),
+                    style: PasTypography.caption.copyWith(
+                      color: context.aurum.empty,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                if (product.reorder == ReorderState.needed)
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                    padding: EdgeInsets.only(top: product.isOut ? 4 : 0),
                     child: Text(
-                      switch ((product.reorder, expiry)) {
-                        (_, ExpiryStatus.expired) => 'Expired',
-                        (ReorderState.ordered, _) => 'Ordered',
-                        (ReorderState.needed, _) => 'To buy',
-                        _ => 'Expires soon',
-                      },
+                      'To buy',
                       style: PasTypography.caption.copyWith(
-                        color: expiry == ExpiryStatus.expired
-                            ? context.aurum.empty
-                            : colors.conclusionText,
+                        color: colors.conclusionText,
                       ),
                     ),
                   ),
@@ -344,17 +221,44 @@ class SectionLabel extends StatelessWidget {
 /// How long a message stays. Long enough to reach Undo.
 const messageDuration = Duration(seconds: 5);
 
-/// A short message at the bottom, with Undo when [onUndo] is given. It
-/// always goes away by itself: Flutter keeps a message with a button until
-/// it is tapped unless told otherwise.
-void showMessage(BuildContext context, String text, {VoidCallback? onUndo}) {
+/// A short message at the bottom, with Undo when [onUndo] is given, and
+/// one more action when [actionLabel] is ("Reorder"). It always goes away
+/// by itself: Flutter keeps a message with a button until it is tapped
+/// unless told otherwise.
+void showMessage(
+  BuildContext context,
+  String text, {
+  VoidCallback? onUndo,
+  String? actionLabel,
+  VoidCallback? onAction,
+}) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(text),
+        content: actionLabel == null || onAction == null
+            ? Text(text)
+            : Row(
+                children: [
+                  Expanded(child: Text(text)),
+                  TextButton(
+                    key: ValueKey('message-$actionLabel'),
+                    // The colour of the Undo action beside it.
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(
+                        context,
+                      ).colorScheme.inversePrimary,
+                    ),
+                    onPressed: () {
+                      messenger.hideCurrentSnackBar();
+                      onAction();
+                    },
+                    child: Text(actionLabel),
+                  ),
+                ],
+              ),
         behavior: SnackBarBehavior.floating,
         duration: messageDuration,
         persist: false,
@@ -504,17 +408,25 @@ class GoldFab extends StatelessWidget {
   );
 }
 
-/// How many of a product: − 3 +. Never below 1; delete the product to have
-/// none. Tapping the number lets a large count be typed.
+/// How many: − 3 +. Never below [min]. Tapping the number lets a large
+/// count be typed. [id] tells apart the steppers on one screen in tests.
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
     required this.value,
     required this.onChanged,
+    this.min = 1,
+    this.id = '',
+    this.label = 'Quantity',
     super.key,
   });
 
   final int value;
   final ValueChanged<int> onChanged;
+  final int min;
+  final String id;
+
+  /// What the count is of, for VoiceOver: "Kitchen".
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -523,14 +435,14 @@ class QuantityStepper extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton.outlined(
-          key: const ValueKey('quantity-minus'),
+          key: ValueKey('quantity-minus$id'),
           tooltip: 'One fewer',
-          onPressed: value > 1 ? () => onChanged(value - 1) : null,
+          onPressed: value > min ? () => onChanged(value - 1) : null,
           icon: const Icon(Icons.remove),
         ),
         Semantics(
           button: true,
-          label: 'Quantity $value. Type a number',
+          label: '$label $value. Type a number',
           excludeSemantics: true,
           child: InkWell(
             borderRadius: PasRadius.pillRadius,
@@ -543,14 +455,14 @@ class QuantityStepper extends StatelessWidget {
                 keyboardType: TextInputType.number,
               );
               final number = int.tryParse(typed?.trim() ?? '');
-              if (number != null && number >= 1) onChanged(number);
+              if (number != null && number >= min) onChanged(number);
             },
             child: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 56, minHeight: 44),
               child: Center(
                 child: Text(
                   '$value',
-                  key: const ValueKey('quantity-value'),
+                  key: ValueKey('quantity-value$id'),
                   style: PasTypography.title.copyWith(
                     color: colors.evidenceText,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -561,7 +473,7 @@ class QuantityStepper extends StatelessWidget {
           ),
         ),
         IconButton.outlined(
-          key: const ValueKey('quantity-plus'),
+          key: ValueKey('quantity-plus$id'),
           tooltip: 'One more',
           onPressed: () => onChanged(value + 1),
           icon: const Icon(Icons.add),
@@ -572,7 +484,7 @@ class QuantityStepper extends StatelessWidget {
 }
 
 /// Rows in one rounded card with hairlines between them: the list style of
-/// the whole app (remedy pages, places, templates).
+/// the whole app (remedy pages, places).
 class CardList extends StatelessWidget {
   const CardList({required this.children, super.key});
 

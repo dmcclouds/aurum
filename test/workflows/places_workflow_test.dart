@@ -1,5 +1,6 @@
 import 'package:aurum/app/providers.dart';
 import 'package:aurum/domain/location.dart';
+import 'package:aurum/domain/product.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,6 +30,9 @@ void main() {
     expect(find.text('12 of 12 slots free · 0 products'), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-5')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('fill-new-product')));
+    expect(find.text('Case B › Slot 5'), findsOneWidget);
+    expect(find.text('next free'), findsNothing, reason: 'the slot tapped');
     await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
@@ -36,57 +40,6 @@ void main() {
     expect(sepia.locationId, caseB.id);
     expect(sepia.slot, 5);
     expect(find.text('11 of 12 slots free · 1 product'), findsOneWidget);
-    await app.close(tester);
-  }, variant: ios);
-
-  testWidgets('save a case as a template and fill another case from it', (
-    tester,
-  ) async {
-    final app = TestApp.create(pro: true);
-    final service = app.services.inventory;
-    final caseA = await service.createLocation(name: 'Case A', slotCount: 4);
-    await service.createLocation(name: 'Case C', slotCount: 4);
-    await app.repo.saveProducts([
-      testProduct(
-        '1',
-        'Arnica montana',
-        potency: '30C',
-        locationId: caseA.id,
-        slot: 1,
-      ),
-      testProduct(
-        '2',
-        'Belladonna',
-        potency: '30C',
-        locationId: caseA.id,
-        slot: 2,
-      ),
-    ]);
-    await app.launch(tester);
-
-    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
-    await tapAndSettle(tester, find.text('Case A'));
-    await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.text('Save as template'));
-    await enter(tester, find.byType(EditableText).last, 'Travel');
-    await tapAndSettle(tester, find.text('Save').last);
-    expect((await app.repo.templates()).single.slots, hasLength(2));
-
-    await goBack(tester);
-    await tapAndSettle(tester, find.text('Case C'));
-    await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.text('Fill from a template'));
-    await tapAndSettle(tester, find.text('Travel'));
-
-    final inC =
-        (await app.repo.products())
-            .where((p) => p.locationId != caseA.id)
-            .toList()
-          ..sort((a, b) => a.slot!.compareTo(b.slot!));
-    expect(inC.map((p) => '${p.slot} ${p.title}'), [
-      '1 Arnica montana 30C',
-      '2 Belladonna 30C',
-    ]);
     await app.close(tester);
   }, variant: ios);
 
@@ -165,12 +118,9 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  for (final (choice, expectSlots) in [
-    ('slot-keep-both', {'Sepia': 3, 'Arnica montana': 3}),
-    ('slot-replace', {'Sepia': null, 'Arnica montana': 3}),
-    ('slot-next-free', {'Sepia': 3, 'Arnica montana': 1}),
-  ]) {
-    testWidgets('saving into a filled slot asks: $choice', (tester) async {
+  for (final moved in [true, false]) {
+    testWidgets('tapping an empty slot offers your products first; one kept '
+        'elsewhere asks: ${moved ? 'Moved from' : 'Add new'}', (tester) async {
       final app = TestApp.create();
       final t = DateTime.utc(2026);
       await app.repo.saveLocation(
@@ -182,29 +132,39 @@ void main() {
           updatedAt: t,
         ),
       );
+      await app.repo.saveLocation(
+        Location(id: 'k', name: 'Kitchen', createdAt: t, updatedAt: t),
+      );
       await app.repo.saveProducts([
-        testProduct('s', 'Sepia', potency: '30C', locationId: 'kit', slot: 3),
+        testProduct('a', 'Arnica montana', potency: '30C', locationId: 'k'),
+        testProduct('s', 'Sepia', potency: '30C'),
       ]);
       await app.launch(tester);
 
       await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
       await tapAndSettle(tester, find.text('Kit'));
-      await tapAndSettle(tester, find.byTooltip('Add here'));
-      await enter(tester, fieldIn(const ValueKey('name')), 'Arnica montana');
-      await enter(tester, fieldIn(const ValueKey('slot')), '3');
-      expect(find.text('Slot 3 already holds Sepia 30C.'), findsOneWidget);
-      await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('slot-3')));
+      expect(find.text('Your products'), findsWidgets);
+      expect(find.byKey(const ValueKey('fill-new-product')), findsOneWidget);
+      await enter(tester, fieldIn(const ValueKey('fill-search')), 'arn');
+      expect(find.byKey(const ValueKey('fill-s')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('fill-a')));
 
-      expect(find.text('Slot 3 holds Sepia 30C'), findsOneWidget);
-      expect(find.text('Use slot 1'), findsOneWidget);
-      await tapAndSettle(tester, find.byKey(ValueKey(choice)));
+      expect(find.text('Also in Kitchen'), findsOneWidget);
+      expect(find.text('Moved from Kitchen'), findsOneWidget);
+      await tapAndSettle(
+        tester,
+        find.byKey(ValueKey(moved ? 'fill-moved' : 'fill-new')),
+      );
 
-      final products = await app.repo.products();
-      expect(products, hasLength(2));
-      for (final product in products) {
-        expect(product.locationId, 'kit', reason: product.name);
-        expect(product.slot, expectSlots[product.name], reason: product.name);
-      }
+      final arnica = (await app.repo.product('a'))!;
+      expect(
+        arnica.places,
+        moved
+            ? const [Stock(locationId: 'kit', slot: 3)]
+            : const [Stock(locationId: 'k'), Stock(locationId: 'kit', slot: 3)],
+      );
+      expect(find.text('Arn.'), findsOneWidget);
       await app.close(tester);
     }, variant: ios);
   }
@@ -264,14 +224,15 @@ void main() {
     // Press and hold works in List too, on each product of a shared slot.
     await tester.longPress(find.text('Bellis perennis 30C'));
     await settle(tester);
-    expect(find.byKey(const ValueKey('menu-move')), findsOneWidget);
-    expect(find.text('Bellis perennis 30C'), findsWidgets);
+    expect(find.byKey(const ValueKey('slot-move')), findsOneWidget);
+    expect(find.text('Bellis perennis 30C · Slot 2'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await settle(tester);
 
     // An empty slot adds to that slot.
     await reveal(tester, find.byKey(const ValueKey('slot-row-50')));
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-row-50')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('fill-new-product')));
     await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     final sepia = (await app.repo.products()).firstWhere(

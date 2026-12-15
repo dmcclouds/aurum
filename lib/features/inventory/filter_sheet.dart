@@ -6,17 +6,12 @@ import '../../app/providers.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
-import '../../domain/saved_view.dart';
 import '../common/widgets.dart';
 import '../places/location_picker.dart';
 
 String statusLabel(StatusFacet status) => switch (status) {
-  StatusFacet.low => 'Low',
-  StatusFacet.empty => 'Empty',
-  StatusFacet.needed => 'To buy',
-  StatusFacet.ordered => 'Ordered',
-  StatusFacet.expired => 'Expired',
-  StatusFacet.expiringSoon => 'Expiring soon',
+  StatusFacet.toBuy => 'To buy',
+  StatusFacet.out => 'Out',
 };
 
 String kindLabel(ProductKind kind) => switch (kind) {
@@ -31,15 +26,6 @@ String scaleLabel(PotencyScale scale) => switch (scale) {
   PotencyScale.centesimal => 'C',
   PotencyScale.korsakovian => 'K',
   PotencyScale.fiftyMillesimal => 'LM / Q',
-};
-
-String sortLabel(InventorySort sort) => switch (sort) {
-  InventorySort.name => 'Name',
-  InventorySort.potency => 'Potency',
-  InventorySort.location => 'Location',
-  InventorySort.level => 'Level',
-  InventorySort.expiry => 'Expiry',
-  InventorySort.recentlyAdded => 'Recently added',
 };
 
 Future<void> showFilterSheet(BuildContext context) => showPasModalSheet<void>(
@@ -79,27 +65,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
     maxPotency: () => Potency.tryParse(_max.text),
   );
 
-  Future<void> _saveAsView() async {
-    final name = await askText(
-      context,
-      title: 'Name this view',
-      hint: 'e.g. Travel kit',
-    );
-    if (name == null || !mounted) return;
-    final views = ref.read(savedViewsProvider).value ?? const [];
-    final view = SavedView(
-      id: ref.read(inventoryServiceProvider).newId(),
-      name: name,
-      filter: _withRange,
-      sort: ref.read(inventoryViewProvider).sort,
-      sortOrder: views.length,
-      updatedAt: ref.read(clockProvider)(),
-    );
-    await ref.read(repositoryProvider).saveView(view);
-    ref.read(inventoryViewProvider.notifier).applyView(view);
-    if (mounted) Navigator.pop(context);
-  }
-
   @override
   Widget build(BuildContext context) {
     final products = ref.watch(productsProvider).value ?? const [];
@@ -111,7 +76,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
       products,
       filter: _withRange,
       locations: tree,
-      now: ref.watch(clockProvider)(),
     ).length;
 
     Widget chips<T>(
@@ -312,15 +276,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     ),
                   ),
                 ),
-                // Saved views are shared records: not for View only.
-                if (_withRange.activeFacetCount > 0 &&
-                    !ref.watch(viewOnlyProvider))
-                  Center(
-                    child: TextButton(
-                      onPressed: _saveAsView,
-                      child: const Text('Save as a view'),
-                    ),
-                  ),
               ],
             ),
           ),

@@ -118,8 +118,9 @@ void main() {
     await settle(tester);
     expect(find.byKey(const ValueKey('edit')), findsNothing);
     expect(find.byKey(const ValueKey('delete')), findsNothing);
-    expect(find.byKey(const ValueKey('quantity-shown')), findsOneWidget);
-    expect(find.byKey(const ValueKey('to-buy')), findsNothing);
+    expect(find.text('No location · 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('quantity-plus-0')), findsNothing);
+    expect(find.byKey(const ValueKey('detail-list')), findsNothing);
     await goBack(tester);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));

@@ -21,15 +21,25 @@ Future<void> _places(TestApp app) async {
   await app.repo.saveLocation(
     Location(id: 'c', name: 'Car', createdAt: _t, updatedAt: _t),
   );
+  await app.repo.saveLocation(
+    Location(
+      id: 'kit',
+      name: 'Kit',
+      slotCount: 2,
+      createdAt: _t,
+      updatedAt: _t,
+    ),
+  );
 }
 
-Product _arnica({int quantity = 1}) => testProduct(
+Product _arnica({int count = 1}) => testProduct(
   'a',
   'Arnica montana',
   potency: '30C',
   locationId: 'k',
+  count: count,
   barcode: _code,
-).copyWith(maker: () => 'Boiron', quantity: quantity);
+).copyWith(maker: () => 'Boiron');
 
 /// Opens the sheet a barcode scan shows, as if [_code] had been scanned.
 Future<void> _scan(WidgetTester tester) async {
@@ -74,124 +84,127 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('scan, then Empty: the last one goes on the list in one tap', (
-    tester,
-  ) async {
+  testWidgets('Find shows how many and where, with − and + in the sheet, and '
+      'opens the product', (tester) async {
     final app = TestApp.create();
     await _places(app);
-    await app.repo.saveProduct(_arnica());
+    await app.repo.saveProduct(_arnica(count: 2));
     await app.launch(tester);
 
     await _scan(tester);
-    expect(find.text('1 in inventory'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('quick-empty-a')));
+    expect(find.text('2 in inventory'), findsOneWidget);
+    expect(find.text('Boiron'), findsOneWidget);
+    expect(find.text('Kitchen'), findsOneWidget);
 
-    final product = await _stored(app);
-    expect(product.level, StockLevel.empty);
-    expect(product.reorder, ReorderState.needed);
-    expect(find.text('Empty · added to Reorder list'), findsOneWidget);
-    expect(find.text('On Reorder list'), findsOneWidget);
-    await app.close(tester);
-  }, variant: ios);
-
-  testWidgets('with spares, Used one opens the next, and Undo puts it back', (
-    tester,
-  ) async {
-    final app = TestApp.create();
-    await _places(app);
-    await app.repo.saveProduct(_arnica(quantity: 3));
-    await app.launch(tester);
-
-    await _scan(tester);
-    expect(find.text('Used one'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('quick-empty-a')));
-    expect((await _stored(app)).quantity, 2);
-    expect((await _stored(app)).reorder, ReorderState.none);
-    expect(find.text('Next one opened · 2 left'), findsOneWidget);
-
-    await tapAndSettle(tester, find.byKey(const ValueKey('found-undo')));
-    expect((await _stored(app)).quantity, 3);
-    await app.close(tester);
-  }, variant: ios);
-
-  testWidgets('scan, then Low or Add to list', (tester) async {
-    final app = TestApp.create();
-    await _places(app);
-    await app.repo.saveProduct(_arnica(quantity: 2));
-    await app.launch(tester);
-
-    await _scan(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('quick-low-a')));
-    // A spare is still on the shelf, so Low alone does not reorder.
-    expect((await _stored(app)).level, StockLevel.low);
-    expect((await _stored(app)).reorder, ReorderState.none);
-
-    await tapAndSettle(tester, find.byKey(const ValueKey('quick-list-a')));
-    expect((await _stored(app)).reorder, ReorderState.needed);
-    await app.close(tester);
-  }, variant: ios);
-
-  testWidgets('press and hold a scanned product for more: quantity and move', (
-    tester,
-  ) async {
-    final app = TestApp.create();
-    await _places(app);
-    await app.repo.saveProduct(_arnica());
-    await app.launch(tester);
-
-    await _scan(tester);
-    await tester.longPress(find.byKey(const ValueKey('found-a')));
-    await settle(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('menu-plus')));
-    expect((await _stored(app)).quantity, 2);
-
-    await tester.longPress(find.byKey(const ValueKey('found-a')));
-    await settle(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('menu-move')));
-    await tapAndSettle(tester, find.text('Car').last);
-    expect((await _stored(app)).locationId, 'c');
-    expect(find.text('Moved'), findsOneWidget, reason: 'told in the sheet');
-    await app.close(tester);
-  }, variant: ios);
-
-  testWidgets('press and hold on a remedy page sets the level without '
-      'opening the product', (tester) async {
-    final app = TestApp.create();
-    await _places(app);
-    await app.repo.saveProduct(_arnica());
-    await app.launch(tester);
-
-    await tapAndSettle(tester, find.text('Arnica montana').first);
-    final row = find.byKey(const ValueKey('product-a'));
-    await tester.longPress(row);
-    await settle(tester);
-    await tapAndSettle(tester, find.text('Half').last);
-
-    expect((await _stored(app)).level, StockLevel.half);
-    expect(row, findsOneWidget, reason: 'still on the remedy page');
-    await app.close(tester);
-  }, variant: ios);
-
-  testWidgets('press and hold, then Delete, with Undo', (tester) async {
-    final app = TestApp.create();
-    await _places(app);
-    await app.repo.saveProduct(_arnica());
-    await app.repo.saveProduct(
-      testProduct('b', 'Arnica montana', potency: '200C', locationId: 'k'),
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-0')));
+    expect((await _stored(app)).isOut, isTrue);
+    expect(
+      find.text('Arnica montana 30C: out · Removed from Kitchen'),
+      findsOneWidget,
+      reason: 'told in the sheet',
     );
+    await tapAndSettle(tester, find.byKey(const ValueKey('sheet-Reorder')));
+    expect((await _stored(app)).reorder, ReorderState.needed);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('found-open')));
+    expect(find.byKey(const ValueKey('detail-out')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Find: Add to Reorder list, with Undo in the sheet', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(_arnica());
+    await app.launch(tester);
+
+    await _scan(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('list-a')));
+    expect((await _stored(app)).reorder, ReorderState.needed);
+    expect(find.text('Take off Reorder list'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('sheet-undo')));
+    expect((await _stored(app)).reorder, ReorderState.none);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('press and hold a product: its places, Move and Open, and no '
+      'Delete', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(_arnica());
     await app.launch(tester);
 
     await tapAndSettle(tester, find.text('Arnica montana').first);
     await tester.longPress(find.byKey(const ValueKey('product-a')));
     await settle(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('menu-delete')));
+    expect(find.text('Delete'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-plus-0')));
+    expect((await _stored(app)).quantity, 2);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('move-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('how-many-ok')));
+    await tapAndSettle(tester, find.text('Car').last);
+    expect((await _stored(app)).places, const [
+      Stock(locationId: 'c', count: 2),
+    ]);
+    expect(find.text('Moved to Car'), findsOneWidget, reason: 'in the sheet');
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('menu-open')));
+    expect(find.text('2 in all'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Delete product on its page asks first, with Undo', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(_arnica());
+    await app.launch(tester);
+    await showProducts(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete')));
     expect(find.text('Delete Arnica montana 30C?'), findsOneWidget);
     await tapAndSettle(tester, find.text('Delete').last);
-
     expect(await app.repo.product('a'), isNull);
-    expect(find.text('Deleted Arnica montana 30C'), findsOneWidget);
     await tapAndSettle(tester, find.text('Undo'));
     expect(await app.repo.product('a'), isNotNull);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Select: Move moves every one of each, asking first, into the '
+      'free slots of a case; what does not fit stays', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProducts([
+      _arnica(count: 2),
+      testProduct('b', 'Belladonna', potency: '30C', locationId: 'c', count: 2),
+    ]);
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('select')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-b')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('bulk-move')));
+    await tapAndSettle(tester, find.text('Kit  ·  2 slots').last);
+    expect(find.text('Move 2 products to Kit?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Move').last);
+
+    final a = await _stored(app);
+    final b = (await app.repo.product('b'))!;
+    expect(a.places, const [
+      Stock(locationId: 'kit', slot: 1),
+      Stock(locationId: 'kit', slot: 2),
+    ]);
+    expect(b.places, const [Stock(locationId: 'c', count: 2)]);
+    expect(find.text('Moved to Kit · 2 stayed: no free slot'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Undo'));
+    expect((await _stored(app)).places, const [
+      Stock(locationId: 'k', count: 2),
+    ]);
     await app.close(tester);
   }, variant: ios);
 
@@ -209,6 +222,7 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('select')));
     expect(find.text('0 selected'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bulk-level')), findsNothing);
     // Nothing selected: Delete does nothing.
     await tapAndSettle(tester, find.byKey(const ValueKey('bulk-delete')));
     expect(find.text('Delete 0 products?'), findsNothing);

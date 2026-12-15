@@ -69,10 +69,12 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
       if (!_isCase || (slots ?? 0) < (existing.slotCount ?? 0)) {
         final products = ref.read(productsProvider).value ?? const [];
         final stranded = products.where(
-          (p) =>
-              p.locationId == existing.id &&
-              p.slot != null &&
-              (!_isCase || p.slot! > slots!),
+          (p) => p.places.any(
+            (s) =>
+                s.locationId == existing.id &&
+                s.slot != null &&
+                (!_isCase || s.slot! > slots!),
+          ),
         );
         if (stranded.isNotEmpty) {
           setState(
@@ -89,6 +91,8 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
         slotCount: () => _isCase ? slots : null,
       );
       await service.updateLocation(saved);
+      // A place that becomes a case: what is in it takes the free slots.
+      if (saved.isCase && !existing.isCase) await service.slotLoose(saved);
     }
     if (mounted) Navigator.pop(context, saved);
   }
@@ -207,7 +211,7 @@ Future<bool> deleteLocationWithConfirm(
   final service = ref.read(inventoryServiceProvider);
   final inside = tree.subtreeIds(location.id);
   final products = (ref.read(productsProvider).value ?? const <Product>[])
-      .where((p) => inside.contains(p.locationId))
+      .where((p) => p.locationIds.any(inside.contains))
       .length;
   final places = inside.length - 1;
 

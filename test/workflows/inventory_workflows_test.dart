@@ -46,13 +46,9 @@ void main() {
         'Arnica montana',
         potency: '30C',
         locationId: 'tr',
-      ).copyWith(quantity: 4),
-      testProduct(
-        'b',
-        'Arnica montana',
-        potency: '200C',
-        level: StockLevel.low,
+        count: 4,
       ),
+      testProduct('b', 'Arnica montana', potency: '200C'),
     ]);
     await app.launch(tester);
 
@@ -86,32 +82,6 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('add-to-remedy')));
     expect(fieldWithText('Arnica montana'), findsOneWidget);
-    await app.close(tester);
-  }, variant: ios);
-
-  testWidgets('select several and set them all to Empty', (tester) async {
-    final app = TestApp.create();
-    await app.repo.saveProducts([
-      testProduct('a', 'Sepia'),
-      testProduct('b', 'Sulphur'),
-      testProduct('c', 'Silicea'),
-    ]);
-    await app.launch(tester);
-    await showProducts(tester);
-
-    await tester.longPress(find.byKey(const ValueKey('product-a')));
-    await settle(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('product-b')));
-    expect(find.text('2 selected'), findsOneWidget);
-
-    await tapAndSettle(tester, find.byKey(const ValueKey('bulk-level')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('level-empty')).last);
-
-    final byId = {for (final p in await app.repo.products()) p.id: p};
-    expect(byId['a']!.level, StockLevel.empty);
-    expect(byId['b']!.level, StockLevel.empty);
-    expect(byId['b']!.reorder, ReorderState.needed);
-    expect(byId['c']!.level, null);
     await app.close(tester);
   }, variant: ios);
 
@@ -152,55 +122,57 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets(
-    'a level change on the product screen reaches the shopping list',
-    (tester) async {
-      final app = TestApp.create();
-      await app.repo.saveProduct(
-        testProduct(
-          'a',
-          'Sepia',
-          potency: '30C',
-        ).copyWith(vendor: () => 'Shop A'),
-      );
-      await app.launch(tester);
-      await showProducts(tester);
+  testWidgets('on the Reorder list, Received asks how many and where, '
+      'starting where the last one was, and takes it off the list', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    final t = DateTime.utc(2026);
+    await app.repo.saveLocation(
+      Location(id: 'k', name: 'Kitchen', createdAt: t, updatedAt: t),
+    );
+    await app.repo.saveProducts([
+      testProduct('a', 'Sepia', potency: '30C', count: 0).copyWith(
+        reorder: ReorderState.needed,
+        lastPlace: () => const Stock(locationId: 'k'),
+      ),
+      testProduct(
+        'b',
+        'Arnica montana',
+        potency: '30C',
+      ).copyWith(reorder: ReorderState.needed),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
 
-      await tapAndSettle(tester, find.text('Sepia 30C'));
-      await tapAndSettle(tester, find.byKey(const ValueKey('level-low')));
-      await tester.pageBack();
-      await settle(tester);
-      await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
+    // A to Z, nothing grouped.
+    expect(
+      tester.getTopLeft(find.text('Arnica montana 30C')).dy,
+      lessThan(tester.getTopLeft(find.text('Sepia 30C')).dy),
+    );
+    expect(find.text('Ordered'), findsNothing);
 
-      expect(find.text('SHOP A'), findsOneWidget);
-      expect(find.text('Sepia 30C'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('received-a')));
+    expect(find.text('Kitchen'), findsOneWidget, reason: 'where it was');
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('quantity-plus-received')),
+    );
+    await tapAndSettle(tester, find.text('Done'));
 
-      await tapAndSettle(tester, find.byKey(const ValueKey('ordered-a')));
-      expect((await app.repo.product('a'))!.reorder, ReorderState.ordered);
-
-      await tapAndSettle(tester, find.text('Ordered · 1'));
-      await tapAndSettle(tester, find.byKey(const ValueKey('received-a')));
-      await tapAndSettle(
-        tester,
-        find.byKey(const ValueKey('receive-same-place')),
-      );
-
-      // The low one is still there; the new one joins it.
-      final received = (await app.repo.product('a'))!;
-      expect(received.quantity, 2);
-      expect(received.level, StockLevel.low);
-      expect(received.reorder, ReorderState.none);
-      await app.close(tester);
-    },
-    variant: ios,
-  );
+    final received = (await app.repo.product('a'))!;
+    expect(received.places, const [Stock(locationId: 'k', count: 2)]);
+    expect(received.reorder, ReorderState.none);
+    expect(find.text('Sepia 30C'), findsNothing, reason: 'off the list');
+    await app.close(tester);
+  }, variant: ios);
 
   testWidgets('the × on Filter clears every filter and keeps the search', (
     tester,
   ) async {
     final app = TestApp.create();
     await app.repo.saveProducts([
-      testProduct('a', 'Arnica montana', potency: '30C', level: StockLevel.low),
+      testProduct('a', 'Arnica montana', potency: '30C', count: 0),
       testProduct('b', 'Arnica montana', potency: '200C'),
       testProduct('c', 'Sepia', potency: '30C'),
     ]);
@@ -210,11 +182,13 @@ void main() {
     expect(find.byKey(const ValueKey('clear-filters')), findsNothing);
 
     await enter(tester, find.byType(PasSearchField), 'arnica');
-    // Taps where the chips are, as on a phone; the row is not scrolled.
-    await tester.tap(find.text('Running low'));
-    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('filters')));
+    await tapAndSettle(tester, find.text('Out'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('filter-show')));
     expect(find.text('Filter · 1'), findsOneWidget);
-    expect(find.text('1 of 3 products'), findsOneWidget);
+    // Only the Arnica that is out: the 30C.
+    expect(find.text('30C'), findsOneWidget);
+    expect(find.text('200C'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('clear-filters')));
     await settle(tester);

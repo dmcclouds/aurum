@@ -3,10 +3,8 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/barcode_entry.dart';
-import '../domain/case_template.dart';
 import '../domain/location.dart';
 import '../domain/product.dart';
-import '../domain/saved_view.dart';
 import 'database.dart';
 
 /// The kinds of synced record. [cloudName] is the record type in iCloud and
@@ -14,9 +12,7 @@ import 'database.dart';
 enum RecordType {
   product('Product'),
   location('Location'),
-  barcode('Barcode'),
-  caseTemplate('CaseTemplate'),
-  savedView('SavedView');
+  barcode('Barcode');
 
   const RecordType(this.cloudName);
 
@@ -96,10 +92,6 @@ class InventoryRepository {
       _watch(RecordType.location, Location.fromJson);
   Stream<List<BarcodeEntry>> watchBarcodes() =>
       _watch(RecordType.barcode, BarcodeEntry.fromJson);
-  Stream<List<CaseTemplate>> watchTemplates() =>
-      _watch(RecordType.caseTemplate, CaseTemplate.fromJson);
-  Stream<List<SavedView>> watchSavedViews() =>
-      _watch(RecordType.savedView, SavedView.fromJson);
 
   Future<List<Product>> products() =>
       _all(RecordType.product, Product.fromJson);
@@ -107,10 +99,6 @@ class InventoryRepository {
       _all(RecordType.location, Location.fromJson);
   Future<List<BarcodeEntry>> barcodes() =>
       _all(RecordType.barcode, BarcodeEntry.fromJson);
-  Future<List<CaseTemplate>> templates() =>
-      _all(RecordType.caseTemplate, CaseTemplate.fromJson);
-  Future<List<SavedView>> savedViews() =>
-      _all(RecordType.savedView, SavedView.fromJson);
 
   Future<Product?> product(String id) =>
       _one(RecordType.product, id, Product.fromJson);
@@ -169,15 +157,6 @@ class InventoryRepository {
       _put(RecordType.barcode, entry.code, entry.toJson());
   Future<void> deleteBarcode(String code) => _delete(RecordType.barcode, code);
 
-  Future<void> saveTemplate(CaseTemplate template) =>
-      _put(RecordType.caseTemplate, template.id, template.toJson());
-  Future<void> deleteTemplate(String id) =>
-      _delete(RecordType.caseTemplate, id);
-
-  Future<void> saveView(SavedView view) =>
-      _put(RecordType.savedView, view.id, view.toJson());
-  Future<void> deleteView(String id) => _delete(RecordType.savedView, id);
-
   /// Runs [action] as one transaction, so a multi-step change (moving a
   /// place's contents, then deleting it) is never half applied.
   Future<T> transaction<T>(Future<T> Function() action) =>
@@ -213,10 +192,15 @@ class InventoryRepository {
 
   // --------------------------------------------------------- sync support
 
+  /// Rows of a type this version still keeps. Case templates and saved
+  /// views were dropped; any left on a device are ignored.
+  Expression<bool> get _knownType =>
+      _db.records.recordType.isIn([for (final t in RecordType.values) t.name]);
+
   Future<List<StoredRecord>> dirtyRecords() async {
     final rows = await (_db.select(
       _db.records,
-    )..where((r) => r.dirty.equals(true))).get();
+    )..where((r) => r.dirty.equals(true) & _knownType)).get();
     return rows.map(StoredRecord._fromRow).toList();
   }
 
@@ -304,7 +288,7 @@ class InventoryRepository {
   Future<List<StoredRecord>> liveRecords() async {
     final rows = await (_db.select(
       _db.records,
-    )..where((r) => r.deleted.equals(false))).get();
+    )..where((r) => r.deleted.equals(false) & _knownType)).get();
     return rows.map(StoredRecord._fromRow).toList();
   }
 

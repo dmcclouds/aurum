@@ -47,7 +47,6 @@ dependencies:
   # than using the operating system's copy (same choice and reasoning as
   # VeraLume: migrations must run against the SQLite the tests ran against).
   sqlite3: ^3.3.4
-  url_launcher: ^6.3.1
   uuid: ^4.5.3
   camera: ^0.12.2
 

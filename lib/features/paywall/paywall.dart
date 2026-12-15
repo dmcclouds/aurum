@@ -12,7 +12,7 @@ import '../common/widgets.dart';
 enum PaywallResult { unlocked, addAllowedOnly, dismissed }
 
 /// Offers Pro when an addition would pass the free limit. [allowed] is how
-/// many of [requested] still fit; when some do (an import or a template),
+/// many of [requested] still fit; when some do (an import or a kit),
 /// the user can add just those instead.
 Future<PaywallResult> showPaywall(
   BuildContext context, {

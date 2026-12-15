@@ -1,5 +1,4 @@
 import 'package:collection/collection.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +17,7 @@ import '../capture/capture.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../places/case_grid.dart';
-import '../places/location_picker.dart';
+import '../places/place_rows.dart';
 import 'remedy_name_field.dart';
 
 /// What the add screen starts from.
@@ -72,24 +71,23 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   final _strength = TextEditingController();
   final _maker = TextEditingController();
   final _sizeAmount = TextEditingController();
-  final _slot = TextEditingController();
-  final _lot = TextEditingController();
-  final _price = TextEditingController();
-  final _vendor = TextEditingController();
-  final _vendorUrl = TextEditingController();
   final _barcode = TextEditingController();
   final _pelletSize = TextEditingController();
   final _notes = TextEditingController();
   final List<_IngredientRow> _ingredients = [];
   String? _form;
   String? _sizeUnit;
-  int _quantity = 1;
-  StockLevel? _level;
-  String? _locationId;
-  CalendarDate? _expiresOn;
-  CalendarDate? _openedOn;
+
+  /// Where it is, with how many in each place. On Add, the new ones.
+  List<Stock> _places = [];
+
+  /// On Add, the place whose slot was suggested ("next free"), until the
+  /// user picks one.
+  int? _suggestedSlot;
+
+  /// Save as a new product even though it matches one already owned.
+  bool _asNew = false;
   List<String> _tags = [];
-  ReorderState _reorder = ReorderState.none;
   bool _showMore = false;
   DraftSource? _source;
   String? _potencyError;
@@ -120,12 +118,13 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       // type. (Save and add another still keeps it, for a run from one
       // maker.)
       _form = defaults.form;
-      _locationId = widget.request.locationId ?? defaults.locationId;
-      if (widget.request.slot != null) {
-        _slot.text = '${widget.request.slot}';
-      } else {
-        _suggestSlot();
-      }
+      _places = [
+        Stock(
+          locationId: widget.request.locationId ?? defaults.locationId,
+          slot: widget.request.slot,
+        ),
+      ];
+      if (widget.request.slot == null) _suggestSlot();
       final draft = widget.request.draft;
       if (draft != null) _applyDraft(draft);
     }
@@ -146,34 +145,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _sizeAmount.text = p.sizeLabel == null ? '' : _number(p.sizeAmount!);
     _sizeUnit = p.sizeUnit;
     _pelletSize.text = p.pelletSize ?? '';
-    _quantity = p.quantity;
-    _level = p.level;
-    _locationId = p.locationId;
-    _slot.text = p.slot?.toString() ?? '';
-    _lot.text = p.lot ?? '';
-    _expiresOn = p.expiresOn;
-    _openedOn = p.openedOn;
-    _price.text = p.price == null ? '' : p.price!.toStringAsFixed(2);
-    _vendor.text = p.vendor ?? '';
-    _vendorUrl.text = p.vendorUrl ?? '';
+    _places = [...p.places];
     _barcode.text = p.barcode ?? '';
     _notes.text = p.notes ?? '';
     _tags = [...p.tags];
-    _reorder = p.reorder;
     _setIngredients(p.ingredients);
-    _showMore =
-        [
-          p.lot,
-          p.expiresOn,
-          p.openedOn,
-          p.price,
-          p.vendor,
-          p.vendorUrl,
-          p.barcode,
-          p.pelletSize,
-          p.notes,
-        ].any((v) => v != null) ||
-        p.tags.isNotEmpty;
+    _showMore = p.barcode != null || p.pelletSize != null;
   }
 
   void _setIngredients(List<Ingredient> ingredients) {
@@ -249,19 +226,22 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _source = draft.source == DraftSource.typed ? _source : draft.source;
   }
 
+  /// On Add, a case place starts on its next free slot ("Slot 14 · next
+  /// free"). A full case has none: saving asks for a slot to share.
   void _suggestSlot() {
-    final tree = ref.read(locationTreeProvider);
-    final location = tree[_locationId];
-    if (location == null || !location.isCase) {
-      _slot.text = '';
-      return;
-    }
+    _suggestedSlot = null;
+    if (_places.isEmpty) return;
+    final first = _places.first;
+    final location = ref.read(locationTreeProvider)[first.locationId];
+    if (location == null || !location.isCase) return;
     final products = ref.read(productsProvider).value ?? const [];
-    final free = nextFreeSlot(
-      location,
-      products.where((p) => p.id != widget.productId),
+    final free = nextFreeSlot(location, products);
+    _places[0] = Stock(
+      locationId: first.locationId,
+      slot: free,
+      count: first.count,
     );
-    _slot.text = free?.toString() ?? '';
+    if (free != null) _suggestedSlot = 0;
   }
 
   void _validatePotency() {
@@ -280,11 +260,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _strength,
       _maker,
       _sizeAmount,
-      _slot,
-      _lot,
-      _price,
-      _vendor,
-      _vendorUrl,
       _barcode,
       _pelletSize,
       _notes,
@@ -345,7 +320,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   // ------------------------------------------------------------------- save
 
-  Product? _build() {
+  /// The product as entered, or null when something must be fixed first.
+  /// With [report] false nothing is flagged: for the match banner.
+  Product? _build({bool report = true}) {
     final now = ref.read(clockProvider)();
     var name = tidy(_name.text);
     final ingredients = <Ingredient>[];
@@ -354,6 +331,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       if (remedy.isEmpty) continue;
       final potencies = Potency.tryParseList(row.potency.text);
       if (_kind == ProductKind.combination && potencies == null) {
+        if (!report) return null;
         setState(
           () => _ingredientError =
               'Check the potency of $remedy, e.g. 6X or 4X, 30X.',
@@ -369,13 +347,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         ]);
       }
     }
-    if (_ingredientError != null) setState(() => _ingredientError = null);
+    if (report && _ingredientError != null) {
+      setState(() => _ingredientError = null);
+    }
     if (name.isEmpty &&
         _kind == ProductKind.combination &&
         ingredients.isNotEmpty) {
       name = ingredients.map((i) => i.name).join(' + ');
     }
     if (name.isEmpty) {
+      if (!report) return null;
       setState(
         () => _nameError = switch (_kind) {
           ProductKind.single => 'Enter the remedy.',
@@ -391,11 +372,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       return value.isEmpty ? null : value;
     }
 
-    final tree = ref.read(locationTreeProvider);
-    final isCase = tree[_locationId]?.isCase ?? false;
     final original = _original;
-    return Product(
-      id: original?.id ?? ref.read(inventoryServiceProvider).newId(),
+    final product = Product(
+      id: original?.id ?? 'new',
       kind: _kind,
       name: name,
       potency: _kind == ProductKind.single
@@ -408,109 +387,102 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       sizeAmount: double.tryParse(_sizeAmount.text.trim().replaceAll(',', '.')),
       sizeUnit: _sizeAmount.text.trim().isEmpty ? null : (_sizeUnit ?? 'g'),
       pelletSize: text(_pelletSize),
-      quantity: _quantity,
-      level: _level,
-      locationId: _locationId,
-      slot: isCase ? int.tryParse(_slot.text.trim()) : null,
-      lot: text(_lot),
-      expiresOn: _expiresOn,
-      openedOn: _openedOn,
-      price: double.tryParse(
-        _price.text.trim().replaceAll(RegExp(r'[^0-9.]'), ''),
-      ),
-      vendor: text(_vendor),
-      vendorUrl: text(_vendorUrl),
+      lastPlace: original?.lastPlace,
       barcode: text(_barcode)?.replaceAll(RegExp(r'\D'), ''),
       notes: text(_notes),
       tags: _tags,
-      reorder: _isEdit
-          ? withLevel(
-              original!.copyWith(reorder: _reorder),
-              _level,
-              now,
-            ).reorder
-          : ((_level == StockLevel.low || _level == StockLevel.empty) &&
-                    _quantity <= 1
-                ? ReorderState.needed
-                : ReorderState.none),
+      reorder: original?.reorder ?? ReorderState.none,
       createdAt: original?.createdAt ?? now,
       updatedAt: now,
     );
+    return withPlaces(product, _places, now);
+  }
+
+  /// On Add, the product already owned that this is (see matchingProduct),
+  /// unless the user chose to save it as a new one.
+  Product? _match() {
+    if (_isEdit || _asNew) return null;
+    final candidate = _build(report: false);
+    if (candidate == null) return null;
+    return matchingProduct(
+      ref.read(productsProvider).value ?? const [],
+      candidate,
+    );
+  }
+
+  /// A place in a full case has no slot yet: asks for one to share.
+  Future<bool> _fillMissingSlots() async {
+    final tree = ref.read(locationTreeProvider);
+    for (final (index, stock) in _places.indexed) {
+      final location = tree[stock.locationId];
+      if (location == null || !location.isCase || stock.slot != null) continue;
+      final slot = await askSlot(context, ref, location.id);
+      if (slot == null || !mounted) return false;
+      setState(() {
+        _places[index] = Stock(
+          locationId: stock.locationId,
+          slot: slot,
+          count: stock.count,
+        );
+        if (_suggestedSlot == index) _suggestedSlot = null;
+      });
+    }
+    return true;
   }
 
   Future<void> _save({bool another = false}) async {
     if (_saving) return;
+    if (_build() == null) return;
+    if (!await _fillMissingSlots() || !mounted) return;
     final built = _build();
     if (built == null) return;
     setState(() => _saving = true);
-    var product = built;
-    // Set when the user chose Replace: moved out of its slot once the
-    // new one is saved.
-    Product? displaced;
     final service = ref.read(inventoryServiceProvider);
     final repo = ref.read(repositoryProvider);
     try {
       if (_isEdit) {
-        final slotted = await _resolveSlot(product);
-        if (slotted == null || !mounted) return;
-        (product, displaced) = slotted;
-        await service.updateProduct(product);
-        if (displaced != null) {
-          await service.updateProduct(displaced.copyWith(slot: () => null));
-        }
+        await service.updateProduct(built);
         if (mounted) context.pop();
         return;
       }
-      // The same thing in the same place is one entry with a quantity, not
-      // two entries.
-      final existing = sameStock(
-        ref.read(productsProvider).value ?? const [],
-        product,
-      );
+      final existing = _match();
       if (existing != null) {
-        final merge = await _askMerge(existing, product.quantity);
-        if (merge == null || !mounted) return;
-        if (merge) {
-          final total = existing.quantity + product.quantity;
-          await service.updateProduct(existing.copyWith(quantity: total));
-          if (!mounted) return;
-          showMessage(context, '${existing.title} · Qty $total');
-          if (another) {
-            _startAnother(product);
-          } else {
-            context.pop();
-          }
-          return;
+        // Adds to what the user has: the new places, and any barcode,
+        // tags or notes it did not have yet.
+        final merged = existing.copyWith(
+          barcode: () => existing.barcode ?? built.barcode,
+          tags: {...existing.tags, ...built.tags}.toList(),
+          notes: () => existing.notes ?? built.notes,
+        );
+        final saved = await service.addToExisting(merged, built.places);
+        if (!mounted) return;
+        showMessage(context, '${saved.title} · ${saved.quantity} in all');
+        if (another) {
+          _startAnother();
+        } else {
+          context.pop();
         }
+        return;
       }
-      if (!mounted) return;
-      final slotted = await _resolveSlot(product);
-      if (slotted == null || !mounted) return;
-      (product, displaced) = slotted;
-      final adding = product;
+      final adding = built.copyWith(id: service.newId());
       final added = await addWithPaywall(
         context,
         ({partial = false}) => service.addProducts([adding], partial: partial),
       );
       if (added == null || !mounted) return;
-      if (displaced != null && added.isNotEmpty) {
-        await service.updateProduct(displaced.copyWith(slot: () => null));
-        if (!mounted) return;
-      }
       await saveEntryDefaults(
         repo,
         EntryDefaults(
-          maker: product.maker,
-          form: product.form,
-          locationId: product.locationId,
+          maker: adding.maker,
+          form: adding.form,
+          locationId: _places.firstOrNull?.locationId,
         ),
       );
       if (!mounted) return;
+      showMessage(context, 'Saved ${adding.title}.');
       if (another) {
-        _startAnother(product);
-        showMessage(context, 'Saved ${product.title}.');
+        _startAnother();
       } else {
-        showMessage(context, 'Saved ${product.title}.');
         context.pop();
       }
     } finally {
@@ -518,66 +490,20 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
   }
 
-  /// When [product] goes into a slot that already holds something, asks
-  /// what to do: keep both there, replace (the other leaves its slot but
-  /// stays in the case), or use the next free slot. Returns the product to
-  /// save and the one to move out of the slot, or null to go back.
-  Future<(Product, Product?)?> _resolveSlot(Product product) =>
-      resolveSlot(context, ref, product);
-
-  /// True to add to [existing], false to keep a separate entry, null to go
-  /// back to the form.
-  Future<bool?> _askMerge(Product existing, int adding) {
-    final where = ref
-        .read(locationTreeProvider)
-        .label(existing.locationId, slot: existing.slot);
-    return showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog.adaptive(
-        title: const Text('Already in inventory'),
-        content: Text(
-          [
-            existing.title,
-            if (where.isNotEmpty) where,
-            'Qty ${existing.quantity}',
-          ].join(' · '),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('keep-separate'),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep separate'),
-          ),
-          TextButton(
-            key: const ValueKey('add-to-it'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              'Add $adding',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Keeps what a run of entries shares (kind, maker, form, size, place)
-  /// and clears what each bottle has of its own. A case moves to the next
+  /// and clears what each product has of its own. A case moves to the next
   /// free slot.
-  void _startAnother(Product saved) {
+  void _startAnother() {
     setState(() {
       _name.clear();
       _potency.clear();
       _strength.clear();
-      _lot.clear();
       _barcode.clear();
       _notes.clear();
-      _expiresOn = null;
-      _openedOn = null;
-      _quantity = 1;
-      _level = null;
+      _asNew = false;
       _source = null;
       _setIngredients(const []);
+      _places = [Stock(locationId: _places.firstOrNull?.locationId)];
       _suggestSlot();
     });
   }
@@ -660,12 +586,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ),
             const SizedBox(height: PasSpacing.comfortable),
             ..._whatFields(),
-            _DuplicateNote(
-              kind: _kind,
-              name: _name,
-              potency: _potency,
-              excludeId: widget.productId,
-            ),
             const SizedBox(height: PasSpacing.comfortable),
             _makerField(),
             const SizedBox(height: PasSpacing.comfortable),
@@ -681,22 +601,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             ),
             const SizedBox(height: PasSpacing.comfortable),
             _sizeRow(),
-            const SizedBox(height: PasSpacing.comfortable),
-            Row(
-              children: [
-                Expanded(child: _label('Quantity')),
-                QuantityStepper(
-                  value: _quantity,
-                  onChanged: (quantity) => setState(() => _quantity = quantity),
-                ),
-              ],
-            ),
-            const SizedBox(height: PasSpacing.generous),
-            _label('Level'),
-            LevelPicker(
-              value: _level,
-              onChanged: (level) => setState(() => _level = level),
-            ),
             const SizedBox(height: PasSpacing.generous),
             _whereFields(),
             const SizedBox(height: PasSpacing.generous),
@@ -712,6 +616,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               )
             else
               ..._moreFields(),
+            const SizedBox(height: PasSpacing.comfortable),
+            ..._tagsAndNotes(),
             if (!_isEdit) ...[
               const SizedBox(height: PasSpacing.generous),
               MainButton(
@@ -1018,138 +924,84 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   Widget _whereFields() {
     final tree = ref.watch(locationTreeProvider);
-    final location = tree[_locationId];
     final colors = context.pasColors;
-    final products = ref.watch(productsProvider).value ?? const [];
-    final slot = int.tryParse(_slot.text.trim());
-    final occupant = location != null && location.isCase && slot != null
-        ? slotOccupancy(location, products)[slot]
-        : null;
-    final taken = occupant != null && occupant.id != widget.productId;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _label('Where it is'),
-        PasListSection(
-          backgroundColor: context.pasColors.pageGround,
+    // Rebuilt as the fields change, so the banner follows what is typed.
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _name,
+        _potency,
+        _strength,
+        _maker,
+        _sizeAmount,
+        _pelletSize,
+      ]),
+      builder: (context, _) {
+        ref.watch(productsProvider);
+        final match = _match();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PasListRow(
-              key: const ValueKey('location'),
-              title: location == null
-                  ? 'Choose a location'
-                  : tree.label(location.id),
-              leading: Icon(
-                location?.isCase ?? false
-                    ? Icons.grid_view_rounded
-                    : Icons.place_outlined,
-                color: colors.conclusionText,
-              ),
-              onTap: () async {
-                final choice = await pickLocation(
+            if (match != null)
+              _MatchBanner(onSaveAsNew: () => setState(() => _asNew = true)),
+            _label('Where it is'),
+            if (match != null)
+              for (final stock in match.places)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: PasSpacing.tight),
+                  child: Text(
+                    '${placeLabel(tree, stock)} · ${stock.count}',
+                    style: PasTypography.bodyStandard.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                ),
+            PlaceRows(
+              places: _places,
+              hint: (index) => index == _suggestedSlot ? 'next free' : null,
+              onTap: (index) async {
+                final stock = _places[index];
+                final picked = await pickPlace(
                   context,
-                  current: _locationId,
+                  ref,
+                  current: stock.locationId,
                 );
-                if (choice == null) return;
+                if (picked == null) return;
                 setState(() {
-                  _locationId = choice.locationId;
-                  _suggestSlot();
+                  _places[index] = picked.withCount(stock.count);
+                  if (_suggestedSlot == index) _suggestedSlot = null;
                 });
               },
-            ),
-          ],
-        ),
-        if (location != null && location.isCase) ...[
-          const SizedBox(height: PasSpacing.compact),
-          PasTextField(
-            key: const ValueKey('slot'),
-            controller: _slot,
-            label: 'Slot (1–${location.slotCount})',
-            keyboardType: TextInputType.number,
-            onChanged: (_) => setState(() {}),
-          ),
-          if (taken)
-            Padding(
-              padding: const EdgeInsets.only(top: PasSpacing.tight),
-              child: Text(
-                'Slot $slot already holds ${occupant.title}.',
-                style: PasTypography.bodySmall.copyWith(
-                  color: context.aurum.low,
-                ),
+              onCount: (index, count) => setState(
+                () => _places[index] = _places[index].withCount(count),
               ),
             ),
-        ],
-      ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('another-place'),
+                onPressed: () async {
+                  final picked = await pickPlace(context, ref);
+                  if (picked == null) return;
+                  setState(() => _places = [..._places, picked]);
+                },
+                icon: const Icon(Icons.add),
+                label: const Text('Another place'),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   List<Widget> _moreFields() {
-    String dateLabel(CalendarDate? date) => date == null
-        ? 'Not set'
-        : '${_monthNames[date.month - 1]} ${date.year}';
-
     return [
       _label('More details'),
-      PasListSection(
-        backgroundColor: context.pasColors.pageGround,
-        children: [
-          PasListRow(
-            title: 'Expires',
-            subtitle: dateLabel(_expiresOn),
-            onTap: () async {
-              final date = await _pickMonth(_expiresOn, future: true);
-              if (date != null) setState(() => _expiresOn = date.$1);
-            },
-          ),
-          PasListRow(
-            title: 'Opened',
-            subtitle: dateLabel(_openedOn),
-            onTap: () async {
-              final date = await _pickMonth(_openedOn, future: false);
-              if (date != null) setState(() => _openedOn = date.$1);
-            },
-          ),
-        ],
-      ),
-      const SizedBox(height: PasSpacing.comfortable),
-      PasTextField(controller: _lot, label: 'Lot', autocorrect: false),
-      const SizedBox(height: PasSpacing.comfortable),
-      Row(
-        children: [
-          Expanded(
-            child: PasTextField(
-              controller: _price,
-              label: 'Price',
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-            ),
-          ),
-          const SizedBox(width: PasSpacing.compact),
-          Expanded(
-            child: PasTextField(
-              controller: _pelletSize,
-              label: 'Pellet size',
-              hintText: 'e.g. #10',
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: PasSpacing.comfortable),
-      PasAutocompleteField(
-        label: 'Where to buy',
-        controller: _vendor,
-        suggestions: ref.watch(ownVendorsProvider),
-        hintText: 'Shop or website',
-        onChanged: (_) {},
-      ),
-      const SizedBox(height: PasSpacing.comfortable),
       PasTextField(
-        controller: _vendorUrl,
-        label: 'Link to buy again',
-        hintText: 'https://',
-        keyboardType: TextInputType.url,
-        autocorrect: false,
+        key: const ValueKey('pellet-size'),
+        controller: _pelletSize,
+        label: 'Pellet size',
+        hintText: 'e.g. #10',
       ),
       const SizedBox(height: PasSpacing.comfortable),
       Row(
@@ -1172,7 +1024,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           ),
         ],
       ),
-      const SizedBox(height: PasSpacing.comfortable),
+    ];
+  }
+
+  List<Widget> _tagsAndNotes() {
+    return [
       _label('Tags'),
       PasTagInput(
         selected: _tags,
@@ -1189,80 +1045,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         minLines: 2,
         maxLines: 6,
       ),
-      if (_isEdit) ...[
-        const SizedBox(height: PasSpacing.comfortable),
-        _label('Reorder'),
-        PasSegmentedControl<ReorderState>(
-          groupValue: _reorder,
-          children: const {
-            ReorderState.none: Text('No'),
-            ReorderState.needed: Text('To buy'),
-            ReorderState.ordered: Text('Ordered'),
-          },
-          onValueChanged: (state) => setState(() => _reorder = state),
-        ),
-      ],
     ];
   }
-
-  /// Month and year only: bottles print expiry that way. Returns a record
-  /// so "cleared" (null inside) differs from "cancelled" (null outside).
-  Future<(CalendarDate?,)?> _pickMonth(
-    CalendarDate? initial, {
-    required bool future,
-  }) async {
-    final now = DateTime.now();
-    var chosen = initial?.toDateTime() ?? DateTime(now.year, now.month);
-    return showPasModalSheet<(CalendarDate?,)>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PasSheetHeader(
-              title: future ? 'Expires' : 'Opened',
-              leadingLabel: 'Clear',
-              onLeading: () => Navigator.pop(context, (null,)),
-              trailingLabel: 'Done',
-              onTrailing: () => Navigator.pop(context, (
-                CalendarDate(chosen.year, chosen.month),
-              )),
-            ),
-            SizedBox(
-              height: 216,
-              child: CupertinoDatePicker(
-                mode: CupertinoDatePickerMode.monthYear,
-                initialDateTime: chosen,
-                minimumYear: now.year - 30,
-                maximumYear: now.year + 15,
-                onDateTimeChanged: (date) => chosen = date,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
-
-const _monthNames = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-String monthYear(CalendarDate date) =>
-    '${_monthNames[date.month - 1]} ${date.year}';
 
 String _number(double value) =>
     value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
@@ -1280,7 +1065,6 @@ class _SourceNote extends StatelessWidget {
       DraftSource.openFda => 'From the FDA listing. Check details.',
       DraftSource.label => 'Read from label. Check details.',
       DraftSource.copy => 'Copied from a product.',
-      DraftSource.template => 'From a case template.',
       DraftSource.typed => '',
     };
     if (text.isEmpty) return const SizedBox.shrink();
@@ -1315,56 +1099,50 @@ class _SourceNote extends StatelessWidget {
   }
 }
 
-/// "You have 2 of these" under the name, so nobody buys a third by
-/// accident. Information only; it never blocks saving.
-class _DuplicateNote extends ConsumerWidget {
-  const _DuplicateNote({
-    required this.kind,
-    required this.name,
-    required this.potency,
-    required this.excludeId,
-  });
+/// "You have this": what is being added matches a product already owned,
+/// and saving adds to it. The user can save it as a new product instead.
+class _MatchBanner extends StatelessWidget {
+  const _MatchBanner({required this.onSaveAsNew});
 
-  final ProductKind kind;
-  final TextEditingController name;
-  final TextEditingController potency;
-  final String? excludeId;
+  final VoidCallback onSaveAsNew;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([name, potency]),
-      builder: (context, _) {
-        final text = name.text.trim();
-        if (text.isEmpty) return const SizedBox.shrink();
-        final products = ref.watch(productsProvider).value ?? const [];
-        final same = sameProduct(
-          products.where((p) => p.id != excludeId),
-          kind: kind,
-          name: text,
-          potency: Potency.tryParse(potency.text),
-        );
-        if (same.isEmpty) return const SizedBox.shrink();
-        final tree = ref.watch(locationTreeProvider);
-        final where = same
-            .map((p) => tree.label(p.locationId, slot: p.slot))
-            .where((label) => label.isNotEmpty)
-            .toSet()
-            .take(2)
-            .join('; ');
-        final held = totalQuantity(same);
-
-        return Padding(
-          padding: const EdgeInsets.only(top: PasSpacing.compact),
-          child: Text(
-            where.isEmpty
-                ? 'Already have $held'
-                : 'Already have $held · $where',
-            key: const ValueKey('duplicate-note'),
-            style: PasTypography.bodySmall.copyWith(color: context.aurum.half),
-          ),
-        );
-      },
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: PasSpacing.comfortable),
+      child: Container(
+        key: const ValueKey('match-banner'),
+        padding: const EdgeInsets.all(PasSpacing.standard),
+        decoration: BoxDecoration(
+          color: colors.systemTint,
+          borderRadius: PasRadius.mediumRadius,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'You have this',
+              style: PasTypography.bodyLarge.copyWith(
+                color: colors.evidenceText,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              'Saving adds to it.',
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.evidenceText,
+              ),
+            ),
+            TextButton(
+              key: const ValueKey('save-as-new'),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: onSaveAsNew,
+              child: const Text('Save as new product instead'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

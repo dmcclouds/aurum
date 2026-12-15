@@ -8,7 +8,6 @@ import '../../domain/inventory_filter.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
-import '../../domain/saved_view.dart';
 import '../capture/capture.dart';
 import '../common/widgets.dart';
 import '../places/location_picker.dart';
@@ -95,7 +94,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final viewOnly = ref.watch(viewOnlyProvider);
     final visible = ref.watch(visibleProductsProvider);
     final tree = ref.watch(locationTreeProvider);
-    final now = ref.watch(clockProvider)();
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -233,25 +231,19 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           );
                         }
                         final product = visible[index - 1];
-                        final row = ProductRow(
+                        return ProductRow(
                           key: ValueKey('product-${product.id}'),
                           product: product,
                           locations: tree,
-                          now: now,
                           selected: _selecting
                               ? _selection!.contains(product.id)
                               : null,
                           onTap: _selecting
                               ? () => _toggleSelect(product)
                               : () => context.push('/product/${product.id}'),
-                          onLongPress: viewOnly
-                              ? null
-                              : () => _toggleSelect(product),
-                        );
-                        return SwipeToDelete(
-                          product: product,
-                          enabled: !_selecting,
-                          child: row,
+                          onLongPress: _selecting
+                              ? () => _toggleSelect(product)
+                              : () => showProductMenu(context, ref, product),
                         );
                       },
                     ),
@@ -293,7 +285,7 @@ class _CountLine extends StatelessWidget {
   );
 }
 
-/// Filters, sort (Products only) and saved views, in one scrolling row.
+/// Filter, with how many are on and a one-tap clear.
 class _ViewBar extends ConsumerWidget {
   const _ViewBar({required this.view});
 
@@ -302,149 +294,37 @@ class _ViewBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(inventoryViewProvider.notifier);
-    final saved = ref.watch(savedViewsProvider).value ?? const <SavedView>[];
     final facets = view.filter.activeFacetCount;
 
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-        children: [
-          FilterChip(
-            key: const ValueKey('filters'),
-            avatar: const Icon(Icons.tune, size: 18),
-            label: Text(facets == 0 ? 'Filter' : 'Filter · $facets'),
-            selected: facets > 0,
-            showCheckmark: false,
-            onSelected: (_) => showFilterSheet(context),
-            // Only while filtering: one tap clears every filter, and the
-            // search text stays.
-            deleteIcon: facets == 0
-                ? null
-                : const Icon(
-                    Icons.close,
-                    size: 18,
-                    key: ValueKey('clear-filters'),
-                  ),
-            deleteButtonTooltipMessage: 'Clear filters',
-            onDeleted: facets == 0
-                ? null
-                : () => controller.applyFilter(
-                    InventoryFilter(query: view.filter.query),
-                  ),
-          ),
-          const SizedBox(width: PasSpacing.compact),
-          // Remedies are always in name order; sorting is for products.
-          if (!view.grouped) ...[
-            const SizedBox(width: PasSpacing.compact),
-            PopupMenuButton<InventorySort>(
-              tooltip: 'Sort',
-              initialValue: view.sort,
-              onSelected: controller.setSort,
-              itemBuilder: (_) => [
-                for (final sort in InventorySort.values)
-                  PopupMenuItem(value: sort, child: Text(sortLabel(sort))),
-              ],
-              child: Chip(
-                avatar: const Icon(Icons.swap_vert, size: 18),
-                label: Text(sortLabel(view.sort)),
-              ),
-            ),
-          ],
-          for (final (name, filter) in builtInViews) ...[
-            const SizedBox(width: PasSpacing.compact),
-            FilterChip(
-              label: Text(name),
-              selected:
-                  view.activeViewId == null &&
-                  view.filter == filter.copyWith(query: view.filter.query) &&
-                  facets > 0,
-              showCheckmark: false,
-              // Keeps the search: the box still shows it.
-              onSelected: (selected) => controller.applyFilter(
-                selected
-                    ? filter.copyWith(query: view.filter.query)
-                    : InventoryFilter(query: view.filter.query),
-              ),
-            ),
-          ],
-          for (final saved in saved) ...[
-            const SizedBox(width: PasSpacing.compact),
-            GestureDetector(
-              onLongPress: ref.watch(viewOnlyProvider)
-                  ? null
-                  : () => _manageView(context, ref, saved),
-              child: FilterChip(
-                label: Text(saved.name),
-                selected: view.activeViewId == saved.id,
-                showCheckmark: false,
-                onSelected: (selected) =>
-                    selected ? controller.applyView(saved) : controller.clear(),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Future<void> _manageView(
-    BuildContext context,
-    WidgetRef ref,
-    SavedView view,
-  ) async {
-    final repo = ref.read(repositoryProvider);
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(title: Text(view.name, style: PasTypography.title)),
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Rename'),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.delete_outline,
-                color: context.pasColors.destructiveAction,
-              ),
-              title: Text(
-                'Delete view',
-                style: TextStyle(color: context.pasColors.destructiveAction),
-              ),
-              onTap: () => Navigator.pop(context, 'delete'),
-            ),
-          ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FilterChip(
+          key: const ValueKey('filters'),
+          avatar: const Icon(Icons.tune, size: 18),
+          label: Text(facets == 0 ? 'Filter' : 'Filter · $facets'),
+          selected: facets > 0,
+          showCheckmark: false,
+          onSelected: (_) => showFilterSheet(context),
+          // Only while filtering: one tap clears every filter, and the
+          // search text stays.
+          deleteIcon: facets == 0
+              ? null
+              : const Icon(
+                  Icons.close,
+                  size: 18,
+                  key: ValueKey('clear-filters'),
+                ),
+          deleteButtonTooltipMessage: 'Clear filters',
+          onDeleted: facets == 0
+              ? null
+              : () => controller.applyFilter(
+                  InventoryFilter(query: view.filter.query),
+                ),
         ),
       ),
     );
-    if (!context.mounted) return;
-    if (choice == 'rename') {
-      final name = await askText(
-        context,
-        title: 'Rename view',
-        initial: view.name,
-      );
-      if (name != null) {
-        await repo.saveView(
-          SavedView(
-            id: view.id,
-            name: name,
-            filter: view.filter,
-            sort: view.sort,
-            sortOrder: view.sortOrder,
-            updatedAt: ref.read(clockProvider)(),
-          ),
-        );
-      }
-    } else if (choice == 'delete') {
-      await repo.deleteView(view.id);
-      ref.read(inventoryViewProvider.notifier).clear();
-    }
   }
 }
 
@@ -567,6 +447,7 @@ class _BulkBar extends ConsumerWidget {
     );
 
     return Material(
+      key: const ValueKey('bulk-bar'),
       color: context.pasColors.elevatedSurface,
       elevation: 8,
       child: SafeArea(
@@ -574,41 +455,12 @@ class _BulkBar extends ConsumerWidget {
         child: Row(
           children: [
             action(
-              'Level',
-              Icons.opacity,
-              key: const ValueKey('bulk-level'),
-              () async {
-                final level = await showModalBottomSheet<StockLevel>(
-                  context: context,
-                  builder: (context) => SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(PasSpacing.page),
-                      child: LevelPicker(
-                        value: null,
-                        onChanged: (level) => Navigator.pop(context, level),
-                      ),
-                    ),
-                  ),
-                );
-                if (level == null) return;
-                for (final product in _selected(ref)) {
-                  await service.setLevel(product, level);
-                }
-              },
+              'Move',
+              Icons.drive_file_move_outline,
+              key: const ValueKey('bulk-move'),
+              () => _move(context, ref),
             ),
-            action('Move', Icons.drive_file_move_outline, () async {
-              final choice = await pickLocation(context, title: 'Move to');
-              if (choice == null) return;
-              await service.updateProducts(
-                _selected(ref).map(
-                  (p) => p.copyWith(
-                    locationId: () => choice.locationId,
-                    slot: () => null,
-                  ),
-                ),
-              );
-            }),
-            action('To buy', Icons.shopping_basket_outlined, () async {
+            action('Reorder', Icons.shopping_basket_outlined, () async {
               await service.setReorder(_selected(ref), ReorderState.needed);
               if (context.mounted) {
                 showMessage(context, 'Added to Reorder list');
@@ -623,7 +475,7 @@ class _BulkBar extends ConsumerWidget {
                 final ok = await confirm(
                   context,
                   title: 'Delete ${selected.length} products?',
-                  message: 'Removes them from all devices.',
+                  message: 'Removes them and where they are, on all devices.',
                   action: 'Delete',
                   destructive: true,
                 );
@@ -641,6 +493,39 @@ class _BulkBar extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+extension on _BulkBar {
+  /// Moves everything of each selected product to one place, after asking.
+  /// Into a case, what has no free slot stays where it was.
+  Future<void> _move(BuildContext context, WidgetRef ref) async {
+    final selected = _selected(ref);
+    final choice = await pickLocation(context, title: 'Move to');
+    if (choice == null || !context.mounted) return;
+    final tree = ref.read(locationTreeProvider);
+    final to = tree[choice.locationId];
+    final name = to?.name ?? 'no location';
+    final count = selected.length;
+    final ok = await confirm(
+      context,
+      title: count == 1
+          ? 'Move ${selected.single.title} to $name?'
+          : 'Move $count products to $name?',
+      message: 'Moves every one of each.',
+      action: 'Move',
+    );
+    if (!ok || !context.mounted) return;
+    final service = ref.read(inventoryServiceProvider);
+    final left = await service.moveProducts(selected, to);
+    if (!context.mounted) return;
+    showMessage(
+      context,
+      left == 0
+          ? 'Moved to $name'
+          : 'Moved to $name · $left stayed: no free slot',
+      onUndo: () => service.updateProducts(selected),
     );
   }
 }
@@ -663,26 +548,16 @@ class _FoundSheet extends ConsumerStatefulWidget {
   ConsumerState<_FoundSheet> createState() => _FoundSheetState();
 }
 
-class _FoundSheetState extends ConsumerState<_FoundSheet> {
-  // What the last action did, shown in the sheet: a message at the bottom
-  // of the screen would be drawn behind it.
-  String? _note;
-  VoidCallback? _undo;
-
-  void _tell(String text, {VoidCallback? onUndo}) {
-    if (!mounted) return;
-    setState(() {
-      _note = text;
-      _undo = onUndo;
-    });
+class _FoundSheetState extends ConsumerState<_FoundSheet> with SheetNotes {
+  void _open(Product product) {
+    Navigator.pop(context);
+    context.push('/product/${product.id}');
   }
 
   @override
   Widget build(BuildContext context) {
     final match = widget.match;
     final products = ref.watch(productsProvider).value ?? const [];
-    final tree = ref.watch(locationTreeProvider);
-    final now = ref.watch(clockProvider)();
     final colors = context.pasColors;
 
     final ProductDraft? draft;
@@ -702,7 +577,7 @@ class _FoundSheetState extends ConsumerState<_FoundSheet> {
     final title = switch ((owned.length, draft)) {
       (0, null) => 'Unknown barcode',
       (0, _) => 'Not in inventory',
-      (final n, _) => '$n in inventory',
+      _ => '${totalQuantity(owned)} in inventory',
     };
 
     return SafeArea(
@@ -763,78 +638,55 @@ class _FoundSheetState extends ConsumerState<_FoundSheet> {
               shrinkWrap: true,
               children: [
                 for (final product in owned) ...[
-                  ProductRow(
-                    product: product,
-                    locations: tree,
-                    now: now,
-                    onTap: () {
-                      Navigator.pop(context);
-                      context.push('/product/${product.id}');
-                    },
+                  ProductPanel(
                     key: ValueKey('found-${product.id}'),
-                    onLongPress: () => showProductMenu(
-                      context,
-                      ref,
-                      product,
-                      tell: _tell,
-                      onOpen: () {
-                        Navigator.pop(context);
-                        context.push('/product/${product.id}');
-                      },
-                    ),
+                    product: product,
+                    tell: tell,
                   ),
-                  QuickActions(product: product, tell: _tell),
+                  if (owned.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: PasSpacing.page,
+                      ),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () => _open(product),
+                          child: const Text('Open product'),
+                        ),
+                      ),
+                    ),
                 ],
               ],
             ),
           ),
-          if (_note != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-              child: Row(
-                children: [
-                  Icon(Icons.check, size: 18, color: colors.success),
-                  const SizedBox(width: PasSpacing.compact),
-                  Expanded(
-                    child: Text(
-                      _note!,
-                      key: const ValueKey('found-note'),
-                      style: PasTypography.bodyStandard.copyWith(
-                        color: colors.evidenceText,
-                      ),
-                    ),
-                  ),
-                  if (_undo != null)
-                    TextButton(
-                      key: const ValueKey('found-undo'),
-                      onPressed: () {
-                        _undo!();
-                        setState(() {
-                          _note = 'Undone';
-                          _undo = null;
-                        });
-                      },
-                      child: const Text('Undo'),
-                    ),
-                ],
-              ),
-            ),
-          if (!ref.watch(viewOnlyProvider))
+          ?noteView,
+          if (owned.length == 1)
             Padding(
               padding: const EdgeInsets.all(PasSpacing.page),
               child: MainButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                  context.push(
-                    '/add',
-                    extra: AddRequest(
-                      draft: draft ?? ProductDraft(barcode: match.code),
-                    ),
-                  );
-                },
-                child: Text(owned.isEmpty ? 'Add it' : 'Add another'),
+                key: const ValueKey('found-open'),
+                onPressed: () => _open(owned.single),
+                child: const Text('Open product'),
               ),
-            ),
+            )
+          else if (owned.isEmpty && !ref.watch(viewOnlyProvider))
+            if (!ref.watch(viewOnlyProvider))
+              Padding(
+                padding: const EdgeInsets.all(PasSpacing.page),
+                child: MainButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    context.push(
+                      '/add',
+                      extra: AddRequest(
+                        draft: draft ?? ProductDraft(barcode: match.code),
+                      ),
+                    );
+                  },
+                  child: const Text('Add it'),
+                ),
+              ),
         ],
       ),
     );

@@ -1,10 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:aurum/application/csv_import.dart';
 import 'package:aurum/domain/csv_codec.dart';
 import 'package:aurum/domain/location.dart';
-import 'package:aurum/domain/product.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,70 +85,9 @@ void main() {
       expect(result.rows.first.fields['name'], 'Arnica montana');
       expect(result.rows.first.fields['quantity'], 2);
     });
-
-    test('reads dates as spreadsheets and labels write them', () {
-      String? iso(String text) => parseSpreadsheetDate(text)?.toIso();
-      expect(iso('2027-12-31'), '2027-12-31');
-      expect(iso('2027/12'), '2027-12-01');
-      expect(iso('12/31/2027'), '2027-12-31');
-      expect(iso('31/12/2027'), '2027-12-31', reason: '31 is not a month');
-      expect(
-        iso('03/04/2027'),
-        '2027-03-04',
-        reason: 'month first, as in the US',
-      );
-      expect(iso('12/2027'), '2027-12-01');
-      expect(iso('12/27'), '2027-12-01');
-      expect(iso('Dec 2027'), '2027-12-01');
-      expect(iso('December 31, 2027'), '2027-12-31');
-      expect(iso('31 Dec 2027'), '2027-12-31');
-      expect(iso('EXP 2027-06'), isNull);
-      expect(iso('Dec-27'), '2027-12-01');
-      expect(iso('2/30/2027'), isNull, reason: 'no 30th of February');
-      expect(iso('soon'), isNull);
-    });
-
-    test('a date it cannot read is left blank, with a note', () {
-      final result = parseProductsCsv(
-        'Name,Expires\nArnica montana,next spring\nSepia,06/2028\n',
-      );
-      expect(result.rows[0].fields['expiresOn'], isNull);
-      expect(result.rows[1].fields['expiresOn'], '2028-06-01');
-      expect(
-        result.skipped.single,
-        'Row 2: expires date "next spring" was not recognised and was left '
-        'blank.',
-      );
-    });
   });
 
-  group('planImport', () {
-    test('identical rows in one file are one product with both quantities', () {
-      final plan = planImport([
-        testProduct('1', 'Arnica montana', potency: '30C'),
-        testProduct('2', 'Arnica montana', potency: '30C'),
-        testProduct('3', 'Sepia', potency: '30C'),
-      ], const []);
-      expect(plan.newProducts, hasLength(2));
-      expect(plan.newProducts.first.quantity, 2);
-      expect(plan.matches, isEmpty);
-    });
-
-    test('what is already in the inventory is matched, not added', () {
-      final existing = testProduct('old', 'Arnica montana', potency: '30C');
-      final plan = planImport(
-        [
-          testProduct('1', 'Arnica montana', potency: '30C'),
-          testProduct('2', 'Arnica montana', potency: '200C'),
-        ],
-        [existing],
-      );
-      expect(plan.newProducts.single.potency?.label, '200C');
-      expect(plan.matches.single.$2.id, 'old');
-    });
-  });
-
-  testWidgets('importing a semicolon file with US dates, then the same file '
+  testWidgets('importing a semicolon file, then the same file '
       'again: Skip leaves it as it was', (tester) async {
     final app = TestApp.create();
     await app.launch(tester);
@@ -160,11 +97,6 @@ void main() {
     expect(products, hasLength(2));
     final arnica = products.firstWhere((p) => p.name == 'Arnica montana');
     expect(arnica.quantity, 2);
-    expect(arnica.expiresOn, const CalendarDate(2027, 12, 1));
-    expect(
-      products.firstWhere((p) => p.name == 'Sepia').expiresOn,
-      const CalendarDate(2028, 12, 31),
-    );
     expect(await app.repo.locations(), hasLength(1));
 
     await tapAndSettle(tester, find.byTooltip('Back'));

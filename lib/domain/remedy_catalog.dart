@@ -30,22 +30,36 @@ final Map<String, String> remedyAbbreviations = Map.unmodifiable(
 /// keyed by [compactKey], each resolving to its name in [remedyCatalog].
 final Map<String, String> remedyOtherNames = Map.unmodifiable(_parsed.others);
 
+/// The standard abbreviation of a remedy in [remedyCatalog], as written in
+/// a repertory: "Arn.", "Nat-m.". Null for a name with none (and for
+/// anything that is not a single remedy's name), which is then shown in
+/// full.
+String? remedyShortForm(String name) {
+  final short = _parsed.shortForms[name];
+  if (short == null) return null;
+  return '${short[0].toUpperCase()}${short.substring(1)}.';
+}
+
 final _parsed = _parse(remedyNameData);
 
 ({
   List<String> names,
   Map<String, String> abbreviations,
   Map<String, String> others,
+  Map<String, String> shortForms,
 })
 _parse(String data) {
   final names = <String>[];
   final abbreviations = <String, String>{};
   final others = <String, String>{};
+  final shortForms = <String, String>{};
   for (final line in data.split('\n')) {
     final parts = line.split('|').map((part) => part.trim()).toList();
     if (parts.length != 3 || parts[0].isEmpty) continue;
     final name = parts[0];
     names.add(name);
+    final first = parts[1].split(',').first.trim();
+    if (first.isNotEmpty) shortForms[name] = first;
     for (final short in parts[1].split(',')) {
       final key = compactKey(short);
       if (key.isNotEmpty) abbreviations[key] = name;
@@ -55,7 +69,12 @@ _parse(String data) {
       if (key.isNotEmpty) others[key] = name;
     }
   }
-  return (names: names, abbreviations: abbreviations, others: others);
+  return (
+    names: names,
+    abbreviations: abbreviations,
+    others: others,
+    shortForms: shortForms,
+  );
 }
 
 /// Makers whose names the app recognises on labels and in quick entry.

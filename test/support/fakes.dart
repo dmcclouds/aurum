@@ -35,9 +35,9 @@ Product testProduct(
   String id,
   String name, {
   String? potency,
-  StockLevel? level,
   String? locationId,
   int? slot,
+  int count = 1,
   String? barcode,
   DateTime? at,
 }) {
@@ -47,9 +47,9 @@ Product testProduct(
     kind: ProductKind.single,
     name: name,
     potency: potency == null ? null : Potency.tryParse(potency),
-    level: level,
-    locationId: locationId,
-    slot: slot,
+    places: count < 1
+        ? const []
+        : [Stock(locationId: locationId, slot: slot, count: count)],
     barcode: barcode,
     createdAt: time,
     updatedAt: time,
@@ -275,4 +275,11 @@ class FakeCloud implements SyncTransport, SharingPlatform {
 (InventoryRepository, AurumDatabase) memoryRepository(TestClock clock) {
   final db = memoryDatabase();
   return (InventoryRepository(db, clock: clock.call), db);
+}
+
+/// Where a product kept in one place is, for tests of one place. Fails if
+/// it is in more than one, so a test cannot read past a second place.
+extension SinglePlace on Product {
+  String? get locationId => places.isEmpty ? null : places.single.locationId;
+  int? get slot => places.isEmpty ? null : places.single.slot;
 }

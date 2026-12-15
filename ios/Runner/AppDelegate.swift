@@ -8,7 +8,6 @@ import UIKit
   // Not private: SceneDelegate hands it accepted sharing invitations.
   var cloudKitChannel: CloudKitChannel?
   private var textRecognitionChannel: TextRecognitionChannel?
-  private var remindersChannel: RemindersChannel?
 
   override func application(
     _ application: UIApplication,
@@ -30,9 +29,6 @@ import UIKit
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "TextRecognitionChannel") {
       textRecognitionChannel = TextRecognitionChannel(messenger: registrar.messenger())
-    }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RemindersChannel") {
-      remindersChannel = RemindersChannel(messenger: registrar.messenger())
     }
   }
 }

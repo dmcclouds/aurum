@@ -3,13 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
-import '../../app/theme.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
+import '../../domain/remedy_catalog.dart';
 
 /// A case drawn as its numbered slots, each showing what is in it. Empty
-/// slots are visible, so a gap in the case is a gap on screen.
+/// slots are visible, so a gap in the case is a gap on screen. A single
+/// remedy shows its repertory abbreviation ("Arn."), so a full case reads
+/// at a glance; VoiceOver reads the full name.
 class CaseGrid extends StatelessWidget {
   const CaseGrid({
     required this.location,
@@ -23,23 +25,18 @@ class CaseGrid extends StatelessWidget {
 
   final Location location;
   final List<Product> products;
-  final void Function(int slot, Product? occupant) onSlotTap;
 
-  /// A press and hold on a filled slot, for the product's quick menu.
-  final void Function(Product occupant)? onSlotLongPress;
+  /// A tap on a slot, with what is in it (empty for an empty slot).
+  final void Function(int slot, List<Product> held) onSlotTap;
+
+  /// A press and hold on a filled slot, for its menu.
+  final void Function(int slot, List<Product> held)? onSlotLongPress;
   final int? highlight;
   final bool shrinkWrap;
 
   @override
   Widget build(BuildContext context) {
     final occupancy = slotOccupancy(location, products);
-    // A slot can hold more than one (Keep both); the tile says so.
-    final held = <int, int>{};
-    for (final p in products) {
-      if (p.locationId == location.id && p.slot != null) {
-        held[p.slot!] = (held[p.slot!] ?? 0) + 1;
-      }
-    }
     final count = location.slotCount ?? 0;
     return GridView.builder(
       shrinkWrap: shrinkWrap,
@@ -54,36 +51,40 @@ class CaseGrid extends StatelessWidget {
       itemCount: count,
       itemBuilder: (context, index) {
         final slot = index + 1;
+        final held = occupancy[slot] ?? const <Product>[];
         return _SlotTile(
           slot: slot,
-          product: occupancy[slot],
-          others: (held[slot] ?? 1) - 1,
+          held: held,
           highlighted: slot == highlight,
-          onTap: () => onSlotTap(slot, occupancy[slot]),
-          onLongPress: occupancy[slot] == null || onSlotLongPress == null
+          onTap: () => onSlotTap(slot, held),
+          onLongPress: held.isEmpty || onSlotLongPress == null
               ? null
-              : () => onSlotLongPress!(occupancy[slot]!),
+              : () => onSlotLongPress!(slot, held),
         );
       },
     );
   }
 }
 
+/// What a slot tile calls [product]: the repertory abbreviation for a
+/// single remedy that has one, else its name.
+String slotName(Product product) =>
+    (product.kind == ProductKind.single
+        ? remedyShortForm(product.name)
+        : null) ??
+    product.name;
+
 class _SlotTile extends StatelessWidget {
   const _SlotTile({
     required this.slot,
-    required this.product,
+    required this.held,
     required this.highlighted,
     required this.onTap,
-    this.others = 0,
     this.onLongPress,
   });
 
   final int slot;
-  final Product? product;
-
-  /// How many more products share this slot.
-  final int others;
+  final List<Product> held;
   final bool highlighted;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
@@ -91,17 +92,11 @@ class _SlotTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final aurum = context.aurum;
-    final p = product;
+    final p = held.firstOrNull;
+    final others = held.length - 1;
     final border = highlighted
         ? Border.all(color: colors.primaryAction, width: 2)
-        : p == null
-        ? Border.all(color: colors.divider, width: 1.2)
-        : Border.all(
-            color: p.level == null
-                ? colors.divider
-                : aurum.level(p.level!).withValues(alpha: 0.35),
-          );
+        : Border.all(color: colors.divider, width: p == null ? 1.2 : 1);
 
     return Semantics(
       button: true,
@@ -109,9 +104,7 @@ class _SlotTile extends StatelessWidget {
           ? 'Slot $slot, empty'
           : [
               'Slot $slot',
-              p.title,
-              if (others > 0) 'and $others more',
-              if (p.level != null) levelLabel(p.level!),
+              for (final product in held) product.title,
             ].join(', '),
       excludeSemantics: true,
       child: InkWell(
@@ -129,33 +122,20 @@ class _SlotTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(
-                    '$slot',
-                    style: PasTypography.caption.copyWith(
-                      color: colors.conclusionText,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (p?.level != null)
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: aurum.level(p!.level!),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                ],
+              Text(
+                '$slot',
+                style: PasTypography.caption.copyWith(
+                  color: colors.conclusionText,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const Spacer(),
               if (p == null)
                 Icon(Icons.add, size: 18, color: colors.divider)
               else ...[
                 Text(
-                  p.name,
+                  slotName(p),
+                  key: ValueKey('slot-name-$slot'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: PasTypography.bodySmall.copyWith(
@@ -221,65 +201,4 @@ Future<int?> askSlot(BuildContext context, WidgetRef ref, String locationId) {
       ),
     ),
   );
-}
-
-/// When [product] goes into a slot that already holds something, asks what
-/// to do: keep both there, replace (the other leaves its slot but stays in
-/// the case), or use the next free slot. Returns the product to save and
-/// the one to move out of its slot, or null to go back. Used by saving and
-/// by Move, so both ask the same way.
-Future<(Product, Product?)?> resolveSlot(
-  BuildContext context,
-  WidgetRef ref,
-  Product product,
-) async {
-  final location = ref.read(locationTreeProvider)[product.locationId];
-  final slot = product.slot;
-  if (location == null || !location.isCase || slot == null) {
-    return (product, null);
-  }
-  final others = (ref.read(productsProvider).value ?? const <Product>[])
-      .where((p) => p.id != product.id)
-      .toList();
-  final occupant = slotOccupancy(location, others)[slot];
-  if (occupant == null) return (product, null);
-  final free = nextFreeSlot(location, others);
-  final choice = await showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog.adaptive(
-      title: Text('Slot $slot holds ${occupant.title}'),
-      content: Text(
-        'Replace moves ${occupant.title} out of the slot; it stays in '
-        '${location.name}.',
-      ),
-      actions: [
-        TextButton(
-          key: const ValueKey('slot-keep-both'),
-          onPressed: () => Navigator.pop(context, 'both'),
-          child: const Text('Keep both'),
-        ),
-        TextButton(
-          key: const ValueKey('slot-replace'),
-          onPressed: () => Navigator.pop(context, 'replace'),
-          child: const Text('Replace'),
-        ),
-        if (free != null)
-          TextButton(
-            key: const ValueKey('slot-next-free'),
-            onPressed: () => Navigator.pop(context, 'free'),
-            child: Text('Use slot $free'),
-          ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-      ],
-    ),
-  );
-  return switch (choice) {
-    'both' => (product, null),
-    'replace' => (product, occupant),
-    'free' => (product.copyWith(slot: () => free), null),
-    _ => null,
-  };
 }

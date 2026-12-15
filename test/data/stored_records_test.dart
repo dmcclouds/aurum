@@ -43,6 +43,25 @@ final _olderRecords = <Map<String, Object?>>[
     'createdAt': '2026-01-01T00:00:00.000Z',
     'updatedAt': '2026-01-01T00:00:00.000Z',
   },
+  {
+    // Before places (2026-12): one location, a slot, a quantity, and the
+    // per-bottle details since removed.
+    'id': 'p4',
+    'kind': 'single',
+    'name': 'Nux vomica',
+    'potency': '30C',
+    'locationId': 'caseB',
+    'slot': 4,
+    'quantity': 3,
+    'level': 'low',
+    'expiresOn': '2027-03-01',
+    'lot': 'L22',
+    'price': 7.5,
+    'vendor': 'Shop',
+    'reorder': 'ordered',
+    'createdAt': '2026-01-01T00:00:00.000Z',
+    'updatedAt': '2026-01-01T00:00:00.000Z',
+  },
 ];
 
 void main() {
@@ -59,6 +78,10 @@ void main() {
       'Onion 3C',
       'Atropa belladonna 6C',
     ]);
+    expect(products[3].places, const [
+      Stock(locationId: 'caseB', slot: 4, count: 3),
+    ]);
+    expect(products[3].reorder, ReorderState.needed);
 
     // Written and read again, nothing changes.
     for (final product in products) {

@@ -39,11 +39,16 @@ void main() {
       expect(caseB.name, 'Case B');
       // Given slots, the new place becomes a case big enough for them.
       expect(caseB.slotCount, 7);
-      expect(prepared.products.map((p) => (p.locationId, p.slot)), [
-        (caseB.id, 3),
-        (caseB.id, 7),
-        (tree.roots.firstWhere((l) => l.name == 'Kitchen').id, null),
-      ]);
+      expect(
+        prepared.products.map(
+          (p) => (p.places.single.locationId, p.places.single.slot),
+        ),
+        [
+          (caseB.id, 3),
+          (caseB.id, 7),
+          (tree.roots.firstWhere((l) => l.name == 'Kitchen').id, null),
+        ],
+      );
       expect(prepared.notes, isEmpty);
     });
 
@@ -62,7 +67,7 @@ void main() {
           existingLocations: await repo.locations(),
           now: clock.now,
         );
-        expect(prepared.products.single.slot, isNull);
+        expect(prepared.products.single.places.single.slot, isNull);
         expect(prepared.notes.single, contains('slot 4'));
       },
     );

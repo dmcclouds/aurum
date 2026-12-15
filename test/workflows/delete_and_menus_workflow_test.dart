@@ -16,46 +16,14 @@ Future<void> _swipeLeft(WidgetTester tester, Finder row) async {
 }
 
 void main() {
-  testWidgets('swipe a product left, tap Delete: it is deleted, and Undo '
-      'brings it back', (tester) async {
-    final app = TestApp.create();
-    await app.repo.saveProducts([
-      testProduct('a', 'Arnica montana', potency: '30C'),
-      testProduct('b', 'Sepia', potency: '30C'),
-    ]);
-    await app.launch(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
-
-    // A swipe alone deletes nothing: it only shows the button.
-    await _swipeLeft(tester, find.byKey(const ValueKey('product-a')));
-    expect(await app.repo.products(), hasLength(2));
-
-    await tapAndSettle(tester, find.byKey(const ValueKey('swipe-delete-a')));
-    expect((await app.repo.products()).map((p) => p.id), ['b']);
-    expect(find.text('Deleted Arnica montana 30C'), findsOneWidget);
-
-    await tapAndSettle(tester, find.text('Undo'));
-    expect(await app.repo.products(), hasLength(2));
-    await app.close(tester);
-  }, variant: ios);
-
-  testWidgets('a swiped row closes again when tapped, without opening it', (
-    tester,
-  ) async {
+  testWidgets('a product row has no swipe to delete', (tester) async {
     final app = TestApp.create();
     await app.repo.saveProducts([testProduct('a', 'Arnica montana')]);
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
 
     await _swipeLeft(tester, find.byKey(const ValueKey('product-a')));
-    expect(find.byKey(const ValueKey('swipe-delete-a')), findsOneWidget);
-    // The row's visible part, left of the button.
-    await tester.tapAt(
-      tester.getCenter(find.byKey(const ValueKey('product-a'))),
-    );
-    await settle(tester);
-    expect(find.byKey(const ValueKey('swipe-delete-a')), findsNothing);
-    expect(find.text('Edit'), findsNothing, reason: 'still on Inventory');
+    expect(find.text('Delete'), findsNothing);
     expect(await app.repo.products(), hasLength(1));
     await app.close(tester);
   }, variant: ios);
@@ -102,10 +70,8 @@ void main() {
     await tester.longPress(find.byKey(const ValueKey('place-car')));
     await settle(tester);
     expect(find.byKey(const ValueKey('location-menu-edit')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('location-menu-kit-here')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('location-menu-kit-here')), findsNothing);
+    expect(find.byKey(const ValueKey('location-menu-inside')), findsNothing);
 
     await tapAndSettle(
       tester,
@@ -119,9 +85,8 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('press and hold a filled slot for the product menu', (
-    tester,
-  ) async {
+  testWidgets('press and hold a filled slot: Remove frees the slot, with '
+      'Undo and Reorder, and there is no Delete', (tester) async {
     final app = TestApp.create();
     await app.repo.saveLocation(
       Location(
@@ -138,25 +103,25 @@ void main() {
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Kit'));
+    // The standard abbreviation, read in full by VoiceOver.
+    expect(find.text('Sep.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Slot 2, Sepia 30C'), findsOneWidget);
 
     await tester.longPress(find.byKey(const ValueKey('slot-2')));
     await settle(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('menu-delete')));
-    // From a slot, Delete could read as "empty the slot": it asks, naming
-    // the product, and Cancel keeps it.
-    expect(find.text('Delete Sepia 30C?'), findsOneWidget);
-    expect(
-      find.text('Deletes the product itself, on all your devices.'),
-      findsOneWidget,
-    );
-    await tapAndSettle(tester, find.text('Cancel'));
-    expect(await app.repo.products(), hasLength(1));
+    expect(find.text('frees slot'), findsOneWidget);
+    expect(find.text('Delete'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-remove')));
 
-    await tester.longPress(find.byKey(const ValueKey('slot-2')));
-    await settle(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('menu-delete')));
-    await tapAndSettle(tester, find.text('Delete').last);
-    expect(await app.repo.products(), isEmpty);
+    final sepia = (await app.repo.products()).single;
+    expect(sepia.isOut, isTrue, reason: 'kept, with none left');
+    expect(find.text('Sepia 30C: out · Removed from slot 2'), findsOneWidget);
+    expect(find.text('Sep.'), findsNothing, reason: 'the slot is free');
+
+    await tapAndSettle(tester, find.text('Undo'));
+    expect((await app.repo.products()).single.places, const [
+      Stock(locationId: 'kit', slot: 2),
+    ]);
     await app.close(tester);
   }, variant: ios);
 
@@ -223,8 +188,8 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Move into a filled slot asks, like saving: Replace, and Undo '
-      'puts both back', (tester) async {
+  testWidgets('Move from a slot into a filled slot shares it, and Undo puts '
+      'it back', (tester) async {
     final app = TestApp.create();
     await app.repo.saveLocation(
       Location(
@@ -252,23 +217,23 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Container 1'));
 
-    // From its slot in the grid: slot 40 of 50.
     await reveal(tester, find.byKey(const ValueKey('slot-40')));
     await tester.longPress(find.byKey(const ValueKey('slot-40')));
     await settle(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('menu-move')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-move')));
     await tapAndSettle(tester, find.textContaining('Container 2').last);
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-5')).last);
-    expect(find.text('Slot 5 holds Sepia'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('slot-replace')));
 
-    Future<Map<String, (String?, int?)>> where() async => {
-      for (final p in await app.repo.products()) p.id: (p.locationId, p.slot),
+    Future<Map<String, List<Stock>>> where() async => {
+      for (final p in await app.repo.products()) p.id: p.places,
     };
-    expect(await where(), {'a': ('c2', 5), 's': ('c2', null)});
+    expect(await where(), {
+      'a': [const Stock(locationId: 'c2', slot: 5)],
+      's': [const Stock(locationId: 'c2', slot: 5)],
+    });
 
     await tapAndSettle(tester, find.text('Undo'));
-    expect(await where(), {'a': ('c1', 40), 's': ('c2', 5)});
+    expect((await where())['a'], [const Stock(locationId: 'c1', slot: 40)]);
     await app.close(tester);
   }, variant: ios);
 }

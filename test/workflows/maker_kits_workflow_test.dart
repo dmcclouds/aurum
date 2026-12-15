@@ -1,7 +1,9 @@
 import 'package:aurum/domain/location.dart';
+import 'package:aurum/domain/product.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
 import '../support/harness.dart';
 
 Future<void> _addHeliosBasic36(WidgetTester tester) async {
@@ -81,34 +83,32 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('fill an existing case from a maker kit', (tester) async {
+  testWidgets('a kit remedy you already have is added to that product', (
+    tester,
+  ) async {
     final app = TestApp.create(pro: true);
-    final travel = await app.services.inventory.createLocation(
-      name: 'Travel',
-      slotCount: 16,
+    await app.repo.saveProduct(
+      testProduct(
+        'mine',
+        'Aconitum napellus',
+        potency: '30C',
+      ).copyWith(maker: () => 'Helios'),
     );
     await app.launch(tester);
-    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
-    await tapAndSettle(tester, find.text('Travel'));
-    await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.text('Fill from a template'));
-    await tapAndSettle(tester, find.byKey(const ValueKey('fill-from-kit')));
-    await reveal(tester, find.byKey(const ValueKey('kit-boiron-homeotravel')));
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('kit-boiron-homeotravel')),
-    );
+
+    await _addHeliosBasic36(tester);
 
     final products = await app.repo.products();
-    expect(products, hasLength(16));
-    expect(products.every((p) => p.locationId == travel.id), isTrue);
-    expect(products.every((p) => p.maker == 'Boiron'), isTrue);
+    expect(products, hasLength(36), reason: 'one Aconite, not two');
+    final kit = (await app.repo.locations()).single;
+    expect((await app.repo.product('mine'))!.places, [
+      const Stock(),
+      Stock(locationId: kit.id, slot: 1),
+    ]);
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Add a kit here, from a location, puts the kit inside it', (
-    tester,
-  ) async {
+  testWidgets("a location's menu has no Add a kit here", (tester) async {
     final app = TestApp.create(pro: true);
     final t = DateTime.utc(2026);
     await app.repo.saveLocation(
@@ -119,28 +119,8 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
     await tapAndSettle(tester, find.text('Kitchen'));
     await tapAndSettle(tester, find.byKey(const ValueKey('place-menu')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('kit-here')));
-    await reveal(tester, find.byKey(const ValueKey('kit-helios-basic-36')));
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('kit-helios-basic-36')),
-    );
-
-    // Located in is preset to where the user is.
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('kit-located-in')),
-        matching: find.text('Kitchen'),
-      ),
-      findsOneWidget,
-    );
-    await tapAndSettle(tester, find.text('Add'));
-
-    final kit = (await app.repo.locations()).firstWhere(
-      (l) => l.id != 'kitchen',
-    );
-    expect(kit.parentId, 'kitchen');
-    expect(await app.repo.products(), hasLength(36));
+    expect(find.byKey(const ValueKey('kit-here')), findsNothing);
+    expect(find.text('Fill from a template'), findsNothing);
     await app.close(tester);
-  });
+  }, variant: ios);
 }

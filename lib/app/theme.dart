@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../domain/potency.dart';
-import '../domain/product.dart';
 
 /// Aurum's palette, applied through VeraLume's shared theme builder so every
 /// shared widget picks it up.
@@ -72,9 +71,9 @@ abstract final class AurumTheme {
       base.copyWith(extensions: [...base.extensions.values, aurum]);
 }
 
-/// Colours with a meaning particular to Aurum: how full a product is.
-/// Each pairs a strong colour (text, icons) with a tint (backgrounds), and
-/// level is always also shown in words, never by colour alone.
+/// Colours with a meaning particular to Aurum: Out, held, and the potency
+/// bands. Each pairs a strong colour (text, icons) with a tint
+/// (backgrounds), and what a colour means is always also in words.
 @immutable
 class AurumColors extends ThemeExtension<AurumColors> {
   const AurumColors({
@@ -203,20 +202,6 @@ class AurumColors extends ThemeExtension<AurumColors> {
   /// Icons drawn on gold: charcoal.
   static const onGold = Color(0xFF1E1E20);
 
-  Color level(StockLevel level) => switch (level) {
-    StockLevel.full => full,
-    StockLevel.half => half,
-    StockLevel.low => low,
-    StockLevel.empty => empty,
-  };
-
-  Color levelTint(StockLevel level) => switch (level) {
-    StockLevel.full => fullTint,
-    StockLevel.half => halfTint,
-    StockLevel.low => lowTint,
-    StockLevel.empty => emptyTint,
-  };
-
   @override
   AurumColors copyWith() => this;
 
@@ -252,10 +237,3 @@ extension AurumThemeContext on BuildContext {
   AurumColors get aurum =>
       Theme.of(this).extension<AurumColors>() ?? AurumColors.light;
 }
-
-String levelLabel(StockLevel level) => switch (level) {
-  StockLevel.full => 'Full',
-  StockLevel.half => 'Half',
-  StockLevel.low => 'Low',
-  StockLevel.empty => 'Empty',
-};

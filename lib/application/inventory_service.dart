@@ -2,10 +2,10 @@ import 'package:uuid/uuid.dart';
 
 import '../data/inventory_repository.dart';
 import '../domain/barcode_entry.dart';
-import '../domain/case_template.dart';
 import '../domain/free_limit.dart';
 import '../domain/inventory_rules.dart';
 import '../domain/location.dart';
+import '../domain/maker_kits.dart';
 import '../domain/product.dart';
 import '../domain/text_normalize.dart';
 
@@ -90,36 +90,125 @@ class InventoryService {
     products.map((p) => p.copyWith(updatedAt: _repo.now())),
   );
 
-  Future<void> setLevel(Product product, StockLevel? level) =>
-      _repo.saveProduct(withLevel(product, level, _repo.now()));
-
   Future<void> setReorder(Iterable<Product> products, ReorderState state) =>
       _repo.saveProducts(
         products.map((p) => p.copyWith(reorder: state, updatedAt: _repo.now())),
       );
 
-  Future<void> receive(
-    Iterable<Product> products, {
-    String? locationId,
+  /// Adds [places] to [existing], for adding something the user already
+  /// has.
+  Future<Product> addToExisting(Product existing, Iterable<Stock> places) =>
+      _save(withPlaces(existing, [...existing.places, ...places], _repo.now()));
+
+  /// One more at [at].
+  Future<Product> addOne(Product product, Stock at) => _save(
+    addedTo(
+      product,
+      locationId: at.locationId,
+      slot: at.slot,
+      now: _repo.now(),
+    ),
+  );
+
+  /// One fewer at [at]: Remove, or − on a place.
+  Future<Product> removeOne(Product product, Stock at) =>
+      _save(removedOne(product, at, _repo.now()));
+
+  /// Moves [count] of what is at [from] to another place.
+  Future<Product> move(
+    Product product, {
+    required Stock from,
+    required int count,
+    required String? toLocationId,
+    int? toSlot,
+  }) => _save(
+    moved(
+      product,
+      from: from,
+      count: count,
+      toLocationId: toLocationId,
+      toSlot: toSlot,
+      now: _repo.now(),
+    ),
+  );
+
+  /// An order arrived: [count] more in the given place, off the list.
+  Future<Product> receive(
+    Product product, {
+    required String? locationId,
     int? slot,
-  }) => _repo.saveProducts([
-    for (final product in products)
-      received(product, now: _repo.now(), locationId: locationId, slot: slot),
-  ]);
+    int count = 1,
+  }) => _save(
+    received(
+      product,
+      now: _repo.now(),
+      locationId: locationId,
+      slot: slot,
+      count: count,
+    ),
+  );
+
+  /// Select › Move: everything of each of [products] into [to] (no
+  /// location when null). Into a case, what has no free slot stays where it
+  /// was; returns how many stayed.
+  Future<int> moveProducts(Iterable<Product> products, Location? to) async {
+    final now = _repo.now();
+    if (to == null) {
+      await _repo.saveProducts([
+        for (final p in products)
+          withPlaces(p, [for (final s in p.places) Stock(count: s.count)], now),
+      ]);
+      return 0;
+    }
+    final placed = placeInto(
+      to,
+      [for (final p in products) (p, p.places)],
+      await _repo.products(),
+      now,
+    );
+    await _repo.saveProducts(placed.products);
+    return placed.left;
+  }
+
+  /// What sits in [caseLocation] without a slot takes its free slots, in
+  /// order. What does not fit stays as it is; returns how many.
+  Future<int> slotLoose(Location caseLocation) async {
+    final all = await _repo.products();
+    final placed = placeInto(
+      caseLocation,
+      [
+        for (final p in all)
+          if (p.places.any(
+            (s) => s.locationId == caseLocation.id && s.slot == null,
+          ))
+            (
+              p,
+              [
+                for (final s in p.places)
+                  if (s.locationId == caseLocation.id && s.slot == null) s,
+              ],
+            ),
+      ],
+      all,
+      _repo.now(),
+    );
+    await _repo.saveProducts(placed.products);
+    return placed.left;
+  }
+
+  Future<Product> _save(Product product) async {
+    await _repo.saveProduct(product);
+    return product;
+  }
 
   Future<void> deleteProducts(Iterable<String> ids) =>
       _repo.deleteProducts(ids);
 
-  /// Starts over: deletes every product, location, template and saved view,
-  /// here, in iCloud and on the other devices. Learned barcodes stay, so
+  /// Starts over: deletes every product and location, here, in iCloud and
+  /// on the other devices. Learned barcodes stay, so
   /// adding things again is still quick; so do settings and Pro.
   Future<void> deleteAllData() async {
-    await _repo.deleteAllOf(const [
-      RecordType.product,
-      RecordType.location,
-      RecordType.caseTemplate,
-      RecordType.savedView,
-    ]);
+    await _repo.deleteAllOf(const [RecordType.product, RecordType.location]);
     // The last-used location and maker would point at deleted things.
     await _repo.setSetting(entryDefaultsKey, null);
   }
@@ -176,26 +265,43 @@ class InventoryService {
     });
   }
 
-  /// Deletes [location], the places inside it, and every product in any of
-  /// them. Returns how many products were deleted.
+  /// Deletes [location], the places inside it, and what is in them. A
+  /// product kept only there is deleted; one also kept elsewhere just loses
+  /// those places. Returns how many products were deleted.
   Future<int> deleteLocationWithContents(Location location) async {
     final ids = LocationTree(await _repo.locations()).subtreeIds(location.id);
-    final productIds = [
-      for (final product in await _repo.products())
-        if (ids.contains(product.locationId)) product.id,
-    ];
+    final now = _repo.now();
+    final deleted = <String>[];
+    final kept = <Product>[];
+    for (final product in await _repo.products()) {
+      if (!product.places.any((s) => ids.contains(s.locationId))) continue;
+      final rest = [
+        for (final s in product.places)
+          if (!ids.contains(s.locationId)) s,
+      ];
+      if (rest.isEmpty) {
+        deleted.add(product.id);
+      } else {
+        kept.add(withPlaces(product, rest, now));
+      }
+    }
     await _repo.transaction(() async {
-      await _repo.deleteProducts(productIds);
+      await _repo.deleteProducts(deleted);
+      await _repo.saveProducts(kept);
       for (final id in ids) {
         await _repo.deleteLocation(id);
       }
     });
-    return productIds.length;
+    return deleted.length;
   }
 
   /// Moves everything directly in [from] into [to] (see
-  /// contentsAfterMoving). Returns how many products moved.
-  Future<int> moveContents(Location from, Location to) async {
+  /// contentsAfterMoving). Returns how many products moved, and how many
+  /// did not fit in a full case.
+  Future<({int moved, int left})> moveContents(
+    Location from,
+    Location to,
+  ) async {
     final moved = contentsAfterMoving(
       from,
       to,
@@ -209,41 +315,54 @@ class InventoryService {
       }
       await _repo.saveProducts(moved.products);
     });
-    return moved.products.length;
+    return (moved: moved.products.length, left: moved.left);
   }
 
-  // ------------------------------------------------------------ templates
+  // ----------------------------------------------------------------- kits
 
-  Future<CaseTemplate> saveCaseAsTemplate(
-    Location caseLocation,
-    String name,
-  ) async {
-    final template = templateFromCase(
-      id: newId(),
-      name: tidy(name),
-      caseLocation: caseLocation,
-      products: await _repo.products(),
-      now: _repo.now(),
-    );
-    await _repo.saveTemplate(template);
-    return template;
-  }
-
-  /// Fills the empty slots of [caseLocation] from [template].
-  Future<AddOutcome> fillCaseFromTemplate(
-    CaseTemplate template,
+  /// Fills [caseLocation] with [kit], one slot per bottle. A bottle of
+  /// something the user already has adds to that product instead of
+  /// making a second one; only new products count against the free limit.
+  /// Returns the products added or added to.
+  Future<AddOutcome> addKit(
+    MakerKit kit,
     Location caseLocation, {
     bool partial = false,
-  }) async => addProducts(
-    productsFromTemplate(
-      template: template,
-      caseLocation: caseLocation,
-      existing: await _repo.products(),
+  }) async {
+    final existing = await _repo.products();
+    final now = _repo.now();
+    final fresh = <Product>[];
+    final extended = <String, Product>{};
+    for (final bottle in kit.products(
+      caseLocationId: caseLocation.id,
       newId: newId,
-      now: _repo.now(),
-    ),
-    partial: partial,
-  );
+      now: now,
+    )) {
+      final mine = matchingProduct([
+        for (final p in existing) extended[p.id] ?? p,
+      ], bottle);
+      if (mine != null) {
+        extended[mine.id] = withPlaces(mine, [
+          ...mine.places,
+          ...bottle.places,
+        ], now);
+        continue;
+      }
+      final twin = matchingProduct(fresh, bottle);
+      if (twin != null) {
+        fresh[fresh.indexOf(twin)] = withPlaces(twin, [
+          ...twin.places,
+          ...bottle.places,
+        ], now);
+      } else {
+        fresh.add(bottle);
+      }
+    }
+    final outcome = await addProducts(fresh, partial: partial);
+    if (outcome is LimitReached) return outcome;
+    await _repo.saveProducts(extended.values);
+    return Added([...(outcome as Added).products, ...extended.values]);
+  }
 
   // ------------------------------------------------------------- barcodes
 

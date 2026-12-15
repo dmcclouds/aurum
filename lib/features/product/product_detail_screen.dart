@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../domain/inventory_rules.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
 import '../inventory/remedy_list.dart';
-import '../places/case_grid.dart';
-import '../places/location_picker.dart';
-import '../reorder/receive.dart';
-import 'product_form_screen.dart';
+import '../places/place_rows.dart';
 import 'quick_actions.dart';
 
 class ProductDetailScreen extends ConsumerWidget {
@@ -26,9 +23,7 @@ class ProductDetailScreen extends ConsumerWidget {
     final colors = context.pasColors;
     final products = ref.watch(productsProvider);
     final product = products.value?.where((p) => p.id == productId).firstOrNull;
-    final tree = ref.watch(locationTreeProvider);
     final service = ref.read(inventoryServiceProvider);
-    final now = ref.watch(clockProvider)();
     // View only: the same page, with nothing that changes the product.
     final viewOnly = ref.watch(viewOnlyProvider);
 
@@ -42,9 +37,6 @@ class ProductDetailScreen extends ConsumerWidget {
         ),
       );
     }
-
-    final where = tree.label(product.locationId, slot: product.slot);
-    final expiry = product.expiryStatus(now);
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -108,11 +100,7 @@ class ProductDetailScreen extends ConsumerWidget {
                         runSpacing: 4,
                         children: [
                           for (final potency in potencies)
-                            PotencyPill(
-                              potency: potency,
-                              count: 1,
-                              level: null,
-                            ),
+                            PotencyPill(potency: potency, count: 1),
                         ],
                       ),
                     ),
@@ -120,118 +108,105 @@ class ProductDetailScreen extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: PasSpacing.comfortable),
-          _padded(
-            PasCard(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Quantity',
-                      style: PasTypography.bodyStandard.copyWith(
-                        color: colors.evidenceText,
-                      ),
+          SectionLabel(
+            'Where it is',
+            trailing: product.places.isEmpty
+                ? null
+                : Text(
+                    '${product.quantity} in all',
+                    key: const ValueKey('in-all'),
+                    style: PasTypography.caption.copyWith(
+                      color: colors.conclusionText,
                     ),
                   ),
-                  if (viewOnly)
-                    Text(
-                      '${product.quantity}',
-                      key: const ValueKey('quantity-shown'),
-                      style: PasTypography.bodyLarge.copyWith(
-                        color: colors.evidenceText,
-                      ),
-                    )
-                  else
-                    QuantityStepper(
-                      value: product.quantity,
-                      onChanged: (quantity) => service.updateProduct(
-                        product.copyWith(quantity: quantity),
-                      ),
+          ),
+          if (product.isOut)
+            _padded(
+              Text(
+                'Out',
+                key: const ValueKey('detail-out'),
+                style: PasTypography.bodyLarge.copyWith(
+                  color: context.aurum.empty,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            )
+          else if (viewOnly)
+            _padded(PlacesText(product: product))
+          else
+            _padded(
+              PlaceRows(
+                places: product.places,
+                onCount: (index, count) =>
+                    changeCount(context, ref, product, index, count),
+                trailing: (index) => TextButton(
+                  key: ValueKey('move-$index'),
+                  onPressed: () =>
+                      moveAndTell(context, ref, product, product.places[index]),
+                  child: const Text('Move…'),
+                ),
+              ),
+            ),
+          if (!viewOnly) ...[
+            _padded(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const ValueKey('add-place'),
+                  onPressed: () async {
+                    final at = await pickPlace(
+                      context,
+                      ref,
+                      current: receivingPlace(product)?.locationId,
+                    );
+                    if (at == null) return;
+                    await service.addToExisting(product, [at]);
+                  },
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add to another place'),
+                ),
+              ),
+            ),
+            const SizedBox(height: PasSpacing.compact),
+            _padded(
+              _Section(
+                children: [
+                  PasListRow(
+                    key: const ValueKey('detail-list'),
+                    title: product.reorder == ReorderState.needed
+                        ? 'On Reorder list'
+                        : 'Add to Reorder list',
+                    leading: Icon(
+                      Icons.shopping_basket_outlined,
+                      color: colors.primaryAction,
                     ),
+                    trailing: product.reorder == ReorderState.needed
+                        ? TextButton(
+                            key: const ValueKey('detail-list-remove'),
+                            onPressed: () => service.setReorder([
+                              product,
+                            ], ReorderState.none),
+                            child: const Text('Remove'),
+                          )
+                        : null,
+                    showChevron: false,
+                    onTap: product.reorder == ReorderState.needed
+                        ? null
+                        : () => service.setReorder([
+                            product,
+                          ], ReorderState.needed),
+                  ),
                 ],
               ),
             ),
-          ),
-          const SectionLabel('Level'),
-          _padded(
-            // View only: shows the level, takes no taps.
-            IgnorePointer(
-              ignoring: viewOnly,
-              child: LevelPicker(
-                value: product.level,
-                onChanged: (level) =>
-                    setLevelAndTell(context, service, product, level),
-              ),
-            ),
-          ),
-          const SectionLabel('Location'),
-          _padded(
-            _Section(
-              children: [
-                PasListRow(
-                  key: const ValueKey('detail-location'),
-                  title: where.isEmpty ? 'None' : where,
-                  leading: Icon(
-                    Icons.place_outlined,
-                    color: colors.conclusionText,
-                  ),
-                  showChevron: !viewOnly,
-                  onTap: viewOnly
-                      ? null
-                      : () async {
-                          final choice = await pickLocation(
-                            context,
-                            current: product.locationId,
-                          );
-                          if (choice == null) return;
-                          final location = tree[choice.locationId];
-                          int? slot;
-                          if (location != null && location.isCase) {
-                            if (!context.mounted) return;
-                            slot = await askSlot(context, ref, location.id);
-                          }
-                          await service.updateProduct(
-                            product.copyWith(
-                              locationId: () => choice.locationId,
-                              slot: () => slot,
-                            ),
-                          );
-                        },
-                ),
-              ],
-            ),
-          ),
-          const SectionLabel('Reorder'),
-          _padded(_ReorderCard(product: product)),
+          ],
           if (_hasDetails(product)) ...[
             const SectionLabel('Details'),
             _padded(
               _Section(
                 children: [
-                  if (product.expiresOn != null)
-                    PasListRow(
-                      title: 'Expires',
-                      trailing: Text(
-                        monthYear(product.expiresOn!),
-                        style: PasTypography.bodyStandard.copyWith(
-                          color: switch (expiry) {
-                            ExpiryStatus.expired => context.aurum.empty,
-                            ExpiryStatus.soon => context.aurum.low,
-                            _ => colors.conclusionText,
-                          },
-                        ),
-                      ),
-                      showChevron: false,
-                    ),
-                  if (product.openedOn != null)
-                    _detail('Opened', monthYear(product.openedOn!)),
-                  if (product.lot != null) _detail('Lot', product.lot!),
                   if (product.pelletSize != null)
                     _detail('Pellet size', product.pelletSize!),
-                  if (product.price != null)
-                    _detail('Price', product.price!.toStringAsFixed(2)),
-                  if (product.barcode != null)
-                    _detail('Barcode', product.barcode!),
                   if (product.tags.isNotEmpty)
                     _detail('Tags', product.tags.join(', ')),
                 ],
@@ -263,7 +238,7 @@ class ProductDetailScreen extends ConsumerWidget {
                   final ok = await confirm(
                     context,
                     title: 'Delete ${product.title}?',
-                    message: 'Removes it from all devices.',
+                    message: 'Removes it and where it is, on all devices.',
                     action: 'Delete',
                     destructive: true,
                   );
@@ -284,7 +259,7 @@ class ProductDetailScreen extends ConsumerWidget {
                     ),
                   );
                 },
-                child: const Text('Delete'),
+                child: const Text('Delete product'),
               ),
             ),
           ],
@@ -293,14 +268,7 @@ class ProductDetailScreen extends ConsumerWidget {
     );
   }
 
-  bool _hasDetails(Product p) =>
-      p.expiresOn != null ||
-      p.openedOn != null ||
-      p.lot != null ||
-      p.pelletSize != null ||
-      p.price != null ||
-      p.barcode != null ||
-      p.tags.isNotEmpty;
+  bool _hasDetails(Product p) => p.pelletSize != null || p.tags.isNotEmpty;
 
   Widget _detail(String title, String value) => Builder(
     builder: (context) => PasListRow(
@@ -319,94 +287,6 @@ class ProductDetailScreen extends ConsumerWidget {
     padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
     child: child,
   );
-}
-
-class _ReorderCard extends ConsumerWidget {
-  const _ReorderCard({required this.product});
-
-  final Product product;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.pasColors;
-    final service = ref.read(inventoryServiceProvider);
-    final viewOnly = ref.watch(viewOnlyProvider);
-    final status = switch (product.reorder) {
-      ReorderState.none => 'Not on list',
-      ReorderState.needed => 'To buy',
-      ReorderState.ordered => 'Ordered',
-    };
-    final url = Uri.tryParse(product.vendorUrl ?? '');
-
-    return PasCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            status,
-            style: PasTypography.bodyLarge.copyWith(color: colors.evidenceText),
-          ),
-          if (product.vendor != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                'From ${product.vendor}',
-                style: PasTypography.bodySmall.copyWith(
-                  color: colors.conclusionText,
-                ),
-              ),
-            ),
-          const SizedBox(height: PasSpacing.standard),
-          Wrap(
-            spacing: PasSpacing.compact,
-            runSpacing: PasSpacing.compact,
-            children: [
-              if (!viewOnly) ...[
-                switch (product.reorder) {
-                  ReorderState.none => PasOutlinedButton.icon(
-                    key: const ValueKey('to-buy'),
-                    dense: true,
-                    onPressed: () =>
-                        service.setReorder([product], ReorderState.needed),
-                    icon: Icons.add_shopping_cart,
-                    label: 'Add to list',
-                  ),
-                  ReorderState.needed => PasOutlinedButton.icon(
-                    key: const ValueKey('mark-ordered'),
-                    dense: true,
-                    onPressed: () =>
-                        service.setReorder([product], ReorderState.ordered),
-                    icon: Icons.local_shipping_outlined,
-                    label: 'Mark ordered',
-                  ),
-                  ReorderState.ordered => PasOutlinedButton.icon(
-                    key: const ValueKey('mark-received'),
-                    dense: true,
-                    onPressed: () => receiveProducts(context, ref, [product]),
-                    icon: Icons.inventory_outlined,
-                    label: 'Received',
-                  ),
-                },
-                if (product.reorder != ReorderState.none)
-                  TextButton(
-                    onPressed: () =>
-                        service.setReorder([product], ReorderState.none),
-                    child: const Text('Remove'),
-                  ),
-              ],
-              if (url != null && url.hasScheme)
-                TextButton.icon(
-                  onPressed: () =>
-                      launchUrl(url, mode: LaunchMode.externalApplication),
-                  icon: const Icon(Icons.open_in_new, size: 18),
-                  label: const Text('Buy again'),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 Map<String, List<Potency>> _byRemedy(List<Ingredient> ingredients) {

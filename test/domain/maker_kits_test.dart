@@ -1,5 +1,6 @@
 import 'package:aurum/domain/maker_kits.dart';
 import 'package:aurum/domain/potency.dart';
+import 'package:aurum/domain/product.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,13 +53,20 @@ void main() {
     }
   });
 
-  test('as a template, a kit fills slots 1 to N with its maker and form', () {
-    final template = _kit('helios-basic-36').template;
-    expect(template.slotCount, 36);
-    expect(template.slots.map((s) => s.slot), List.generate(36, (i) => i + 1));
-    expect(template.slots.first.title, 'Aconitum napellus 30C');
-    expect(template.slots.every((s) => s.maker == 'Helios'), isTrue);
-    expect(template.slots.every((s) => s.form == 'Pellets'), isTrue);
+  test('a kit fills slots 1 to N of its case with its maker and form', () {
+    var n = 0;
+    final products = _kit('helios-basic-36').products(
+      caseLocationId: 'case',
+      newId: () => 'p${n++}',
+      now: DateTime.utc(2026),
+    );
+    expect(products, hasLength(36));
+    expect(products.map((p) => p.places.single), [
+      for (var i = 1; i <= 36; i++) Stock(locationId: 'case', slot: i),
+    ]);
+    expect(products.first.title, 'Aconitum napellus 30C');
+    expect(products.every((p) => p.maker == 'Helios'), isTrue);
+    expect(products.every((p) => p.form == 'Pellets'), isTrue);
     expect(
       _kit('boiron-practical-homeopathy-home').potencies,
       '200CK, 30C, 6C, 12X, 6X',

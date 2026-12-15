@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 import '../domain/csv_codec.dart';
 import '../domain/inventory_rules.dart';
 import '../domain/location.dart';
@@ -22,6 +24,7 @@ Future<PreparedImport> prepareImport(
   List<ImportedRow> rows, {
   required InventoryService service,
   required List<Location> existingLocations,
+  List<Product> existingProducts = const [],
   required DateTime now,
 }) async {
   final known = [...existingLocations];
@@ -75,33 +78,67 @@ Future<PreparedImport> prepareImport(
   }
 
   final products = <Product>[];
+  final taken = <String, Set<int>>{};
   for (final row in rows) {
     final locationId = await resolve(row.locationPath);
-    var product = Product.fromJson({
-      ...row.fields,
-      'id': service.newId(),
-      'locationId': locationId,
-      'createdAt': now.toUtc().toIso8601String(),
-      'updatedAt': now.toUtc().toIso8601String(),
-    });
     final location = known.where((l) => l.id == locationId).firstOrNull;
-    final slot = product.slot;
-    if (slot != null &&
-        (location == null || !location.isCase || slot > location.slotCount!)) {
+    final count = (row.fields['quantity'] as int?) ?? 1;
+    var slot = row.fields['slot'] as int?;
+    if (slot != null && (location == null || !location.isCase)) {
       notes.add(
         'Row ${row.rowNumber}: ${location?.name ?? 'the location'} has no '
         'slot $slot; slot left blank.',
       );
-      product = product.copyWith(slot: () => null);
+      slot = null;
     }
-    products.add(product);
+    if (location != null && location.isCase) {
+      // In a case everything has a slot: the one given if it exists,
+      // else the next one free.
+      final used = taken.putIfAbsent(
+        location.id,
+        () => slotOccupancy(location, existingProducts).keys.toSet(),
+      );
+      if (slot != null && slot > location.slotCount!) {
+        notes.add(
+          'Row ${row.rowNumber}: ${location.name} has no slot $slot; '
+          'put in the next free slot.',
+        );
+        slot = null;
+      }
+      slot ??= [
+        for (var s = 1; s <= location.slotCount!; s++)
+          if (!used.contains(s)) s,
+      ].firstOrNull;
+      if (slot == null) {
+        notes.add(
+          'Row ${row.rowNumber}: ${location.name} is full; added without a '
+          'location.',
+        );
+      } else {
+        used.add(slot);
+      }
+    }
+    final placed = location != null && location.isCase && slot == null
+        ? null
+        : locationId;
+    products.add(
+      Product.fromJson({
+        ...row.fields,
+        'id': service.newId(),
+        'places': count < 1
+            ? const []
+            : [Stock(locationId: placed, slot: slot, count: count).toJson()],
+        'createdAt': now.toUtc().toIso8601String(),
+        'updatedAt': now.toUtc().toIso8601String(),
+      }),
+    );
   }
   return PreparedImport(products, notes);
 }
 
 /// What an import would do: products that are new, and products already in
-/// the inventory (the same thing in the same place and slot; see
-/// sameStock), each paired with the one it matches.
+/// the inventory (see matchingProduct), each paired with the one it
+/// matches.
 class ImportPlan {
   ImportPlan(this.newProducts, this.matches);
 
@@ -109,25 +146,25 @@ class ImportPlan {
   final List<(Product incoming, Product existing)> matches;
 }
 
-/// Sorts [incoming] against [existing]. Identical rows in the file become
-/// one product with their quantities added: two rows of the same bottle
-/// are two bottles.
+/// Sorts [incoming] against [existing]. Rows in the file for the same
+/// product become one product with all their places: an export has one row
+/// per place.
 ImportPlan planImport(List<Product> incoming, List<Product> existing) {
   final combined = <Product>[];
   for (final product in incoming) {
-    final twin = sameStock(combined, product);
+    final twin = matchingProduct(combined, product);
     if (twin == null) {
       combined.add(product);
     } else {
       combined[combined.indexOf(twin)] = twin.copyWith(
-        quantity: twin.quantity + product.quantity,
+        places: tidyPlaces([...twin.places, ...product.places]),
       );
     }
   }
   final newProducts = <Product>[];
   final matches = <(Product, Product)>[];
   for (final product in combined) {
-    final match = sameStock(existing, product);
+    final match = matchingProduct(existing, product);
     if (match == null) {
       newProducts.add(product);
     } else {

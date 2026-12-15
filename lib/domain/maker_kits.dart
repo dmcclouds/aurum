@@ -1,6 +1,5 @@
 import 'package:meta/meta.dart';
 
-import 'case_template.dart';
 import 'potency.dart';
 import 'product.dart';
 
@@ -45,24 +44,26 @@ class MakerKit {
     return seen.join(', ');
   }
 
-  /// The kit as a case template, ready to fill a case: one slot per bottle.
-  CaseTemplate get template => CaseTemplate(
-    id: 'kit:$id',
-    name: title,
-    slotCount: remedies.length,
-    slots: [
-      for (final (index, (name, potency)) in remedies.indexed)
-        TemplateSlot(
-          slot: index + 1,
-          kind: ProductKind.single,
-          name: name,
-          potency: Potency.tryParse(potency),
-          maker: maker,
-          form: form,
-        ),
-    ],
-    updatedAt: DateTime.utc(2026, 12, 14),
-  );
+  /// The kit's bottles as products in [caseLocationId], one per slot in
+  /// the maker's order.
+  List<Product> products({
+    required String caseLocationId,
+    required String Function() newId,
+    required DateTime now,
+  }) => [
+    for (final (index, (name, potency)) in remedies.indexed)
+      Product(
+        id: newId(),
+        kind: ProductKind.single,
+        name: name,
+        potency: Potency.tryParse(potency),
+        maker: maker,
+        form: form,
+        places: [Stock(locationId: caseLocationId, slot: index + 1)],
+        createdAt: now,
+        updatedAt: now,
+      ),
+  ];
 }
 
 /// Where the contents come from, and when they were read.

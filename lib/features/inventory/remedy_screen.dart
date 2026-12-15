@@ -14,7 +14,7 @@ import '../product/quick_actions.dart';
 import 'remedy_list.dart';
 
 /// Everything held of one remedy: its products grouped by potency, each
-/// with its own place and level.
+/// with where it is.
 class RemedyScreen extends ConsumerWidget {
   const RemedyScreen({required this.name, super.key});
 
@@ -25,7 +25,6 @@ class RemedyScreen extends ConsumerWidget {
     final colors = context.pasColors;
     final all = ref.watch(productsProvider).value ?? const <Product>[];
     final tree = ref.watch(locationTreeProvider);
-    final now = ref.watch(clockProvider)();
     final products = all.where((p) => p.name == name).toList();
     // Combinations with this remedy among their ingredients.
     final alsoIn = [
@@ -52,7 +51,11 @@ class RemedyScreen extends ConsumerWidget {
       });
     final headed = keys.any((k) => k != null);
 
-    final places = products.map((p) => p.locationId).nonNulls.toSet().length;
+    final places = products
+        .expand((p) => p.locationIds)
+        .nonNulls
+        .toSet()
+        .length;
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -112,19 +115,15 @@ class RemedyScreen extends ConsumerWidget {
                               in byPotency[potency]!.indexed) ...[
                             if (i > 0)
                               Divider(height: 1, color: colors.divider),
-                            SwipeToDelete(
+                            ProductRow(
+                              key: ValueKey('product-${product.id}'),
                               product: product,
-                              child: ProductRow(
-                                key: ValueKey('product-${product.id}'),
-                                product: product,
-                                locations: tree,
-                                now: now,
-                                underRemedy: true,
-                                onTap: () =>
-                                    context.push('/product/${product.id}'),
-                                onLongPress: () =>
-                                    showProductMenu(context, ref, product),
-                              ),
+                              locations: tree,
+                              underRemedy: true,
+                              onTap: () =>
+                                  context.push('/product/${product.id}'),
+                              onLongPress: () =>
+                                  showProductMenu(context, ref, product),
                             ),
                           ],
                         ],
@@ -145,18 +144,14 @@ class RemedyScreen extends ConsumerWidget {
                           for (final (i, product) in alsoIn.indexed) ...[
                             if (i > 0)
                               Divider(height: 1, color: colors.divider),
-                            SwipeToDelete(
+                            ProductRow(
+                              key: ValueKey('also-in-${product.id}'),
                               product: product,
-                              child: ProductRow(
-                                key: ValueKey('also-in-${product.id}'),
-                                product: product,
-                                locations: tree,
-                                now: now,
-                                onTap: () =>
-                                    context.push('/product/${product.id}'),
-                                onLongPress: () =>
-                                    showProductMenu(context, ref, product),
-                              ),
+                              locations: tree,
+                              onTap: () =>
+                                  context.push('/product/${product.id}'),
+                              onLongPress: () =>
+                                  showProductMenu(context, ref, product),
                             ),
                           ],
                         ],

@@ -1,0 +1,283 @@
+import 'package:aurum/domain/location.dart';
+import 'package:aurum/domain/potency.dart';
+import 'package:aurum/domain/product.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+import '../support/harness.dart';
+
+final _t = DateTime.utc(2026);
+
+Future<void> _places(TestApp app) async {
+  await app.repo.saveLocation(
+    Location(id: 'k', name: 'Kitchen', createdAt: _t, updatedAt: _t),
+  );
+  await app.repo.saveLocation(
+    Location(id: 'car', name: 'Car', createdAt: _t, updatedAt: _t),
+  );
+}
+
+Product _arnica({List<Stock> places = const [Stock(locationId: 'k')]}) =>
+    testProduct(
+      'a',
+      'Arnica montana',
+      potency: '30C',
+    ).copyWith(maker: () => 'Boiron', places: places);
+
+/// Adds Arnica montana 30C from Boiron in [place] through the Add screen,
+/// stopping before Save.
+Future<void> _addArnica(WidgetTester tester, String place) async {
+  await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+  await enter(tester, fieldIn(const ValueKey('name')), 'Arnica montana');
+  await enter(tester, fieldIn(const ValueKey('potency')), '30C');
+  await enter(tester, fieldIn(const ValueKey('maker')), 'Boiron');
+  await tapAndSettle(tester, find.byKey(const ValueKey('place-name-0')));
+  await tapAndSettle(tester, find.text(place).last);
+}
+
+void main() {
+  testWidgets('adding what you already have adds to it, wherever it goes; '
+      'Save as new product keeps it apart', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(
+      _arnica(places: const [Stock(locationId: 'k', count: 2)]),
+    );
+    await app.launch(tester);
+
+    await _addArnica(tester, 'Car');
+    expect(find.text('You have this'), findsOneWidget);
+    expect(find.text('Saving adds to it.'), findsOneWidget);
+    // What it already has, then the new place.
+    expect(find.text('Kitchen · 2'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-plus-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    var products = await app.repo.products();
+    expect(products, hasLength(1), reason: 'no second entry');
+    expect(products.single.places, const [
+      Stock(locationId: 'k', count: 2),
+      Stock(locationId: 'car', count: 2),
+    ]);
+    expect(find.text('Arnica montana 30C · 4 in all'), findsOneWidget);
+
+    await _addArnica(tester, 'Kitchen');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save-as-new')));
+    expect(find.text('You have this'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    products = await app.repo.products();
+    expect(products, hasLength(2));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('another maker is not the same product', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(_arnica());
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Arnica montana');
+    await enter(tester, fieldIn(const ValueKey('potency')), '30C');
+    await enter(tester, fieldIn(const ValueKey('maker')), 'Helios');
+    expect(find.text('You have this'), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('− and + change one place; the last one going says Out, with '
+      'Undo and Reorder', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(
+      _arnica(
+        places: const [
+          Stock(locationId: 'k', count: 2),
+          Stock(locationId: 'car'),
+        ],
+      ),
+    );
+    await app.launch(tester);
+    await showProducts(tester);
+    expect(find.text('Kitchen 2 · +1 more'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    expect(find.text('3 in all'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-plus-1')));
+    expect((await app.repo.product('a'))!.places.last.count, 2);
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-1')));
+    expect((await app.repo.product('a'))!.places, const [
+      Stock(locationId: 'k', count: 2),
+    ]);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-0')));
+    var product = (await app.repo.product('a'))!;
+    expect(product.isOut, isTrue, reason: 'kept, with none left');
+    expect(product.reorder, ReorderState.none, reason: 'offered, not done');
+    expect(
+      find.text('Arnica montana 30C: out · Removed from Kitchen'),
+      findsOne,
+    );
+    expect(find.byKey(const ValueKey('detail-out')), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('message-Reorder')));
+    product = (await app.repo.product('a'))!;
+    expect(product.reorder, ReorderState.needed);
+    expect(product.lastPlace, const Stock(locationId: 'k'));
+
+    await goBack(tester);
+    expect(find.byKey(const ValueKey('out-label')), findsOneWidget);
+    expect(find.text('To buy'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Move asks how many only when there is more than one', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(
+      _arnica(places: const [Stock(locationId: 'k', count: 3)]),
+    );
+    await app.launch(tester);
+    await showProducts(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('move-0')));
+    expect(find.text('How many?'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('quantity-minus-how-many')),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('how-many-ok')));
+    await tapAndSettle(tester, find.text('Car').last);
+    expect((await app.repo.product('a'))!.places, const [
+      Stock(locationId: 'k'),
+      Stock(locationId: 'car', count: 2),
+    ]);
+    expect(find.text('Moved to Car'), findsOneWidget);
+
+    // One in the kitchen: straight to where.
+    await tapAndSettle(tester, find.byKey(const ValueKey('move-0')));
+    expect(find.text('How many?'), findsNothing);
+    await tapAndSettle(tester, find.text('Car').last);
+    expect((await app.repo.product('a'))!.places, const [
+      Stock(locationId: 'car', count: 3),
+    ]);
+
+    await tapAndSettle(tester, find.text('Undo'));
+    expect((await app.repo.product('a'))!.places, hasLength(2));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Add to another place keeps some somewhere else', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(_arnica());
+    await app.launch(tester);
+    await showProducts(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-place')));
+    await tapAndSettle(tester, find.text('Car').last);
+    expect((await app.repo.product('a'))!.places, const [
+      Stock(locationId: 'k'),
+      Stock(locationId: 'car'),
+    ]);
+    expect(find.text('2 in all'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the count includes every one', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', potency: '30C', count: 5),
+      testProduct('b', 'Belladonna', potency: '30C', count: 5),
+      testProduct('c', 'Sepia', potency: '200C', count: 5),
+    ]);
+    await app.launch(tester);
+
+    expect(find.text('15 products'), findsOneWidget);
+    await showProducts(tester);
+    expect(find.text('15 products'), findsOneWidget);
+
+    await enter(tester, find.byType(EditableText).first, 'sepia');
+    expect(find.text('5 of 15 products'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a remedy card says what a product without a potency is', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('m', 'Calendula officinalis').copyWith(
+        maker: () => 'Weleda',
+        form: () => 'Mother tincture',
+        sizeAmount: () => 30,
+        sizeUnit: () => 'ml',
+      ),
+      Product(
+        id: 'g',
+        kind: ProductKind.combination,
+        name: 'Arnicare',
+        ingredients: [
+          Ingredient(name: 'Arnica montana', potency: Potency.tryParse('1X')),
+        ],
+        createdAt: _t,
+        updatedAt: _t,
+      ),
+    ]);
+    await app.launch(tester);
+
+    expect(find.text('Weleda · Mother tincture · 30 ml'), findsOneWidget);
+    await showProducts(tester);
+    expect(find.text('1 remedy'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('two makers of one remedy and potency are separate products, '
+      'told apart by maker and size', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('b', 'Arnica montana', potency: '200C').copyWith(
+        maker: () => 'Boiron',
+        form: () => 'Pellets',
+        sizeAmount: () => 80,
+        sizeUnit: () => 'count',
+      ),
+      testProduct('h', 'Arnica montana', potency: '200C', count: 2).copyWith(
+        maker: () => 'Helios',
+        form: () => 'Pellets',
+        sizeAmount: () => 270,
+        sizeUnit: () => 'count',
+      ),
+    ]);
+    await app.launch(tester);
+    expect(find.text('200C ×3'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Arnica montana'));
+    expect(find.text('200C · 3'), findsOneWidget);
+    expect(find.text('Boiron · Pellets · 80 pieces'), findsOneWidget);
+    expect(
+      find.text('Helios · Pellets · 270 pieces, 2 of them'),
+      findsOneWidget,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a potency with none left is marked out on its card', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('a', 'Sepia', potency: '30C', count: 0),
+      testProduct('b', 'Sepia', potency: '200C'),
+    ]);
+    await app.launch(tester);
+    expect(find.byKey(const ValueKey('pill-dot-out')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+}

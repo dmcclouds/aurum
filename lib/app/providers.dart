@@ -8,12 +8,10 @@ import '../application/sharing.dart';
 import '../application/sync_engine.dart';
 import '../data/inventory_repository.dart';
 import '../domain/barcode_entry.dart';
-import '../domain/case_template.dart';
 import '../domain/inventory_filter.dart';
 import '../domain/location.dart';
 import '../domain/potency.dart';
 import '../domain/product.dart';
-import '../domain/saved_view.dart';
 import 'services.dart';
 
 /// Provided once at launch (or by a test) through `ProviderScope.overrides`.
@@ -31,14 +29,6 @@ final inventoryServiceProvider = Provider<InventoryService>(
 
 /// The current time; overridden in tests.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
-
-/// Whether expiry reminders are on, on this device. Off by default.
-final expiryRemindersOnProvider = StreamProvider<bool>(
-  (ref) => ref
-      .watch(repositoryProvider)
-      .watchSetting(AppServices.expiryRemindersKey)
-      .map((value) => value == 'true'),
-);
 
 /// Where cases show as a list of slots instead of a grid, on this device.
 const caseAsListKey = 'cases.asList';
@@ -81,14 +71,6 @@ final barcodesProvider = StreamProvider<List<BarcodeEntry>>(
   (ref) => ref.watch(repositoryProvider).watchBarcodes(),
 );
 
-final templatesProvider = StreamProvider<List<CaseTemplate>>(
-  (ref) => ref.watch(repositoryProvider).watchTemplates(),
-);
-
-final savedViewsProvider = StreamProvider<List<SavedView>>(
-  (ref) => ref.watch(repositoryProvider).watchSavedViews(),
-);
-
 final locationTreeProvider = Provider<LocationTree>(
   (ref) => LocationTree(ref.watch(locationsProvider).value ?? const []),
 );
@@ -110,11 +92,6 @@ final syncStateProvider = StreamProvider<SyncState>((ref) async* {
 final ownMakersProvider = Provider<List<String>>((ref) {
   final products = ref.watch(productsProvider).value ?? const [];
   return _byUse(products.map((p) => p.maker));
-});
-
-final ownVendorsProvider = Provider<List<String>>((ref) {
-  final products = ref.watch(productsProvider).value ?? const [];
-  return _byUse(products.map((p) => p.vendor));
 });
 
 final ownTagsProvider = Provider<List<String>>((ref) {
@@ -176,40 +153,27 @@ List<String> _byUse(Iterable<String?> values) {
 
 // ------------------------------------------------------ inventory view state
 
-/// What the inventory list is showing: search, filters, sort and grouping.
+/// What the inventory list is showing: search, filters and grouping.
 class InventoryViewState {
   const InventoryViewState({
     this.filter = InventoryFilter.empty,
-    this.sort = InventorySort.name,
     this.grouped = true,
-    this.activeViewId,
   });
 
   final InventoryFilter filter;
-  final InventorySort sort;
 
   /// Shows one card per remedy with its potencies (Remedies), rather than
   /// every product (Products). Remedies is the default.
   final bool grouped;
 
-  /// The saved view currently applied, if the filter still matches it.
-  final String? activeViewId;
-
-  InventoryViewState copyWith({
-    InventoryFilter? filter,
-    InventorySort? sort,
-    bool? grouped,
-    String? Function()? activeViewId,
-  }) => InventoryViewState(
-    filter: filter ?? this.filter,
-    sort: sort ?? this.sort,
-    grouped: grouped ?? this.grouped,
-    activeViewId: activeViewId == null ? this.activeViewId : activeViewId(),
-  );
+  InventoryViewState copyWith({InventoryFilter? filter, bool? grouped}) =>
+      InventoryViewState(
+        filter: filter ?? this.filter,
+        grouped: grouped ?? this.grouped,
+      );
 }
 
 class InventoryViewController extends Notifier<InventoryViewState> {
-  static const _sortKey = 'ui.sort';
   static const _groupedKey = 'ui.grouped';
 
   @override
@@ -218,16 +182,11 @@ class InventoryViewController extends Notifier<InventoryViewState> {
     return const InventoryViewState();
   }
 
-  /// Sort and grouping are remembered between launches; filters are not,
-  /// so the app always opens on the whole inventory.
+  /// Grouping is remembered between launches; filters are not, so the app
+  /// always opens on the whole inventory.
   Future<void> _restore() async {
-    final repo = ref.read(repositoryProvider);
-    final sort = await repo.setting(_sortKey);
-    final grouped = await repo.setting(_groupedKey);
-    state = state.copyWith(
-      sort: InventorySort.values.where((s) => s.name == sort).firstOrNull,
-      grouped: grouped != 'false',
-    );
+    final grouped = await ref.read(repositoryProvider).setting(_groupedKey);
+    state = state.copyWith(grouped: grouped != 'false');
   }
 
   void setQuery(String query) =>
@@ -235,32 +194,17 @@ class InventoryViewController extends Notifier<InventoryViewState> {
 
   void setFilter(InventoryFilter filter) => state = state.copyWith(
     filter: filter.copyWith(query: state.filter.query),
-    activeViewId: () => null,
   );
-
-  void setSort(InventorySort sort) {
-    state = state.copyWith(sort: sort);
-    ref.read(repositoryProvider).setSetting(_sortKey, sort.name);
-  }
 
   void setGrouped(bool grouped) {
     state = state.copyWith(grouped: grouped);
     ref.read(repositoryProvider).setSetting(_groupedKey, '$grouped');
   }
 
-  void applyView(SavedView view) => state = state.copyWith(
-    filter: view.filter,
-    sort: view.sort,
-    activeViewId: () => view.id,
-  );
-
   void applyFilter(InventoryFilter filter) =>
-      state = state.copyWith(filter: filter, activeViewId: () => null);
+      state = state.copyWith(filter: filter);
 
-  void clear() => state = state.copyWith(
-    filter: InventoryFilter.empty,
-    activeViewId: () => null,
-  );
+  void clear() => state = state.copyWith(filter: InventoryFilter.empty);
 }
 
 final inventoryViewProvider =
@@ -268,7 +212,7 @@ final inventoryViewProvider =
       InventoryViewController.new,
     );
 
-/// The inventory after search, filters and sort.
+/// The inventory after search and filters, A to Z.
 final visibleProductsProvider = Provider<List<Product>>((ref) {
   final products = ref.watch(productsProvider).value ?? const [];
   final view = ref.watch(inventoryViewProvider);
@@ -276,8 +220,6 @@ final visibleProductsProvider = Provider<List<Product>>((ref) {
     products,
     filter: view.filter,
     locations: ref.watch(locationTreeProvider),
-    now: ref.watch(clockProvider)(),
-    sort: view.sort,
   );
 });
 

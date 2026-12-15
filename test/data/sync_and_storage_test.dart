@@ -2,6 +2,7 @@ import 'package:aurum/application/inventory_service.dart';
 import 'package:aurum/application/sync_engine.dart';
 import 'package:aurum/data/inventory_repository.dart';
 import 'package:aurum/domain/location.dart';
+import 'package:aurum/domain/maker_kits.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,12 @@ void main() {
             maker: () => 'Boiron',
             tags: ['travel'],
             notes: () => 'Blue tube',
-            price: () => 7.5,
+            pelletSize: () => '#10',
+            places: const [
+              Stock(locationId: 'kitchen', count: 2),
+              Stock(locationId: 'case', slot: 3),
+            ],
+            lastPlace: () => const Stock(locationId: 'car'),
           );
       await repo.saveProduct(product);
       expect(await repo.product('p1'), product);
@@ -29,7 +35,7 @@ void main() {
       final (repo, db) = memoryRepository(TestClock());
       addTearDown(db.close);
       await repo.saveProducts([
-        testProduct('a', 'Sepia', level: StockLevel.empty),
+        testProduct('a', 'Sepia', count: 0),
         testProduct('b', 'Sulphur'),
       ]);
       expect(await repo.productCount(), 2);
@@ -100,9 +106,10 @@ void main() {
       ]);
       pro = false;
       final p = (await repo.product('3'))!;
-      await service.setLevel(p, StockLevel.low);
+      final out = await service.removeOne(p, p.places.single);
+      await service.setReorder([out], ReorderState.needed);
       final updated = (await repo.product('3'))!;
-      expect(updated.level, StockLevel.low);
+      expect(updated.isOut, isTrue);
       expect(updated.reorder, ReorderState.needed);
     });
 
@@ -126,20 +133,21 @@ void main() {
       },
     );
 
-    test('receiving an order restocks and moves the product', () async {
-      final p = testProduct(
-        'a',
-        'Sepia',
-        level: StockLevel.empty,
-      ).copyWith(reorder: ReorderState.ordered);
-      await repo.saveProduct(p);
-      await service.receive([p], locationId: 'shelf');
-      final after = (await repo.product('a'))!;
-      // A new one replaces the empty one; nobody has said how full it is.
-      expect(after.level, null);
-      expect(after.reorder, ReorderState.none);
-      expect(after.locationId, 'shelf');
-    });
+    test(
+      'receiving an order restocks where asked and clears the list',
+      () async {
+        final p = testProduct(
+          'a',
+          'Sepia',
+          count: 0,
+        ).copyWith(reorder: ReorderState.needed);
+        await repo.saveProduct(p);
+        await service.receive(p, locationId: 'shelf', count: 2);
+        final after = (await repo.product('a'))!;
+        expect(after.reorder, ReorderState.none);
+        expect(after.places, const [Stock(locationId: 'shelf', count: 2)]);
+      },
+    );
 
     test('deleting a place moves its contents up a level', () async {
       final home = await service.createLocation(name: 'Home');
@@ -157,42 +165,55 @@ void main() {
       );
       await service.deleteLocation(caseB);
       final after = (await repo.product('a'))!;
-      expect(after.locationId, home.id);
-      expect(after.slot, isNull);
+      expect(after.places, [Stock(locationId: home.id)]);
       final locations = LocationTree(await repo.locations());
       expect(locations[inner.id]!.parentId, home.id);
       expect(locations[caseB.id], isNull);
     });
 
-    test('a template fills only the empty slots of a case', () async {
-      pro = true;
-      final caseA = await service.createLocation(name: 'Case A', slotCount: 5);
-      await service.addProducts([
-        testProduct(
-          '1',
-          'Arnica montana',
-          potency: '30C',
-          locationId: caseA.id,
-          slot: 1,
-        ),
-        testProduct(
-          '2',
-          'Belladonna',
-          potency: '30C',
-          locationId: caseA.id,
-          slot: 2,
+    test('deleting a place with its contents trims products kept elsewhere '
+        'too', () async {
+      final shelf = await service.createLocation(name: 'Shelf');
+      await repo.saveProducts([
+        testProduct('only', 'Sepia', locationId: shelf.id),
+        testProduct('both', 'Sulphur', locationId: shelf.id).copyWith(
+          places: [
+            Stock(locationId: shelf.id),
+            const Stock(locationId: 'car'),
+          ],
         ),
       ]);
-      final template = await service.saveCaseAsTemplate(caseA, 'Travel');
-      final caseB = await service.createLocation(name: 'Case B', slotCount: 5);
-      await repo.saveProduct(
-        testProduct('x', 'Sepia', locationId: caseB.id, slot: 2),
-      );
-      final outcome = await service.fillCaseFromTemplate(template, caseB);
-      final added = (outcome as Added).products;
-      expect(added.single.slot, 1);
-      expect(added.single.name, 'Arnica montana');
+      await service.deleteLocationWithContents(shelf);
+      expect(await repo.product('only'), isNull);
+      expect((await repo.product('both'))!.places, const [
+        Stock(locationId: 'car'),
+      ]);
     });
+
+    test(
+      'a kit adds to a remedy already owned instead of a second one',
+      () async {
+        pro = true;
+        await service.addProducts([
+          testProduct(
+            'mine',
+            'Aconitum napellus',
+            potency: '30C',
+            locationId: 'k',
+          ).copyWith(maker: () => 'Helios', form: () => 'Pellets'),
+        ]);
+        final kit = makerKits.firstWhere((k) => k.id == 'helios-basic-36');
+        final caseA = await service.createLocation(name: 'Kit', slotCount: 36);
+        final outcome = await service.addKit(kit, caseA);
+        expect((outcome as Added).products, hasLength(36));
+        expect(await repo.productCount(), 36);
+        final mine = (await repo.product('mine'))!;
+        expect(mine.places, [
+          const Stock(locationId: 'k'),
+          Stock(locationId: caseA.id, slot: 1),
+        ]);
+      },
+    );
   });
 
   group('sync', () {

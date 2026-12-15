@@ -25,8 +25,9 @@ before each release.
 - [ ] Read label from a photo-library image works (Photos, on the label camera).
 - [ ] The label camera shows a frame with dimmed surroundings. Text outside the frame (a second
       label, a shelf tag) is not read; text slightly over the edge still is.
-- [ ] Scan a product you own: Empty / Used one, Low and Add to list work from the sheet, and the
-      result shows in the sheet with Undo. Press and hold the row for the full menu.
+- [ ] Scan a product you own: the sheet says how many you have and where, with − and + beside each
+      location, Move…, Add to Reorder list and Open product. Taking the last one shows "…: out"
+      in the sheet with Undo and Reorder.
 - [ ] Press and hold a product on a remedy page opens the menu (with a haptic), not the product.
 - [ ] The barcode scanner only scans a barcode inside its frame: hold two tubes so one code is
       outside the frame and check the inside one is the one found.
@@ -44,29 +45,40 @@ before each release.
 - [ ] The home-screen icon is the gold corked vial with an "Au" label on a charcoal gradient. It still reads as
       a remedy vial at the smallest size (Settings and Spotlight).
 
-## Quantity and the two views
-- [ ] The Inventory tab opens on Remedies. Each remedy shows only the potencies held, coloured by
-      level. Tapping one opens its page, grouped by potency, with each product's place.
-- [ ] Products lists every product and sorts. The choice is remembered after quitting the app.
-- [ ] On a product, − and + change the quantity; tapping the number lets you type 40.
-- [ ] With a quantity of 3, tap Empty: "Next one opened · 2 left" appears, the level is cleared,
-      and Undo puts it back.
-- [ ] A new product has no level, and no level badge shows anywhere. Tapping a level sets it;
-      tapping it again clears it.
-- [ ] Two makers of one remedy and potency (say Boiron 80 pieces, Helios 270) are two products. On
-      the remedy page each row leads with maker, form and size.
-- [ ] Add a product identical to one in the same place: "Already in inventory" offers to add it.
-      The same product in a different place is saved separately, with no question.
-- [ ] The count at the top includes quantities: three products of five show "15 products".
-- [ ] VoiceOver reads a product with a quantity as "…, 3 of them".
+## Places, counts and the two views
+- [ ] The Inventory tab opens on Remedies. Each remedy shows only the potencies held; one with none
+      left has a dot. Tapping one opens its page, grouped by potency, with each product's place.
+- [ ] Products lists every product A to Z. A product in several places reads "Kitchen 4 · +2
+      more"; one with none reads Out. The view choice is remembered after quitting the app.
+- [ ] On a product, − and + beside a location change only that location; tapping the number lets
+      you type 40. "N in all" adds them up.
+- [ ] Taking the last one: the product stays (notes, barcode kept) and shows Out; the message reads
+      "…: out · Removed from Kitchen" with Undo and Reorder. Reorder puts it on the list.
+- [ ] Move… on a location with 3 asks How many?; with 1 it goes straight to where. Undo puts it
+      back.
+- [ ] Add to another place, then Received on the Reorder list: it starts where the last one was.
+- [ ] Add something you have (same remedy, potency, maker): "You have this · Saving adds to it."
+      shows with its current locations; saving adds the new location. "Save as new product
+      instead" keeps it separate. Another maker or size is not a match.
+- [ ] The count at the top includes every one: three products of five show "15 products".
+- [ ] VoiceOver reads a product with several as "…, 3 of them", and each − and + names its
+      location.
 
 ## Places and cases
-- [ ] Create a case with 50 slots. The grid is readable, and tapping an empty slot adds into it.
+- [ ] Create a case with 50 slots. The grid shows Arn., Nat-m. and so on for single remedies, and
+      full names for combinations and others; VoiceOver reads the full name.
+- [ ] Tap an empty slot: Your products comes first with search, then New product. A product kept
+      elsewhere asks "Also in Kitchen": Moved from Kitchen, or Add new.
+- [ ] Press and hold a filled slot: Remove (frees slot), Move…, Add to Reorder list, Open product.
+      No Delete.
+- [ ] Add from inside a case suggests "Slot N · next free"; a full case asks for a slot to share.
 - [ ] "Save and add another" moves on to the next free slot.
+- [ ] Turning a plain location with products into a case gives them the free slots.
 
 ## Sync (two devices, same Apple ID)
 - [ ] Check the CloudKit Console's **Production** environment, not Development: it lists Product,
-      Location, Barcode, CaseTemplate and SavedView, each with a `payloadJSON` String field. If
+      Location and Barcode, each with a `payloadJSON` String field. (CaseTemplate and SavedView
+      from earlier builds can stay; nothing uses them.) If
       any is missing, every save of that type fails with "Cannot create new type X in production
       schema". Family sharing also needs `cloudkit.share` (fields `cloudkit.title`,
       `cloudkit.type` String, `cloudkit.thumbnailImageData` Bytes): Production never creates it, so add
@@ -105,23 +117,23 @@ of its own.
 - [ ] Places and a place's contents use rounded cards like the rest of the app. Kits and Find are
       labelled in words.
 - [ ] The tab and every label say Location, not Place.
-- [ ] Kits and a location's menu › Add a kit here: Located in is preset to the location you're in.
+- [ ] A location's menu has Edit location, Move contents and Delete location only.
 - [ ] With a filter on, the × on Filter clears it and leaves the search text.
-- [ ] Saving into a filled slot offers Keep both, Replace and Use slot N; Replace leaves the other
-      one in the case under Not in a slot.
-- [ ] Messages read short: the duplicate note says "Already have 1 · Kitchen".
+- [ ] Messages read short: "Arnica montana 30C · 4 in all", "Moved to Car".
 - [ ] Adding from the + inside a location opens Add with no glitch in the transition.
-- [ ] Swipe a product left: a red Delete shows; a swipe alone deletes nothing; Undo restores. It
-      doesn't fight the iOS back swipe or vertical scrolling. Works in Inventory, a location and a
-      remedy page; on the shopping list it reads Off list.
-- [ ] Press and hold a location row, a filled slot and a shopping list row: each opens its menu.
+- [ ] Swiping a product row does nothing. On the Reorder list, swipe left shows Off list; it doesn't
+      fight the iOS back swipe or vertical scrolling.
+- [ ] Press and hold a product row, a location row and a filled slot: each opens its menu. A product
+      row's menu has no Delete; Delete product is at the foot of its page and asks first.
+- [ ] Select › Move: "Move 3 products to Car?" moves every one of each, with Undo. Into a nearly
+      full case, the message says how many stayed.
 - [ ] Settings › Delete all data: Delete stays off until ERASE is typed. After it, a second device
       empties at its next sync; learned barcodes still fill a scan.
 - [ ] Settings › iCloud sync: on after a fresh install. Off asks first; edits made while off don't
       reach the other device, and appear there after turning it back on.
-- [ ] Import a CSV saved by Excel with semicolons (European region) and US dates like 12/2027: rows
-      and expiry dates come in. Import the same file again: Skip changes nothing.
-- [ ] Move a product into a filled slot: Keep both, Replace or Use slot N; Undo puts both back.
+- [ ] Import a CSV saved by Excel with semicolons (European region): rows come in. Import the same
+      file again: Skip changes nothing.
+- [ ] Move a product into a filled slot: both share it; Undo puts it back.
 - [ ] A 50-slot case: List shows one slot per row with full names; Grid marks a shared slot "+1
       more". The choice stays after leaving.
 - [ ] Type HemCalm, pick the Pellets suggestion, then choose Ointment: the remedies change to the
@@ -148,29 +160,31 @@ of its own.
 ## Potency chip colours
 
 - [ ] Chips are coloured by range (Ø, X, below 30C, 30C, 200C, 1M and up, LM) and read clearly in
-      light and dark mode. The Low and Empty dots stand out on every colour.
+      light and dark mode. The out dot stands out on every colour.
 
 ## Move contents
 
 - [ ] Place menu › Move contents moves every product and inner place to the chosen place, then asks
-      whether to delete the emptied one.
+      whether to delete the emptied one. Into a case too small, the rest stay and the message says
+      how many.
 
 ## Maker kits
 
 - [ ] Places › kit button lists Boiron, Helios and Washington Homeopathic kits. Adding one creates a
-      case with a slot per bottle, fills it, and opens it.
+      case with a slot per bottle, fills it, and opens it. A remedy you already have is added to
+      that product, not made a second time.
 - [ ] On the free version, a large kit offers Pro, or adding only what fits. Not now adds nothing,
       not even the case.
 - [ ] Deleting a place that holds anything offers Delete all, Keep products (or Keep contents), or Cancel.
 - [ ] Compare one real kit you own against its list. Note any slot-order differences.
 
-## Expiration reminders
+## After the places redesign (once, on test devices)
 
-- [ ] Reminders are off on a fresh install. Turning them on asks for notification permission once.
-- [ ] Denying permission leaves the switch off and says to allow it in the Settings app.
-- [ ] With a product expiring next month: set the phone's date to the 1st of that month, 8:59, and
-      wait. The notification arrives at 9:00 and names the product.
-- [ ] Turning reminders off removes pending ones (change the date again: nothing arrives).
+- [ ] Before installing this build, Settings › Delete all data on each test device (or delete and
+      reinstall), so no record in the old format is left. Expiry notifications scheduled by an
+      earlier build can no longer be cancelled from the app; deleting the app removes them.
+- [ ] The Reorder tab is one A to Z list with Received and Share list; Received asks how many and
+      where, then takes it off the list.
 
 ## Purchases (sandbox account)
 - [ ] Adding the 21st product shows the paywall with the App Store price.
@@ -187,6 +201,6 @@ of its own.
       from VeraLume once it reads the group.
 
 ## Sharing and export
-- [ ] Sharing the shopping list gives clean text in Messages and Notes.
-- [ ] An exported CSV opens correctly in Numbers and Excel, accents included, and imports back
-      with no changes.
+- [ ] Sharing the Reorder list gives clean text in Messages and Notes.
+- [ ] An exported CSV opens correctly in Numbers and Excel, accents included, with one row per
+      location a product is in, and imports back with no changes.

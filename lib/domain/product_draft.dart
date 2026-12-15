@@ -5,7 +5,7 @@ import 'potency.dart';
 import 'product.dart';
 
 /// Where a pre-filled draft came from, so the confirm screen can say so.
-enum DraftSource { typed, learnedBarcode, openFda, label, copy, template }
+enum DraftSource { typed, learnedBarcode, openFda, label, copy }
 
 /// The fields capture can fill in before the user confirms: what a product
 /// is, never where it is or how full it is.
@@ -42,7 +42,7 @@ class ProductDraft {
   );
 
   /// Adding to a remedy page's product: everything that says what the product is,
-  /// none of what is particular to the copied bottle (lot, dates, level).
+  /// none of what is particular to the copied bottle (where it is, how many).
   factory ProductDraft.copyOf(Product product) => ProductDraft(
     kind: product.kind,
     name: product.name,

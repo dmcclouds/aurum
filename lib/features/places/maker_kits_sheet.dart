@@ -112,8 +112,7 @@ Future<void> addMakerKit(
   if (!context.mounted) return;
   final added = await addWithPaywall(
     context,
-    ({partial = false}) =>
-        service.fillCaseFromTemplate(kit.template, location, partial: partial),
+    ({partial = false}) => service.addKit(kit, location, partial: partial),
   );
   if (added == null || added.isEmpty) {
     // Declined: leave nothing behind, not even the empty case.

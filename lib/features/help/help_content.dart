@@ -15,7 +15,7 @@ class HelpSection {
 const helpSections = <HelpSection>[
   HelpSection('What Aurum does', [
     'Aurum keeps track of the remedies you have: what each one is, where it '
-        'is, and how much is left. It does not suggest remedies or doses.',
+        'is, and how many. It does not suggest remedies or doses.',
   ]),
   HelpSection('Adding a remedy', [
     'Tap + and type the name. Abbreviations work: "arn" finds Arnica '
@@ -33,6 +33,9 @@ const helpSections = <HelpSection>[
         'field before saving.',
     'The chips under Potency and Form are the ones you use most. More… lists '
         'every form, and Other… adds your own.',
+    'If you already have it, Aurum says You have this, and saving adds to '
+        'it. Tap Save as new product instead to keep it separate, such as a '
+        'different batch you want to tell apart.',
     'Save and add another keeps the maker, form, size and location, and moves to '
         'the next free slot, so a shelf or a case goes in quickly.',
     'Choose Other at the top for supplements, flower essences and oils.',
@@ -56,91 +59,82 @@ const helpSections = <HelpSection>[
     'Remedies, at the top of the Inventory tab, shows each remedy once with '
         'a chip for each potency you have. ×3 means three bottles in all.',
     'Chips are coloured by range: Ø (mother tincture), X, below 30C, 30C, '
-        '200C, 1M and up, and LM. A dot marks one that is Low or Empty.',
+        '200C, 1M and up, and LM. A dot marks one that is out.',
     'CK is Korsakovian, as Boiron prints it: 200CK. Typing 200K works too.',
   ]),
-  HelpSection('Quantity', [
-    'Identical bottles in the same location are one product with a quantity. '
-        'Set it with − and + on the product, or tap the number to type it.',
-    'Adding something you already have in the same location asks whether to add '
-        'to it, so one thing is never two entries. The same remedy in another '
-        'location, or from another maker or in another size, is its own product.',
-    'The level is for the one in use. With more than one, setting Empty opens '
-        'the next: the quantity drops by one and the level is cleared.',
-    'The count at the top of the Inventory tab includes every bottle: three '
-        'products with a quantity of five each make 15.',
+  HelpSection('How many, and where', [
+    'Each product is one entry, however many you have and wherever they '
+        'are. Where it is lists each location with how many are there: '
+        'Kitchen 2, Travel kit slot 3.',
+    'Use − and + beside a location as you use one up or add one. Add to '
+        'another place keeps some somewhere else. Move… moves them, and asks '
+        'how many if there is more than one.',
+    'When the last one goes, the product shows Out and is kept, with its '
+        'notes and barcode. The message offers Reorder to put it on the list.',
+    'The count at the top of the Inventory tab includes every one: a product '
+        'with five in the kitchen and three in the car counts 8.',
   ]),
-  HelpSection('Levels and the Reorder list', [
-    'Level is optional. Set Full, Half, Low or Empty on the product with one '
-        'tap; tap it again to clear it. Only a level you set is shown.',
-    'Setting the last one of a product to Low or Empty adds it to the '
-        'Reorder list, on the Reorder tab. You can also add anything by hand.',
-    'On the list, tap Ordered when you order it and Received when it arrives, '
-        'and choose its location. An empty one is replaced and its level '
-        'cleared; otherwise the new one adds one to the quantity.',
-    'The list is grouped by shop. Share sends it as text. Add a "Link to buy '
-        'again" to a product to open its shop page from the list.',
-    'Products expiring within three months are shown under Expiring.',
-    'Expiration reminders are off unless you turn them on in Settings. Then, on '
-        'the 1st of a month, a notification lists what expires that month. '
-        'They are set on this device only.',
+  HelpSection('Reorder list', [
+    'Tap Add to Reorder list on a product, or Reorder when the last one '
+        'goes. The Reorder tab lists everything to buy, A to Z.',
+    'When it arrives, tap Received: choose how many and where they go. It '
+        'starts where the last one was, and the product comes off the list.',
+    'Swipe left to take something off the list. Share list sends it as text.',
   ]),
   HelpSection('Locations and cases', [
     'In Locations, tap + to add where you keep things. Locations can sit inside '
         'other locations, as deep as you like: Office › Cabinet › Top shelf. Set '
         'this with Located in.',
-    'Turn on Numbered slots for a case or box. The case shows every slot, with '
-        'the remedy in each and the empty ones marked. Tap an empty slot to '
-        'add a remedy to it. Aurum suggests the first free slot.',
+    'Turn on Numbered slots for a case or box. Everything in a case has a '
+        'slot. The grid shows the standard abbreviation of each remedy, such '
+        'as Arn. or Nat-m.; combinations and other products show their name.',
+    'Tap an empty slot to put one of your products there, or add a new one. '
+        'If that product is also somewhere else, choose Moved from there or '
+        'Add new. When you add to a case, Aurum suggests the next free slot; '
+        'when the case is full, choose a slot to share.',
+    'A slot can hold more than one product.',
+    'Press and hold a filled slot for Remove (frees the slot), Move…, Add to '
+        'Reorder list and Open product.',
     'List shows a case one slot per row, with full names; Grid shows it as '
         'the box looks. Aurum remembers your choice.',
-    'A slot can hold more than one. Saving or moving into a filled slot '
-        'asks: Keep '
-        'both, Replace (the other stays in the case, out of its slot) or the '
-        'next free slot.',
     'To rename a location or put it somewhere else, use Edit location; everything '
         'in it goes with it. To empty it into another location, use Move '
-        'contents. Into a case, remedies keep their slot numbers where those '
-        'are free.',
-    'Save a filled case as a template, then use Fill from a template on '
-        'another case to fill its empty slots in one step.',
+        'contents. Into a case, remedies fill the free slots; what does not '
+        'fit stays where it was, and Aurum says how many.',
     'Deleting a location that holds anything asks first. Delete all deletes '
         'what is in it too; Keep products moves them up one level.',
   ]),
   HelpSection('Kits', [
     'Have a kit from Boiron, Helios or Washington Homeopathic? Tap Kits in '
-        "Locations, or Add a kit here in a location's menu, and choose it. "
-        'Aurum adds it as a case with every remedy in its slot.',
+        'Locations and choose it. Aurum adds it as a case with every remedy '
+        'in its slot. A remedy you already have is added to that product.',
     "Slots follow the maker's list, which may differ from your case; move "
         'any remedy to its real slot. Check the contents against your kit.',
   ]),
   HelpSection('Finding things', [
-    'Search by any mix of words: "arnica 1m", "kitchen low" or "boiron 30c". '
+    'Search by any mix of words: "arnica 1m", "kitchen boiron" or "out". '
         'A potency in the search matches that potency exactly.',
-    'Filter narrows by status, type, potency, location, maker, form and tags. A '
-        'location includes everything inside it. The × on Filter clears '
-        'them all.',
-    'Save a filter as a view to come back to it with one tap. Press and hold a '
-        'view to rename or delete it.',
-    'Find, at the top of the Inventory tab, scans a barcode and shows where '
-        'that product is, or what it is if you have none. Tap Empty, Low or '
-        'Add to Reorder list right there; with spares, Used one opens the '
-        'next.',
+    'Filter narrows by To buy or Out, type, potency, location, maker, form '
+        'and tags. A location includes everything inside it. The × on Filter '
+        'clears them all.',
+    'Each product shows where most of it is, and how many other places: '
+        'Kitchen 4 · +2 more.',
+    'Find, at the top of the Inventory tab, scans a barcode and shows how '
+        'many you have and where, with − and + beside each location. Open '
+        'product shows the rest. If you have none, Add it adds it.',
   ]),
   HelpSection('Changing and deleting', [
-    'Open a product and tap Edit to change it. Delete is at the bottom of '
-        'its page.',
-    'Swipe a product left and tap Delete. On the Reorder list, the same '
-        'swipe takes it off the list.',
-    'Press and hold a product, a filled slot or a location for a quick '
-        'menu: level, quantity, move, the Reorder list, or delete. Delete '
-        'asks first, because it deletes the product, not just its slot.',
-    'To change or delete several at once, tap Select on the Inventory tab, '
-        'tap each one, then choose what to do.',
-    'After a delete, Undo puts it back.',
-    'To start over, Settings › Delete all data deletes every product, '
-        'location and template on all your devices. Type ERASE to confirm. '
-        'Barcodes Aurum has learned are kept.',
+    'Open a product and tap Edit to change it.',
+    'Press and hold a product for its locations with − and +, Move…, the '
+        'Reorder list and Open product.',
+    'To move or delete several at once, tap Select on the Inventory tab, '
+        'tap each one, then choose Move, Reorder or Delete. Move moves every '
+        'one of each product.',
+    'Delete product is at the bottom of its page. It asks first, and Undo '
+        'puts it back.',
+    'To start over, Settings › Delete all data deletes every product and '
+        'location on all your devices. Type ERASE to confirm. Barcodes Aurum '
+        'has learned are kept.',
   ]),
   HelpSection('Light and dark', [
     'Settings › Display picks Light or Dark. Automatic follows your '
@@ -175,9 +169,9 @@ const helpSections = <HelpSection>[
     'The free version holds $freeProductLimit products, with every feature. '
         'Pro is a single payment that removes the limit, on all your devices '
         'and for your Family Sharing group.',
-    'A product counts once, whatever its quantity. Deleted products do not '
-        'count. Empty ones do, because they are still on your shelf and your '
-        'list.',
+    'A product counts once, however many you have. Deleted products do not '
+        'count. Ones that are out do, because they are still in your '
+        'inventory and on your list.',
     'Without Pro, you can still view, edit, move and reorder everything you '
         'have, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
@@ -186,14 +180,13 @@ const helpSections = <HelpSection>[
         'identifies it. Tap it to copy.',
   ]),
   HelpSection('Import and export', [
-    'Settings › Export saves everything as a CSV file.',
+    'Settings › Export saves everything as a CSV file, one row for each '
+        'location a product is in.',
     'Settings › Import reads a CSV file. Only a Name column is needed. '
         'Locations are matched by name, or created; write nested ones as '
         '"Office > Cabinet".',
-    'Dates can be written 2027-12, 12/2027, 12/31/2027 or Dec 2027. A date '
-        'that cannot be read is left blank and listed after the import.',
-    'Anything already in your inventory, in the same location, is not added '
-        'twice: choose Add quantities or Skip.',
+    'Anything already in your inventory is not added twice: choose Add '
+        'quantities or Skip.',
   ]),
   HelpSection('Privacy', [
     'Aurum has no account, no ads and no tracking.',

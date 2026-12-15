@@ -8,8 +8,8 @@ import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
 
-/// One card per remedy, with a chip for each potency held, lowest first,
-/// coloured by level. Tapping a card opens the remedy's page.
+/// One card per remedy, with a chip for each potency, lowest first; a
+/// potency with none left is marked out. Tapping a card opens the remedy's page.
 class RemedyList extends StatelessWidget {
   const RemedyList({required this.products, this.header, super.key});
 
@@ -65,19 +65,6 @@ class RemedyCard extends StatelessWidget {
     final pills = singles.isEmpty
         ? const <MapEntry<Potency, int>>[]
         : RemedyGroup(group.name, singles).potencyCounts.entries.toList();
-
-    // Best level set at each potency: one full bottle beside an empty one
-    // means that potency is in stock. A product with no level set may well
-    // be fine, so it never lets Low or Empty mark the chip; with nothing
-    // set the chip is plain gold.
-    StockLevel? levelAt(Potency potency) {
-      final here = singles.where((p) => p.potency == potency);
-      final set = here.map((p) => p.level).nonNulls;
-      if (set.isEmpty) return null;
-      final best = set.reduce((a, b) => a.index < b.index ? a : b);
-      final unset = here.any((p) => p.level == null);
-      return unset && best.index >= StockLevel.low.index ? null : best;
-    }
 
     // With no potency to show, say what it is instead: "Hyland's · Mother
     // tincture · 30 ml", or how many kinds when they differ.
@@ -136,11 +123,7 @@ class RemedyCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 for (final MapEntry(key: potency, value: count) in pills)
-                  PotencyPill(
-                    potency: potency,
-                    count: count,
-                    level: levelAt(potency),
-                  ),
+                  PotencyPill(potency: potency, count: count),
               ],
             ),
           ] else if (details.isNotEmpty || combination != null) ...[
@@ -162,30 +145,18 @@ class RemedyCard extends StatelessWidget {
 String productsLabel(int count) => count == 1 ? '1 product' : '$count products';
 
 class PotencyPill extends StatelessWidget {
-  const PotencyPill({
-    required this.potency,
-    required this.count,
-    required this.level,
-    super.key,
-  });
+  const PotencyPill({required this.potency, required this.count, super.key});
 
   /// Its colour comes from the potency's band: Ø, X, low C, 30C, 200C,
   /// M and higher, LM.
   final Potency potency;
+
+  /// How many; 0 marks it out, with a dot.
   final int count;
-
-  /// The potency's stock level, when one is known. Only Low and Empty
-  /// show, as a small dot: a chip is the potency, and only stock that
-  /// needs attention adds anything to it.
-  final StockLevel? level;
-
   @override
   Widget build(BuildContext context) {
     final aurum = context.aurum;
-    final level = this.level;
-    final warn = level == StockLevel.low || level == StockLevel.empty
-        ? level
-        : null;
+    final out = count == 0;
     // Mother tincture is written Ø, as in the materia medica.
     final label = potency.label;
     final isTincture = potency.scale == PotencyScale.motherTincture;
@@ -195,7 +166,7 @@ class PotencyPill extends StatelessWidget {
     return Semantics(
       label: [
         if (isTincture) 'Mother tincture' else label,
-        if (warn != null) levelLabel(warn),
+        if (out) 'out',
         if (count > 1) '$count',
       ].join(', '),
       excludeSemantics: true,
@@ -209,13 +180,13 @@ class PotencyPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (warn != null) ...[
+            if (out) ...[
               Container(
-                key: ValueKey('pill-dot-${warn.name}'),
+                key: const ValueKey('pill-dot-out'),
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: aurum.level(warn),
+                  color: aurum.empty,
                   shape: BoxShape.circle,
                 ),
               ),

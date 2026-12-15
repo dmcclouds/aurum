@@ -51,16 +51,19 @@ void main() {
       await enter(tester, fieldIn(const ValueKey('name')), 'Belladonna');
       await enter(tester, fieldIn(const ValueKey('potency')), '30c');
       await enter(tester, fieldIn(const ValueKey('maker')), 'Boiron');
-      await tapAndSettle(tester, find.byKey(const ValueKey('location')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('place-name-0')));
       await tapAndSettle(tester, find.text('Case B  ·  10 slots'));
-      expect(fieldWithText('2'), findsOneWidget);
+      // A case always uses a slot: choosing it asks which, starting on the
+      // first free one.
+      await tapAndSettle(tester, find.text('Slot 2'));
+      expect(find.text('Case B › Slot 2'), findsOneWidget);
 
       await tapAndSettle(
         tester,
         find.byKey(const ValueKey('save-add-another')),
       );
-      await reveal(tester, fieldWithText('3'));
-      expect(fieldWithText('3'), findsOneWidget);
+      await reveal(tester, find.text('Case B › Slot 3'));
+      expect(find.text('next free'), findsOneWidget);
       await reveal(tester, fieldWithText('Boiron'));
       expect(fieldWithText('Boiron'), findsOneWidget);
 
@@ -98,20 +101,36 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('a duplicate shows where the one you have is', (tester) async {
+  testWidgets('Add into a case suggests the next free slot; a full case asks '
+      'for one to share', (tester) async {
     final app = TestApp.create();
-    final kitchen = await app.services.inventory.createLocation(
-      name: 'Kitchen',
+    final kit = await app.services.inventory.createLocation(
+      name: 'Kit',
+      slotCount: 2,
     );
     await app.repo.saveProduct(
-      testProduct('a', 'Nux vomica', potency: '30C', locationId: kitchen.id),
+      testProduct('x', 'Sepia', locationId: kit.id, slot: 1),
     );
     await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Kit'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-here')));
+    expect(find.text('Kit › Slot 2'), findsOneWidget);
+    expect(find.text('next free'), findsOneWidget);
+    await enter(tester, fieldIn(const ValueKey('name')), 'Belladonna');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
-    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
-    await enter(tester, fieldIn(const ValueKey('name')), 'Nux vomica');
-    await enter(tester, fieldIn(const ValueKey('potency')), '30C');
-    expect(find.text('Already have 1 · Kitchen'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-here')));
+    expect(find.text('next free'), findsNothing, reason: 'none is free');
+    await enter(tester, fieldIn(const ValueKey('name')), 'Bryonia alba');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(find.text('Which slot in Kit?'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-1')).last);
+
+    final bry = (await app.repo.products()).firstWhere(
+      (p) => p.name == 'Bryonia alba',
+    );
+    expect(bry.places, [Stock(locationId: kit.id, slot: 1)]);
     await app.close(tester);
   }, variant: ios);
 
@@ -152,17 +171,32 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('a product set to Low goes on the shopping list', (tester) async {
+  testWidgets('the form has no quantity, level or per-bottle fields', (
+    tester,
+  ) async {
     final app = TestApp.create();
     await app.launch(tester);
     await tapAndSettle(tester, find.text('Add a remedy'));
-    await enter(tester, fieldIn(const ValueKey('name')), 'Arnica montana');
-    await tapAndSettle(tester, find.byKey(const ValueKey('level-low')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
-
-    expect((await app.repo.products()).single.reorder, ReorderState.needed);
+    await reveal(tester, find.byKey(const ValueKey('more-details')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('more-details')));
+    for (final gone in [
+      'Level',
+      'Quantity',
+      'Expires',
+      'Opened',
+      'Lot',
+      'Price',
+      'Where to buy',
+      'Link to buy again',
+      'Reorder',
+    ]) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+    expect(find.text('Pellet size'), findsOneWidget);
+    expect(find.text('Barcode'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
   testWidgets('a barcode scanned into a product being edited fills only '
       'the barcode, and is remembered', (tester) async {
     final app = TestApp.create();

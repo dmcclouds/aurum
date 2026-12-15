@@ -7,11 +7,9 @@ import 'product.dart';
 import 'remedy_catalog.dart';
 import 'text_normalize.dart';
 
-/// Status facets a product can be filtered on. A product can hold several.
-enum StatusFacet { low, empty, needed, ordered, expired, expiringSoon }
-
-/// How the inventory list is ordered.
-enum InventorySort { name, potency, location, level, expiry, recentlyAdded }
+/// Status facets a product can be filtered on: on the Reorder list, and
+/// out (none left anywhere). A product can hold both.
+enum StatusFacet { toBuy, out }
 
 /// Everything the inventory can be narrowed by. Empty sets mean "any".
 @immutable
@@ -129,29 +127,23 @@ class InventoryFilter {
 }
 
 /// The status facets [product] currently has.
-Set<StatusFacet> statusesOf(Product product, DateTime now) => {
-  if (product.level == StockLevel.low) StatusFacet.low,
-  if (product.level == StockLevel.empty) StatusFacet.empty,
-  if (product.reorder == ReorderState.needed) StatusFacet.needed,
-  if (product.reorder == ReorderState.ordered) StatusFacet.ordered,
-  if (product.expiryStatus(now) == ExpiryStatus.expired) StatusFacet.expired,
-  if (product.expiryStatus(now) == ExpiryStatus.soon) StatusFacet.expiringSoon,
+Set<StatusFacet> statusesOf(Product product) => {
+  if (product.reorder == ReorderState.needed) StatusFacet.toBuy,
+  if (product.isOut) StatusFacet.out,
 };
 
-/// Applies [filter] and [sort] to [products].
+/// Applies [filter] to [products], A to Z.
 ///
 /// Search text is split into words and every word must match something:
 /// a word that reads as a potency ("1m", "200c") must match one of the
 /// product's potencies; any other word may match the name, an ingredient,
-/// a remedy abbreviation, the maker, form, location, tags, lot or notes.
-/// So "arnica 1m" finds Arnica 1M wherever it is, and "kitchen low" finds
-/// what is running low in the kitchen.
+/// a remedy abbreviation, the maker, form, any of its locations, tags or
+/// notes, or "out". So "arnica 1m" finds Arnica 1M wherever it is, and
+/// "kitchen boiron" finds the Boiron products in the kitchen.
 List<Product> applyInventoryFilter(
   Iterable<Product> products, {
   required InventoryFilter filter,
   required LocationTree locations,
-  required DateTime now,
-  InventorySort sort = InventorySort.name,
 }) {
   final words = filter.query.trim().isEmpty
       ? const <String>[]
@@ -189,31 +181,23 @@ List<Product> applyInventoryFilter(
       return false;
     }
     if (locationScope != null &&
-        (product.locationId == null ||
-            !locationScope.contains(product.locationId))) {
+        !product.locationIds.any(locationScope.contains)) {
       return false;
     }
     if (filter.statuses.isNotEmpty &&
-        !statusesOf(product, now).any(filter.statuses.contains)) {
+        !statusesOf(product).any(filter.statuses.contains)) {
       return false;
     }
     if (filter.tags.isNotEmpty && !product.tags.any(filter.tags.contains)) {
       return false;
     }
-    return words.every((word) => _wordMatches(word, product, locations, now));
+    return words.every((word) => _wordMatches(word, product, locations));
   }
 
-  final result = products.where(matches).toList();
-  result.sort(comparatorFor(sort, locations));
-  return result;
+  return products.where(matches).toList()..sort(byName);
 }
 
-bool _wordMatches(
-  String word,
-  Product product,
-  LocationTree locations,
-  DateTime now,
-) {
+bool _wordMatches(String word, Product product, LocationTree locations) {
   final potency = Potency.tryParse(word);
   if (potency != null) {
     return product.potencies.contains(potency);
@@ -232,84 +216,27 @@ bool _wordMatches(
     ?product.strength,
     ?product.maker,
     ?product.form,
-    ?product.lot,
     ?product.notes,
-    ?product.vendor,
     ...product.tags,
-    if (product.locationId != null)
-      ...locations.pathTo(product.locationId!).map((l) => l.name),
-    ..._levelWords(product),
+    for (final id in product.locationIds.nonNulls)
+      ...locations.pathTo(id).map((l) => l.name),
+    if (product.isOut) 'out',
   ];
   return haystack.any((text) => wordsOf(text).any((w) => w.startsWith(key)));
 }
 
-/// Lets plain words such as "low" or "empty" in the search box find levels.
-List<String> _levelWords(Product product) => switch (product.level) {
-  StockLevel.low => const ['low'],
-  StockLevel.empty => const ['empty'],
-  _ => const [],
-};
-
-/// Ordering for each [InventorySort]. Ties fall back to name then potency so
-/// the list never reshuffles between refreshes.
-Comparator<Product> comparatorFor(InventorySort sort, LocationTree locations) {
-  int byName(Product a, Product b) {
-    final name = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    if (name != 0) return name;
-    final pa = a.potency;
-    final pb = b.potency;
-    if (pa != null && pb != null) {
-      final potency = pa.compareTo(pb);
-      if (potency != 0) return potency;
-    }
-    return a.id.compareTo(b.id);
+/// A to Z by name, then by potency, so the list never reshuffles between
+/// refreshes.
+int byName(Product a, Product b) {
+  final name = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  if (name != 0) return name;
+  final pa = a.potency;
+  final pb = b.potency;
+  if (pa != null && pb != null) {
+    final potency = pa.compareTo(pb);
+    if (potency != 0) return potency;
   }
-
-  return switch (sort) {
-    InventorySort.name => byName,
-    InventorySort.potency => (a, b) {
-      final pa = a.potencies.firstOrNull;
-      final pb = b.potencies.firstOrNull;
-      if (pa == null && pb == null) return byName(a, b);
-      if (pa == null) return 1;
-      if (pb == null) return -1;
-      final byExponent = pa.dilutionExponent.compareTo(pb.dilutionExponent);
-      return byExponent != 0 ? byExponent : byName(a, b);
-    },
-    InventorySort.location => (a, b) {
-      final la = locations.label(a.locationId).toLowerCase();
-      final lb = locations.label(b.locationId).toLowerCase();
-      if (la.isEmpty != lb.isEmpty) return la.isEmpty ? 1 : -1;
-      final byLocation = la.compareTo(lb);
-      if (byLocation != 0) return byLocation;
-      final bySlot = (a.slot ?? 0).compareTo(b.slot ?? 0);
-      return bySlot != 0 ? bySlot : byName(a, b);
-    },
-    InventorySort.level => (a, b) {
-      // Emptiest first: that is what someone sorting by level is after.
-      // Products with no level set come last.
-      final la = a.level;
-      final lb = b.level;
-      if (la == null && lb == null) return byName(a, b);
-      if (la == null) return 1;
-      if (lb == null) return -1;
-      final byLevel = lb.index.compareTo(la.index);
-      return byLevel != 0 ? byLevel : byName(a, b);
-    },
-    InventorySort.expiry => (a, b) {
-      final ea = a.expiresOn;
-      final eb = b.expiresOn;
-      if (ea == null && eb == null) return byName(a, b);
-      if (ea == null) return 1;
-      if (eb == null) return -1;
-      final byExpiry = ea.compareTo(eb);
-      return byExpiry != 0 ? byExpiry : byName(a, b);
-    },
-    InventorySort.recentlyAdded => (a, b) {
-      final byDate = b.createdAt.compareTo(a.createdAt);
-      return byDate != 0 ? byDate : byName(a, b);
-    },
-  };
+  return a.id.compareTo(b.id);
 }
 
 /// One remedy and everything held of it, for the grouped view.

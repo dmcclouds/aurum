@@ -13,11 +13,10 @@ Product _p(
   String id,
   String name, {
   String? potency,
-  StockLevel level = StockLevel.full,
   String? locationId,
   int? slot,
+  int count = 1,
   String? maker,
-  CalendarDate? expiresOn,
   ReorderState reorder = ReorderState.none,
   ProductKind kind = ProductKind.single,
   List<Ingredient> ingredients = const [],
@@ -28,11 +27,10 @@ Product _p(
   name: name,
   potency: potency == null ? null : Potency.tryParse(potency),
   ingredients: ingredients,
-  level: level,
-  locationId: locationId,
-  slot: slot,
+  places: count < 1
+      ? const []
+      : [Stock(locationId: locationId, slot: slot, count: count)],
   maker: maker,
-  expiresOn: expiresOn,
   reorder: reorder,
   tags: tags,
   createdAt: _t,
@@ -55,7 +53,6 @@ void main() {
     _l('caseB', 'Case B', parent: 'office', slots: 50),
     _l('kitchen', 'Kitchen'),
   ]);
-  final now = DateTime(2026, 6, 1);
   final products = [
     _p(
       '1',
@@ -64,28 +61,14 @@ void main() {
       locationId: 'kitchen',
       maker: 'Boiron',
     ),
-    _p(
-      '2',
-      'Arnica montana',
-      potency: '1M',
-      locationId: 'caseB',
-      slot: 14,
-      level: StockLevel.low,
-    ),
-    _p(
-      '3',
-      'Nux vomica',
-      potency: '200C',
-      locationId: 'caseB',
-      slot: 2,
-      expiresOn: const CalendarDate(2026, 7),
-    ),
+    _p('2', 'Arnica montana', potency: '1M', locationId: 'caseB', slot: 14),
+    _p('3', 'Nux vomica', potency: '200C', locationId: 'caseB', slot: 2),
     _p(
       '4',
       'Belladonna',
       potency: '6X',
       reorder: ReorderState.needed,
-      expiresOn: const CalendarDate(2025, 1),
+      count: 0,
     ),
     _p(
       '5',
@@ -98,15 +81,10 @@ void main() {
     ),
   ];
 
-  List<String> ids(
-    InventoryFilter filter, {
-    InventorySort sort = InventorySort.name,
-  }) => applyInventoryFilter(
+  List<String> ids(InventoryFilter filter) => applyInventoryFilter(
     products,
     filter: filter,
     locations: tree,
-    now: now,
-    sort: sort,
   ).map((p) => p.id).toList();
 
   group('location tree', () {
@@ -143,8 +121,10 @@ void main() {
       expect(ids(const InventoryFilter(query: 'arn')), ['1', '2', '5']);
     });
 
-    test('words can match the location and level', () {
-      expect(ids(const InventoryFilter(query: 'office low')), ['2']);
+    test('words can match the location, the maker and "out"', () {
+      expect(ids(const InventoryFilter(query: 'office 1m')), ['2']);
+      expect(ids(const InventoryFilter(query: 'kitchen boiron')), ['1']);
+      expect(ids(const InventoryFilter(query: 'out')), ['4']);
     });
 
     test('a location filter includes nested places', () {
@@ -152,13 +132,8 @@ void main() {
     });
 
     test('status filters', () {
-      expect(ids(const InventoryFilter(statuses: {StatusFacet.expired})), [
-        '4',
-      ]);
-      expect(ids(const InventoryFilter(statuses: {StatusFacet.expiringSoon})), [
-        '3',
-      ]);
-      expect(ids(const InventoryFilter(statuses: {StatusFacet.needed})), ['4']);
+      expect(ids(const InventoryFilter(statuses: {StatusFacet.out})), ['4']);
+      expect(ids(const InventoryFilter(statuses: {StatusFacet.toBuy})), ['4']);
     });
 
     test('a potency range compares across scales', () {
@@ -169,14 +144,14 @@ void main() {
       expect(ids(filter), ['1', '3']);
     });
 
-    test('sorting by level puts the emptiest first', () {
-      expect(ids(InventoryFilter.empty, sort: InventorySort.level).first, '2');
+    test('the list is A to Z', () {
+      expect(ids(InventoryFilter.empty), ['1', '2', '4', '3', '5']);
     });
 
     test('a filter survives a save and reload', () {
       final filter = InventoryFilter(
         query: 'x',
-        statuses: const {StatusFacet.low},
+        statuses: const {StatusFacet.out},
         minPotency: Potency.tryParse('6C'),
         tags: const {'travel'},
       );
@@ -187,7 +162,10 @@ void main() {
   test('groups by remedy and counts bottles at each potency held', () {
     final group = groupByRemedy([
       ...products,
-      products.first.copyWith(id: 'more', quantity: 4),
+      products.first.copyWith(
+        id: 'more',
+        places: const [Stock(locationId: 'kitchen', count: 4)],
+      ),
     ]).firstWhere((g) => g.name == 'Arnica montana');
     // Only potencies held: no outlines for the ones missing.
     expect(group.potencyCounts.keys.map((p) => p.label), ['30C', '1M']);
@@ -224,8 +202,10 @@ void main() {
       expect(result.rows, hasLength(products.length));
       final arnica = result.rows[1];
       expect(arnica.fields['potency'], '1M');
-      expect(arnica.fields['level'], 'low');
       expect(arnica.fields['slot'], 14);
+      // Out: one row, with none.
+      expect(result.rows[3].fields['quantity'], 0);
+      expect(result.rows[3].fields['reorder'], 'needed');
       expect(arnica.locationPath, ['Home', 'Office', 'Case B']);
       final combo = result.rows[4];
       expect(combo.fields['kind'], 'combination');
@@ -236,14 +216,13 @@ void main() {
 
     test('reads a hand-made sheet with other column names', () {
       final result = parseProductsCsv(
-        'Remedy,Potency,Manufacturer,Expiry,Shelf\n'
-        'Sepia,30c,Hylands,2027-03,Bathroom\n'
+        'Remedy,Potency,Manufacturer,Shelf\n'
+        'Sepia,30c,Hylands,Bathroom\n'
         ',,,,\n'
         'Sulphur,banana,,,\n',
       );
       expect(result.rows, hasLength(2));
       expect(result.rows.first.fields['maker'], 'Hylands');
-      expect(result.rows.first.fields['expiresOn'], '2027-03-01');
       expect(result.rows.first.locationPath, ['Bathroom']);
       expect(result.skipped.single, contains('banana'));
     });
