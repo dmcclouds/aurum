@@ -225,6 +225,20 @@ bool _wordMatches(String word, Product product, LocationTree locations) {
   return haystack.any((text) => wordsOf(text).any((w) => w.startsWith(key)));
 }
 
+/// Recently added first: newest by when it was added, then A to Z, so
+/// products added together (an import, a kit) stay in order.
+int byNewest(Product a, Product b) {
+  final added = b.createdAt.compareTo(a.createdAt);
+  return added != 0 ? added : byName(a, b);
+}
+
+/// The letter a remedy files under in the A–Z index: its first letter, A to
+/// Z, or # for anything else (a number, a symbol, an accented letter).
+String indexLetter(String name) {
+  final first = name.trim().isEmpty ? '' : name.trim()[0].toUpperCase();
+  return RegExp('[A-Z]').hasMatch(first) ? first : '#';
+}
+
 /// A to Z by name, then by potency, so the list never reshuffles between
 /// refreshes.
 int byName(Product a, Product b) {

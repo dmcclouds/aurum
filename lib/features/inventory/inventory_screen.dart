@@ -355,14 +355,18 @@ class _ViewBar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: PasSpacing.tight),
       child: Row(
         children: [
-          TextButton.icon(
-            key: const ValueKey('filters'),
-            onPressed: () => showFilterSheet(context),
-            icon: Icon(facets == 0 ? Icons.tune : Icons.filter_alt, size: 20),
-            label: Text(
-              facets == 0 ? 'Filter' : 'Filter · $facets',
-              style: TextStyle(
-                fontWeight: facets == 0 ? FontWeight.w500 : FontWeight.w700,
+          Flexible(
+            child: TextButton.icon(
+              key: const ValueKey('filters'),
+              onPressed: () => showFilterSheet(context),
+              icon: Icon(facets == 0 ? Icons.tune : Icons.filter_alt, size: 20),
+              label: Text(
+                facets == 0 ? 'Filter' : 'Filter · $facets',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: facets == 0 ? FontWeight.w500 : FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -379,9 +383,59 @@ class _ViewBar extends ConsumerWidget {
                 style: TextStyle(color: colors.conclusionText),
               ),
             ),
+          // The Products view only: Remedies is always A to Z, with its
+          // index. It gives way to Filter on a narrow screen or large text.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: view.grouped
+                  ? null
+                  : TextButton.icon(
+                      key: const ValueKey('sort'),
+                      onPressed: () => _chooseSort(context, ref),
+                      icon: const Icon(Icons.swap_vert, size: 20),
+                      label: Text(
+                        view.newestFirst ? 'Recently added' : 'A to Z',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _chooseSort(BuildContext context, WidgetRef ref) async {
+    final newest = ref.read(inventoryViewProvider).newestFirst;
+    final colors = context.pasColors;
+    final choice = await showPasModalSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text('Sort products', style: PasTypography.title)),
+            for (final (value, label) in [
+              (false, 'A to Z'),
+              (true, 'Recently added'),
+            ])
+              ListTile(
+                key: ValueKey('sort-${value ? 'newest' : 'name'}'),
+                title: Text(label),
+                trailing: value == newest
+                    ? Icon(Icons.check, color: colors.primaryAction)
+                    : null,
+                onTap: () => Navigator.pop(context, value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice != null) {
+      ref.read(inventoryViewProvider.notifier).setNewestFirst(choice);
+    }
   }
 }
 

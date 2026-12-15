@@ -182,23 +182,32 @@ class InventoryViewState {
   const InventoryViewState({
     this.filter = InventoryFilter.empty,
     this.grouped = true,
+    this.newestFirst = false,
   });
 
   final InventoryFilter filter;
+
+  /// The Products view, recently added first rather than A to Z.
+  final bool newestFirst;
 
   /// Shows one card per remedy with its potencies (Remedies), rather than
   /// every product (Products). Remedies is the default.
   final bool grouped;
 
-  InventoryViewState copyWith({InventoryFilter? filter, bool? grouped}) =>
-      InventoryViewState(
-        filter: filter ?? this.filter,
-        grouped: grouped ?? this.grouped,
-      );
+  InventoryViewState copyWith({
+    InventoryFilter? filter,
+    bool? grouped,
+    bool? newestFirst,
+  }) => InventoryViewState(
+    filter: filter ?? this.filter,
+    grouped: grouped ?? this.grouped,
+    newestFirst: newestFirst ?? this.newestFirst,
+  );
 }
 
 class InventoryViewController extends Notifier<InventoryViewState> {
   static const _groupedKey = 'ui.grouped';
+  static const _newestKey = 'ui.newestFirst';
 
   @override
   InventoryViewState build() {
@@ -206,11 +215,23 @@ class InventoryViewController extends Notifier<InventoryViewState> {
     return const InventoryViewState();
   }
 
-  /// Grouping is remembered between launches; filters are not, so the app
-  /// always opens on the whole inventory.
+  /// Grouping and the sort are remembered between launches; filters are
+  /// not, so the app always opens on the whole inventory.
   Future<void> _restore() async {
-    final grouped = await ref.read(repositoryProvider).setting(_groupedKey);
-    state = state.copyWith(grouped: grouped != 'false');
+    final repo = ref.read(repositoryProvider);
+    final grouped = await repo.setting(_groupedKey);
+    final newest = await repo.setting(_newestKey);
+    state = state.copyWith(
+      grouped: grouped != 'false',
+      newestFirst: newest == 'true',
+    );
+  }
+
+  void setNewestFirst(bool newestFirst) {
+    state = state.copyWith(newestFirst: newestFirst);
+    ref
+        .read(repositoryProvider)
+        .setSetting(_newestKey, newestFirst ? 'true' : null);
   }
 
   void setQuery(String query) =>
@@ -242,15 +263,19 @@ final inventoryViewProvider =
       InventoryViewController.new,
     );
 
-/// The inventory after search and filters, A to Z.
+/// The inventory after search and filters: A to Z, or recently added first
+/// in the Products view when chosen.
 final visibleProductsProvider = Provider<List<Product>>((ref) {
   final products = ref.watch(productsProvider).value ?? const [];
   final view = ref.watch(inventoryViewProvider);
-  return applyInventoryFilter(
+  final visible = applyInventoryFilter(
     products,
     filter: view.filter,
     locations: ref.watch(locationTreeProvider),
   );
+  return !view.grouped && view.newestFirst
+      ? (visible..sort(byNewest))
+      : visible;
 });
 
 // ------------------------------------------------------------ entry defaults

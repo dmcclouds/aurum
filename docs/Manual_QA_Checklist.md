@@ -133,6 +133,11 @@ of its own.
 - [ ] With a filter on, Filter reads "Filter · 1" in bold and Clear beside it clears it, leaving the
       search text. Filter and Clear look like iOS text buttons, not chips.
 - [ ] A location page's ⋯ opens the same sheet as ⋯ in the outline.
+- [ ] With 30 or more remedies, the A–Z index shows down the right of Remedies, beside (not over)
+      the cards. Tapping a letter lands on its first remedy; dragging scrolls with the finger, with a
+      light tick per letter. Fewer than 30: no index.
+- [ ] Products › Sort › Recently added: an import or kit you just added is at the top. The choice
+      stays after relaunch. At the largest text size, Filter and Sort shorten, never overlap.
 - [ ] Settings › Import on the free version says it holds 20 products before a file is chosen.
 - [ ] On a product page, tap a tag: Inventory opens showing everything with that tag, with the
       search box empty and Filter · 1.

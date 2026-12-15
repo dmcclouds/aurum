@@ -123,6 +123,10 @@ const helpSections = <HelpSection>[
   HelpSection('Finding things', [
     'Search by any mix of words: "arnica 1m", "kitchen boiron" or "out". '
         'A potency in the search matches that potency exactly.',
+    'With many remedies, the letters down the right of Remedies jump to '
+        'that letter: tap one, or drag along them.',
+    'Products can be sorted A to Z or Recently added, to check an import or '
+        'a kit you just added. Aurum remembers your choice.',
     'Filter narrows by To buy or Out, type, potency, location, maker, form '
         'and tags. A location includes everything inside it. Clear, beside '
         'Filter, clears them all.',
