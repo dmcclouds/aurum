@@ -167,7 +167,43 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('the × on Filter clears every filter and keeps the search', (
+  testWidgets('the tip on Remedies and Products shows until closed, and '
+      'stays closed', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('a', 'Arnica montana'));
+    await app.launch(tester);
+    expect(find.byKey(const ValueKey('views-tip')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('close-views-tip')));
+    expect(find.byKey(const ValueKey('views-tip')), findsNothing);
+    expect(await app.repo.setting('tips.views'), 'true');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Add and Settings are in the navigation bar, not floating', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('a', 'Arnica montana'));
+    await app.launch(tester);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('add')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('settings')),
+      ),
+      findsOneWidget,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Clear beside Filter clears every filter and keeps the search', (
     tester,
   ) async {
     final app = TestApp.create();
@@ -178,7 +214,7 @@ void main() {
     ]);
     await app.launch(tester);
 
-    // No filters: no ×.
+    // No filters: no Clear.
     expect(find.byKey(const ValueKey('clear-filters')), findsNothing);
 
     await enter(tester, find.byType(PasSearchField), 'arnica');

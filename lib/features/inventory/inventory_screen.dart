@@ -124,6 +124,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             )
           : AppBar(
               title: const Text('Inventory'),
+              // Settings at the leading edge and Add at the trailing one,
+              // as iOS apps do, in place of a floating button.
+              leading: IconButton(
+                key: const ValueKey('settings'),
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => context.push('/settings'),
+              ),
               actions: [
                 if (!viewOnly && (all.value?.isNotEmpty ?? false))
                   TextButton(
@@ -138,21 +146,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   icon: const Icon(Icons.qr_code_scanner, size: 20),
                   label: const Text('Find'),
                 ),
-                IconButton(
-                  key: const ValueKey('settings'),
-                  tooltip: 'Settings',
-                  icon: const Icon(Icons.settings_outlined),
-                  onPressed: () => context.push('/settings'),
-                ),
+                if (!viewOnly && (all.value?.isNotEmpty ?? false))
+                  IconButton(
+                    key: const ValueKey('add'),
+                    tooltip: 'Add',
+                    icon: const Icon(Icons.add),
+                    onPressed: () => context.push('/add'),
+                  ),
               ],
-            ),
-      floatingActionButton:
-          viewOnly || _selecting || (all.value?.isEmpty ?? true)
-          ? null
-          : GoldFab(
-              key: const ValueKey('add'),
-              tooltip: 'Add',
-              onPressed: () => context.push('/add'),
             ),
       bottomNavigationBar: _selecting
           ? _BulkBar(
@@ -201,6 +202,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                 ),
               ),
             ),
+            if (!_selecting && !(ref.watch(viewsTipSeenProvider).value ?? true))
+              const _ViewsTip(),
             _ViewBar(view: view),
             Expanded(
               child: visible.isEmpty
@@ -221,7 +224,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   : ListView.separated(
                       key: const ValueKey('inventory-list'),
                       padding: const EdgeInsets.only(
-                        bottom: PasSpacing.fabClearance,
+                        bottom: PasSpacing.section,
                       ),
                       itemCount: visible.length + 1,
                       separatorBuilder: (_, index) => index == 0
@@ -293,6 +296,49 @@ class _CountLine extends StatelessWidget {
   );
 }
 
+/// Says once what the two views are, until closed.
+class _ViewsTip extends ConsumerWidget {
+  const _ViewsTip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    return Padding(
+      key: const ValueKey('views-tip'),
+      padding: const EdgeInsets.fromLTRB(
+        PasSpacing.page,
+        0,
+        PasSpacing.tight,
+        PasSpacing.tight,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: PasSpacing.tight),
+              child: Text(
+                'Remedies: one card per remedy, with every potency you have. '
+                'Products: each product on its own row.',
+                style: PasTypography.bodySmall.copyWith(
+                  color: colors.conclusionText,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('close-views-tip'),
+            tooltip: 'Close tip',
+            icon: Icon(Icons.close, size: 18, color: colors.conclusionText),
+            onPressed: () =>
+                ref.read(repositoryProvider).setSetting(viewsTipKey, 'true'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Filter, with how many are on and a one-tap clear.
 class _ViewBar extends ConsumerWidget {
   const _ViewBar({required this.view});
@@ -304,33 +350,36 @@ class _ViewBar extends ConsumerWidget {
     final controller = ref.read(inventoryViewProvider.notifier);
     final facets = view.filter.activeFacetCount;
 
+    final colors = context.pasColors;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: FilterChip(
-          key: const ValueKey('filters'),
-          avatar: const Icon(Icons.tune, size: 18),
-          label: Text(facets == 0 ? 'Filter' : 'Filter · $facets'),
-          selected: facets > 0,
-          showCheckmark: false,
-          onSelected: (_) => showFilterSheet(context),
+      padding: const EdgeInsets.symmetric(horizontal: PasSpacing.tight),
+      child: Row(
+        children: [
+          TextButton.icon(
+            key: const ValueKey('filters'),
+            onPressed: () => showFilterSheet(context),
+            icon: Icon(facets == 0 ? Icons.tune : Icons.filter_alt, size: 20),
+            label: Text(
+              facets == 0 ? 'Filter' : 'Filter · $facets',
+              style: TextStyle(
+                fontWeight: facets == 0 ? FontWeight.w500 : FontWeight.w700,
+              ),
+            ),
+          ),
           // Only while filtering: one tap clears every filter, and the
           // search text stays.
-          deleteIcon: facets == 0
-              ? null
-              : const Icon(
-                  Icons.close,
-                  size: 18,
-                  key: ValueKey('clear-filters'),
-                ),
-          deleteButtonTooltipMessage: 'Clear filters',
-          onDeleted: facets == 0
-              ? null
-              : () => controller.applyFilter(
-                  InventoryFilter(query: view.filter.query),
-                ),
-        ),
+          if (facets > 0)
+            TextButton(
+              key: const ValueKey('clear-filters'),
+              onPressed: () => controller.applyFilter(
+                InventoryFilter(query: view.filter.query),
+              ),
+              child: Text(
+                'Clear',
+                style: TextStyle(color: colors.conclusionText),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -5,8 +5,13 @@ before each release.
 
 ## First run
 - [ ] The app opens to an empty inventory with "Add a remedy" and "Import"; Import opens the import screen, which says where the file comes from.
-- [ ] Light and dark mode both read clearly. Green text and buttons, and the + button reads as
-      metallic gold (not mustard or brown) in both.
+- [ ] Light and dark mode both read clearly in both.
+- [ ] Inventory: Settings (gear) at the top left; Select, Find and + at the top right; no floating
+      button. The title still reads "Inventory" without being cut off.
+- [ ] The first time Inventory has products, a one-line tip explains Remedies and Products; × closes
+      it for good.
+- [ ] With no locations set up, Save adds the remedy straight away and says "No locations yet: set
+      them up on the Locations tab." With one or more, Save asks Where is it?.
 - [ ] Dynamic Type at the largest size: no clipped text on the inventory, product, or reorder screens.
 
 ## Capture
@@ -41,8 +46,7 @@ before each release.
 - [ ] More details shows Pellet size only with Pellets or Globules chosen (or one already entered).
 - [ ] On the add screen, Form → Other: type "suppositories". It saves as "Suppositories" and
       shows as a chip on the next product. Size unit → Other works the same way.
-- [ ] **[REGRESSION]** Right after saving a product, the "Saved" message sits above the + button,
-      not over it, so + can be tapped straight away.
+- [ ] After Save and add another, the "Saved" message shows on the fresh form.
 - [ ] The home-screen icon is the gold corked vial with an "Au" label on a charcoal gradient. It still reads as
       a remedy vial at the smallest size (Settings and Spotlight).
 
@@ -126,7 +130,10 @@ of its own.
 - [ ] The tab and every label say Location, not Place.
 - [ ] A location's ⋯ menu has Add a location inside, Edit, Move to…, Move contents… and Delete
       location; a case's has no Add a location inside.
-- [ ] With a filter on, the × on Filter clears it and leaves the search text.
+- [ ] With a filter on, Filter reads "Filter · 1" in bold and Clear beside it clears it, leaving the
+      search text. Filter and Clear look like iOS text buttons, not chips.
+- [ ] A location page's ⋯ opens the same sheet as ⋯ in the outline.
+- [ ] Settings › Import on the free version says it holds 20 products before a file is chosen.
 - [ ] On a product page, tap a tag: Inventory opens showing everything with that tag, with the
       search box empty and Filter · 1.
 - [ ] Messages read short: "Arnica montana 30C · 4 in all", "Moved to Car".

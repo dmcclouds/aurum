@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:aurum/domain/csv_codec.dart';
+import 'package:aurum/domain/free_limit.dart';
 import 'package:aurum/domain/location.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -86,6 +87,24 @@ void main() {
       expect(result.rows.first.fields['quantity'], 2);
     });
   });
+
+  testWidgets('the import screen says the free limit before a file is '
+      'chosen; with Pro it does not', (tester) async {
+    for (final pro in [false, true]) {
+      final app = TestApp.create(pro: pro);
+      await app.launch(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
+      expect(
+        find.text(
+          'The free version holds $freeProductLimit products. Pro removes '
+          'the limit.',
+        ),
+        pro ? findsNothing : findsOneWidget,
+      );
+      await app.close(tester);
+    }
+  }, variant: ios);
 
   testWidgets('importing a semicolon file, then the same file '
       'again: Skip leaves it as it was', (tester) async {

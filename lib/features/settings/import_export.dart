@@ -12,6 +12,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../application/csv_import.dart';
 import '../../domain/csv_codec.dart';
+import '../../domain/free_limit.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
@@ -185,6 +186,18 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
               color: colors.conclusionText,
             ),
           ),
+          // Said before choosing a file, not only at the paywall after.
+          if (!(ref.watch(isProProvider).value ?? true)) ...[
+            const SizedBox(height: PasSpacing.tight),
+            Text(
+              key: const ValueKey('import-free-limit'),
+              'The free version holds $freeProductLimit products. Pro removes '
+              'the limit.',
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+          ],
           const SizedBox(height: PasSpacing.comfortable),
           PasOutlinedButton.icon(
             key: const ValueKey('choose-file'),

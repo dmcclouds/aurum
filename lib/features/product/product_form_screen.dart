@@ -21,6 +21,10 @@ import '../places/place_rows.dart';
 import 'remedy_name_field.dart';
 
 /// What the add screen starts from.
+/// Said on Save while no locations are set up, so none was asked for.
+const noLocationsYetNote =
+    'No locations yet: set them up on the Locations tab.';
+
 class AddRequest {
   const AddRequest({this.draft, this.locationId, this.slot, this.scan = false});
 
@@ -89,6 +93,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   /// started from counts; the last one used and a suggested slot do not, so
   /// Save asks.
   bool _whereChosen = true;
+
+  /// No locations were set up at Save, so none was asked for.
+  bool _noLocationsYet = false;
 
   /// The last location used, highlighted when asking where.
   String? _lastLocationId;
@@ -470,6 +477,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Future<bool> _confirmWhere() async {
     if (_isEdit || _whereChosen || _places.isEmpty) return true;
     final first = _places.first;
+    // No locations set up yet: No location is the only answer, so it is
+    // not asked, only said.
+    if (first.locationId == null &&
+        ref.read(locationTreeProvider).roots.isEmpty) {
+      _whereChosen = true;
+      _noLocationsYet = true;
+      return true;
+    }
     final Stock? picked;
     if (first.locationId == null) {
       picked = await pickPlace(
@@ -540,7 +555,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         );
         final saved = await service.addToExisting(merged, built.places);
         if (!mounted) return;
-        showMessage(context, '${saved.title} · ${saved.quantity} in all');
+        showMessage(
+          context,
+          _noLocationsYet
+              ? '${saved.title} · ${saved.quantity} in all. $noLocationsYetNote'
+              : '${saved.title} · ${saved.quantity} in all',
+        );
         if (another) {
           _startAnother();
         } else {
@@ -563,7 +583,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         ),
       );
       if (!mounted) return;
-      showMessage(context, 'Saved ${adding.title}.');
+      showMessage(
+        context,
+        _noLocationsYet
+            ? 'Saved ${adding.title}. $noLocationsYetNote'
+            : 'Saved ${adding.title}.',
+      );
       if (another) {
         _startAnother();
       } else {
@@ -1087,7 +1112,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                   setState(() => _places = [..._places, picked]);
                 },
                 icon: const Icon(Icons.add),
-                label: const Text('Another place'),
+                label: const Text('Another location'),
               ),
             ),
           ],

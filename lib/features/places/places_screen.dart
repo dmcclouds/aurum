@@ -412,9 +412,14 @@ class LocationScreen extends ConsumerWidget {
         title: Text(location.name),
         actions: [
           if (!viewOnly)
-            PopupMenuButton<String>(
+            IconButton(
               key: const ValueKey('place-menu'),
-              onSelected: (choice) async {
+              tooltip: '${location.name} options',
+              icon: const Icon(Icons.more_horiz),
+              onPressed: () async {
+                // The same sheet as ⋯ in the outline.
+                final choice = await askLocationAction(context, ref, location);
+                if (choice == null || !context.mounted) return;
                 final deleted = await locationAction(
                   context,
                   ref,
@@ -423,14 +428,6 @@ class LocationScreen extends ConsumerWidget {
                 );
                 if (deleted && context.mounted) context.pop();
               },
-              itemBuilder: (_) => [
-                for (final (value, label) in _locationActions(location))
-                  PopupMenuItem(
-                    key: ValueKey(value),
-                    value: value,
-                    child: Text(label),
-                  ),
-              ],
             ),
         ],
       ),

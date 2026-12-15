@@ -73,6 +73,16 @@ final openLocationsProvider = StreamProvider<Set<String>>(
       ),
 );
 
+/// Set once the user closes the tip on Remedies and Products.
+const viewsTipKey = 'tips.views';
+
+final viewsTipSeenProvider = StreamProvider<bool>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(viewsTipKey)
+      .map((value) => value == 'true'),
+);
+
 final productsProvider = StreamProvider<List<Product>>(
   (ref) => ref.watch(repositoryProvider).watchProducts(),
 );

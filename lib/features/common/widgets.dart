@@ -385,32 +385,6 @@ class _AskTextDialogState extends State<_AskTextDialog> {
   );
 }
 
-/// The add button: metallic gold, like the app icon, with a charcoal +.
-class GoldFab extends StatelessWidget {
-  const GoldFab({required this.tooltip, required this.onPressed, super.key});
-
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => FloatingActionButton(
-    // Several screens with this button stay alive under one route (each
-    // tab keeps its stack), so the default shared hero tag would clash
-    // when the Add screen opens. The button needs no hero flight.
-    heroTag: null,
-    tooltip: tooltip,
-    onPressed: onPressed,
-    shape: const CircleBorder(),
-    clipBehavior: Clip.antiAlias,
-    backgroundColor: AurumColors.goldDeepest,
-    foregroundColor: AurumColors.onGold,
-    child: Ink(
-      decoration: const BoxDecoration(gradient: AurumColors.goldGradient),
-      child: const SizedBox.expand(child: Icon(Icons.add, size: 28)),
-    ),
-  );
-}
-
 /// How many: − 3 +. Never below [min]. Tapping the number lets a large
 /// count be typed. [id] tells apart the steppers on one screen in tests.
 class QuantityStepper extends StatelessWidget {

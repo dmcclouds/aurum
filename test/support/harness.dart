@@ -180,8 +180,11 @@ Future<void> showProducts(WidgetTester tester) =>
     tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
 
 /// Answers Add's "Where is it?" (asked on Save when no location was chosen)
-/// with No location.
+/// with No location. With no locations set up it is not asked, so there is
+/// nothing to answer (the note Save shows then is checked in
+/// locations_outline_workflow_test.dart).
 Future<void> answerNoLocation(WidgetTester tester) async {
-  expect(find.text('Where is it?'), findsOneWidget);
-  await tapAndSettle(tester, find.text('No location').last);
+  if (find.text('Where is it?').evaluate().isNotEmpty) {
+    await tapAndSettle(tester, find.text('No location').last);
+  }
 }

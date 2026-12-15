@@ -37,7 +37,8 @@ const helpSections = <HelpSection>[
         'it. Tap Save as new product instead to keep it separate, such as a '
         'different batch you want to tell apart.',
     'Choose where it goes under Where it is. If you have not, Save asks, '
-        'with your last location highlighted and No location as a choice.',
+        'with your last location highlighted and No location as a choice. '
+        'Until you set up locations, there is nothing to ask.',
     'Save and add another keeps the maker, form, size and location, and '
         'suggests the next free slot, so a shelf or a case goes in quickly.',
     'Choose Other at the top for supplements, flower essences and oils.',
@@ -123,10 +124,10 @@ const helpSections = <HelpSection>[
     'Search by any mix of words: "arnica 1m", "kitchen boiron" or "out". '
         'A potency in the search matches that potency exactly.',
     'Filter narrows by To buy or Out, type, potency, location, maker, form '
-        'and tags. A location includes everything inside it. The × on Filter '
-        'clears them all.',
+        'and tags. A location includes everything inside it. Clear, beside '
+        'Filter, clears them all.',
     'Tap a tag on a product to see everything with that tag.',
-    'Each product shows where most of it is, and how many other places: '
+    'Each product shows where most of it is, and how many other locations: '
         'Kitchen 4 · +2 more.',
     'Find, at the top of the Inventory tab, scans a barcode and shows how '
         'many you have and where, with − and + beside each location. Open '

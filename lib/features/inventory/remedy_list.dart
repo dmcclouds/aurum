@@ -24,7 +24,7 @@ class RemedyList extends StatelessWidget {
     final extra = header == null ? 0 : 1;
     return ListView.builder(
       key: const ValueKey('remedy-list'),
-      padding: const EdgeInsets.only(bottom: PasSpacing.fabClearance),
+      padding: const EdgeInsets.only(bottom: PasSpacing.section),
       itemCount: groups.length + extra,
       itemBuilder: (context, index) {
         if (index < extra) return header!;

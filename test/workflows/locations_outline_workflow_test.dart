@@ -1,6 +1,7 @@
 import 'package:aurum/domain/inventory_rules.dart';
 import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/features/product/product_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -250,9 +251,27 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('with no locations set up, Save does not ask where, and says '
+      'where to set them up', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('x', 'Arnica montana'));
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(find.text('Where is it?'), findsNothing);
+    expect(find.text('Saved Sepia. $noLocationsYetNote'), findsOneWidget);
+    final sepia = (await app.repo.products()).firstWhere(
+      (p) => p.name == 'Sepia',
+    );
+    expect(sepia.places, const [Stock()]);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a location picker only chooses, and says where locations are '
       'set up', (tester) async {
     final app = TestApp.create();
+    await app.repo.saveLocation(_place('k', 'Kitchen'));
     await app.repo.saveProduct(testProduct('x', 'Arnica montana'));
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('add')));
@@ -261,14 +280,14 @@ void main() {
     expect(find.text('Where is it?'), findsOneWidget);
     expect(find.text('New location'), findsNothing);
     expect(
-      find.text('No locations yet. Add them on the Locations tab.'),
+      find.text('Locations are set up on the Locations tab.'),
       findsOneWidget,
     );
-    await tapAndSettle(tester, find.text('No location').last);
+    await tapAndSettle(tester, find.text('Kitchen').last);
     final sepia = (await app.repo.products()).firstWhere(
       (p) => p.name == 'Sepia',
     );
-    expect(sepia.places, const [Stock()]);
+    expect(sepia.places, const [Stock(locationId: 'k')]);
     await app.close(tester);
   }, variant: ios);
 }
