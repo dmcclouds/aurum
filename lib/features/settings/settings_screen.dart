@@ -25,6 +25,7 @@ class SettingsScreen extends ConsumerWidget {
     final member = ref.watch(membershipProvider).value;
     final viewOnly = ref.watch(viewOnlyProvider);
     final shareEnded = ref.watch(shareEndedProvider).value ?? false;
+    final customerId = ref.watch(customerIdProvider).value;
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -84,6 +85,19 @@ class SettingsScreen extends ConsumerWidget {
                   },
                 ),
               ],
+              // The purchase record's ID, for help with a purchase. Copied,
+              // never shown: it is long and means nothing to read.
+              if (customerId != null && customerId.isNotEmpty)
+                PasListRow(
+                  key: const ValueKey('copy-id'),
+                  title: 'Copy ID',
+                  subtitle: 'For help with a purchase',
+                  showChevron: false,
+                  onTap: () async {
+                    await Clipboard.setData(ClipboardData(text: customerId));
+                    if (context.mounted) showMessage(context, 'ID copied');
+                  },
+                ),
             ],
           ),
           const SizedBox(height: PasSpacing.generous),
@@ -169,7 +183,6 @@ class SettingsScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: PasTypography.caption.copyWith(color: colors.conclusionText),
           ),
-          const _CustomerId(),
           const SizedBox(height: PasSpacing.section),
         ],
       ),
@@ -206,59 +219,6 @@ class SettingsScreen extends ConsumerWidget {
     if (hours < 24) return hours == 1 ? '1 hour ago' : '$hours hours ago';
     final days = hours ~/ 24;
     return days == 1 ? 'yesterday' : '$days days ago';
-  }
-}
-
-/// The purchase record's ID, for support: kept small at the very bottom,
-/// where it is out of the way but can be found and copied when someone
-/// needs help with their purchase.
-class _CustomerId extends ConsumerWidget {
-  const _CustomerId();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.pasColors;
-    return FutureBuilder<String?>(
-      future: ref.watch(appServicesProvider).purchases.customerId(),
-      builder: (context, snapshot) {
-        final id = snapshot.data;
-        if (id == null || id.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: PasSpacing.generous),
-          child: Semantics(
-            button: true,
-            label: 'ID $id. Copy',
-            excludeSemantics: true,
-            child: GestureDetector(
-              key: const ValueKey('customer-id'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () async {
-                await Clipboard.setData(ClipboardData(text: id));
-                if (context.mounted) showMessage(context, 'ID copied');
-              },
-              child: Column(
-                children: [
-                  Text(
-                    'ID',
-                    style: PasTypography.caption.copyWith(
-                      color: colors.conclusionText,
-                    ),
-                  ),
-                  const SizedBox(height: PasSpacing.extraTight),
-                  Text(
-                    id,
-                    textAlign: TextAlign.center,
-                    style: PasTypography.caption.copyWith(
-                      color: colors.conclusionText,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
   }
 }
 

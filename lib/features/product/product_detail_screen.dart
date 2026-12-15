@@ -5,6 +5,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../domain/inventory_filter.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
@@ -204,8 +205,7 @@ class ProductDetailScreen extends ConsumerWidget {
                 children: [
                   if (product.pelletSize != null)
                     _detail('Pellet size', product.pelletSize!),
-                  if (product.tags.isNotEmpty)
-                    _detail('Tags', product.tags.join(', ')),
+                  if (product.tags.isNotEmpty) _TagsRow(tags: product.tags),
                 ],
               ),
             ),
@@ -284,6 +284,50 @@ class ProductDetailScreen extends ConsumerWidget {
     padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
     child: child,
   );
+}
+
+/// A product's tags. Tapping one opens Inventory showing everything with
+/// that tag.
+class _TagsRow extends ConsumerWidget {
+  const _TagsRow({required this.tags});
+
+  final List<String> tags;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    return Padding(
+      padding: const EdgeInsets.all(PasSpacing.standard),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Tags',
+            style: PasTypography.bodyLarge.copyWith(color: colors.evidenceText),
+          ),
+          const SizedBox(height: PasSpacing.compact),
+          Wrap(
+            spacing: PasSpacing.compact,
+            runSpacing: PasSpacing.compact,
+            children: [
+              for (final tag in tags)
+                ActionChip(
+                  key: ValueKey('tag-$tag'),
+                  label: Text(tag),
+                  tooltip: 'Everything tagged $tag',
+                  onPressed: () {
+                    ref
+                        .read(inventoryViewProvider.notifier)
+                        .applyFilter(InventoryFilter(tags: {tag}));
+                    context.go('/inventory');
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 Map<String, List<Potency>> _byRemedy(List<Ingredient> ingredients) {

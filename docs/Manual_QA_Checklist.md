@@ -119,6 +119,8 @@ of its own.
 - [ ] The tab and every label say Location, not Place.
 - [ ] A location's menu has Edit location, Move contents and Delete location only.
 - [ ] With a filter on, the × on Filter clears it and leaves the search text.
+- [ ] On a product page, tap a tag: Inventory opens showing everything with that tag, with the
+      search box empty and Filter · 1.
 - [ ] Messages read short: "Arnica montana 30C · 4 in all", "Moved to Car".
 - [ ] Adding from the + inside a location opens Add with no glitch in the transition.
 - [ ] Swiping a product row does nothing. On the Reorder list, swipe left shows Off list; it doesn't
@@ -191,8 +193,8 @@ of its own.
 - [ ] Adding the 21st product shows the paywall with the App Store price.
 - [ ] Buying unlocks at once and survives a relaunch while offline.
 - [ ] "Restore purchase" works on a second device.
-- [ ] The ID at the bottom of Settings matches the customer in RevenueCat, and tapping it
-      copies it. It is hidden in builds without a RevenueCat key.
+- [ ] Settings › Aurum Pro › Copy ID copies the ID, which matches the customer in RevenueCat. The
+      ID itself is not shown anywhere. The row is hidden in builds without a RevenueCat key.
 - [ ] A Family Sharing member gets Pro.
 - [ ] Importing 30 rows on Free offers "Add the first N".
 

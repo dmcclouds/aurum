@@ -117,6 +117,7 @@ const helpSections = <HelpSection>[
     'Filter narrows by To buy or Out, type, potency, location, maker, form '
         'and tags. A location includes everything inside it. The × on Filter '
         'clears them all.',
+    'Tap a tag on a product to see everything with that tag.',
     'Each product shows where most of it is, and how many other places: '
         'Kitchen 4 · +2 more.',
     'Find, at the top of the Inventory tab, scans a barcode and shows how '
@@ -176,8 +177,8 @@ const helpSections = <HelpSection>[
         'have, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
-    'Need help with a purchase? The ID at the bottom of Settings '
-        'identifies it. Tap it to copy.',
+    'Need help with a purchase? Settings › Copy ID copies the ID that '
+        'identifies it, to send with your question.',
   ]),
   HelpSection('Import and export', [
     'Settings › Export saves everything as a CSV file, one row for each '

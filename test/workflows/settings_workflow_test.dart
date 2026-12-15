@@ -8,8 +8,8 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../support/harness.dart';
 
 void main() {
-  testWidgets('the customer ID is at the bottom of Settings and copies on '
-      'tap, for help with a purchase', (tester) async {
+  testWidgets('Copy ID, under Aurum Pro, copies the purchase ID without '
+      'showing it', (tester) async {
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
@@ -24,17 +24,16 @@ void main() {
     await app.launch(tester);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
-    final idRow = find.byKey(const ValueKey('customer-id'));
+    final idRow = find.byKey(const ValueKey('copy-id'));
     await reveal(tester, idRow);
 
-    // Below everything else, out of the way.
-    final export = tester.getTopLeft(find.text('Export')).dy;
-    expect(tester.getTopLeft(idRow).dy, greaterThan(export));
-    expect(find.text(r'$RCAnonymousID:test-customer'), findsOneWidget);
+    // With the other purchase rows, above Display; the ID is never shown.
     expect(
-      find.descendant(of: idRow, matching: find.text('ID')),
-      findsOneWidget,
+      tester.getTopLeft(idRow).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('appearance'))).dy),
     );
+    expect(find.text(r'$RCAnonymousID:test-customer'), findsNothing);
+    expect(find.text('Copy ID'), findsOneWidget);
 
     await tapAndSettle(tester, idRow);
     expect(copied, r'$RCAnonymousID:test-customer');

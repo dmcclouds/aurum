@@ -37,6 +37,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     _applyInitialQuery();
   }
 
+  /// Another screen (a tag on a product page) can set the filter; the box
+  /// shows its search.
+  void _followQuery(InventoryViewState? _, InventoryViewState next) {
+    if (_search.text != next.filter.query) _search.text = next.filter.query;
+  }
+
   @override
   void didUpdateWidget(InventoryScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -89,6 +95,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
+    ref.listen(inventoryViewProvider, _followQuery);
     final view = ref.watch(inventoryViewProvider);
     final all = ref.watch(productsProvider);
     final viewOnly = ref.watch(viewOnlyProvider);

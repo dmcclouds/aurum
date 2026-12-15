@@ -200,4 +200,34 @@ void main() {
     expect(find.text('200C'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('tapping a tag on a product page shows everything with it', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct(
+        'a',
+        'Arnica montana',
+        potency: '30C',
+      ).copyWith(tags: ['travel']),
+      testProduct('b', 'Sepia', potency: '30C').copyWith(tags: ['travel']),
+      testProduct('c', 'Sulphur', potency: '30C'),
+    ]);
+    await app.launch(tester);
+    await showProducts(tester);
+    await enter(tester, find.byType(PasSearchField), 'arnica');
+
+    await tapAndSettle(tester, find.text('Arnica montana 30C'));
+    await reveal(tester, find.byKey(const ValueKey('tag-travel')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tag-travel')));
+
+    expect(find.text('Arnica montana 30C'), findsOneWidget);
+    expect(find.text('Sepia 30C'), findsOneWidget);
+    expect(find.text('Sulphur 30C'), findsNothing);
+    expect(find.text('Filter · 1'), findsOneWidget);
+    // The search gives way to the tag.
+    expect(find.text('arnica'), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
 }

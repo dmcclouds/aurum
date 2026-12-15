@@ -207,6 +207,12 @@ class InventoryViewController extends Notifier<InventoryViewState> {
   void clear() => state = state.copyWith(filter: InventoryFilter.empty);
 }
 
+/// This install's purchase ID in RevenueCat, for help with a purchase.
+/// Null when the store is not set up.
+final customerIdProvider = FutureProvider<String?>(
+  (ref) => ref.watch(appServicesProvider).purchases.customerId(),
+);
+
 final inventoryViewProvider =
     NotifierProvider<InventoryViewController, InventoryViewState>(
       InventoryViewController.new,
