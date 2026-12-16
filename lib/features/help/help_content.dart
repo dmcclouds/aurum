@@ -185,8 +185,10 @@ const helpSections = <HelpSection>[
         'again. To leave an inventory shared with you, tap it in Settings.',
   ]),
   HelpSection('Protocols', [
-    'Protocols are off until you turn them on in Settings › Protocols. '
-        'Turning them off only hides them; your protocols are kept.',
+    'Protocols are off until you turn them on in Settings › Protocols, or '
+        'with Turn on in the tip Inventory shows once. Importing or opening '
+        'a shared protocol turns them on too. Turning them off only hides '
+        'them; your protocols are kept.',
     'A protocol is your own record of remedies for a condition. Aurum keeps '
         'what you enter and checks it against your inventory. It never '
         'suggests one.',
@@ -235,13 +237,16 @@ const helpSections = <HelpSection>[
     'Each remedy shows whether you have it: a tick for on hand, arrows for '
         'another potency, + for not on hand, and ? for something to confirm. '
         'Aurum never guesses: a name it would have to correct, one that could '
-        'be several remedies, or two potencies ("30C or 200C") shows ? until '
-        'you tap it and choose.',
+        'be several remedies, or a list of potencies ("30C, 200C") shows ? '
+        'until you tap it and choose. "30C or 200C" means either will do: '
+        'having one counts as on hand.',
     'Tap a remedy you have to open it. Tap one you do not have to put it on '
         'To Buy or add it to your inventory. Add to To Buy… lets you tick '
         'several at once.',
-    'Aurum counts the remedies a protocol lists and how many you have. It '
-        'never says one is missing: some are only in case.',
+    'A protocol’s page counts the remedies it lists and how many you have, '
+        'and for options, which you have all of. It never says one is '
+        'missing: some are only in case. Lists of protocols show no counts, '
+        'since you use one protocol at a time.',
     'To import, tap the download button on the Protocols tab and choose a '
         'spreadsheet: Excel (.xlsx) or CSV. Aurum matches the columns (Change them on '
         'the preview); anything else is kept as text. Columns named 1st '
@@ -286,7 +291,8 @@ const helpSections = <HelpSection>[
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
     'The free version also keeps $freeProtocolLimit protocols; Pro removes '
-        'that limit too.',
+        'that limit too. An import says how many will come in before you '
+        'import.',
     'Need help with a purchase? Settings › Copy ID copies the ID that '
         'identifies it, to send with your question.',
   ]),

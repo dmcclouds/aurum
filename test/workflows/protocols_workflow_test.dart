@@ -253,8 +253,10 @@ void main() {
       testProduct('a', 'Aconitum napellus', potency: '30C'),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    expect(find.text('0 of 1 on hand'), findsOneWidget);
+    // The list shows no count: what is on hand is on the protocol.
+    expect(find.textContaining('on hand'), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    expect(find.text('0 of 1 remedy on hand'), findsOneWidget);
     expect(find.text('You have 30C'), findsOneWidget);
     await tapAndSettle(tester, find.text('Aconitum napellus 200C'));
     expect(find.text('You have 30C.'), findsOneWidget);
@@ -379,7 +381,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('two potencies written: tap to choose which, and it is checked', (
+  testWidgets('"30C or 200C": either counts as on hand, nothing to confirm', (
     tester,
   ) async {
     final app = await launchWithProtocols(
@@ -394,7 +396,28 @@ void main() {
       testProduct('a', 'Arnica montana', potency: '200C'),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    expect(find.text('0 of 1 on hand'), findsOneWidget);
+    expect(find.textContaining('to confirm'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
+    expect(find.text('Arnica montana 30C or 200C'), findsOneWidget);
+    expect(find.text('All 1 remedy on hand'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a list of potencies: tap to choose which, and it is checked', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('s', 'Sprains', [
+          ['Arnica 30C, 200C'],
+        ]),
+      ],
+    );
+    await app.repo.saveProduct(
+      testProduct('a', 'Arnica montana', potency: '200C'),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     expect(find.textContaining('1 to confirm'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
     expect(
@@ -409,7 +432,7 @@ void main() {
       's',
     ))!.lines.single.steps.single.remedies.single;
     expect(remedy.label, 'Arnica montana 200C');
-    expect(remedy.written, 'Arnica 30C or 200C');
+    expect(remedy.written, 'Arnica 30C, 200C');
     expect(find.text('All 1 remedy on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);

@@ -89,6 +89,16 @@ final viewsTipSeenProvider = StreamProvider<bool>(
       .map((value) => value == 'true'),
 );
 
+/// Set once the user turns Protocols on from the tip, or closes it.
+const protocolsTipKey = 'tips.protocols';
+
+final protocolsTipSeenProvider = StreamProvider<bool>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(protocolsTipKey)
+      .map((value) => value == 'true'),
+);
+
 /// Whether the Protocols tab shows. Off until the user turns it on (or adds
 /// protocols by import or sharing); turning it off only hides them. Kept on
 /// this device only.

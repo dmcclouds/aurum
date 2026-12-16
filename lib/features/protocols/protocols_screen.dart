@@ -12,7 +12,6 @@ import '../../domain/protocol_check.dart';
 import '../../domain/protocol_search.dart';
 import '../common/widgets.dart';
 import 'protocol_editor.dart';
-import 'protocol_widgets.dart';
 
 /// The user's protocols, grouped by condition, each checked against the
 /// inventory.
@@ -379,8 +378,9 @@ String protocolShape(Protocol p) {
   return parts.join(' · ');
 }
 
-/// A protocol in a list: what it is for, its shape and tags, and how much
-/// of it is on hand.
+/// A protocol in a list: what it is for, its shape and tags, and anything
+/// to confirm. What is on hand shows on the protocol itself, per line or
+/// option: across a whole protocol, or several, a count would mislead.
 class ProtocolRow extends StatelessWidget {
   const ProtocolRow({
     required this.protocol,
@@ -435,8 +435,6 @@ class ProtocolRow extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: PasSpacing.compact),
-            CheckPill(check: check),
           ],
         ),
       ),

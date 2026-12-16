@@ -9,6 +9,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../application/protocol_service.dart';
 import '../../application/xlsx_reader.dart';
+import '../../domain/free_limit.dart';
 import '../../domain/potency.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_import.dart';
@@ -845,6 +846,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _FreeLimitNote(requested: chosen.length),
               if (names.isNotEmpty) ...[
                 MainButton(
                   key: const ValueKey('check-names'),
@@ -973,6 +975,51 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Before importing, not after: without Pro, how many of those ticked
+/// will come in, with Unlock Pro. Nothing when all of them fit.
+class _FreeLimitNote extends ConsumerWidget {
+  const _FreeLimitNote({required this.requested});
+
+  final int requested;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pro = ref.watch(isProProvider).value ?? false;
+    final have = ref.watch(protocolsProvider).value?.length ?? 0;
+    final allowed = protocolsAllowedToAdd(
+      currentCount: have,
+      requested: requested,
+      unlocked: pro,
+    );
+    if (allowed >= requested) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: PasSpacing.compact),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              allowed == 0
+                  ? 'The free version keeps $freeProtocolLimit protocols, '
+                        'and you have them.'
+                  : 'The free version keeps $freeProtocolLimit protocols: '
+                        '$allowed of $requested will import.',
+              key: const ValueKey('import-free-limit'),
+              style: PasTypography.bodySmall.copyWith(
+                color: context.pasColors.conclusionText,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('import-unlock'),
+            onPressed: () => showPaywall(context),
+            child: const Text('Unlock Pro'),
+          ),
+        ],
+      ),
     );
   }
 }

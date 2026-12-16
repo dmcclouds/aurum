@@ -204,7 +204,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
             ),
             if (!_selecting && !(ref.watch(viewsTipSeenProvider).value ?? true))
-              const _ViewsTip(),
+              const _ViewsTip()
+            else if (!_selecting &&
+                !viewOnly &&
+                _offerProtocols(ref, all.value))
+              const _ProtocolsTip(),
             _ViewBar(view: view),
             if (!_selecting) _ProtocolsTagged(filter: view.filter),
             Expanded(
@@ -323,6 +327,14 @@ class _CountLine extends StatelessWidget {
 }
 
 /// Says once what the two views are, until closed.
+/// Protocols are off until turned on, so say once that they exist:
+/// after the first tip is closed, never beside it, and only once there
+/// are remedies enough for a protocol to be checked against.
+bool _offerProtocols(WidgetRef ref, List<Product>? products) =>
+    (products?.length ?? 0) >= 5 &&
+    !(ref.watch(protocolsOnProvider).value ?? true) &&
+    !(ref.watch(protocolsTipSeenProvider).value ?? true);
+
 class _ViewsTip extends ConsumerWidget {
   const _ViewsTip();
 
@@ -358,6 +370,52 @@ class _ViewsTip extends ConsumerWidget {
             icon: Icon(Icons.close, size: 18, color: colors.conclusionText),
             onPressed: () =>
                 ref.read(repositoryProvider).setSetting(viewsTipKey, 'true'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Says once that Protocols exist, with a way to turn them on.
+class _ProtocolsTip extends ConsumerWidget {
+  const _ProtocolsTip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    final repo = ref.read(repositoryProvider);
+    return Padding(
+      key: const ValueKey('protocols-tip'),
+      padding: const EdgeInsets.fromLTRB(
+        PasSpacing.page,
+        0,
+        PasSpacing.tight,
+        PasSpacing.tight,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Keep your own protocols and see which remedies you have.',
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const ValueKey('protocols-tip-on'),
+            onPressed: () async {
+              await repo.setSetting(protocolsOnKey, 'true');
+              await repo.setSetting(protocolsTipKey, 'true');
+            },
+            child: const Text('Turn on'),
+          ),
+          IconButton(
+            key: const ValueKey('close-protocols-tip'),
+            tooltip: 'Close tip',
+            icon: Icon(Icons.close, size: 18, color: colors.conclusionText),
+            onPressed: () => repo.setSetting(protocolsTipKey, 'true'),
           ),
         ],
       ),

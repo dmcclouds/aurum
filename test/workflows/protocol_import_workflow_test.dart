@@ -224,6 +224,14 @@ void main() {
       tester,
       'For,Remedy\nA,Arnica 30C\nB,Bryonia 30C\nC,Belladonna 30C\n',
     );
+    // Said on the preview, before anything is imported.
+    expect(
+      find.text('The free version keeps 2 protocols: 2 of 3 will import.'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-unlock')));
+    await tapAndSettle(tester, find.text('Not now'));
+    expect(find.byKey(const ValueKey('import-free-limit')), findsOneWidget);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('import-protocols-go')),

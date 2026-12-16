@@ -61,12 +61,15 @@ RemedyCheck checkRemedy(StepRemedy remedy, Iterable<Product> products) {
   if (remedy.potencyToConfirm) {
     return RemedyCheck(remedy, Holding.unclear, held: held);
   }
-  final wanted = remedy.potency;
-  final matching = wanted == null
+  // Any of "30C or 200C" will do.
+  final wanted = remedy.eitherPotency
+      ? remedy.potencyChoices
+      : [?remedy.potency];
+  final matching = wanted.isEmpty
       ? ofRemedy
       : [
           for (final product in ofRemedy)
-            if (product.potency == wanted) product,
+            if (wanted.contains(product.potency)) product,
         ];
   if (matching.isNotEmpty) {
     return RemedyCheck(remedy, Holding.onHand, held: held, products: matching);
@@ -172,7 +175,9 @@ List<ProtocolUse> protocolsUsing(
       if (remedy.name?.toLowerCase() != name || remedy.potencyToConfirm) {
         continue;
       }
-      if (remedy.potency == null) {
+      if (remedy.eitherPotency) {
+        if (remedy.potencyChoices.contains(product.potency)) any = false;
+      } else if (remedy.potency == null) {
         any ??= true;
       } else if (remedy.potency == product.potency) {
         any = false;

@@ -186,6 +186,64 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Protocols are offered once: after the first tip, with five '
+      'products; Turn on shows the tab and the tip is gone for good', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      for (final (i, n) in [
+        'Arnica montana',
+        'Belladonna',
+        'Bryonia alba',
+        'Nux vomica',
+      ].indexed)
+        testProduct('$i', n),
+    ]);
+    await app.launch(tester);
+    // Never beside the first tip.
+    expect(find.byKey(const ValueKey('protocols-tip')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('close-views-tip')));
+    expect(
+      find.byKey(const ValueKey('protocols-tip')),
+      findsNothing,
+      reason: 'four products: nothing to check a protocol against yet',
+    );
+    await app.repo.saveProduct(testProduct('4', 'Sulphur'));
+    await settle(tester);
+    expect(
+      find.text('Keep your own protocols and see which remedies you have.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-tip-on')));
+    expect(find.byKey(const ValueKey('tab-protocols')), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocols-tip')), findsNothing);
+
+    // Turned off again in Settings: the tip does not come back.
+    await app.repo.setSetting('protocols.on', null);
+    await settle(tester);
+    expect(find.byKey(const ValueKey('protocols-tip')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the Protocols tip closes for good', (tester) async {
+    final app = TestApp.create();
+    await app.repo.setSetting('tips.views', 'true');
+    await app.repo.saveProducts([
+      for (var i = 0; i < 5; i++) testProduct('$i', 'Remedy $i'),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('close-protocols-tip')),
+    );
+    expect(find.byKey(const ValueKey('protocols-tip')), findsNothing);
+    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
+    expect(await app.repo.setting('tips.protocols'), 'true');
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Add and Settings are in the navigation bar, not floating', (
     tester,
   ) async {

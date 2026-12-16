@@ -16,7 +16,7 @@ void main() {
     List<String> found(String t) => [for (final r in findRemedies(t)) r.label];
     expect(found('Thuja 30, 2D.'), ['Thuja occidentalis 30C']);
     expect(found('Antimonium crud 6, 2D'), ['Antimonium crudum 6C']);
-    expect(found('Arnica 30 or 200, 3D'), ['Arnica montana 30C / 200C']);
+    expect(found('Arnica 30 or 200, 3D'), ['Arnica montana 30C or 200C']);
     expect(findRemedies('Thuja 30, 2D.').single.potencyToConfirm, isFalse);
     // Ending the sentence before, or a list number: not part of the name.
     expect(found('Sepia 30, 2D. Colocynthis 200C every hour'), [

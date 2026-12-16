@@ -11,6 +11,7 @@ import 'package:aurum/domain/protocol_check.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
+import '../workflows/protocols_workflow_test.dart' show protocol;
 
 Protocol fever({String id = 'fever', List<ProtocolLine>? lines}) => Protocol(
   id: id,
@@ -95,22 +96,63 @@ void main() {
       expect(StepRemedy.read('arnica montana').name, 'Arnica montana');
     });
 
-    test('more than one potency is not chosen between: it asks', () {
-      for (final text in [
-        'Arnica 30C or 200C',
-        'Arnica 30/200',
-        'Arnica 30C, 200C',
+    test('potencies joined by "or" or a slash: either will do, no asking', () {
+      for (final text in ['Arnica 30C or 200C', 'Arnica 30/200']) {
+        final remedy = StepRemedy.read(text);
+        expect(remedy.name, 'Arnica montana', reason: text);
+        expect(remedy.potencyToConfirm, isFalse, reason: text);
+        expect(remedy.eitherPotency, isTrue, reason: text);
+        expect(remedy.needsConfirming, isFalse, reason: text);
+        expect(remedy.label, 'Arnica montana 30C or 200C', reason: text);
+      }
+      final either = StepRemedy.read('Arnica 30C or 200C');
+      for (final (held, holding) in [
+        ('30C', Holding.onHand),
+        ('200C', Holding.onHand),
+        ('1M', Holding.otherPotency),
       ]) {
+        expect(
+          checkRemedy(either, [
+            testProduct('a', 'Arnica montana', potency: held),
+          ]).holding,
+          holding,
+          reason: held,
+        );
+      }
+      expect(
+        protocolsUsing(testProduct('a', 'Arnica montana', potency: '200C'), [
+          protocol('s', 'Sprains', [
+            ['Arnica 30C or 200C'],
+          ]),
+        ]).single.anyPotency,
+        isFalse,
+      );
+      final reread = StepRemedy.fromJson(either.toJson());
+      expect(reread.eitherPotency, isTrue);
+      expect(reread.label, 'Arnica montana 30C or 200C');
+      expect(
+        StepRemedy.fromJson(
+          StepRemedy.read('Arnica 30C').toJson(),
+        ).toJson().containsKey('eitherPotency'),
+        isFalse,
+        reason: 'older records are unchanged',
+      );
+    });
+
+    test('a list of potencies is not chosen between: it asks', () {
+      for (final text in ['Arnica 30C, 200C', 'Arnica 6C, 30C or 200C']) {
         final remedy = StepRemedy.read(text);
         expect(remedy.name, 'Arnica montana', reason: text);
         expect(remedy.potency, isNull, reason: text);
         expect(remedy.potencyToConfirm, isTrue, reason: text);
-        expect(remedy.potencyChoices.map((p) => p.label), [
-          '30C',
-          '200C',
-        ], reason: text);
+        expect(remedy.eitherPotency, isFalse, reason: text);
+        expect(
+          remedy.potencyChoices.map((p) => p.label),
+          containsAllInOrder(['30C', '200C']),
+          reason: text,
+        );
       }
-      final either = StepRemedy.read('Arnica 30C or 200C');
+      final either = StepRemedy.read('Arnica 30C, 200C');
       expect(either.label, 'Arnica montana 30C / 200C');
       expect(
         checkRemedy(either, [

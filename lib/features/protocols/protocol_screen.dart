@@ -360,7 +360,7 @@ class ProtocolScreen extends ConsumerWidget {
       switch (c.holding) {
         Holding.otherPotency =>
           '${c.remedy.name}: ${youHave(c.held).toLowerCase()}, not '
-              '${c.remedy.potency?.label}.',
+              '${c.remedy.potencyText}.',
         Holding.notOnHand => '${c.remedy.label}: none.',
         Holding.unclear =>
           c.remedy.isSettled

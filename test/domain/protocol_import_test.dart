@@ -200,7 +200,9 @@ void main() {
     final bruises = preview.protocols.firstWhere(
       (p) => p.conditions.single == 'Bruises',
     );
-    expect(bruises.remedies.single.potencyToConfirm, isTrue);
+    expect(bruises.remedies.single.potencyToConfirm, isFalse);
+    expect(bruises.remedies.single.eitherPotency, isTrue);
+    expect(labels(bruises), ['Arnica montana 30C or 200C']);
   });
 
   test(

@@ -376,6 +376,7 @@ class StepRemedy {
     this.name,
     this.potency,
     this.potencyToConfirm = false,
+    this.eitherPotency = false,
     this.note,
   });
 
@@ -388,7 +389,9 @@ class StepRemedy {
   /// leave it unsettled ([name] null) with the likely remedies offered.
   ///
   /// One potency is read, a number alone as C ("200" is 200C, marked by
-  /// [potencyFromNumber]). More than one ("30C or 200C", "30/200") is not
+  /// [potencyFromNumber]). Potencies joined by "or" or a slash ("30C or
+  /// 200C", "30/200") are the protocol saying either will do:
+  /// [eitherPotency], nothing to ask. Any others ("30C, 200C") are not
   /// chosen between: [potencyToConfirm] asks the user. [owned] are names
   /// the user has, which count as clear.
   factory StepRemedy.read(
@@ -413,11 +416,17 @@ class StepRemedy {
       final found = match?.name;
       if (found != null && _sureOf(typedName, found, owned)) name = found;
     }
+    final either =
+        potencies.length > 1 &&
+        !(numbersAs == null &&
+            written.split(RegExp(r'[\s,;/]+')).any(_isNumber)) &&
+        _onlyOrBetween(written);
     return StepRemedy(
       written: written,
       name: name,
       potency: potencies.length == 1 && !askScale ? potencies.single : null,
-      potencyToConfirm: potencies.length > 1 || askScale,
+      potencyToConfirm: (potencies.length > 1 && !either) || askScale,
+      eitherPotency: either,
     );
   }
 
@@ -432,8 +441,12 @@ class StepRemedy {
   /// [potencyToConfirm].
   final Potency? potency;
 
-  /// More than one potency was written ("30C or 200C"): the user chooses.
+  /// More than one potency was written ("30C, 200C"): the user chooses.
   final bool potencyToConfirm;
+
+  /// Potencies written as alternatives ("30C or 200C"): any of
+  /// [potencyChoices] will do, and having one counts as on hand.
+  final bool eitherPotency;
 
   /// "drop dose".
   final String? note;
@@ -451,7 +464,8 @@ class StepRemedy {
     return shown.isEmpty ? written : shown;
   }
 
-  /// The potencies written, in order: the choices when [potencyToConfirm].
+  /// The potencies written, in order: the choices when [potencyToConfirm]
+  /// or [eitherPotency].
   List<Potency> get potencyChoices {
     final written = potenciesIn(this.written);
     // A number alone left to confirm: C or X.
@@ -473,19 +487,24 @@ class StepRemedy {
     if (potencyToConfirm) {
       return '$shown ${potencyChoices.map((p) => p.label).join(' / ')}';
     }
-    return potency == null ? shown : '$shown ${potency!.label}';
+    return potencyText == null ? shown : '$shown $potencyText';
   }
+
+  /// "30C", "30C or 200C"; null when none is given.
+  String? get potencyText => eitherPotency
+      ? potencyChoices.map((p) => p.label).join(' or ')
+      : potency?.label;
 
   /// One remedy at one potency, for counting each once.
   String get key => potencyToConfirm
       ? '${(name ?? writtenName).toLowerCase()}|?${written.toLowerCase()}'
-      : '${(name ?? writtenName).toLowerCase()}|${potency?.label}';
+      : '${(name ?? writtenName).toLowerCase()}|$potencyText';
 
   /// Whether a potency was written as a number alone ("200"), read as C or
   /// left to confirm.
   bool get writtenWithNumberAlone =>
       written.split(RegExp(r'[\s,;/]+')).any(_isNumber) &&
-      (potency != null || potencyToConfirm);
+      (potency != null || potencyToConfirm || eitherPotency);
 
   /// Whether the potency was written as a number alone ("200"), which is
   /// read as C. Shown so the user can change it when the protocol meant
@@ -514,6 +533,7 @@ class StepRemedy {
     name: tidy(chosen),
     potency: potency,
     potencyToConfirm: potencyToConfirm,
+    eitherPotency: eitherPotency,
     note: note,
   );
 
@@ -522,6 +542,7 @@ class StepRemedy {
     'name': name,
     'potency': potency?.label,
     if (potencyToConfirm) 'potencyToConfirm': true,
+    if (eitherPotency) 'eitherPotency': true,
     'note': note,
   };
 
@@ -536,12 +557,29 @@ class StepRemedy {
         _ => null,
       },
       potencyToConfirm: json['potencyToConfirm'] == true,
+      eitherPotency: json['eitherPotency'] == true,
       note: _text(json['note']),
     );
   }
 }
 
 bool _isNumber(String word) => RegExp(r'^\d{1,6}$').hasMatch(word);
+
+/// Whether every gap between the potencies written is "or" or a slash:
+/// "30C or 200C", "30/200"; not "6C, 30C or 200C" (a list).
+bool _onlyOrBetween(String written) {
+  final tokens = [
+    for (final m in RegExp(r'[^\s,;/]+|[,;/]').allMatches(written)) m.group(0)!,
+  ];
+  bool isPotency(String t) => Potency.tryParse(t) != null || _isNumber(t);
+  final first = tokens.indexWhere(isPotency);
+  final last = tokens.lastIndexWhere(isPotency);
+  if (first < 0 || first == last) return false;
+  for (final t in tokens.sublist(first + 1, last)) {
+    if (!isPotency(t) && t.toLowerCase() != 'or' && t != '/') return false;
+  }
+  return true;
+}
 
 /// Words that join potencies ("30C or 200C") rather than name anything.
 const _joining = {'or', 'and', '&', '-', 'to', '/'};
