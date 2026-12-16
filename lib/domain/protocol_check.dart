@@ -93,19 +93,26 @@ class ProtocolCheck {
   int count(Holding holding) =>
       remedies.where((check) => check.holding == holding).length;
 
-  /// What the protocol's row says when not everything is on hand: the most
-  /// pressing first.
+  /// What the protocol's row says: how many of the remedies it lists you
+  /// have. Not every remedy a protocol mentions is needed ("Belladonna,
+  /// SOS if pain"), so it counts, and never says what is missing.
   String get summary {
     if (remedies.isEmpty) return 'No remedies yet';
-    if (allOnHand) return 'All on hand';
-    final notOnHand = count(Holding.notOnHand);
-    final other = count(Holding.otherPotency);
+    return allOnHand ? 'All $total on hand' : '$onHand of $total on hand';
+  }
+
+  /// "1 to confirm" when a name or potency waits for the user; else null.
+  String? get toConfirm {
     final unclear = count(Holding.unclear);
-    return [
-      if (notOnHand > 0) '$notOnHand not on hand',
-      if (other > 0) '$other other potency',
-      if (unclear > 0) '$unclear to confirm',
-    ].join(' · ');
+    return unclear == 0 ? null : '$unclear to confirm';
+  }
+
+  /// The summary card's heading: "3 of 4 remedies on hand".
+  String get heading {
+    final noun = total == 1 ? 'remedy' : 'remedies';
+    return allOnHand
+        ? 'All $total $noun on hand'
+        : '$onHand of $total $noun on hand';
   }
 }
 

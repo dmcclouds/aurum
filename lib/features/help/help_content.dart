@@ -203,8 +203,10 @@ const helpSections = <HelpSection>[
         'be several remedies, or two potencies ("30C or 200C") shows ? until '
         'you tap it and choose.',
     'Tap a remedy you have to open it. Tap one you do not have to put it on '
-        'To Buy or add it to your inventory; Add missing to To Buy lists '
-        'every one at once.',
+        'To Buy or add it to your inventory. Add to To Buy… lets you tick '
+        'several at once.',
+    'Aurum counts the remedies a protocol lists and how many you have. It '
+        'never says one is missing: some are only in case.',
   ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '

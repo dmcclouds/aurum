@@ -102,7 +102,7 @@ class RemedyChip extends StatelessWidget {
   }
 }
 
-/// A protocol's state in its row: "All on hand", or what is missing.
+/// A protocol's state in its row: how many of its remedies you have.
 class CheckPill extends StatelessWidget {
   const CheckPill({required this.check, super.key});
 
@@ -128,6 +128,7 @@ class CheckPill extends StatelessWidget {
           ],
           Text(
             check.summary,
+            maxLines: 1,
             style: PasTypography.caption.copyWith(
               color: colors.evidenceText,
               fontWeight: FontWeight.w600,

@@ -220,7 +220,11 @@ class _ProtocolRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    [protocolShape(protocol), ...protocol.tags].join(' · '),
+                    [
+                      protocolShape(protocol),
+                      ...protocol.tags,
+                      ?check.toConfirm,
+                    ].join(' · '),
                     style: PasTypography.bodySmall.copyWith(
                       color: colors.conclusionText,
                     ),

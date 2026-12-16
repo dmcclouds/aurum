@@ -114,7 +114,7 @@ void main() {
     expect(step.frequency, 'Every hour');
 
     // The protocol page: one line, so no "1st line".
-    expect(find.text('All 1 on hand'), findsOneWidget);
+    expect(find.text('All 1 remedy on hand'), findsOneWidget);
     expect(find.text('1st line'), findsNothing);
     expect(find.text('Every hour'), findsOneWidget);
     await app.close(tester);
@@ -149,7 +149,7 @@ void main() {
     );
     expect(find.text('1st line'), findsOneWidget);
     expect(find.text('2nd line'), findsOneWidget);
-    expect(find.text('0 of 2 on hand'), findsOneWidget);
+    expect(find.text('0 of 2 remedies on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -222,7 +222,7 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
-    expect(find.text('0 of 1 on hand'), findsOneWidget);
+    expect(find.text('0 of 1 remedy on hand'), findsOneWidget);
     await tapAndSettle(tester, find.text('Calc 6X'));
     expect(find.text('"Calc" could be'), findsOneWidget);
     expect(find.text('You have 6X'), findsOneWidget);
@@ -234,7 +234,7 @@ void main() {
       's',
     ))!.lines.single.steps.single.remedies.single;
     expect(remedy.name, 'Calcarea phosphorica');
-    expect(find.text('All 1 on hand'), findsOneWidget);
+    expect(find.text('All 1 remedy on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -253,7 +253,7 @@ void main() {
       testProduct('a', 'Aconitum napellus', potency: '30C'),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    expect(find.text('1 other potency'), findsOneWidget);
+    expect(find.text('0 of 1 on hand'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
     expect(find.text('You have 30C'), findsOneWidget);
     await tapAndSettle(tester, find.text('Aconitum napellus 200C'));
@@ -307,9 +307,23 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('missing-to-buy')));
+    // Nothing is ticked: a protocol may list a remedy only in case.
+    await tapAndSettle(tester, find.byKey(const ValueKey('choose-to-buy')));
+    expect(find.text('Which to buy?'), findsOneWidget);
+    final add = find.byKey(const ValueKey('buy-picked'));
+    expect(tester.widget<FilledButton>(add).onPressed, isNull);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('buy-pick-rhus toxicodendron|30C')),
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('buy-pick-belladonna|30C')),
+    );
+    expect(find.text('Add 2 to To Buy'), findsOneWidget);
+    await tapAndSettle(tester, add);
     expect(find.text('Added 2 to To Buy'), findsOneWidget);
-    expect(find.byKey(const ValueKey('missing-to-buy')), findsNothing);
+    expect(find.byKey(const ValueKey('choose-to-buy')), findsNothing);
 
     // Once on the list, the chip says so.
     await tapAndSettle(tester, find.text('Rhus toxicodendron 30C'));
@@ -380,7 +394,8 @@ void main() {
       testProduct('a', 'Arnica montana', potency: '200C'),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    expect(find.text('1 to confirm'), findsOneWidget);
+    expect(find.text('0 of 1 on hand'), findsOneWidget);
+    expect(find.textContaining('1 to confirm'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
     expect(
       find.text('Arnica montana 30C / 200C: which potency?'),
@@ -395,7 +410,7 @@ void main() {
     ))!.lines.single.steps.single.remedies.single;
     expect(remedy.label, 'Arnica montana 200C');
     expect(remedy.written, 'Arnica 30C or 200C');
-    expect(find.text('All 1 on hand'), findsOneWidget);
+    expect(find.text('All 1 remedy on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

@@ -282,12 +282,30 @@ void main() {
       expect(of('Arsenicum 30C'), Holding.unclear);
     });
 
-    test('a protocol counts each remedy once and says what is missing', () {
+    test('a protocol counts each remedy once, and says how many you have, '
+        'never that one is missing', () {
       final check = checkProtocol(fever(), shelf);
       expect(check.total, 4);
       expect(check.onHand, 1);
       expect(check.allOnHand, isFalse);
-      expect(check.summary, '2 not on hand · 1 other potency');
+      expect(check.summary, '1 of 4 on hand');
+      expect(check.heading, '1 of 4 remedies on hand');
+      expect(check.toConfirm, isNull);
+      expect(
+        checkProtocol(
+          fever(
+            lines: [
+              ProtocolLine(
+                steps: [
+                  ProtocolStep(remedies: [StepRemedy.read('Calc 6X')]),
+                ],
+              ),
+            ],
+          ),
+          shelf,
+        ).toConfirm,
+        '1 to confirm',
+      );
     });
   });
 

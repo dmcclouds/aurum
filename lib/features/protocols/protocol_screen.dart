@@ -122,9 +122,7 @@ class ProtocolScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        check.allOnHand
-                            ? 'All ${check.total} on hand'
-                            : '${check.onHand} of ${check.total} on hand',
+                        check.heading,
                         style: PasTypography.bodyLarge.copyWith(
                           color: colors.evidenceText,
                           fontWeight: FontWeight.w700,
@@ -134,42 +132,27 @@ class ProtocolScreen extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
-                            _missingLine(check),
+                            _notHeldLine(check),
                             style: PasTypography.bodySmall.copyWith(
                               color: colors.conclusionText,
                             ),
                           ),
                         ),
-                      if (!viewOnly && _missing(ref, check).isNotEmpty)
+                      if (!viewOnly && _notHeld(ref, check).isNotEmpty)
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(
-                            key: const ValueKey('missing-to-buy'),
+                            key: const ValueKey('choose-to-buy'),
                             style: TextButton.styleFrom(
                               padding: EdgeInsets.zero,
                             ),
-                            onPressed: () async {
-                              final missing = _missing(ref, check);
-                              final service = ref.read(
-                                inventoryServiceProvider,
-                              );
-                              for (final remedy in missing) {
-                                await service.addToBuy(
-                                  remedy.name!,
-                                  remedy.potency,
-                                );
-                              }
-                              if (context.mounted) {
-                                showMessage(
-                                  context,
-                                  missing.length == 1
-                                      ? 'Added ${missing.single.label} to To Buy'
-                                      : 'Added ${missing.length} to To Buy',
-                                );
-                              }
-                            },
+                            onPressed: () => _chooseToBuy(
+                              context,
+                              ref,
+                              _notHeld(ref, check),
+                            ),
                             icon: const Icon(Icons.shopping_basket_outlined),
-                            label: const Text('Add missing to To Buy'),
+                            label: const Text('Add to To Buy…'),
                           ),
                         ),
                     ],
@@ -263,7 +246,7 @@ class ProtocolScreen extends ConsumerWidget {
   }
 
   /// Settled remedies not on hand at their potency and not on To Buy yet.
-  static List<StepRemedy> _missing(WidgetRef ref, ProtocolCheck check) => [
+  static List<StepRemedy> _notHeld(WidgetRef ref, ProtocolCheck check) => [
     for (final c in check.remedies)
       if ((c.holding == Holding.notOnHand ||
               c.holding == Holding.otherPotency) &&
@@ -272,7 +255,7 @@ class ProtocolScreen extends ConsumerWidget {
   ];
 
   /// "Aconite: you have 30C, not 200C. Rhus tox: none."
-  static String _missingLine(ProtocolCheck check) => [
+  static String _notHeldLine(ProtocolCheck check) => [
     for (final c in check.remedies)
       switch (c.holding) {
         Holding.otherPotency =>
@@ -286,6 +269,86 @@ class ProtocolScreen extends ConsumerWidget {
         Holding.onHand => null,
       },
   ].nonNulls.join(' ');
+
+  /// Lets the user pick which remedies to buy: a protocol may list some only
+  /// in case ("SOS if pain"), so none is ticked for them.
+  Future<void> _chooseToBuy(
+    BuildContext context,
+    WidgetRef ref,
+    List<StepRemedy> remedies,
+  ) async {
+    final picked = await showPasModalSheet<List<StepRemedy>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        final chosen = <String>{};
+        return StatefulBuilder(
+          builder: (context, setState) => SafeArea(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(PasSpacing.comfortable),
+                    child: Text(
+                      'Which to buy?',
+                      style: PasTypography.title.copyWith(
+                        color: context.pasColors.evidenceText,
+                      ),
+                    ),
+                  ),
+                  for (final remedy in remedies)
+                    CheckboxListTile(
+                      key: ValueKey('buy-pick-${remedy.key}'),
+                      value: chosen.contains(remedy.key),
+                      title: Text(remedy.label),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      onChanged: (on) => setState(() {
+                        if (on ?? false) {
+                          chosen.add(remedy.key);
+                        } else {
+                          chosen.remove(remedy.key);
+                        }
+                      }),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(PasSpacing.comfortable),
+                    child: FilledButton(
+                      key: const ValueKey('buy-picked'),
+                      onPressed: chosen.isEmpty
+                          ? null
+                          : () => Navigator.pop(context, [
+                              for (final r in remedies)
+                                if (chosen.contains(r.key)) r,
+                            ]),
+                      child: Text(
+                        chosen.isEmpty
+                            ? 'Add to To Buy'
+                            : 'Add ${chosen.length} to To Buy',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    if (picked == null || picked.isEmpty) return;
+    final service = ref.read(inventoryServiceProvider);
+    for (final remedy in picked) {
+      await service.addToBuy(remedy.name!, remedy.potency);
+    }
+    if (context.mounted) {
+      showMessage(
+        context,
+        picked.length == 1
+            ? 'Added ${picked.single.label} to To Buy'
+            : 'Added ${picked.length} to To Buy',
+      );
+    }
+  }
 
   Future<void> _menu(
     BuildContext context,
