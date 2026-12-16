@@ -521,20 +521,30 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      PasTagInput(
-                        key: const ValueKey('protocol-also-called'),
-                        selected: _alsoCalled,
-                        suggestions: const [],
-                        label: 'Another name',
-                        submitTooltip: 'Add name',
-                        hintText: 'e.g. Common cold',
-                        onAdd: _addAlsoCalled,
-                        onRemove: (name) => setState(() {
-                          _alsoCalled = _alsoCalled
-                              .where((a) => a != name)
-                              .toList();
-                          _changed = true;
-                        }),
+                      // Outlined, unlike tags: names for the condition,
+                      // not labels to sort by.
+                      ChipTheme(
+                        data: ChipTheme.of(context).copyWith(
+                          backgroundColor: Colors.transparent,
+                          side: BorderSide(
+                            color: context.pasColors.primaryAction,
+                          ),
+                        ),
+                        child: PasTagInput(
+                          key: const ValueKey('protocol-also-called'),
+                          selected: _alsoCalled,
+                          suggestions: const [],
+                          label: 'Another name',
+                          submitTooltip: 'Add name',
+                          hintText: 'e.g. Common cold',
+                          onAdd: _addAlsoCalled,
+                          onRemove: (name) => setState(() {
+                            _alsoCalled = _alsoCalled
+                                .where((a) => a != name)
+                                .toList();
+                            _changed = true;
+                          }),
+                        ),
                       ),
                       Align(
                         alignment: Alignment.centerLeft,
