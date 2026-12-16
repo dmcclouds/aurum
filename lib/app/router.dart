@@ -167,9 +167,11 @@ class _TabShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final toBuy = (ref.watch(productsProvider).value ?? const <Product>[])
-        .where((p) => p.reorder == ReorderState.needed)
-        .length;
+    final toBuy =
+        (ref.watch(productsProvider).value ?? const <Product>[])
+            .where((p) => p.reorder == ReorderState.needed)
+            .length +
+        (ref.watch(toBuyItemsProvider).value?.length ?? 0);
     final colors = context.pasColors;
     // Branches: 0 Inventory, 1 Locations, 2 Protocols, 3 To Buy. Protocols
     // shows only when turned on in Settings.

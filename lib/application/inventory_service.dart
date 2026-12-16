@@ -6,8 +6,10 @@ import '../domain/free_limit.dart';
 import '../domain/inventory_rules.dart';
 import '../domain/location.dart';
 import '../domain/maker_kits.dart';
+import '../domain/potency.dart';
 import '../domain/product.dart';
 import '../domain/text_normalize.dart';
+import '../domain/to_buy_item.dart';
 
 /// The outcome of an attempt to add products.
 sealed class AddOutcome {
@@ -59,10 +61,15 @@ class InventoryService {
       return LimitReached(allowed: allowed, requested: products.length);
     }
     final toAdd = products.take(allowed).toList();
+    final wanted = await _repo.toBuyItems();
     await _repo.transaction(() async {
       for (final product in toAdd) {
         await _repo.saveProduct(product);
         await _learnBarcode(product);
+      }
+      // Bought: what was on To Buy for it comes off.
+      for (final item in wanted) {
+        if (toAdd.any(item.isMetBy)) await _repo.deleteToBuy(item.id);
       }
     });
     return Added(toAdd);
@@ -89,6 +96,26 @@ class InventoryService {
   Future<void> updateProducts(Iterable<Product> products) => _repo.saveProducts(
     products.map((p) => p.copyWith(updatedAt: _repo.now())),
   );
+
+  /// Puts a remedy the user does not keep on To Buy, once. Returns false
+  /// when it was already there.
+  Future<bool> addToBuy(String name, Potency? potency) async {
+    final key = toBuyKey(name, potency);
+    if ((await _repo.toBuyItems()).any((i) => i.key == key)) return false;
+    final now = _repo.now().toUtc();
+    await _repo.saveToBuy(
+      ToBuyItem(
+        id: newId(),
+        name: tidy(name),
+        potency: potency,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    return true;
+  }
+
+  Future<void> removeToBuy(String id) => _repo.deleteToBuy(id);
 
   Future<void> setReorder(Iterable<Product> products, ReorderState state) =>
       _repo.saveProducts(
@@ -213,6 +240,7 @@ class InventoryService {
       RecordType.product,
       RecordType.location,
       RecordType.protocol,
+      RecordType.toBuy,
     ]);
     // The last-used location and maker would point at deleted things.
     await _repo.setSetting(entryDefaultsKey, null);

@@ -88,8 +88,8 @@ before each release.
 
 ## Sync (two devices, same Apple ID)
 - [ ] Check the CloudKit Console's **Production** environment, not Development: it lists Product,
-      Location, Barcode and Protocol, each with a `payloadJSON` String field. Protocol is new: deploy
-      it to Production before a build with protocols reaches TestFlight. (CaseTemplate and SavedView
+      Location, Barcode, Protocol and ToBuyItem, each with a `payloadJSON` String field. Protocol and
+      ToBuyItem are new: deploy them to Production before a build with protocols reaches TestFlight. (CaseTemplate and SavedView
       from earlier builds can stay; nothing uses them.) If
       any is missing, every save of that type fails with "Cannot create new type X in production
       schema". Family sharing also needs `cloudkit.share` (fields `cloudkit.title`,
@@ -264,3 +264,6 @@ of its own.
 - [ ] Tapping a remedy you have opens it (or its remedy page when you have it in several products);
       Add to inventory opens Add filled in with the name and potency.
 - [ ] The Protocols paywall shows the Protocols price from App Store Connect, not Pro's.
+- [ ] Add missing to To Buy on a protocol lists remedies you don't keep on the To Buy tab ("Not in
+      your inventory yet"), and the tab badge counts them. Received opens Add filled in; saving takes
+      the entry off. It syncs to the other device.

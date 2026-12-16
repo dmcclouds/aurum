@@ -8,6 +8,7 @@ import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import 'protocol_widgets.dart';
@@ -25,6 +26,8 @@ class ProtocolScreen extends ConsumerWidget {
     final protocols = ref.watch(protocolsProvider).value;
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final viewOnly = ref.watch(viewOnlyProvider);
+    // What is on To Buy changes the summary's button.
+    ref.watch(toBuyItemsProvider);
     final protocol = protocols?.where((p) => p.id == protocolId).firstOrNull;
 
     if (protocol == null) {
@@ -137,6 +140,38 @@ class ProtocolScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
+                      if (!viewOnly && _missing(ref, check).isNotEmpty)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            key: const ValueKey('missing-to-buy'),
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                            ),
+                            onPressed: () async {
+                              final missing = _missing(ref, check);
+                              final service = ref.read(
+                                inventoryServiceProvider,
+                              );
+                              for (final remedy in missing) {
+                                await service.addToBuy(
+                                  remedy.name!,
+                                  remedy.potency,
+                                );
+                              }
+                              if (context.mounted) {
+                                showMessage(
+                                  context,
+                                  missing.length == 1
+                                      ? 'Added ${missing.single.label} to To Buy'
+                                      : 'Added ${missing.length} to To Buy',
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.shopping_basket_outlined),
+                            label: const Text('Add missing to To Buy'),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -220,6 +255,22 @@ class ProtocolScreen extends ConsumerWidget {
     );
   }
 
+  static bool _onToBuy(WidgetRef ref, StepRemedy remedy) {
+    final key = toBuyKey(remedy.name ?? remedy.writtenName, remedy.potency);
+    return (ref.read(toBuyItemsProvider).value ?? const <ToBuyItem>[]).any(
+      (item) => item.key == key,
+    );
+  }
+
+  /// Settled remedies not on hand at their potency and not on To Buy yet.
+  static List<StepRemedy> _missing(WidgetRef ref, ProtocolCheck check) => [
+    for (final c in check.remedies)
+      if ((c.holding == Holding.notOnHand ||
+              c.holding == Holding.otherPotency) &&
+          !_onToBuy(ref, c.remedy))
+        c.remedy,
+  ];
+
   /// "Aconite: you have 30C, not 200C. Rhus tox: none."
   static String _missingLine(ProtocolCheck check) => [
     for (final c in check.remedies)
@@ -296,16 +347,18 @@ class ProtocolScreen extends ConsumerWidget {
         if (viewOnly) return;
         await _chooseName(context, ref, protocol, remedy);
       case Holding.otherPotency || Holding.notOnHand:
-        await _notOnHand(context, check, viewOnly: viewOnly);
+        await _notOnHand(context, ref, check, viewOnly: viewOnly);
     }
   }
 
   Future<void> _notOnHand(
     BuildContext context,
+    WidgetRef ref,
     RemedyCheck check, {
     required bool viewOnly,
   }) async {
     final remedy = check.remedy;
+    final onList = _onToBuy(ref, remedy);
     final action = await showPasModalSheet<String>(
       context: context,
       builder: (context) {
@@ -338,6 +391,14 @@ class ProtocolScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (!viewOnly && remedy.isSettled)
+                ListTile(
+                  key: const ValueKey('remedy-to-buy'),
+                  leading: const Icon(Icons.shopping_basket_outlined),
+                  title: Text(onList ? 'On To Buy' : 'Add to To Buy'),
+                  enabled: !onList,
+                  onTap: () => Navigator.pop(context, 'buy'),
+                ),
               if (!viewOnly)
                 ListTile(
                   key: const ValueKey('remedy-add-to-inventory'),
@@ -359,6 +420,11 @@ class ProtocolScreen extends ConsumerWidget {
     );
     if (!context.mounted) return;
     switch (action) {
+      case 'buy':
+        await ref
+            .read(inventoryServiceProvider)
+            .addToBuy(remedy.name!, remedy.potency);
+        if (context.mounted) showMessage(context, 'Added to To Buy');
       case 'add':
         await context.push(
           '/add',

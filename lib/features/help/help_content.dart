@@ -82,6 +82,9 @@ const helpSections = <HelpSection>[
   HelpSection('To Buy', [
     'Tap Add to To Buy on a product, or To Buy when the last one goes. '
         'The To Buy tab lists everything to buy, A to Z.',
+    'Remedies you do not keep yet, put there from a protocol, are listed '
+        'too. Received opens Add filled in; saving it takes them off the '
+        'list.',
     'When it arrives, tap Received: choose how many and where they go. It '
         'starts where the last one was, and the product comes off the list.',
     'Swipe left to take something off the list. Share list sends it as text.',
@@ -194,8 +197,9 @@ const helpSections = <HelpSection>[
     'Each remedy shows whether you have it: a tick for on hand, arrows for '
         'another potency, + for not on hand, and ? for a name Aurum is not '
         'sure of. Tap a ? to choose the remedy.',
-    'Tap a remedy you have to open it, or one you do not have to add it to '
-        'your inventory.',
+    'Tap a remedy you have to open it. Tap one you do not have to put it on '
+        'To Buy or add it to your inventory; Add missing to To Buy lists '
+        'every one at once.',
   ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '

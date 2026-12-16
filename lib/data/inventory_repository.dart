@@ -6,6 +6,7 @@ import '../domain/barcode_entry.dart';
 import '../domain/location.dart';
 import '../domain/product.dart';
 import '../domain/protocol.dart';
+import '../domain/to_buy_item.dart';
 import 'database.dart';
 
 /// The kinds of synced record. [cloudName] is the record type in iCloud and
@@ -14,7 +15,8 @@ enum RecordType {
   product('Product'),
   location('Location'),
   barcode('Barcode'),
-  protocol('Protocol');
+  protocol('Protocol'),
+  toBuy('ToBuyItem');
 
   const RecordType(this.cloudName);
 
@@ -109,6 +111,11 @@ class InventoryRepository {
   Future<Protocol?> protocol(String id) =>
       _one(RecordType.protocol, id, Protocol.fromJson);
 
+  Stream<List<ToBuyItem>> watchToBuy() =>
+      _watch(RecordType.toBuy, ToBuyItem.fromJson);
+  Future<List<ToBuyItem>> toBuyItems() =>
+      _all(RecordType.toBuy, ToBuyItem.fromJson);
+
   Future<Product?> product(String id) =>
       _one(RecordType.product, id, Product.fromJson);
   Future<BarcodeEntry?> barcode(String code) =>
@@ -170,6 +177,10 @@ class InventoryRepository {
   Future<void> saveProtocol(Protocol protocol) =>
       _put(RecordType.protocol, protocol.id, protocol.toJson());
   Future<void> deleteProtocol(String id) => _delete(RecordType.protocol, id);
+
+  Future<void> saveToBuy(ToBuyItem item) =>
+      _put(RecordType.toBuy, item.id, item.toJson());
+  Future<void> deleteToBuy(String id) => _delete(RecordType.toBuy, id);
 
   Future<void> saveBarcode(BarcodeEntry entry) =>
       _put(RecordType.barcode, entry.code, entry.toJson());

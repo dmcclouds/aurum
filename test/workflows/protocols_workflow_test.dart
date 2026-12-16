@@ -294,4 +294,44 @@ void main() {
     expect(await app.repo.protocol('a'), isNotNull);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('remedies not kept go on To Buy from a protocol; Received '
+      'adds the product and takes the entry off', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Rhus tox 30C', 'Belladonna 30C'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('missing-to-buy')));
+    expect(find.text('Added 2 to To Buy'), findsOneWidget);
+    expect(find.byKey(const ValueKey('missing-to-buy')), findsNothing);
+
+    // Once on the list, the chip says so.
+    await tapAndSettle(tester, find.text('Rhus toxicodendron 30C'));
+    expect(find.text('On To Buy'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+    await goBack(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
+    expect(find.text('Rhus toxicodendron 30C'), findsOneWidget);
+    expect(find.text('Not in your inventory yet'), findsNWidgets(2));
+    final rhus = (await app.repo.toBuyItems()).firstWhere(
+      (i) => i.name == 'Rhus toxicodendron',
+    );
+    await tapAndSettle(tester, find.byKey(ValueKey('received-${rhus.id}')));
+    expect(fieldWithText('Rhus toxicodendron'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
+
+    final left = await app.repo.toBuyItems();
+    expect(left.map((i) => i.label), ['Belladonna 30C']);
+    expect(find.text('Rhus toxicodendron 30C'), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
 }

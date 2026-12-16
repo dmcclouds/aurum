@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 
 import 'location.dart';
 import 'product.dart';
+import 'to_buy_item.dart';
 
 /// [places] tidied: counts below one dropped, and the same spot outside a
 /// slot merged into one entry, first place first.
@@ -350,8 +351,12 @@ List<Product> shoppingList(Iterable<Product> products) => [
     if (product.reorder == ReorderState.needed) product,
 ]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
-/// The Reorder list as plain text for sharing.
-String shoppingListText(List<Product> list) => [
+/// The To Buy list as plain text for sharing: products, then remedies not
+/// kept yet.
+String shoppingListText(
+  List<Product> list, [
+  List<ToBuyItem> items = const [],
+]) => [
   for (final product in list)
     () {
       final detail = [
@@ -361,4 +366,5 @@ String shoppingListText(List<Product> list) => [
       ].join(', ');
       return '• ${product.title}${detail.isEmpty ? '' : ' — $detail'}';
     }(),
+  for (final item in items) '• ${item.label}',
 ].join('\n');

@@ -3,6 +3,7 @@ import 'package:aurum/application/protocol_service.dart';
 import 'package:aurum/application/sync_engine.dart';
 import 'package:aurum/data/inventory_repository.dart';
 import 'package:aurum/domain/free_limit.dart';
+import 'package:aurum/domain/inventory_rules.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:aurum/domain/protocol.dart';
@@ -295,5 +296,40 @@ void main() {
     await repo.saveProtocol(fever());
     await InventoryService(repo, isPro: () => false).deleteAllData();
     expect(await repo.protocols(), isEmpty);
+  });
+
+  group('To Buy entries for remedies not kept', () {
+    test('listed once; adding the product at that potency takes it off, '
+        'another potency does not', () async {
+      final (repo, db) = memoryRepository(TestClock());
+      addTearDown(db.close);
+      final service = InventoryService(repo, isPro: () => true);
+      final c30 = Potency.tryParse('30C');
+      expect(await service.addToBuy('Rhus toxicodendron', c30), isTrue);
+      expect(await service.addToBuy('Rhus toxicodendron', c30), isFalse);
+      expect(await repo.toBuyItems(), hasLength(1));
+
+      await service.addProducts([
+        testProduct('x', 'Rhus toxicodendron', potency: '200C'),
+      ]);
+      expect(await repo.toBuyItems(), hasLength(1));
+      await service.addProducts([
+        testProduct('y', 'Rhus toxicodendron', potency: '30C'),
+      ]);
+      expect(await repo.toBuyItems(), isEmpty);
+    });
+
+    test('shared in the list text, and deleted by Delete all data', () async {
+      final (repo, db) = memoryRepository(TestClock());
+      addTearDown(db.close);
+      final service = InventoryService(repo, isPro: () => true);
+      await service.addToBuy('Arnica montana', Potency.tryParse('200C'));
+      expect(
+        shoppingListText(const [], await repo.toBuyItems()),
+        '• Arnica montana 200C',
+      );
+      await service.deleteAllData();
+      expect(await repo.toBuyItems(), isEmpty);
+    });
   });
 }
