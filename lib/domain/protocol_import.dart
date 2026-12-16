@@ -12,6 +12,7 @@ enum ProtocolField {
   condition('For'),
   name('Name'),
   line('Line'),
+  lineText('A line'),
   remedies('Remedies'),
   potency('Potency'),
   text('Text'),
@@ -21,6 +22,21 @@ enum ProtocolField {
   ignore('Not used');
 
   const ProtocolField(this.label);
+
+  /// How each field is described where columns are matched.
+  String get description => switch (this) {
+    condition => 'What it is for',
+    name => 'Tells protocols for one condition apart',
+    line => 'Which line a row belongs to (1st, 2nd…)',
+    lineText => 'A whole line of the protocol (1st Line, 2nd Line…)',
+    remedies => 'Remedies, with or without potency',
+    potency => 'Potency for the remedies on the row',
+    text => 'Kept with the row as written',
+    notes => 'The protocol’s Notes',
+    tags => 'Tags, separated by commas',
+    source => 'Where it came from',
+    ignore => 'Left out',
+  };
 
   final String label;
 }
@@ -109,6 +125,11 @@ class SheetTable {
 Map<int, ProtocolField> guessColumns(List<String> header) {
   final result = <int, ProtocolField>{};
   for (final (index, title) in header.indexed) {
+    // "1st Line", "Line 2", "Second line": a whole line of the protocol.
+    if (isLineHeader(title)) {
+      result[index] = ProtocolField.lineText;
+      continue;
+    }
     // "Remedy 1", "Remedy 2": numbered columns are the same field.
     final key = compactKey(title).replaceFirst(RegExp(r'\d+$'), '');
     for (final entry in _aliases.entries) {
@@ -231,6 +252,16 @@ ProtocolImportPreview readProtocols(
   var potenciesToConfirm = 0;
   final unsure = <String, int>{};
 
+  void count(List<StepRemedy> remedies) {
+    for (final remedy in remedies) {
+      if (remedy.writtenWithNumberAlone) numbersOnly++;
+      if (remedy.potencyToConfirm) potenciesToConfirm++;
+      if (!remedy.isSettled) {
+        unsure[remedy.writtenName] = (unsure[remedy.writtenName] ?? 0) + 1;
+      }
+    }
+  }
+
   String cellAt(List<String> row, int? index) =>
       index == null || index >= row.length ? '' : row[index].trim();
 
@@ -264,7 +295,23 @@ ProtocolImportPreview readProtocols(
     protocol.sources.addAll(cellsOf(row, ProtocolField.source));
     protocol.notes.addAll(cellsOf(row, ProtocolField.notes));
 
-    final line = protocol.lineFor(cellsOf(row, ProtocolField.line).join(' '));
+    // Columns that each hold a whole line ("1st Line", "2nd Line").
+    final lineColumns = [
+      for (var i = 0; i < width; i++)
+        if (fieldOf(i) == ProtocolField.lineText) i,
+    ];
+    for (final i in lineColumns) {
+      final cell = cellAt(row, i);
+      if (cell.isEmpty) continue;
+      final header = i < table.header.length ? table.header[i].trim() : '';
+      final remedies = findRemedies(cell, owned: owned, numbersAs: numbersAs);
+      count(remedies);
+      if (remedies.isEmpty) rowsAsText++;
+      protocol
+          .lineFor(header.isEmpty ? '${lineColumns.indexOf(i) + 1}' : header)
+          .steps
+          .add(ProtocolStep.written(cell, remedies: remedies));
+    }
 
     // The row's text, as written.
     final potencyCell = cellsOf(row, ProtocolField.potency).join(' ');
@@ -283,6 +330,12 @@ ProtocolImportPreview readProtocols(
       ...textCells,
     ];
     if (written.isEmpty) continue; // Only protocol-level cells.
+    if (lineColumns.isNotEmpty && remedyCells.isEmpty && potencyCell.isEmpty) {
+      // Lines come from their own columns: other text goes with Notes.
+      protocol.notes.addAll(textCells);
+      continue;
+    }
+    final line = protocol.lineFor(cellsOf(row, ProtocolField.line).join(' '));
 
     final remedies = <StepRemedy>[];
     final keys = <String>{};
@@ -307,13 +360,7 @@ ProtocolImportPreview readProtocols(
       take(findRemedies(cell, owned: owned, numbersAs: numbersAs));
     }
 
-    for (final remedy in remedies) {
-      if (remedy.writtenWithNumberAlone) numbersOnly++;
-      if (remedy.potencyToConfirm) potenciesToConfirm++;
-      if (!remedy.isSettled) {
-        unsure[remedy.writtenName] = (unsure[remedy.writtenName] ?? 0) + 1;
-      }
-    }
+    count(remedies);
     if (remedies.isEmpty) rowsAsText++;
     line.steps.add(
       ProtocolStep.written(written.join('\n'), remedies: remedies),
@@ -473,6 +520,13 @@ const _ordinalWords = {
   'ninth': 9,
   'tenth': 10,
 };
+
+/// Whether a column heading names a line: "1st Line", "Line 2", "Second
+/// line", "3rd line protocol".
+bool isLineHeader(String title) {
+  final words = wordsOf(title).where((w) => w != 'protocol').toList();
+  return words.contains('line') && _lineOrder(words.join(' ')) != null;
+}
 
 /// "2", "2nd", "2nd line", "Second line", "Line 2" → 2; anything else null.
 int? _lineOrder(String text) {

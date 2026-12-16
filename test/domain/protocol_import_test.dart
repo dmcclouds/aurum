@@ -199,4 +199,59 @@ void main() {
       expect(ProtocolStep.fromJson(older).note, 'Arnica 200 2D');
     },
   );
+
+  test('a sheet with a column per line (1st Line, 2nd Line, 3rd Line)', () {
+    final table = sheet('line_columns.csv');
+    expect(guessColumns(table.header), {
+      0: ProtocolField.condition,
+      1: ProtocolField.lineText,
+      2: ProtocolField.lineText,
+      3: ProtocolField.lineText,
+      4: ProtocolField.notes,
+      5: ProtocolField.text,
+      6: ProtocolField.text,
+    });
+    // As the user would set it: the last two columns not used.
+    final preview = readFile(
+      'line_columns.csv',
+      columns: {
+        ...guessColumns(table.header),
+        5: ProtocolField.ignore,
+        6: ProtocolField.ignore,
+      },
+    );
+    final byFor = {for (final p in preview.protocols) p.condition: p};
+    expect(byFor.keys, ['Sprains', 'Hay fever', 'Flu']);
+
+    final sprains = byFor['Sprains']!;
+    expect(sprains.lines, hasLength(2));
+    expect(sprains.lineHeading(0), '1st line');
+    expect(sprains.lineHeading(1), '2nd line');
+    expect(sprains.lines[0].steps.single.text, 'Arnica 200 2D');
+    expect(sprains.lines[0].remedies.map((r) => r.label), [
+      'Arnica montana 200C',
+    ]);
+    expect(sprains.lines[1].remedies.map((r) => r.label), [
+      'Ruta graveolens 6C',
+      'Rhus toxicodendron 30C',
+    ]);
+    expect(sprains.notes, 'Ice first');
+
+    final hay = byFor['Hay fever']!;
+    expect(hay.lines, hasLength(1));
+    expect(hay.lineHeading(0), isNull, reason: 'one line: no "1st line"');
+    expect(hay.remedies.map((r) => r.label), [
+      'Allium cepa 30C',
+      'Euphrasia officinalis 30C',
+    ]);
+
+    final flu = byFor['Flu']!;
+    expect(flu.lines, hasLength(3));
+    expect(flu.lines[2].steps.single.text, 'Oscillococcinum 200K');
+    expect(flu.notes, 'Rest and fluids');
+
+    // Left as text, the other columns go with the protocol's Notes.
+    final kept = readFile('line_columns.csv').protocols.first;
+    expect(kept.notes, 'Ice first\nSource page: p. 12\nRating: 5');
+  });
 }

@@ -271,6 +271,14 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                                   ),
                                 ),
                                 Text(
+                                  (_columns[i] ?? ProtocolField.text)
+                                      .description,
+                                  style: PasTypography.caption.copyWith(
+                                    color: colors.conclusionText,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                                Text(
                                   table.samples(i).join(' · '),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
