@@ -54,8 +54,8 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
       setState(() => _error = 'Enter a name.');
       return;
     }
-    if (_isCase && (slots == null || slots < 1 || slots > 500)) {
-      setState(() => _error = 'Slots: 1 to 500.');
+    if (_isCase && (slots == null || slots < 1 || slots > maxCaseSlots)) {
+      setState(() => _error = 'Slots: 1 to $maxCaseSlots.');
       return;
     }
     final service = ref.read(inventoryServiceProvider);

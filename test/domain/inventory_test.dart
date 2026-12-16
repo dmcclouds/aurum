@@ -233,6 +233,19 @@ void main() {
   });
 
   group('spreadsheet', () {
+    test('a slot over $maxCaseSlots is left blank and said, so a typo '
+        'cannot make a case of thousands', () {
+      final result = parseProductsCsv(
+        'Name,Location,Slot\nSepia,Case B,14000\nThuja,Case B,12\n',
+      );
+      expect(result.rows, hasLength(2));
+      expect(result.rows[0].fields['slot'], isNull);
+      expect(result.rows[1].fields['slot'], 12);
+      expect(result.skipped, [
+        'Row 2: slot 14000 is outside 1 to 500 and was left blank.',
+      ]);
+    });
+
     test('round-trips through export and import', () {
       final csv = exportProductsCsv(products, tree);
       final result = parseProductsCsv(csv);

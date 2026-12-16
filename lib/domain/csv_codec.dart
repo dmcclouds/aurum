@@ -168,6 +168,16 @@ CsvImportResult parseProductsCsv(String csvText) {
       );
     }
 
+    final slotText = cell('Slot');
+    var slot = int.tryParse(slotText ?? '');
+    if (slot != null && (slot < 1 || slot > maxCaseSlots)) {
+      skipped.add(
+        'Row ${i + 1}: slot $slot is outside 1 to $maxCaseSlots and was '
+        'left blank.',
+      );
+      slot = null;
+    }
+
     rows.add(
       ImportedRow(
         rowNumber: i + 1,
@@ -190,7 +200,7 @@ CsvImportResult parseProductsCsv(String csvText) {
           'sizeUnit': cell('Size unit'),
           'pelletSize': cell('Pellet size'),
           'quantity': int.tryParse(cell('Quantity') ?? ''),
-          'slot': int.tryParse(cell('Slot') ?? ''),
+          'slot': slot,
           'barcode': cell('Barcode')?.replaceAll(RegExp(r'\D'), ''),
           'tags': (cell('Tags') ?? '')
               .split(';')

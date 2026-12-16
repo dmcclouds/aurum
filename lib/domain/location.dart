@@ -1,6 +1,10 @@
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 
+/// The most numbered slots a case can have: more than any real case, few
+/// enough that a typo ("Slot 14000") cannot make a case of thousands.
+const maxCaseSlots = 500;
+
 /// A place products are kept: a room, a cabinet, a shelf, or a case.
 ///
 /// Locations nest to any depth. A case is a location with numbered slots, so
