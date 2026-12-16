@@ -1,4 +1,5 @@
 import '../../domain/free_limit.dart';
+import '../../domain/guide.dart';
 
 /// The complete user guide, shown in Settings › Help.
 ///
@@ -192,7 +193,7 @@ const helpSections = <HelpSection>[
     'A protocol is your own record of remedies for a condition. Aurum keeps '
         'what you enter and checks it against your inventory. It never '
         'suggests one.',
-    'Tap + on the Protocols tab. Say what it is for, then add remedies as in '
+    'Tap + on the Protocols tab and choose New protocol. Say what it is for, then add remedies as in '
         'Add: "bry 30" is Bryonia alba 30C. How often takes any words; the '
         'chips only fill it in.',
     'A potency written as a number alone reads as C: 200 is 200C. If it '
@@ -249,8 +250,8 @@ const helpSections = <HelpSection>[
         'and for options, which you have all of. It never says one is '
         'missing: some are only in case. Lists of protocols show no counts, '
         'since you use one protocol at a time.',
-    'To import, tap the download button on the Protocols tab and choose a '
-        'spreadsheet: Excel (.xlsx) or CSV. Aurum matches the columns (Change them on '
+    'To import, tap + on the Protocols tab, choose Import from a '
+        'spreadsheet and pick one: Excel (.xlsx) or CSV. Aurum matches the columns (Change them on '
         'the preview); anything else is kept as text. Columns named 1st '
         'Line, 2nd Line and 3rd Line each become that line, and each row is '
         'a protocol: two rows for Boils (from two books, say) are two '
@@ -281,6 +282,40 @@ const helpSections = <HelpSection>[
         'missed. A name you settle while importing is settled the same way '
         'in later imports.',
   ]),
+  HelpSection('Guides', [
+    'A guide is your own questions, leading to the remedies or protocols '
+        'you choose, for when you need to decide quickly. Aurum ships no '
+        'guides and never suggests what one should say. Guides live at the '
+        'top of the Protocols tab.',
+    'Tap + on the Protocols tab and choose New guide. Give it a title, then '
+        'write the first question. Answers start as Yes and No: rename '
+        'them, add up to $maxAnswers, or add Not sure.',
+    'Tap an answer to say what follows: another question, remedies, a '
+        'condition’s protocols, or a note. Questions can go as deep as you '
+        'like. The path above (Cough › Dry › Yes) shows where you are; tap '
+        'any part to go back to it.',
+    'Remedies can be in groups, as alternatives (+ Or instead…). In a '
+        'group, tap the word between two remedies to say how they go '
+        'together: and, mixed, or alternate. + If… adds remedies for when '
+        'something applies (If pain). + Add instructions says how to take '
+        'that group.',
+    'Ending with protocols opens every protocol for that condition, so '
+        'changing a protocol changes what the guide leads to. Use the note '
+        'to say which to start with.',
+    'Two answers can share an ending: ⋯ › Same ending as… Changing it '
+        'changes it for both. Unlink gives one its own copy. Copy from… '
+        'starts from a copy of a question (with all that follows it) or an '
+        'ending.',
+    'Try it runs the guide from the question you are on, without saving. '
+        'Map shows the whole guide at once; tap a step to edit it. The first '
+        'question says how many answers are still to fill in.',
+    'Tap a guide to run it: tap the answers, and it shows what your guide '
+        'recommends, with each remedy checked against your inventory and '
+        'where it is kept. Tap an earlier answer at the top to change it.',
+    'Guides take tags and Favorites like protocols, and search finds '
+        'them by any word in them. ⋯ › Share sends a guide as a file with '
+        'the protocols it opens. Family sharing includes your guides.',
+  ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '
         'Pro is a single payment that removes the limit, on all your devices '
@@ -292,8 +327,8 @@ const helpSections = <HelpSection>[
         'and put any of it on To Buy, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
-    'The free version also keeps $freeProtocolLimit protocols; Pro removes '
-        'that limit too. An import says how many will come in before you '
+    'The free version also keeps $freeProtocolLimit protocols and '
+        '$freeGuideLimit guide; Pro removes those limits too. An import says how many will come in before you '
         'import.',
     'Need help with a purchase? Settings › Copy ID copies the ID that '
         'identifies it, to send with your question.',

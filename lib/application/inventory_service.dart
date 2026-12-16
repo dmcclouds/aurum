@@ -231,7 +231,7 @@ class InventoryService {
   Future<void> deleteProducts(Iterable<String> ids) =>
       _repo.deleteProducts(ids);
 
-  /// Starts over: deletes every product, location and protocol, here, in
+  /// Starts over: deletes every product, location, protocol and guide, here, in
   /// iCloud and
   /// on the other devices. Learned barcodes stay, so
   /// adding things again is still quick; so do settings and Pro.
@@ -241,6 +241,7 @@ class InventoryService {
       RecordType.location,
       RecordType.protocol,
       RecordType.toBuy,
+      RecordType.guide,
     ]);
     // The last-used location and maker would point at deleted things.
     await _repo.setSetting(entryDefaultsKey, null);

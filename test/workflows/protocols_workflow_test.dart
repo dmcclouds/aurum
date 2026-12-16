@@ -126,6 +126,10 @@ void main() {
   ) async {
     final app = await launchWithProtocols(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
     await enter(tester, fieldIn(const ValueKey('protocol-for')), 'Sprains');
     await enter(tester, fieldIn(const ValueKey('remedy-entry-0-0')), 'arn 200');
@@ -159,6 +163,10 @@ void main() {
   ) async {
     final app = await launchWithProtocols(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
     await enter(tester, fieldIn(const ValueKey('protocol-for')), 'Fever');
     await enter(tester, fieldIn(const ValueKey('remedy-entry-0-0')), 'bry 30');
@@ -200,8 +208,15 @@ void main() {
       ],
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
-    expect(find.text('Unlimited products and protocols.'), findsOneWidget);
+    expect(
+      find.text('Unlimited products, protocols and guides.'),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('paywall-buy')));
     expect(app.purchases.isPro, isTrue);
     expect(find.text('New protocol'), findsOneWidget);

@@ -140,7 +140,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
               const SizedBox(height: PasSpacing.compact),
               Text(
-                'Unlimited products and protocols.',
+                'Unlimited products, protocols and guides.',
                 textAlign: TextAlign.center,
                 style: PasTypography.bodyStandard.copyWith(
                   color: colors.conclusionText,

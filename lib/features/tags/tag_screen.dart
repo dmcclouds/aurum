@@ -4,15 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../domain/guide.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../common/widgets.dart';
+import '../guides/guide_widgets.dart';
 import '../inventory/remedy_list.dart' show productsLabel;
 import '../protocols/protocols_screen.dart';
 
-/// Everything with one tag: products and protocols together. Opened by
+/// Everything with one tag: products, protocols and guides together. Opened by
 /// tapping a tag, wherever it is shown.
 class TagScreen extends ConsumerWidget {
   const TagScreen({required this.tag, super.key});
@@ -33,6 +35,12 @@ class TagScreen extends ConsumerWidget {
               .toList()
             ..sort((a, b) => a.condition.compareTo(b.condition)))
         : const <Protocol>[];
+    final guides = protocolsOn
+        ? ((ref.watch(guidesProvider).value ?? const <Guide>[])
+              .where((g) => g.tags.contains(tag))
+              .toList()
+            ..sort((a, b) => a.title.compareTo(b.title)))
+        : const <Guide>[];
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -60,6 +68,10 @@ class TagScreen extends ConsumerWidget {
                       protocols.length == 1
                           ? '1 protocol'
                           : '${protocols.length} protocols',
+                    if (guides.isNotEmpty)
+                      guides.length == 1
+                          ? '1 guide'
+                          : '${guides.length} guides',
                   ].join(' · '),
                   style: PasTypography.bodyLarge.copyWith(
                     color: colors.conclusionText,
@@ -68,6 +80,10 @@ class TagScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (guides.isNotEmpty) ...[
+            const SectionLabel('Guides'),
+            CardList(children: [for (final g in guides) GuideRow(guide: g)]),
+          ],
           if (protocols.isNotEmpty) ...[
             const SectionLabel('Protocols'),
             CardList(
@@ -125,7 +141,10 @@ class TagScreen extends ConsumerWidget {
 void openTag(BuildContext context, WidgetRef ref, String tag) {
   final protocolsOn = ref.read(protocolsOnProvider).value ?? false;
   final protocols = ref.read(protocolsProvider).value ?? const <Protocol>[];
-  if (protocolsOn && protocols.any((p) => p.tags.contains(tag))) {
+  final guides = ref.read(guidesProvider).value ?? const <Guide>[];
+  if (protocolsOn &&
+      (protocols.any((p) => p.tags.contains(tag)) ||
+          guides.any((g) => g.tags.contains(tag)))) {
     context.push('/tag/${Uri.encodeComponent(tag)}');
     return;
   }

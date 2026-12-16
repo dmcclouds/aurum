@@ -6,11 +6,13 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../domain/guide.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../../domain/protocol_search.dart';
 import '../common/widgets.dart';
+import '../guides/guide_widgets.dart';
 import 'protocol_editor.dart';
 
 /// The user's protocols, grouped by condition, each checked against the
@@ -129,15 +131,72 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     return null;
   }
 
+  /// The + menu: a protocol, a guide, or protocols from a spreadsheet.
+  Future<void> _addMenu() async {
+    final choice = await showPasModalSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('add-protocol'),
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('New protocol'),
+              onTap: () => Navigator.pop(context, 'protocol'),
+            ),
+            ListTile(
+              key: const ValueKey('add-guide'),
+              leading: const Icon(guideIcon),
+              title: const Text('New guide'),
+              subtitle: const Text('Your questions, leading to remedies'),
+              onTap: () => Navigator.pop(context, 'guide'),
+            ),
+            ListTile(
+              key: const ValueKey('import-protocols'),
+              leading: const Icon(Icons.file_download_outlined),
+              title: const Text('Import from a spreadsheet'),
+              onTap: () => Navigator.pop(context, 'import'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'protocol':
+        await startNewProtocol(context, ref);
+      case 'guide':
+        await startNewGuide(context, ref);
+      case 'import':
+        await context.push('/protocols-import');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final protocols = ref.watch(protocolsProvider).value ?? const <Protocol>[];
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final viewOnly = ref.watch(viewOnlyProvider);
-    final allTags = ref.watch(protocolTagsProvider);
+    final guides = ref.watch(guidesProvider).value ?? const <Guide>[];
+    final allTags = {
+      ...ref.watch(protocolTagsProvider),
+      ...guides.expand((g) => g.tags),
+    }.toList();
     _tags.retainAll(allTags);
     bool tagged(Protocol p) => _tags.isEmpty || p.tags.any(_tags.contains);
+    bool guideTagged(Guide g) => _tags.isEmpty || g.tags.any(_tags.contains);
+    final guideSearch = searchGuides(guides, _search.text);
+    // Guides first, favorites first among them; then close ones.
+    final shownGuides =
+        [
+          ...guideSearch.matches.where(guideTagged),
+          ...guideSearch.close.where(guideTagged),
+        ]..sort((a, b) {
+          if (a.favorite != b.favorite) return a.favorite ? -1 : 1;
+          return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        });
     final search = searchProtocols(protocols, _search.text);
     final shown = search.matches.where(tagged).toList();
     final close = [
@@ -165,21 +224,14 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
         actions: [
           if (!viewOnly)
             IconButton(
-              key: const ValueKey('import-protocols'),
-              tooltip: 'Import from a spreadsheet',
-              icon: const Icon(Icons.file_download_outlined),
-              onPressed: () => context.push('/protocols-import'),
-            ),
-          if (!viewOnly)
-            IconButton(
-              key: const ValueKey('add-protocol'),
-              tooltip: 'New protocol',
+              key: const ValueKey('protocols-add-menu'),
+              tooltip: 'Add',
               icon: const Icon(Icons.add),
-              onPressed: () => startNewProtocol(context, ref),
+              onPressed: _addMenu,
             ),
         ],
       ),
-      body: protocols.isEmpty
+      body: protocols.isEmpty && guides.isEmpty
           ? _Empty(viewOnly: viewOnly)
           : ListView(
               key: const ValueKey('protocol-list'),
@@ -200,7 +252,9 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                       _askMeaning();
                     },
                     decoration: InputDecoration(
-                      hintText: 'Search condition, remedy, tag…',
+                      hintText: guides.isEmpty
+                          ? 'Search condition, remedy, tag…'
+                          : 'Search guides, conditions, remedies…',
                       prefixIcon: const Icon(Icons.search),
                       suffixIcon: _search.text.isEmpty
                           ? null
@@ -261,7 +315,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                       ),
                     ),
                   ),
-                if (shown.isEmpty && close.isEmpty)
+                if (shown.isEmpty && close.isEmpty && shownGuides.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(PasSpacing.section),
                     child: Text(
@@ -272,6 +326,14 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                       ),
                     ),
                   ),
+                if (shownGuides.isNotEmpty) ...[
+                  const SectionLabel('Guides', key: ValueKey('guides')),
+                  CardList(
+                    children: [
+                      for (final guide in shownGuides) GuideRow(guide: guide),
+                    ],
+                  ),
+                ],
                 if (favorites.isNotEmpty) ...[
                   const SectionLabel('Favorites', key: ValueKey('favorites')),
                   CardList(
@@ -476,6 +538,11 @@ class _Empty extends ConsumerWidget {
                 child: const Text('Add a protocol'),
               ),
               const SizedBox(height: PasSpacing.compact),
+              TextButton(
+                key: const ValueKey('empty-add-guide'),
+                onPressed: () => startNewGuide(context, ref),
+                child: const Text('Make a guide'),
+              ),
               TextButton(
                 key: const ValueKey('empty-import-protocols'),
                 onPressed: () => context.push('/protocols-import'),

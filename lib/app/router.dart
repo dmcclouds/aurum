@@ -5,6 +5,9 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../domain/product.dart';
 import '../domain/protocol.dart';
+import '../features/guides/guide_editor_screen.dart';
+import '../features/guides/guide_map_screen.dart';
+import '../features/guides/guide_run_screen.dart';
 import '../features/help/help_screen.dart';
 import '../features/inventory/inventory_screen.dart';
 import '../features/inventory/remedy_screen.dart';
@@ -130,6 +133,36 @@ GoRouter buildRouter() => GoRouter(
             fullscreenDialog: true,
             child: ProtocolEditorScreen(protocolId: state.pathParameters['id']),
           ),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/guide-new',
+      redirect: _notViewOnly('/protocols'),
+      pageBuilder: (context, state) => MaterialPage(
+        fullscreenDialog: true,
+        child: GuideEditorScreen(newTitle: state.uri.queryParameters['title']),
+      ),
+    ),
+    GoRoute(
+      path: '/guide/:id',
+      builder: (context, state) =>
+          GuideRunScreen(guideId: state.pathParameters['id']!),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          redirect: (context, state) => _notViewOnly(
+            '/guide/${state.pathParameters['id']}',
+          )(context, state),
+          pageBuilder: (context, state) => MaterialPage(
+            fullscreenDialog: true,
+            child: GuideEditorScreen(guideId: state.pathParameters['id']),
+          ),
+        ),
+        GoRoute(
+          path: 'map',
+          builder: (context, state) =>
+              GuideMapScreen(guideId: state.pathParameters['id']),
         ),
       ],
     ),

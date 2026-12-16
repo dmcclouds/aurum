@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../application/guide_service.dart';
 import '../application/inventory_service.dart';
 import '../application/protocol_service.dart';
 import '../application/sharing.dart';
 import '../application/sync_engine.dart';
 import '../data/inventory_repository.dart';
 import '../domain/barcode_entry.dart';
+import '../domain/guide.dart';
 import '../domain/inventory_filter.dart';
 import '../domain/location.dart';
 import '../domain/product.dart';
@@ -31,6 +33,10 @@ final inventoryServiceProvider = Provider<InventoryService>(
 
 final protocolServiceProvider = Provider<ProtocolService>(
   (ref) => ref.watch(appServicesProvider).protocols,
+);
+
+final guideServiceProvider = Provider<GuideService>(
+  (ref) => ref.watch(appServicesProvider).guides,
 );
 
 /// The current time; overridden in tests.
@@ -113,6 +119,10 @@ final protocolsOnProvider = StreamProvider<bool>(
 
 final protocolsProvider = StreamProvider<List<Protocol>>(
   (ref) => ref.watch(repositoryProvider).watchProtocols(),
+);
+
+final guidesProvider = StreamProvider<List<Guide>>(
+  (ref) => ref.watch(repositoryProvider).watchGuides(),
 );
 
 final toBuyItemsProvider = StreamProvider<List<ToBuyItem>>(

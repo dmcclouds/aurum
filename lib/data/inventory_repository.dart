@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../domain/barcode_entry.dart';
+import '../domain/guide.dart';
 import '../domain/location.dart';
 import '../domain/product.dart';
 import '../domain/protocol.dart';
@@ -16,7 +17,8 @@ enum RecordType {
   location('Location'),
   barcode('Barcode'),
   protocol('Protocol'),
-  toBuy('ToBuyItem');
+  toBuy('ToBuyItem'),
+  guide('Guide');
 
   const RecordType(this.cloudName);
 
@@ -111,6 +113,10 @@ class InventoryRepository {
   Future<Protocol?> protocol(String id) =>
       _one(RecordType.protocol, id, Protocol.fromJson);
 
+  Stream<List<Guide>> watchGuides() => _watch(RecordType.guide, Guide.fromJson);
+  Future<List<Guide>> guides() => _all(RecordType.guide, Guide.fromJson);
+  Future<Guide?> guide(String id) => _one(RecordType.guide, id, Guide.fromJson);
+
   Stream<List<ToBuyItem>> watchToBuy() =>
       _watch(RecordType.toBuy, ToBuyItem.fromJson);
   Future<List<ToBuyItem>> toBuyItems() =>
@@ -127,6 +133,9 @@ class InventoryRepository {
 
   /// Protocols that count toward the free limit.
   Future<int> protocolCount() => _count(RecordType.protocol);
+
+  /// Guides that count toward the free limit.
+  Future<int> guideCount() => _count(RecordType.guide);
 
   Future<int> _count(RecordType type) async {
     final count = _db.records.id.count();
@@ -177,6 +186,10 @@ class InventoryRepository {
   Future<void> saveProtocol(Protocol protocol) =>
       _put(RecordType.protocol, protocol.id, protocol.toJson());
   Future<void> deleteProtocol(String id) => _delete(RecordType.protocol, id);
+
+  Future<void> saveGuide(Guide guide) =>
+      _put(RecordType.guide, guide.id, guide.toJson());
+  Future<void> deleteGuide(String id) => _delete(RecordType.guide, id);
 
   Future<void> saveToBuy(ToBuyItem item) =>
       _put(RecordType.toBuy, item.id, item.toJson());

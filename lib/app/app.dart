@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../application/sharing.dart';
 import '../domain/protocol_share.dart';
 import '../features/common/widgets.dart';
+import '../features/guides/guide_widgets.dart';
 import '../features/settings/join_shared.dart';
 import 'providers.dart';
 import 'router.dart';
@@ -72,22 +73,32 @@ class _AurumAppState extends ConsumerState<AurumApp>
       if (text == null || !mounted) return;
       var n = 0;
       final stamp = DateTime.now().microsecondsSinceEpoch;
-      final protocols = decodeSharedProtocols(
+      final items = decodeShared(
         text,
         newId: () => 'shared-$stamp-${n++}',
         now: ref.read(clockProvider)().toUtc(),
       );
       final context = _router.routerDelegate.navigatorKey.currentContext;
       if (context == null || !context.mounted) return;
-      if (protocols == null || protocols.isEmpty) {
-        showMessage(context, 'That file has no protocols Aurum can read.');
-      } else if (ref.read(viewOnlyProvider)) {
+      if (items == null || (items.protocols.isEmpty && items.guides.isEmpty)) {
+        showMessage(context, 'That file has nothing Aurum can read.');
+        continue;
+      }
+      if (ref.read(viewOnlyProvider)) {
         showMessage(
           context,
-          'This inventory is view only, so protocols can’t be added.',
+          'This inventory is view only, so nothing can be added.',
         );
-      } else {
-        await _router.push('/protocols-import', extra: protocols);
+        continue;
+      }
+      // A guide first; then the protocols it opens, through the import,
+      // which leaves out those the user has already.
+      if (items.guides.isNotEmpty) {
+        final added = await receiveGuides(context, ref, items.guides);
+        if (!added) continue;
+      }
+      if (items.protocols.isNotEmpty) {
+        await _router.push('/protocols-import', extra: items.protocols);
       }
     }
   }

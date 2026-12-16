@@ -88,8 +88,9 @@ before each release.
 
 ## Sync (two devices, same Apple ID)
 - [ ] Check the CloudKit Console's **Production** environment, not Development: it lists Product,
-      Location, Barcode, Protocol and ToBuyItem, each with a `payloadJSON` String field. Protocol and
-      ToBuyItem are new: deploy them to Production before a build with protocols reaches TestFlight. (CaseTemplate and SavedView
+      Location, Barcode, Protocol, ToBuyItem and Guide, each with a `payloadJSON` String field.
+      Protocol, ToBuyItem and Guide are new: deploy them to Production before a build with them
+      reaches TestFlight. (CaseTemplate and SavedView
       from earlier builds can stay; nothing uses them.) If
       any is missing, every save of that type fails with "Cannot create new type X in production
       schema". Family sharing also needs `cloudkit.share` (fields `cloudkit.title`,
@@ -290,3 +291,18 @@ of its own.
 - [ ] Add to To Buy… on a protocol lists remedies you don't keep on the To Buy tab ("Not in
       your inventory yet"), and the tab badge counts them. Received opens Add filled in; saving takes
       the entry off. It syncs to the other device.
+
+## Guides
+- [ ] Guide (record type) is deployed to CloudKit Production. Make a guide on one device: it
+      appears on the other, and on a Family sharing member's phone (view only: it runs, no Edit).
+- [ ] Run a guide one-handed: the answer buttons are easy to hit, the question is large, and the
+      trail at the top takes you back. Check in Dark mode and at the largest Dynamic Type size.
+- [ ] A remedies ending shows where each remedy you have is kept; tapping one you lack offers To
+      Buy and Add to inventory.
+- [ ] A protocols ending lists the condition's protocols; each opens.
+- [ ] Share a guide by Messages to another iPhone: opening it asks to add the guide, then the
+      import lists the protocols it opens. On a free install that already has a guide, the
+      paywall shows first.
+- [ ] Editor: rename answers, add Not sure, nest three questions deep, Same ending as…, Unlink,
+      Copy from…, Try it from a middle question, Map (tap a step to edit it). Cancel after a
+      change asks before discarding.

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:veralume_domain/domain/sync/sync_transport.dart';
 
+import '../application/guide_service.dart';
 import '../application/inventory_service.dart';
 import '../application/protocol_service.dart';
 import '../application/sharing.dart';
@@ -33,6 +34,7 @@ class AppServices {
     this.openedFiles = const AppleOpenedFiles(),
   }) : inventory = InventoryService(repository, isPro: () => purchases.isPro),
        protocols = ProtocolService(repository, unlocked: () => purchases.isPro),
+       guides = GuideService(repository, unlocked: () => purchases.isPro),
        sync = SyncEngine(transport, repository, sharing: sharing);
 
   final AurumDatabase database;
@@ -53,6 +55,7 @@ class AppServices {
   final SummaryWriter summaryWriter;
   final InventoryService inventory;
   final ProtocolService protocols;
+  final GuideService guides;
   final SyncEngine sync;
 
   StreamSubscription<void>? _summarySubscription;

@@ -125,10 +125,7 @@ void main() {
 
     files.open('not ours');
     await tester.pumpAndSettle();
-    expect(
-      find.text('That file has no protocols Aurum can read.'),
-      findsOneWidget,
-    );
+    expect(find.text('That file has nothing Aurum can read.'), findsOneWidget);
 
     files.open(
       encodeSharedProtocols([

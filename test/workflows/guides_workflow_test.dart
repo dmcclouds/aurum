@@ -1,0 +1,325 @@
+import 'package:aurum/app/providers.dart';
+import 'package:aurum/application/guide_service.dart';
+import 'package:aurum/domain/guide.dart';
+import 'package:aurum/domain/protocol_share.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../domain/guide_test.dart' show coughGuide;
+import '../support/fakes.dart';
+import '../support/harness.dart';
+import 'protocols_workflow_test.dart' show launchWithProtocols, protocol;
+
+Guide _other() => Guide.start(
+  id: 'other',
+  title: 'Fever',
+  newId: () => 'fq',
+  now: DateTime.utc(2026, 12, 16),
+);
+
+/// The field whose key starts with [prefix]: keys that carry a new id.
+Finder _startsWith(String prefix) => find.descendant(
+  of: find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith(prefix),
+  ),
+  matching: find.byType(EditableText),
+);
+
+void main() {
+  group('the guide service', () {
+    test(
+      'one guide free; a second needs Pro; changing one never does',
+      () async {
+        final app = TestApp.create();
+        final service = app.services.guides;
+        final first = coughGuide();
+        await service.save(first);
+        expect(await service.canAddOne(), isFalse);
+        await expectLater(
+          service.save(_other()),
+          throwsA(isA<GuideLimitReached>()),
+        );
+        // Editing the one there is still saves.
+        await service.save(first.copyWith(title: 'Coughs'));
+        expect((await app.repo.guides()).single.title, 'Coughs');
+
+        await app.purchases.buyPro();
+        await service.save(_other());
+        expect(await app.repo.guides(), hasLength(2));
+        await app.services.database.close();
+      },
+    );
+
+    test('a guide saved and read back is the same guide', () async {
+      final app = TestApp.create();
+      final guide = coughGuide();
+      await app.repo.saveGuide(guide);
+      final read = (await app.repo.guide('g'))!;
+      expect(read.toJson(), guide.toJson());
+      await app.repo.deleteGuide('g');
+      expect(await app.repo.guides(), isEmpty);
+      await app.services.database.close();
+    });
+  });
+
+  testWidgets('a guide is listed first and runs: answers, the trail, and '
+      'what it recommends, checked against the shelf', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(coughGuide());
+    await app.repo.saveProduct(
+      testProduct('s', 'Spongia tosta', potency: '30C'),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.text('GUIDES'), findsOneWidget);
+    expect(find.text('Cough'), findsOneWidget);
+    expect(find.text('2 questions'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    expect(find.text('What is the cough like?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Dry and barking'));
+    expect(find.text('Worse after midnight?'), findsOneWidget);
+    // A Yes or No answer says nothing alone: the trail names its question.
+    await tapAndSettle(tester, find.text('Yes'));
+    expect(find.text('Worse after midnight: Yes'), findsOneWidget);
+
+    expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
+    expect(find.text('Croupy cough'), findsOneWidget);
+    expect(find.text('⇄ alternate'), findsOneWidget);
+    expect(find.text('If pain'), findsOneWidget);
+    expect(find.text('or'), findsOneWidget);
+    expect(find.text('Every 15 minutes, up to 3 doses each.'), findsOneWidget);
+    expect(find.text('Steam helps either way.'), findsOneWidget);
+
+    // Back to the first answer, to answer it again.
+    await tapAndSettle(tester, find.byKey(const ValueKey('trail-0')));
+    expect(find.text('What is the cough like?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Not sure'));
+    // Same ending as Loose: Ant tart.
+    expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-start-over')));
+    expect(find.text('What is the cough like?'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('an answer with nothing after it yet says so and stays put', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(coughGuide());
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.text('Dry and barking'));
+    await tapAndSettle(tester, find.text('No'));
+    expect(find.text('Nothing follows this answer yet.'), findsOneWidget);
+    expect(find.text('Worse after midnight?'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a protocols ending lists that condition’s protocols, which '
+      'open', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('c', 'Chest cold', [
+          ['Ant tart 30C'],
+        ], name: 'Banerji'),
+      ],
+    );
+    final guide =
+        Guide.start(
+          id: 'g',
+          title: 'Cold',
+          newId: () => 'q',
+          now: DateTime.utc(2026, 12, 16),
+          question: 'On the chest?',
+        ).addAfter(
+          'q',
+          0,
+          const GuideEnding(
+            id: 'e',
+            condition: 'Chest cold',
+            note: 'Start with Banerji.',
+          ),
+        );
+    await app.repo.saveGuide(guide);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.text('Yes'));
+    expect(find.text('Chest cold protocols'), findsOneWidget);
+    expect(find.text('1 protocol'), findsOneWidget);
+    expect(find.text('Start with Banerji.'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-protocol-c')));
+    expect(find.textContaining('Banerji'), findsWidgets);
+    expect(find.byKey(const ValueKey('guide-run')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('make a guide: a question, a remedies ending, a note ending, '
+      'saved', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-guide')));
+    await tester.enterText(find.byType(TextField).last, 'Fever');
+    await tapAndSettle(tester, find.text('Next'));
+    expect(find.text('New guide'), findsOneWidget);
+    expect(find.text('2 answers still to fill in'), findsOneWidget);
+
+    await enter(tester, _startsWith('question-text-'), 'Hot and red?');
+    // Yes: remedies.
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('follow-remedies')));
+    expect(find.byKey(const ValueKey('guide-crumbs')), findsOneWidget);
+    final remedies = _startsWith('group-0-remedies-');
+    await enter(tester, remedies, 'Belladonna 30C');
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));
+    // No: a note.
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('follow-note')));
+    final note = _startsWith('ending-note-');
+    await enter(tester, note, 'Rest and fluids.');
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));
+    expect(find.text('Ends: Belladonna 30C'), findsOneWidget);
+    expect(find.text('Ends: A note'), findsOneWidget);
+    expect(find.byKey(const ValueKey('guide-unfinished')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+
+    final saved = (await app.repo.guides()).single;
+    expect(saved.title, 'Fever');
+    expect(saved.root!.text, 'Hot and red?');
+    expect(saved.endings, hasLength(2));
+    expect(saved.remedies.single.label, 'Belladonna 30C');
+    expect(saved.endings.last.note, 'Rest and fluids.');
+    expect(find.text('Fever'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a second guide offers Pro; an answer can reuse an ending', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(coughGuide());
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-guide')));
+    expect(
+      find.text('Unlimited products, protocols and guides.'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('Not now'));
+    expect(await app.repo.guides(), hasLength(1));
+
+    // Edit: After midnight No reuses the croup ending.
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('follow-same')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('pick-croup')));
+    expect(find.text('Same ending as Yes'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+    final saved = (await app.repo.guides()).single;
+    expect(saved.usesOf('croup'), hasLength(2));
+    expect(saved.unfinished, 0);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('search finds a guide by its words', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+      ],
+    );
+    await app.repo.saveGuide(coughGuide());
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await enter(
+      tester,
+      find.byKey(const ValueKey('protocol-search')),
+      'croupy',
+    );
+    expect(find.byKey(const ValueKey('guide-g')), findsOneWidget);
+    expect(find.text('FEVER'), findsNothing);
+    await enter(tester, find.byKey(const ValueKey('protocol-search')), 'bell');
+    // Belladonna is in both.
+    expect(find.byKey(const ValueKey('guide-g')), findsOneWidget);
+    expect(find.text('FEVER'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a guide sent as a file: asked, added, then the protocols it '
+      'opens go through the import', (tester) async {
+    final cold = protocol('c', 'Chest cold', [
+      ['Ant tart 30C'],
+    ]);
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Cold',
+      newId: () => 'q',
+      now: DateTime.utc(2026, 12, 16),
+      question: 'On the chest?',
+    ).addAfter('q', 0, const GuideEnding(id: 'e', condition: 'Chest cold'));
+    final app = TestApp.create();
+    await app.repo.setSetting(protocolsOnKey, 'true');
+    (app.services.openedFiles as FakeOpenedFiles).waitAtLaunch(
+      encodeShared(protocols: [cold], guides: [guide]),
+    );
+    await app.launch(tester);
+    expect(find.text('Add the guide Cold?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Add'));
+    expect((await app.repo.guides()).single.title, 'Cold');
+    expect(find.text('1 OF 1 PROTOCOLS'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect((await app.repo.protocols()).single.conditions, ['Chest cold']);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a second guide sent, past the free one: Not now adds nothing', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveGuide(coughGuide());
+    (app.services.openedFiles as FakeOpenedFiles).waitAtLaunch(
+      encodeShared(protocols: const [], guides: [_other()]),
+    );
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add'));
+    await tapAndSettle(tester, find.text('Not now'));
+    expect(await app.repo.guides(), hasLength(1));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('removing an answer asks when what follows would go, and the '
+      'rest keep their own words', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(coughGuide());
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-menu-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-remove')));
+    expect(find.text('What follows it goes too.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Remove'));
+    expect(fieldWithText('Dry and barking'), findsNothing);
+    expect(fieldWithText('Loose and rattling'), findsOneWidget);
+    expect(fieldWithText('Not sure'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+    final saved = (await app.repo.guides()).single;
+    expect(saved.questions, hasLength(1), reason: 'After midnight went too');
+    expect(saved.endings.map((e) => e.id), ['chesty']);
+    await app.close(tester);
+  }, variant: ios);
+}

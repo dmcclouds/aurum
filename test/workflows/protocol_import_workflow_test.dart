@@ -21,6 +21,7 @@ const _sheet =
 Future<void> _open(WidgetTester tester, String csv) async {
   FilePickerPlatform.instance = FakePicker(FakeFile('protocols.csv', csv));
   await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+  await tapAndSettle(tester, find.byKey(const ValueKey('protocols-add-menu')));
   await tapAndSettle(tester, find.byKey(const ValueKey('import-protocols')));
   await tapAndSettle(
     tester,
@@ -340,6 +341,10 @@ void main() {
       'options, and nothing needs a file', (tester) async {
     final app = await launchWithProtocols(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('import-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('paste-protocols')));
     await enter(
@@ -376,6 +381,10 @@ void main() {
       ),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('import-protocols')));
     await tapAndSettle(
       tester,

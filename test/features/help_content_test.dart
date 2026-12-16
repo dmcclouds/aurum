@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:aurum/domain/free_limit.dart';
+import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
 import 'package:aurum/features/help/help_content.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +27,7 @@ void main() {
       'iCloud',
       'Sharing with family',
       'Protocols',
+      'Guides',
       'Free and Pro',
       'Import and export',
       'Privacy',
@@ -34,6 +38,27 @@ void main() {
 
   test('states the real free limit', () {
     expect(text, contains('holds $freeProductLimit products'));
+    expect(text, contains('$freeGuideLimit guide;'));
+  });
+
+  test('the guide limits and buttons it names are the real ones', () {
+    expect(text, contains('add up to $maxAnswers'));
+    final editor = File(
+      'lib/features/guides/guide_editor_screen.dart',
+    ).readAsStringSync();
+    for (final label in [
+      'Same ending as…',
+      'Copy from…',
+      '+ Or instead…',
+      '+ If…',
+      '+ Add instructions',
+      '+ Not sure',
+      'Try it',
+      'Unlink',
+    ]) {
+      expect(text, contains(label.replaceFirst('+ Not sure', 'Not sure')));
+      expect(editor, contains("'$label"), reason: label);
+    }
   });
 
   test('the abbreviations it says a case shows are the real ones', () {
