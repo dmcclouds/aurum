@@ -186,11 +186,9 @@ const helpSections = <HelpSection>[
         'again. To leave an inventory shared with you, tap it in Settings.',
   ]),
   HelpSection('Protocols', [
-    'Protocols are off until you turn them on in Settings › Protocols, or '
-        'with Turn on in the tip Inventory shows once. Importing or opening '
-        'a shared protocol turns them on too, and so does joining a family '
-        'member’s inventory that has protocols or guides. Turning them off '
-        'only hides them; your protocols are kept.',
+    'Protocols and guides have their own tab. Not using them? Turn them '
+        'off in Settings › Protocols: the tab goes, and anything in it is '
+        'kept. Importing or opening a shared protocol turns them back on.',
     'A protocol is your own record of remedies for a condition. Aurum keeps '
         'what you enter and checks it against your inventory. It never '
         'suggests one.',

@@ -41,45 +41,53 @@ Future<TestApp> launchWithProtocols(
   for (final p in protocols) {
     await app.repo.saveProtocol(p);
   }
-  if (on) await app.repo.setSetting(protocolsOnKey, 'true');
+  if (!on) await app.repo.setSetting(protocolsOnKey, 'false');
   await app.launch(tester);
   return app;
 }
 
 void main() {
-  testWidgets('Protocols start off: no tab until the Settings switch; off '
-      'again hides the tab and keeps the protocols', (tester) async {
-    final app = await launchWithProtocols(
-      tester,
-      protocols: [
-        protocol('f', 'Fever', [
-          ['Belladonna 30C'],
-        ]),
-      ],
-      on: false,
+  testWidgets('Protocols start on, even on a fresh install; off in '
+      'Settings hides the tab, keeps the protocols and stays off', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProtocol(
+      protocol('f', 'Fever', [
+        ['Belladonna 30C'],
+      ]),
     );
-    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
-    expect(find.text('To Buy'), findsWidgets);
-
-    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
-    expect(
-      find.text('Off: Aurum is inventory only. Your protocols are kept.'),
-      findsOneWidget,
-    );
-    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
-    // Pro covers protocols: there is no separate unlock.
-    expect(find.byKey(const ValueKey('unlock-protocols')), findsNothing);
-    await goBack(tester);
-
+    await app.launch(tester);
+    expect(await app.repo.setting(protocolsOnKey), isNull);
+    expect(find.byKey(const ValueKey('tab-protocols')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     expect(find.text('FEVER'), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    expect(
+      find.text('Your protocols and guides, checked against your inventory'),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
+    expect(
+      find.text(
+        'Off: Aurum is inventory only. Your protocols and guides are kept.',
+      ),
+      findsOneWidget,
+    );
+    // Pro covers protocols: there is no separate unlock.
+    expect(find.byKey(const ValueKey('unlock-protocols')), findsNothing);
     await goBack(tester);
     expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
+    expect(find.text('To Buy'), findsWidgets);
     expect(await app.repo.protocols(), hasLength(1));
+    expect(await app.repo.setting(protocolsOnKey), 'false');
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
+    await goBack(tester);
+    expect(find.byKey(const ValueKey('tab-protocols')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

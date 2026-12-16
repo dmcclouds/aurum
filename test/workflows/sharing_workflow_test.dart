@@ -195,14 +195,11 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('joining an inventory with protocols and guides shows them at '
-      'once, view only; turned off, they stay off', (tester) async {
+  testWidgets('a view-only member sees the protocols and guides, runs a '
+      'guide, and changes nothing', (tester) async {
     final family = await _Family.create(tester, withGuide: true);
     final app = family.app;
     await app.launch(tester);
-    // Sam never turned Protocols on.
-    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
-
     await family.invite(tester, SharePermission.readOnly);
     await tapAndSettle(tester, find.byKey(const ValueKey('join')));
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
@@ -218,12 +215,7 @@ void main() {
     expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-back')));
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-close')));
-
-    await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
-    await goBack(tester);
-    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
+    expect(find.text('FEVER'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

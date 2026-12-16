@@ -524,7 +524,8 @@ class _Empty extends ConsumerWidget {
             ),
             const SizedBox(height: PasSpacing.compact),
             Text(
-              'Keep your own protocols here and see which remedies you have.',
+              'Keep your own protocols and guides here, checked against your '
+              'inventory.',
               textAlign: TextAlign.center,
               style: PasTypography.bodyStandard.copyWith(
                 color: colors.conclusionText,

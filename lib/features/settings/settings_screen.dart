@@ -483,12 +483,12 @@ class _ProtocolsSection extends ConsumerWidget {
       header: 'Protocols',
       footer: on
           ? null
-          : 'Off: Aurum is inventory only. Your protocols are kept.',
+          : 'Off: Aurum is inventory only. Your protocols and guides are kept.',
       children: [
         PasListRow(
           key: const ValueKey('protocols-switch-row'),
           title: 'Protocols',
-          subtitle: 'Keep your own protocols and see which remedies you have',
+          subtitle: 'Your protocols and guides, checked against your inventory',
           showChevron: false,
           trailing: Switch.adaptive(
             key: const ValueKey('protocols-switch'),
