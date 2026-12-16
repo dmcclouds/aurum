@@ -347,13 +347,14 @@ class ProtocolScreen extends ConsumerWidget {
         if (viewOnly) return;
         await _chooseName(context, ref, protocol, remedy);
       case Holding.otherPotency || Holding.notOnHand:
-        await _notOnHand(context, ref, check, viewOnly: viewOnly);
+        await _notOnHand(context, ref, protocol, check, viewOnly: viewOnly);
     }
   }
 
   Future<void> _notOnHand(
     BuildContext context,
     WidgetRef ref,
+    Protocol protocol,
     RemedyCheck check, {
     required bool viewOnly,
   }) async {
@@ -380,9 +381,15 @@ class ProtocolScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      check.holding == Holding.otherPotency
-                          ? '${youHave(check.held)}.'
-                          : 'Not in your inventory.',
+                      [
+                        if (check.holding == Holding.otherPotency)
+                          '${youHave(check.held)}.'
+                        else
+                          'Not in your inventory.',
+                        if (remedy.potencyFromNumber)
+                          'Written as a number alone, read as '
+                              '${remedy.potency!.label}.',
+                      ].join(' '),
                       textAlign: TextAlign.center,
                       style: PasTypography.bodySmall.copyWith(
                         color: colors.conclusionText,
@@ -406,6 +413,13 @@ class ProtocolScreen extends ConsumerWidget {
                   title: const Text('Add to inventory…'),
                   onTap: () => Navigator.pop(context, 'add'),
                 ),
+              if (!viewOnly)
+                ListTile(
+                  key: const ValueKey('remedy-potency'),
+                  leading: const Icon(Icons.tune),
+                  title: const Text('Change potency…'),
+                  onTap: () => Navigator.pop(context, 'potency'),
+                ),
               if (check.holding == Holding.otherPotency)
                 ListTile(
                   key: const ValueKey('remedy-open'),
@@ -420,6 +434,12 @@ class ProtocolScreen extends ConsumerWidget {
     );
     if (!context.mounted) return;
     switch (action) {
+      case 'potency':
+        final changed = await askPotency(context, remedy);
+        if (changed == null) return;
+        await ref
+            .read(protocolServiceProvider)
+            .save(protocol.replaceRemedy(remedy, changed));
       case 'buy':
         await ref
             .read(inventoryServiceProvider)
@@ -506,21 +526,10 @@ class ProtocolScreen extends ConsumerWidget {
     );
     if (chosen == null) return;
     final settled = remedy.settle(chosen == keep ? remedy.writtenName : chosen);
-    final updated = protocol.copyWith(
-      lines: [
-        for (final line in protocol.lines)
-          line.copyWith(
-            steps: [
-              for (final step in line.steps)
-                step.copyWith(
-                  remedies: [
-                    for (final r in step.remedies)
-                      r.key == remedy.key && !r.isSettled ? settled : r,
-                  ],
-                ),
-            ],
-          ),
-      ],
+    final updated = protocol.replaceRemedy(
+      remedy,
+      settled,
+      onlyUnsettled: true,
     );
     await ref.read(protocolServiceProvider).save(updated);
   }

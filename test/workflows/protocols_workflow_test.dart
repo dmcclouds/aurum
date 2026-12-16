@@ -334,4 +334,34 @@ void main() {
     expect(find.text('Rhus toxicodendron 30C'), findsNothing);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('a potency written as a number alone says so, and can be '
+      'changed to another scale', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('s', 'Sprains', [
+          ['Arnica 200'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
+    await tapAndSettle(tester, find.text('Arnica montana 200C'));
+    expect(
+      find.text(
+        'Not in your inventory. Written as a number alone, read as 200C.',
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-potency')));
+    await enter(tester, find.byType(EditableText).last, '200x');
+    await tapAndSettle(tester, find.text('Save').last);
+    final remedy = (await app.repo.protocol(
+      's',
+    ))!.lines.single.steps.single.remedies.single;
+    expect(remedy.label, 'Arnica montana 200X');
+    expect(find.text('Arnica montana 200X'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 }

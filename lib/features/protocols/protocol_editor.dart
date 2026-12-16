@@ -13,6 +13,7 @@ import '../../domain/text_normalize.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../product/remedy_name_field.dart';
+import 'protocol_widgets.dart';
 
 /// Opens a new protocol, first offering the Protocols unlock if the free
 /// limit is reached.
@@ -499,6 +500,15 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     Holding.unclear => Icons.help_outline,
                   }, size: 16),
                   label: Text(remedy.label),
+                  tooltip: 'Change potency',
+                  onPressed: () async {
+                    final changed = await askPotency(context, remedy);
+                    if (changed == null) return;
+                    setState(() {
+                      step.remedies[r] = changed;
+                      _changed = true;
+                    });
+                  },
                   onDeleted: () => setState(() {
                     step.remedies.removeAt(r);
                     _changed = true;

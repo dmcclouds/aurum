@@ -86,6 +86,31 @@ class Protocol {
     updatedAt: updatedAt ?? this.updatedAt,
   );
 
+  /// This protocol with every [from] (same remedy and potency, settled or
+  /// not, as [onlyUnsettled] says) replaced by [to].
+  Protocol replaceRemedy(
+    StepRemedy from,
+    StepRemedy to, {
+    bool onlyUnsettled = false,
+  }) => copyWith(
+    lines: [
+      for (final line in lines)
+        line.copyWith(
+          steps: [
+            for (final step in line.steps)
+              step.copyWith(
+                remedies: [
+                  for (final r in step.remedies)
+                    r.key == from.key && (!onlyUnsettled || !r.isSettled)
+                        ? to
+                        : r,
+                ],
+              ),
+          ],
+        ),
+    ],
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'conditions': conditions,
@@ -299,6 +324,18 @@ class StepRemedy {
   /// matches none.
   List<String> choices({Iterable<String> owned = const []}) =>
       matchRemedyLine(writtenName, owned: owned)?.choices ?? const [];
+
+  /// Whether the potency was written as a number alone ("200"), which is
+  /// read as C. Shown so the user can change it when the protocol meant
+  /// another scale.
+  bool get potencyFromNumber =>
+      potency != null &&
+      written.split(' ').any((word) => RegExp(r'^\d{1,6}$').hasMatch(word));
+
+  /// The same remedy at [newPotency] (none when null); what was written is
+  /// kept.
+  StepRemedy withPotency(Potency? newPotency) =>
+      StepRemedy(written: written, name: name, potency: newPotency, note: note);
 
   /// Settles the name: a remedy chosen from [choices], or the name exactly
   /// as written.

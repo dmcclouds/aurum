@@ -95,6 +95,32 @@ void main() {
     });
   });
 
+  test('a number alone reads as C, is marked, and its potency can change', () {
+    final bare = StepRemedy.read('Arnica 200');
+    expect(bare.label, 'Arnica montana 200C');
+    expect(bare.potencyFromNumber, isTrue);
+    expect(StepRemedy.read('Arnica 200C').potencyFromNumber, isFalse);
+    final x = bare.withPotency(Potency.tryParse('200X'));
+    expect(x.label, 'Arnica montana 200X');
+    expect(x.written, 'Arnica 200', reason: 'what was written is kept');
+
+    final p = fever(
+      lines: [
+        ProtocolLine(
+          steps: [
+            ProtocolStep(remedies: [bare]),
+            ProtocolStep(remedies: [bare, StepRemedy.read('Bryonia 30C')]),
+          ],
+        ),
+      ],
+    );
+    final changed = p.replaceRemedy(bare, x);
+    expect(
+      changed.lines.single.steps.expand((s) => s.remedies).map((r) => r.label),
+      ['Arnica montana 200X', 'Arnica montana 200X', 'Bryonia alba 30C'],
+    );
+  });
+
   group('storing a protocol', () {
     test('every field survives JSON', () {
       final original = fever();

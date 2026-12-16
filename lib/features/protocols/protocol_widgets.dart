@@ -3,7 +3,9 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/theme.dart';
 import '../../domain/potency.dart';
+import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../common/widgets.dart';
 
 /// "You have 30C, 200C".
 String youHave(List<Potency> held) =>
@@ -132,4 +134,28 @@ class CheckPill extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks for [remedy]'s potency, for a protocol that meant another scale
+/// ("200" read as 200C, meant as 200X). Null when cancelled or unreadable.
+Future<StepRemedy?> askPotency(BuildContext context, StepRemedy remedy) async {
+  final typed = await askText(
+    context,
+    title: 'Potency of ${remedy.name ?? remedy.writtenName}',
+    initial: remedy.potency?.label ?? '',
+    hint: 'e.g. 200C, 200X, 1M, LM1',
+  );
+  if (typed == null) return null;
+  final potency =
+      Potency.tryParse(typed) ??
+      (RegExp(r'^\d{1,6}$').hasMatch(typed)
+          ? Potency(PotencyScale.centesimal, int.parse(typed))
+          : null);
+  if (potency == null) {
+    if (context.mounted) {
+      showMessage(context, 'Use a potency like 200C, 6X, 1M or LM1.');
+    }
+    return null;
+  }
+  return remedy.withPotency(potency);
 }

@@ -192,6 +192,9 @@ const helpSections = <HelpSection>[
     'Tap + on the Protocols tab. Say what it is for, then add remedies as in '
         'Add: "bry 30" is Bryonia alba 30C. How often takes any words; the '
         'chips only fill it in.',
+    'A potency written as a number alone reads as C: 200 is 200C. If it '
+        'meant another scale, tap the remedy (or tap it in Edit) and choose '
+        'Change potency.',
     'A protocol is one line of steps. Add another line for a 1st, 2nd and '
         '3rd line to try in order.',
     'Each remedy shows whether you have it: a tick for on hand, arrows for '
