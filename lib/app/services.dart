@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:veralume_domain/domain/sync/sync_transport.dart';
 
 import '../application/inventory_service.dart';
+import '../application/protocol_service.dart';
 import '../application/sharing.dart';
 import '../application/sync_engine.dart';
 import '../data/database.dart';
@@ -27,6 +28,10 @@ class AppServices {
     required this.summaryWriter,
     this.sharing,
   }) : inventory = InventoryService(repository, isPro: () => purchases.isPro),
+       protocols = ProtocolService(
+         repository,
+         unlocked: () => purchases.hasProtocols,
+       ),
        sync = SyncEngine(transport, repository, sharing: sharing);
 
   final AurumDatabase database;
@@ -40,6 +45,7 @@ class AppServices {
   final TextRecognizer textRecognizer;
   final SummaryWriter summaryWriter;
   final InventoryService inventory;
+  final ProtocolService protocols;
   final SyncEngine sync;
 
   StreamSubscription<void>? _summarySubscription;

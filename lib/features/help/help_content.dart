@@ -147,8 +147,8 @@ const helpSections = <HelpSection>[
         'one of each product.',
     'Delete product is at the bottom of its page. It asks first, and Undo '
         'puts it back.',
-    'To start over, Settings › Delete all data deletes every product and '
-        'location on all your devices. Type ERASE to confirm. Barcodes Aurum '
+    'To start over, Settings › Delete all data deletes every product, '
+        'location and protocol on all your devices. Type ERASE to confirm. Barcodes Aurum '
         'has learned are kept.',
   ]),
   HelpSection('Light and dark', [

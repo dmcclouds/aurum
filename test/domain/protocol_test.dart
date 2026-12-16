@@ -1,0 +1,299 @@
+import 'package:aurum/application/inventory_service.dart';
+import 'package:aurum/application/protocol_service.dart';
+import 'package:aurum/application/sync_engine.dart';
+import 'package:aurum/data/inventory_repository.dart';
+import 'package:aurum/domain/free_limit.dart';
+import 'package:aurum/domain/potency.dart';
+import 'package:aurum/domain/product.dart';
+import 'package:aurum/domain/protocol.dart';
+import 'package:aurum/domain/protocol_check.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+
+Protocol fever({String id = 'fever', List<ProtocolLine>? lines}) => Protocol(
+  id: id,
+  conditions: const ['Fever'],
+  name: 'Banerji',
+  source: 'The Banerji Protocols, p. 60',
+  tags: const ['Kids'],
+  notes: 'From the clinic',
+  lines:
+      lines ??
+      [
+        ProtocolLine(
+          note: 'Next line if no change in 2 days',
+          steps: [
+            ProtocolStep(
+              remedies: [StepRemedy.read('Belladonna 30C')],
+              frequency: 'Every 2 hours',
+            ),
+            ProtocolStep(
+              remedies: [StepRemedy.read('Aconite 200C')],
+              frequency: 'Every 30 minutes, up to 3 doses',
+              onlyIf: 'Restless and anxious',
+            ),
+          ],
+        ),
+        ProtocolLine(
+          steps: [
+            ProtocolStep(
+              remedies: [
+                StepRemedy.read('Bryonia 30C'),
+                StepRemedy.read('Rhus tox 30C'),
+              ],
+              taken: Taken.alternately,
+              frequency: 'Every 3 hours',
+              dose: '2 pellets',
+            ),
+          ],
+        ),
+      ],
+  createdAt: DateTime.utc(2026, 12, 16),
+  updatedAt: DateTime.utc(2026, 12, 16),
+);
+
+void main() {
+  group('reading a remedy as written', () {
+    test('fills in a clear name and the potency', () {
+      final remedy = StepRemedy.read('bry 30');
+      expect(remedy.name, 'Bryonia alba');
+      expect(remedy.potency, Potency.tryParse('30C'));
+      expect(remedy.label, 'Bryonia alba 30C');
+      expect(StepRemedy.read('Rhus tox 1M').name, 'Rhus toxicodendron');
+      expect(StepRemedy.read('Nat mur 6X').name, 'Natrum muriaticum');
+    });
+
+    test('leaves a name that could be several remedies unsettled, with '
+        'its choices, most likely first', () {
+      final remedy = StepRemedy.read('Arsenicum 30C');
+      expect(remedy.isSettled, isFalse);
+      expect(remedy.label, 'Arsenicum 30C');
+      expect(remedy.writtenName, 'Arsenicum');
+      final choices = remedy.choices();
+      expect(choices.first, 'Arsenicum album');
+      expect(choices, contains('Arsenicum iodatum'));
+    });
+
+    test('keeps a name it does not know, unsettled and with no choices', () {
+      final remedy = StepRemedy.read('Zqxw 6C');
+      expect(remedy.isSettled, isFalse);
+      expect(remedy.choices(), isEmpty);
+      expect(remedy.label, 'Zqxw 6C');
+    });
+
+    test('settling keeps what was written and the potency', () {
+      final settled = StepRemedy.read(
+        'Arsenicum 30C',
+      ).settle('Arsenicum album');
+      expect(settled.name, 'Arsenicum album');
+      expect(settled.written, 'Arsenicum 30C');
+      expect(settled.label, 'Arsenicum album 30C');
+      // Keep as written settles on the name as typed.
+      expect(StepRemedy.read('Zqxw 6C').settle('Zqxw').label, 'Zqxw 6C');
+    });
+  });
+
+  group('storing a protocol', () {
+    test('every field survives JSON', () {
+      final original = fever();
+      final back = Protocol.fromJson(original.toJson());
+      expect(back.toJson(), original.toJson());
+      expect(back.lines[1].steps.single.taken, Taken.alternately);
+    });
+
+    test('reads leniently: unknown fields ignored, missing ones defaulted', () {
+      final read = Protocol.fromJson({
+        'id': 'p',
+        'conditions': ['Vertigo', '', 3],
+        'lines': [
+          {
+            'steps': [
+              {
+                'remedies': [
+                  {
+                    'written': 'Lyc 30C',
+                    'name': 'Lycopodium clavatum',
+                    'potency': '30C',
+                    'future': true,
+                  },
+                  'not a map',
+                ],
+                'taken': 'some new way',
+              },
+            ],
+          },
+        ],
+        'aFieldFromLater': 1,
+      });
+      expect(read.conditions, ['Vertigo']);
+      expect(read.tags, isEmpty);
+      final step = read.lines.single.steps.single;
+      expect(step.taken, Taken.together);
+      expect(step.remedies.single.label, 'Lycopodium clavatum 30C');
+      expect(Protocol.fromJson({'id': 'q'}).lines, hasLength(1));
+    });
+  });
+
+  test('lines are headed 1st, 2nd… only when there is more than one', () {
+    final two = fever();
+    expect(two.lineHeading(0), '1st line');
+    expect(two.lineHeading(1), '2nd line');
+    final one = fever(lines: [two.lines.first]);
+    expect(one.lineHeading(0), isNull);
+    final labelled = fever(
+      lines: [two.lines.first.copyWith(label: () => 'For fever')],
+    );
+    expect(labelled.lineHeading(0), 'For fever');
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal), [
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+    ]);
+  });
+
+  group('checking against the inventory', () {
+    final shelf = [
+      testProduct('bell', 'Belladonna', potency: '30C'),
+      testProduct('acon', 'Aconitum napellus', potency: '30C'),
+      testProduct('bry', 'Bryonia alba', potency: '30C', count: 0),
+      Product(
+        id: 'combo',
+        kind: ProductKind.combination,
+        name: 'ColdCalm',
+        ingredients: [
+          Ingredient(
+            name: 'Rhus toxicodendron',
+            potency: Potency.tryParse('30C'),
+          ),
+        ],
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+    ];
+
+    test('on hand, other potency, not on hand, and to confirm', () {
+      Holding of(String text) =>
+          checkRemedy(StepRemedy.read(text), shelf).holding;
+      expect(of('Belladonna 30C'), Holding.onHand);
+      expect(of('Belladonna'), Holding.onHand, reason: 'no potency: any');
+      expect(of('Aconite 200C'), Holding.otherPotency);
+      expect(checkRemedy(StepRemedy.read('Aconite 200C'), shelf).held, [
+        Potency.tryParse('30C'),
+      ]);
+      expect(
+        of('Bryonia 30C'),
+        Holding.notOnHand,
+        reason: 'out counts as none',
+      );
+      expect(
+        of('Rhus tox 30C'),
+        Holding.notOnHand,
+        reason: 'inside a combination is not the remedy',
+      );
+      expect(of('Arsenicum 30C'), Holding.unclear);
+    });
+
+    test('a protocol counts each remedy once and says what is missing', () {
+      final check = checkProtocol(fever(), shelf);
+      expect(check.total, 4);
+      expect(check.onHand, 1);
+      expect(check.allOnHand, isFalse);
+      expect(check.summary, '2 not on hand · 1 other potency');
+    });
+  });
+
+  group('the free limit', () {
+    test('two protocols free; the unlock removes the limit', () {
+      expect(freeProtocolLimit, 2);
+      expect(
+        protocolsAllowedToAdd(currentCount: 1, requested: 3, unlocked: false),
+        1,
+      );
+      expect(
+        protocolsAllowedToAdd(currentCount: 5, requested: 3, unlocked: true),
+        3,
+      );
+    });
+
+    test(
+      'the service holds back a third new protocol, never an edit',
+      () async {
+        final (repo, db) = memoryRepository(TestClock());
+        addTearDown(db.close);
+        var unlocked = false;
+        final service = ProtocolService(repo, unlocked: () => unlocked);
+        await service.save(fever(id: 'a'));
+        await service.save(fever(id: 'b'));
+        await expectLater(
+          service.save(fever(id: 'c')),
+          throwsA(isA<ProtocolLimitReached>()),
+        );
+        // Editing one already kept is never limited.
+        await service.save(fever(id: 'a').copyWith(name: () => 'Edited'));
+        expect((await repo.protocol('a'))!.name, 'Edited');
+        unlocked = true;
+        await service.save(fever(id: 'c'));
+        expect(await repo.protocolCount(), 3);
+      },
+    );
+
+    test('adding several is all or none, or as many as fit', () async {
+      final (repo, db) = memoryRepository(TestClock());
+      addTearDown(db.close);
+      final service = ProtocolService(repo, unlocked: () => false);
+      final three = [
+        for (final id in ['a', 'b', 'c']) fever(id: id),
+      ];
+      await expectLater(
+        service.addAll(three),
+        throwsA(isA<ProtocolLimitReached>()),
+      );
+      expect(await repo.protocolCount(), 0);
+      expect(await service.addAll(three, partial: true), hasLength(2));
+      expect(await repo.protocolCount(), 2);
+    });
+  });
+
+  test(
+    'a protocol syncs to the other device, and deleting it syncs too',
+    () async {
+      final cloud = FakeCloud();
+      final clock = TestClock();
+      final (phone, db1) = memoryRepository(clock);
+      final (ipad, db2) = memoryRepository(clock);
+      addTearDown(db1.close);
+      addTearDown(db2.close);
+      final phoneSync = SyncEngine(cloud, phone);
+      final ipadSync = SyncEngine(cloud, ipad);
+
+      await phone.saveProtocol(fever());
+      await phoneSync.syncNow();
+      expect(
+        cloud.records.keys,
+        contains(recordNameFor(RecordType.protocol, 'fever')),
+      );
+      await ipadSync.syncNow();
+      expect((await ipad.protocol('fever'))!.toJson(), fever().toJson());
+
+      await ipad.deleteProtocol('fever');
+      await ipadSync.syncNow();
+      await phoneSync.syncNow();
+      expect(await phone.protocol('fever'), isNull);
+    },
+  );
+
+  test('Delete all data deletes protocols too', () async {
+    final (repo, db) = memoryRepository(TestClock());
+    addTearDown(db.close);
+    await repo.saveProtocol(fever());
+    await InventoryService(repo, isPro: () => false).deleteAllData();
+    expect(await repo.protocols(), isEmpty);
+  });
+}

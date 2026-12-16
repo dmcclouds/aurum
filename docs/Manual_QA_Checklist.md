@@ -88,7 +88,8 @@ before each release.
 
 ## Sync (two devices, same Apple ID)
 - [ ] Check the CloudKit Console's **Production** environment, not Development: it lists Product,
-      Location and Barcode, each with a `payloadJSON` String field. (CaseTemplate and SavedView
+      Location, Barcode and Protocol, each with a `payloadJSON` String field. Protocol is new: deploy
+      it to Production before a build with protocols reaches TestFlight. (CaseTemplate and SavedView
       from earlier builds can stay; nothing uses them.) If
       any is missing, every save of that type fails with "Cannot create new type X in production
       schema". Family sharing also needs `cloudkit.share` (fields `cloudkit.title`,
@@ -233,6 +234,11 @@ of its own.
       ID itself is not shown anywhere. The row is hidden in builds without a RevenueCat key.
 - [ ] A Family Sharing member gets Pro.
 - [ ] Importing 30 rows on Free offers "Add the first N".
+- [ ] RevenueCat setup for Protocols: entitlement `aurum_apothecary_protocols`, and a package with
+      identifier `protocols` in the current offering, holding the Protocols product from App Store
+      Connect. Pro stays the offering's Lifetime package.
+- [ ] Buying Protocols unlocks protocols only (not Pro), survives an offline relaunch, and Restore
+      purchase brings back both unlocks on a second device.
 
 ## VeraLume link
 - [ ] `aurum://app/find?q=arnica` from Safari opens Aurum already searched.

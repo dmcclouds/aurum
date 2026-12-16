@@ -204,11 +204,16 @@ class InventoryService {
   Future<void> deleteProducts(Iterable<String> ids) =>
       _repo.deleteProducts(ids);
 
-  /// Starts over: deletes every product and location, here, in iCloud and
+  /// Starts over: deletes every product, location and protocol, here, in
+  /// iCloud and
   /// on the other devices. Learned barcodes stay, so
   /// adding things again is still quick; so do settings and Pro.
   Future<void> deleteAllData() async {
-    await _repo.deleteAllOf(const [RecordType.product, RecordType.location]);
+    await _repo.deleteAllOf(const [
+      RecordType.product,
+      RecordType.location,
+      RecordType.protocol,
+    ]);
     // The last-used location and maker would point at deleted things.
     await _repo.setSetting(entryDefaultsKey, null);
   }

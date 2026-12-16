@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../domain/barcode_entry.dart';
 import '../domain/location.dart';
 import '../domain/product.dart';
+import '../domain/protocol.dart';
 import 'database.dart';
 
 /// The kinds of synced record. [cloudName] is the record type in iCloud and
@@ -12,7 +13,8 @@ import 'database.dart';
 enum RecordType {
   product('Product'),
   location('Location'),
-  barcode('Barcode');
+  barcode('Barcode'),
+  protocol('Protocol');
 
   const RecordType(this.cloudName);
 
@@ -100,6 +102,13 @@ class InventoryRepository {
   Future<List<BarcodeEntry>> barcodes() =>
       _all(RecordType.barcode, BarcodeEntry.fromJson);
 
+  Stream<List<Protocol>> watchProtocols() =>
+      _watch(RecordType.protocol, Protocol.fromJson);
+  Future<List<Protocol>> protocols() =>
+      _all(RecordType.protocol, Protocol.fromJson);
+  Future<Protocol?> protocol(String id) =>
+      _one(RecordType.protocol, id, Protocol.fromJson);
+
   Future<Product?> product(String id) =>
       _one(RecordType.product, id, Product.fromJson);
   Future<BarcodeEntry?> barcode(String code) =>
@@ -107,12 +116,17 @@ class InventoryRepository {
 
   /// Products that count toward the free limit: every one not deleted,
   /// empty ones included.
-  Future<int> productCount() async {
+  Future<int> productCount() => _count(RecordType.product);
+
+  /// Protocols that count toward the free limit.
+  Future<int> protocolCount() => _count(RecordType.protocol);
+
+  Future<int> _count(RecordType type) async {
     final count = _db.records.id.count();
     final query = _db.selectOnly(_db.records)
       ..addColumns([count])
       ..where(
-        _db.records.recordType.equals(RecordType.product.name) &
+        _db.records.recordType.equals(type.name) &
             _db.records.deleted.equals(false),
       );
     return (await query.getSingle()).read(count) ?? 0;
@@ -152,6 +166,10 @@ class InventoryRepository {
   Future<void> saveLocation(Location location) =>
       _put(RecordType.location, location.id, location.toJson());
   Future<void> deleteLocation(String id) => _delete(RecordType.location, id);
+
+  Future<void> saveProtocol(Protocol protocol) =>
+      _put(RecordType.protocol, protocol.id, protocol.toJson());
+  Future<void> deleteProtocol(String id) => _delete(RecordType.protocol, id);
 
   Future<void> saveBarcode(BarcodeEntry entry) =>
       _put(RecordType.barcode, entry.code, entry.toJson());

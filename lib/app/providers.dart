@@ -11,6 +11,7 @@ import '../domain/barcode_entry.dart';
 import '../domain/inventory_filter.dart';
 import '../domain/location.dart';
 import '../domain/product.dart';
+import '../domain/protocol.dart';
 import 'services.dart';
 
 /// Provided once at launch (or by a test) through `ProviderScope.overrides`.
@@ -82,6 +83,22 @@ final viewsTipSeenProvider = StreamProvider<bool>(
       .map((value) => value == 'true'),
 );
 
+/// Whether the Protocols tab shows. Off until the user turns it on (or adds
+/// protocols by import or sharing); turning it off only hides them. Kept on
+/// this device only.
+const protocolsOnKey = 'protocols.on';
+
+final protocolsOnProvider = StreamProvider<bool>(
+  (ref) => ref
+      .watch(repositoryProvider)
+      .watchSetting(protocolsOnKey)
+      .map((value) => value == 'true'),
+);
+
+final protocolsProvider = StreamProvider<List<Protocol>>(
+  (ref) => ref.watch(repositoryProvider).watchProtocols(),
+);
+
 final productsProvider = StreamProvider<List<Product>>(
   (ref) => ref.watch(repositoryProvider).watchProducts(),
 );
@@ -102,6 +119,12 @@ final isProProvider = StreamProvider<bool>((ref) async* {
   final purchases = ref.watch(appServicesProvider).purchases;
   yield purchases.isPro;
   yield* purchases.proChanges;
+});
+
+final hasProtocolsProvider = StreamProvider<bool>((ref) async* {
+  final purchases = ref.watch(appServicesProvider).purchases;
+  yield purchases.hasProtocols;
+  yield* purchases.protocolsChanges;
 });
 
 final syncStateProvider = StreamProvider<SyncState>((ref) async* {

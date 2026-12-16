@@ -1,7 +1,10 @@
 # Aurum Apothecary: working rules
 
 Aurum is an iOS-first Flutter app for keeping an inventory of homeopathic remedies. It is an
-**inventory tool only**. It never suggests remedies, matches symptoms or gives dosing.
+**inventory tool only**. It never suggests remedies or protocols, matches symptoms, or writes
+dosing of its own. Protocols are the user's own: Aurum stores what they enter or import and checks
+it against their inventory, ships none, and stores no person, symptoms, dates taken, doses logged,
+results or reminders.
 
 These rules are adapted from VeraLume (`pas`) and apply to every change.
 
@@ -47,7 +50,8 @@ commit. Changes to `pas` go on a branch and are never merged without review.
   `RecordType` (`inventory_repository.dart`) must exist in the CloudKit Console with one String
   field, `payloadJSON`, and be deployed to Production. New fields need nothing, because
   everything lives inside that one JSON field.
-- **Existing data is never locked.** The free limit (20 products) only gates *adding*.
+- **Existing data is never locked.** The free limits (20 products; 2 protocols without the
+  Protocols unlock) only gate *adding*.
 - **Help stays current.** `lib/features/help/help_content.dart` is tested against the code
   (`test/features/help_content_test.dart`). Update both when behaviour changes.
 - **Frictionless and uncluttered UI.** Copy is plain and short. Text meets WCAG AA contrast

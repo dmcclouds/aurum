@@ -17,3 +17,19 @@ int productsAllowedToAdd({
   if (room <= 0) return 0;
   return requested < room ? requested : room;
 }
+
+/// Protocols kept without the Protocols unlock. Like products, existing
+/// protocols are never locked: only adding more is held back.
+const freeProtocolLimit = 2;
+
+/// How many of [requested] new protocols can be added now.
+int protocolsAllowedToAdd({
+  required int currentCount,
+  required int requested,
+  required bool unlocked,
+}) {
+  if (unlocked) return requested;
+  final room = freeProtocolLimit - currentCount;
+  if (room <= 0) return 0;
+  return requested < room ? requested : room;
+}

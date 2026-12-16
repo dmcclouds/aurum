@@ -8,6 +8,12 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 /// entitlement identifier set up in RevenueCat exactly.
 const proEntitlementId = 'aurum_apothecary_pro';
 
+/// The RevenueCat entitlement the Protocols unlock grants, and the
+/// identifier of its package in the current offering. Both must match
+/// RevenueCat exactly. Pro's package is the offering's Lifetime package.
+const protocolsEntitlementId = 'aurum_apothecary_protocols';
+const protocolsPackageId = 'protocols';
+
 /// The RevenueCat API key, from `env.json` at build time
 /// (`--dart-define-from-file=env.json`). Empty in tests and local runs.
 const revenueCatIosKey = String.fromEnvironment('REVENUECAT_IOS_API_KEY');
@@ -23,12 +29,23 @@ class PurchaseUnavailable implements Exception {
   final String message;
 }
 
-/// The one-time Pro unlock. The rest of the app knows only this interface,
+/// The one-time unlocks: Pro (no limit on products) and Protocols (no
+/// limit on protocols). The rest of the app knows only this interface,
 /// never RevenueCat.
 abstract interface class PurchaseService {
   /// Whether Pro is unlocked, including through Family Sharing.
   bool get isPro;
   Stream<bool> get proChanges;
+
+  /// Whether Protocols is unlocked, including through Family Sharing.
+  bool get hasProtocols;
+  Stream<bool> get protocolsChanges;
+
+  /// The Protocols unlock's price, as [priceLabel] gives Pro's.
+  Future<String?> protocolsPriceLabel();
+
+  /// Throws [PurchaseCancelled] or [PurchaseUnavailable].
+  Future<void> buyProtocols();
 
   /// The unlock's price as the App Store shows it in the user's currency,
   /// or null if the store cannot be reached. Never hard-coded: the launch
@@ -55,14 +72,19 @@ class RevenueCatPurchaseService implements PurchaseService {
   RevenueCatPurchaseService._({
     required this._configured,
     required bool cachedPro,
+    required bool cachedProtocols,
     required this._saveCache,
-  }) : _isPro = cachedPro;
+    required this._saveProtocolsCache,
+  }) : _isPro = cachedPro,
+       _hasProtocols = cachedProtocols;
 
   /// Configures RevenueCat and reads the current state. [cachedPro] is the
   /// last state seen, so Pro still works offline.
   static Future<RevenueCatPurchaseService> start({
     required bool cachedPro,
     required Future<void> Function(bool) saveCache,
+    bool cachedProtocols = false,
+    Future<void> Function(bool)? saveProtocolsCache,
   }) async {
     var configured = false;
     if (revenueCatIosKey.isNotEmpty) {
@@ -76,7 +98,9 @@ class RevenueCatPurchaseService implements PurchaseService {
     final service = RevenueCatPurchaseService._(
       configured: configured,
       cachedPro: cachedPro,
+      cachedProtocols: cachedProtocols,
       saveCache: saveCache,
+      saveProtocolsCache: saveProtocolsCache ?? (_) async {},
     );
     if (configured) {
       Purchases.addCustomerInfoUpdateListener(service._onInfo);
@@ -87,8 +111,17 @@ class RevenueCatPurchaseService implements PurchaseService {
 
   final bool _configured;
   final Future<void> Function(bool) _saveCache;
+  final Future<void> Function(bool) _saveProtocolsCache;
   final _changes = StreamController<bool>.broadcast();
+  final _protocolsChanges = StreamController<bool>.broadcast();
   bool _isPro;
+  bool _hasProtocols;
+
+  @override
+  bool get hasProtocols => _hasProtocols;
+
+  @override
+  Stream<bool> get protocolsChanges => _protocolsChanges.stream;
 
   @override
   bool get isPro => _isPro;
@@ -105,11 +138,19 @@ class RevenueCatPurchaseService implements PurchaseService {
   }
 
   void _onInfo(CustomerInfo info) {
-    final pro = info.entitlements.active.containsKey(proEntitlementId);
-    if (pro == _isPro) return;
-    _isPro = pro;
-    unawaited(_saveCache(pro));
-    if (!_changes.isClosed) _changes.add(pro);
+    final active = info.entitlements.active;
+    final pro = active.containsKey(proEntitlementId);
+    if (pro != _isPro) {
+      _isPro = pro;
+      unawaited(_saveCache(pro));
+      if (!_changes.isClosed) _changes.add(pro);
+    }
+    final protocols = active.containsKey(protocolsEntitlementId);
+    if (protocols != _hasProtocols) {
+      _hasProtocols = protocols;
+      unawaited(_saveProtocolsCache(protocols));
+      if (!_protocolsChanges.isClosed) _protocolsChanges.add(protocols);
+    }
   }
 
   @override
@@ -125,34 +166,52 @@ class RevenueCatPurchaseService implements PurchaseService {
   Future<Package?> _package() async {
     final offering = (await Purchases.getOfferings()).current;
     if (offering == null) return null;
-    return offering.lifetime ?? offering.availablePackages.firstOrNull;
+    return offering.lifetime ??
+        offering.availablePackages
+            .where((p) => p.identifier != protocolsPackageId)
+            .firstOrNull;
+  }
+
+  Future<Package?> _protocolsPackage() async {
+    final offering = (await Purchases.getOfferings()).current;
+    return offering?.getPackage(protocolsPackageId);
   }
 
   @override
-  Future<String?> priceLabel() async {
+  Future<String?> priceLabel() => _price(_package);
+
+  @override
+  Future<String?> protocolsPriceLabel() => _price(_protocolsPackage);
+
+  Future<String?> _price(Future<Package?> Function() find) async {
     if (!_configured) return null;
     try {
-      return (await _package())?.storeProduct.priceString;
+      return (await find())?.storeProduct.priceString;
     } on Object {
       return null;
     }
   }
 
   @override
-  Future<void> buyPro() async {
+  Future<void> buyPro() => _buy(_package, 'Aurum Pro');
+
+  @override
+  Future<void> buyProtocols() => _buy(_protocolsPackage, 'Protocols');
+
+  Future<void> _buy(Future<Package?> Function() find, String what) async {
     if (!_configured) {
       throw const PurchaseUnavailable('The App Store is not available.');
     }
     final Package? package;
     try {
-      package = await _package();
+      package = await find();
     } on PlatformException catch (error) {
-      throw _unavailable(error);
+      throw _unavailable(error, what);
     } on Object {
       throw const PurchaseUnavailable('The App Store could not be reached.');
     }
     if (package == null) {
-      throw const PurchaseUnavailable('Aurum Pro is not available right now.');
+      throw PurchaseUnavailable('$what is not available right now.');
     }
     try {
       final result = await Purchases.purchase(PurchaseParams.package(package));
@@ -171,7 +230,10 @@ class RevenueCatPurchaseService implements PurchaseService {
   /// Says why the unlock could not be offered. Only a network failure is
   /// "could not be reached": a store or setup problem says so, with
   /// RevenueCat's code, which identifies it for support.
-  static PurchaseUnavailable _unavailable(PlatformException error) {
+  static PurchaseUnavailable _unavailable(
+    PlatformException error, [
+    String what = 'Aurum Pro',
+  ]) {
     final code = PurchasesErrorHelper.getErrorCode(error);
     debugPrint('RevenueCat ${code.name}: ${error.message}');
     return PurchaseUnavailable(switch (code) {
@@ -180,7 +242,7 @@ class RevenueCatPurchaseService implements PurchaseService {
         'The App Store could not be reached. Check your connection.',
       PurchasesErrorCode.storeProblemError =>
         'The App Store had a problem. Try again later.',
-      _ => 'Aurum Pro is not available right now (${code.name}).',
+      _ => '$what is not available right now (${code.name}).',
     });
   }
 
@@ -201,5 +263,6 @@ class RevenueCatPurchaseService implements PurchaseService {
   Future<void> dispose() async {
     if (_configured) Purchases.removeCustomerInfoUpdateListener(_onInfo);
     await _changes.close();
+    await _protocolsChanges.close();
   }
 }
