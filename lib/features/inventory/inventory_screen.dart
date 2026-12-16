@@ -205,6 +205,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             if (!_selecting && !(ref.watch(viewsTipSeenProvider).value ?? true))
               const _ViewsTip(),
             _ViewBar(view: view),
+            if (!_selecting) _ProtocolsTagged(filter: view.filter),
             Expanded(
               child: visible.isEmpty
                   ? _NoMatches(
@@ -817,6 +818,48 @@ class _FoundSheetState extends ConsumerState<_FoundSheet> with SheetNotes {
                 ),
               ),
         ],
+      ),
+    );
+  }
+}
+
+/// When the search or filter is a tag that protocols have too: a quiet
+/// link to the tag's page, with both. Only with Protocols on.
+class _ProtocolsTagged extends ConsumerWidget {
+  const _ProtocolsTagged({required this.filter});
+
+  final InventoryFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!(ref.watch(protocolsOnProvider).value ?? false)) {
+      return const SizedBox.shrink();
+    }
+    final protocols = ref.watch(protocolsProvider).value ?? const [];
+    final typed = filter.query.trim().toLowerCase();
+    String? tag;
+    for (final p in protocols) {
+      for (final t in p.tags) {
+        if (t.toLowerCase() == typed || filter.tags.contains(t)) tag = t;
+      }
+    }
+    if (tag == null) return const SizedBox.shrink();
+    final count = protocols.where((p) => p.tags.contains(tag)).length;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PasSpacing.compact),
+        child: TextButton.icon(
+          key: const ValueKey('protocols-tagged'),
+          onPressed: () => context.push('/tag/${Uri.encodeComponent(tag!)}'),
+          icon: const Icon(Icons.chevron_right, size: 18),
+          iconAlignment: IconAlignment.end,
+          label: Text(
+            count == 1
+                ? '1 protocol tagged $tag'
+                : '$count protocols tagged $tag',
+          ),
+        ),
       ),
     );
   }

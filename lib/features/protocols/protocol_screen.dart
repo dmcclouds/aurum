@@ -103,12 +103,20 @@ class ProtocolScreen extends ConsumerWidget {
                 if (protocol.tags.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: PasSpacing.compact),
-                    child: Text(
-                      protocol.tags.join(' · '),
-                      style: PasTypography.caption.copyWith(
-                        color: colors.conclusionText,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Wrap(
+                      spacing: PasSpacing.compact,
+                      runSpacing: PasSpacing.compact,
+                      children: [
+                        for (final tag in protocol.tags)
+                          ActionChip(
+                            key: ValueKey('tag-$tag'),
+                            label: Text(tag),
+                            tooltip: 'Everything tagged $tag',
+                            onPressed: () => context.push(
+                              '/tag/${Uri.encodeComponent(tag)}',
+                            ),
+                          ),
+                      ],
                     ),
                   ),
               ],

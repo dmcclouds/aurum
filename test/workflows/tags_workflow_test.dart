@@ -1,0 +1,62 @@
+import 'package:aurum/domain/protocol.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../support/fakes.dart';
+import '../support/harness.dart';
+import 'protocols_workflow_test.dart' show launchWithProtocols, protocol;
+
+Protocol _tagged(String id, String condition, String remedy) =>
+    protocol(id, condition, [
+      [remedy],
+    ]).copyWith(tags: const ['travel']);
+
+void main() {
+  testWidgets('a tag shared by products and protocols opens one page with '
+      'both, from a product, from a protocol, and from Inventory search', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [_tagged('j', 'Jet lag', 'Arnica 30C')],
+    );
+    await app.repo.saveProducts([
+      testProduct(
+        'a',
+        'Arnica montana',
+        potency: '30C',
+      ).copyWith(tags: const ['travel']),
+      testProduct('c', 'Sulphur', potency: '30C'),
+    ]);
+    await settle(tester);
+
+    // From a product.
+    await showProducts(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    await reveal(tester, find.byKey(const ValueKey('tag-travel')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tag-travel')));
+    expect(find.byKey(const ValueKey('tag-screen')), findsOneWidget);
+    expect(find.text('1 product · 1 protocol'), findsOneWidget);
+    expect(find.byKey(const ValueKey('tag-product-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tag-product-c')), findsNothing);
+    expect(find.byKey(const ValueKey('protocol-j')), findsOneWidget);
+
+    // The protocol opens, and its tag leads back to the same page.
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-j')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tag-travel')));
+    expect(find.text('1 product · 1 protocol'), findsOneWidget);
+
+    // Show in Inventory: the products, filtered by the tag.
+    await tapAndSettle(tester, find.byKey(const ValueKey('tag-in-inventory')));
+    expect(find.text('Filter · 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocols-tagged')), findsOneWidget);
+
+    // Typing the tag in Inventory search offers the protocols too.
+    await tapAndSettle(tester, find.text('Clear').first);
+    await enter(tester, find.byType(PasSearchField), 'travel');
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-tagged')));
+    expect(find.byKey(const ValueKey('tag-screen')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+}

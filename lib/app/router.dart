@@ -17,6 +17,7 @@ import '../features/protocols/protocols_screen.dart';
 import '../features/reorder/reorder_screen.dart';
 import '../features/settings/import_export.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/tags/tag_screen.dart';
 import 'providers.dart';
 
 /// Every screen's address. `aurum://app/find?q=Arnica` (VeraLume's "find
@@ -125,6 +126,10 @@ GoRouter buildRouter() => GoRouter(
           ),
         ),
       ],
+    ),
+    GoRoute(
+      path: '/tag/:tag',
+      builder: (context, state) => TagScreen(tag: state.pathParameters['tag']!),
     ),
     GoRoute(
       path: '/remedy/:name',

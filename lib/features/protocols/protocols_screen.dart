@@ -186,7 +186,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                   CardList(
                     children: [
                       for (final protocol in list)
-                        _ProtocolRow(
+                        ProtocolRow(
                           protocol: protocol,
                           check: checkProtocol(protocol, products),
                         ),
@@ -276,8 +276,10 @@ String protocolShape(Protocol p) {
   return parts.join(' · ');
 }
 
-class _ProtocolRow extends StatelessWidget {
-  const _ProtocolRow({required this.protocol, required this.check});
+/// A protocol in a list: what it is for, its shape and tags, and how much
+/// of it is on hand.
+class ProtocolRow extends StatelessWidget {
+  const ProtocolRow({required this.protocol, required this.check, super.key});
 
   final Protocol protocol;
   final ProtocolCheck check;

@@ -5,7 +5,6 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
-import '../../domain/inventory_filter.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
@@ -13,6 +12,7 @@ import '../../domain/protocol_check.dart';
 import '../common/widgets.dart';
 import '../inventory/remedy_list.dart';
 import '../places/place_rows.dart';
+import '../tags/tag_screen.dart';
 import 'quick_actions.dart';
 
 class ProductDetailScreen extends ConsumerWidget {
@@ -323,8 +323,7 @@ class ProductDetailScreen extends ConsumerWidget {
   );
 }
 
-/// A product's tags. Tapping one opens Inventory showing everything with
-/// that tag.
+/// A product's tags. Tapping one shows everything with that tag.
 class _TagsRow extends ConsumerWidget {
   const _TagsRow({required this.tags});
 
@@ -352,12 +351,7 @@ class _TagsRow extends ConsumerWidget {
                   key: ValueKey('tag-$tag'),
                   label: Text(tag),
                   tooltip: 'Everything tagged $tag',
-                  onPressed: () {
-                    ref
-                        .read(inventoryViewProvider.notifier)
-                        .applyFilter(InventoryFilter(tags: {tag}));
-                    context.go('/inventory');
-                  },
+                  onPressed: () => openTag(context, ref, tag),
                 ),
             ],
           ),
