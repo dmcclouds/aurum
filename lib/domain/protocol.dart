@@ -184,8 +184,9 @@ class ProtocolLine {
   );
 }
 
-/// How the remedies of one step are taken.
-enum Taken { together, alternately }
+/// How the remedies of one step are taken. [unstated] when a source lists
+/// several without saying ("Bry 30, Rhus tox 30"): Aurum does not guess.
+enum Taken { together, alternately, unstated }
 
 /// One step: one remedy, or several taken together or alternately, with how
 /// often. How often, the dose and when are the user's own words: protocols
@@ -245,9 +246,11 @@ class ProtocolStep {
     remedies: [
       for (final remedy in _maps(json['remedies'])) StepRemedy.fromJson(remedy),
     ],
-    taken: json['taken'] == Taken.alternately.name
-        ? Taken.alternately
-        : Taken.together,
+    taken: switch (json['taken']) {
+      'alternately' => Taken.alternately,
+      'unstated' => Taken.unstated,
+      _ => Taken.together,
+    },
     frequency: _text(json['frequency']),
     dose: _text(json['dose']),
     onlyIf: _text(json['onlyIf']),
@@ -281,9 +284,13 @@ class StepRemedy {
   /// [potencyFromNumber]). More than one ("30C or 200C", "30/200") is not
   /// chosen between: [potencyToConfirm] asks the user. [owned] are names
   /// the user has, which count as clear.
-  factory StepRemedy.read(String text, {Iterable<String> owned = const []}) {
+  factory StepRemedy.read(
+    String text, {
+    Iterable<String> owned = const [],
+    PotencyScale numbersAs = PotencyScale.centesimal,
+  }) {
     final written = tidy(text);
-    final potencies = potenciesIn(written);
+    final potencies = potenciesIn(written, numbersAs: numbersAs);
     final typedName = _nameIn(written);
     String? name;
     if (typedName.isNotEmpty) {
@@ -408,14 +415,17 @@ const _joining = {'or', 'and', '&', '-', 'to', '/'};
 
 /// Every potency written in [text], in order, each once: "30C", "200"
 /// (read as C), "30/200", "6C, 30C".
-List<Potency> potenciesIn(String text) {
+List<Potency> potenciesIn(
+  String text, {
+  PotencyScale numbersAs = PotencyScale.centesimal,
+}) {
   final found = <Potency>[];
   for (final word in text.split(RegExp(r'\s+'))) {
     for (final part in word.split(RegExp('[,;/]'))) {
       final potency =
           Potency.tryParse(part) ??
           (_isNumber(part) && int.parse(part) > 0
-              ? Potency(PotencyScale.centesimal, int.parse(part))
+              ? Potency(numbersAs, int.parse(part))
               : null);
       if (potency != null && !found.contains(potency)) found.add(potency);
     }

@@ -492,9 +492,11 @@ class _StepView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final join = step.taken == Taken.alternately
-        ? '⇄ alternately'
-        : '+ together';
+    final join = switch (step.taken) {
+      Taken.alternately => '⇄ alternately',
+      Taken.together => '+ together',
+      Taken.unstated => '·',
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

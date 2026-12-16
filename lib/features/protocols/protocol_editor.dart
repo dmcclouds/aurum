@@ -570,7 +570,8 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                 label: Text('Alternately'),
               ),
             ],
-            selected: {step.taken},
+            selected: {if (step.taken != Taken.unstated) step.taken},
+            emptySelectionAllowed: step.taken == Taken.unstated,
             showSelectedIcon: false,
             onSelectionChanged: (value) => setState(() {
               step.taken = value.single;
