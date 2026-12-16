@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import 'potency.dart';
+import 'remedy_catalog.dart';
 import 'remedy_matcher.dart';
 import 'text_normalize.dart';
 
@@ -255,85 +256,114 @@ class ProtocolStep {
 }
 
 /// One remedy in a step, as written and, once settled, as the full name.
+///
+/// Reading never guesses: a name or potency Aurum is not sure of is left
+/// for the user to confirm, and what was written is always kept.
 @immutable
 class StepRemedy {
-  const StepRemedy({required this.written, this.name, this.potency, this.note});
+  const StepRemedy({
+    required this.written,
+    this.name,
+    this.potency,
+    this.potencyToConfirm = false,
+    this.note,
+  });
 
   /// Reads what the user typed or a sheet held ("Ars 30", "Rhus tox 30C").
-  /// A clear name is filled in; one that could be several remedies, or
-  /// matches none, is left unsettled ([name] null) for the user to choose.
-  /// [owned] are names the user has, which count as clear.
+  ///
+  /// The name is filled in only when what was written is the remedy's name,
+  /// the start of its words ("Rhus tox", "bry"), a standard abbreviation or
+  /// another name it is sold under. A name that could be several remedies,
+  /// a spelling Aurum would have to correct ("Brionia"), or extra words
+  /// leave it unsettled ([name] null) with the likely remedies offered.
+  ///
+  /// One potency is read, a number alone as C ("200" is 200C, marked by
+  /// [potencyFromNumber]). More than one ("30C or 200C", "30/200") is not
+  /// chosen between: [potencyToConfirm] asks the user. [owned] are names
+  /// the user has, which count as clear.
   factory StepRemedy.read(String text, {Iterable<String> owned = const []}) {
     final written = tidy(text);
-    Potency? potency;
-    final nameWords = <String>[];
-    for (final word in written.split(' ')) {
-      if (potency == null && word.isNotEmpty) {
-        final parsed =
-            Potency.tryParse(word) ??
-            (RegExp(r'^\d{1,6}$').hasMatch(word)
-                ? Potency(PotencyScale.centesimal, int.parse(word))
-                : null);
-        if (parsed != null && parsed.value > 0) {
-          potency = parsed;
-          continue;
-        }
-      }
-      nameWords.add(word);
+    final potencies = potenciesIn(written);
+    final typedName = _nameIn(written);
+    String? name;
+    if (typedName.isNotEmpty) {
+      final match = matchRemedyLine(typedName, owned: owned);
+      final found = match?.name;
+      if (found != null && _sureOf(typedName, found, owned)) name = found;
     }
-    final typedName = nameWords.join(' ');
-    final match = typedName.isEmpty
-        ? null
-        : matchRemedyLine(typedName, owned: owned);
-    return StepRemedy(written: written, name: match?.name, potency: potency);
+    return StepRemedy(
+      written: written,
+      name: name,
+      potency: potencies.length == 1 ? potencies.single : null,
+      potencyToConfirm: potencies.length > 1,
+    );
   }
 
-  /// Exactly as typed or imported, kept so an unsettled name can still be
-  /// shown and settled later.
+  /// Exactly as typed or imported, kept so an unsettled name or potency can
+  /// still be shown and settled later.
   final String written;
 
   /// The full remedy name ("Arsenicum album"); null until settled.
   final String? name;
+
+  /// Null when the protocol gives none (any potency will do), or while
+  /// [potencyToConfirm].
   final Potency? potency;
+
+  /// More than one potency was written ("30C or 200C"): the user chooses.
+  final bool potencyToConfirm;
 
   /// "drop dose".
   final String? note;
 
+  /// Its name is known.
   bool get isSettled => name != null;
 
-  /// What was written, without the potency: what an unsettled name shows.
+  /// Something about it is waiting for the user: which remedy, or which
+  /// potency.
+  bool get needsConfirming => name == null || potencyToConfirm;
+
+  /// What was written, without the potencies: what an unsettled name shows.
   String get writtenName {
-    final words = written.split(' ').where((word) {
-      final parsed = Potency.tryParse(word);
-      return parsed == null && !RegExp(r'^\d{1,6}$').hasMatch(word);
-    });
-    final joined = words.join(' ');
-    return joined.isEmpty ? written : joined;
+    final shown = _nameIn(written);
+    return shown.isEmpty ? written : shown;
   }
 
-  /// "Arsenicum album 30C", or what was written when unsettled.
+  /// The potencies written, in order: the choices when [potencyToConfirm].
+  List<Potency> get potencyChoices => potenciesIn(written);
+
+  /// "Arsenicum album 30C"; "Arnica montana 30C / 200C" while the potency is
+  /// to confirm; what was written while the name is unsettled.
   String get label {
     final shown = name ?? writtenName;
+    if (potencyToConfirm) {
+      return '$shown ${potencyChoices.map((p) => p.label).join(' / ')}';
+    }
     return potency == null ? shown : '$shown ${potency!.label}';
   }
 
   /// One remedy at one potency, for counting each once.
-  String get key => '${(name ?? writtenName).toLowerCase()}|${potency?.label}';
-
-  /// The remedies an unsettled name could be, best first; empty when it
-  /// matches none.
-  List<String> choices({Iterable<String> owned = const []}) =>
-      matchRemedyLine(writtenName, owned: owned)?.choices ?? const [];
+  String get key => potencyToConfirm
+      ? '${(name ?? writtenName).toLowerCase()}|?${written.toLowerCase()}'
+      : '${(name ?? writtenName).toLowerCase()}|${potency?.label}';
 
   /// Whether the potency was written as a number alone ("200"), which is
   /// read as C. Shown so the user can change it when the protocol meant
   /// another scale.
   bool get potencyFromNumber =>
-      potency != null &&
-      written.split(' ').any((word) => RegExp(r'^\d{1,6}$').hasMatch(word));
+      potency != null && written.split(RegExp(r'[\s,;/]+')).any(_isNumber);
 
-  /// The same remedy at [newPotency] (none when null); what was written is
-  /// kept.
+  /// The remedies an unsettled name could be, best first; empty when it
+  /// matches none. A spelling Aurum would correct offers that one remedy.
+  List<String> choices({Iterable<String> owned = const []}) {
+    final match = matchRemedyLine(writtenName, owned: owned);
+    if (match == null) return const [];
+    final found = match.name;
+    return found != null ? [found] : match.choices;
+  }
+
+  /// The same remedy at [newPotency] (none when null), confirmed; what was
+  /// written is kept.
   StepRemedy withPotency(Potency? newPotency) =>
       StepRemedy(written: written, name: name, potency: newPotency, note: note);
 
@@ -343,6 +373,7 @@ class StepRemedy {
     written: written,
     name: tidy(chosen),
     potency: potency,
+    potencyToConfirm: potencyToConfirm,
     note: note,
   );
 
@@ -350,6 +381,7 @@ class StepRemedy {
     'written': written,
     'name': name,
     'potency': potency?.label,
+    if (potencyToConfirm) 'potencyToConfirm': true,
     'note': note,
   };
 
@@ -363,9 +395,63 @@ class StepRemedy {
         final String label => Potency.tryParse(label),
         _ => null,
       },
+      potencyToConfirm: json['potencyToConfirm'] == true,
       note: _text(json['note']),
     );
   }
+}
+
+bool _isNumber(String word) => RegExp(r'^\d{1,6}$').hasMatch(word);
+
+/// Words that join potencies ("30C or 200C") rather than name anything.
+const _joining = {'or', 'and', '&', '-', 'to', '/'};
+
+/// Every potency written in [text], in order, each once: "30C", "200"
+/// (read as C), "30/200", "6C, 30C".
+List<Potency> potenciesIn(String text) {
+  final found = <Potency>[];
+  for (final word in text.split(RegExp(r'\s+'))) {
+    for (final part in word.split(RegExp('[,;/]'))) {
+      final potency =
+          Potency.tryParse(part) ??
+          (_isNumber(part) && int.parse(part) > 0
+              ? Potency(PotencyScale.centesimal, int.parse(part))
+              : null);
+      if (potency != null && !found.contains(potency)) found.add(potency);
+    }
+  }
+  return found;
+}
+
+/// [text] without its potencies and the words joining them.
+String _nameIn(String text) => [
+  for (final word in text.split(RegExp(r'\s+')))
+    if (word.isNotEmpty &&
+        !_joining.contains(word.toLowerCase()) &&
+        !word
+            .split(RegExp('[,;/]'))
+            .where((part) => part.isNotEmpty)
+            .every((part) => Potency.tryParse(part) != null || _isNumber(part)))
+      word,
+].join(' ');
+
+/// Whether [typed] plainly names [name]: the name itself, one the user has,
+/// the start of its words in order, a standard abbreviation, or another
+/// name it is sold under. Not a corrected spelling, and no extra words.
+bool _sureOf(String typed, String name, Iterable<String> owned) {
+  final key = compactKey(typed);
+  if (key == compactKey(name)) return true;
+  if (owned.any((o) => compactKey(o) == key && o == name)) return true;
+  if (remedyAbbreviations[key] == name || remedyOtherNames[key] == name) {
+    return true;
+  }
+  final typedWords = wordsOf(typed);
+  final nameWords = wordsOf(name);
+  if (typedWords.isEmpty || typedWords.length > nameWords.length) return false;
+  for (var i = 0; i < typedWords.length; i++) {
+    if (!nameWords[i].startsWith(typedWords[i])) return false;
+  }
+  return true;
 }
 
 /// 1st, 2nd, 3rd, 4th… 11th, 12th, 13th, 21st.

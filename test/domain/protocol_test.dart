@@ -83,6 +83,61 @@ void main() {
       expect(remedy.label, 'Zqxw 6C');
     });
 
+    test('never corrects a spelling or ignores extra words: it asks', () {
+      final misspelt = StepRemedy.read('Brionia 30C');
+      expect(misspelt.isSettled, isFalse);
+      expect(misspelt.choices(), ['Bryonia alba']);
+      final extra = StepRemedy.read('Arnica montana pellets 30C');
+      expect(extra.isSettled, isFalse);
+      // Plain names, starts of words, abbreviations and other names are sure.
+      expect(StepRemedy.read('Aconite 30C').name, 'Aconitum napellus');
+      expect(StepRemedy.read('Nat-m 6X').name, 'Natrum muriaticum');
+      expect(StepRemedy.read('arnica montana').name, 'Arnica montana');
+    });
+
+    test('more than one potency is not chosen between: it asks', () {
+      for (final text in [
+        'Arnica 30C or 200C',
+        'Arnica 30/200',
+        'Arnica 30C, 200C',
+      ]) {
+        final remedy = StepRemedy.read(text);
+        expect(remedy.name, 'Arnica montana', reason: text);
+        expect(remedy.potency, isNull, reason: text);
+        expect(remedy.potencyToConfirm, isTrue, reason: text);
+        expect(remedy.potencyChoices.map((p) => p.label), [
+          '30C',
+          '200C',
+        ], reason: text);
+      }
+      final either = StepRemedy.read('Arnica 30C or 200C');
+      expect(either.label, 'Arnica montana 30C / 200C');
+      expect(
+        checkRemedy(either, [
+          testProduct('a', 'Arnica montana', potency: '30C'),
+        ]).holding,
+        Holding.unclear,
+        reason: 'not checked until the potency is chosen',
+      );
+      final chosen = either.withPotency(Potency.tryParse('200C'));
+      expect(chosen.potencyToConfirm, isFalse);
+      expect(chosen.label, 'Arnica montana 200C');
+      expect(
+        Protocol.fromJson(
+          fever(
+            lines: [
+              ProtocolLine(
+                steps: [
+                  ProtocolStep(remedies: [either]),
+                ],
+              ),
+            ],
+          ).toJson(),
+        ).lines.single.steps.single.remedies.single.potencyToConfirm,
+        isTrue,
+      );
+    });
+
     test('settling keeps what was written and the potency', () {
       final settled = StepRemedy.read(
         'Arsenicum 30C',

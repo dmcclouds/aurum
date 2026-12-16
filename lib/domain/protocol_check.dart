@@ -15,7 +15,8 @@ enum Holding {
   /// Not at any potency.
   notOnHand,
 
-  /// The name is not settled ("Calc"), so it cannot be checked yet.
+  /// Which remedy ("Calc") or which potency ("30C or 200C") is waiting
+  /// for the user, so it cannot be checked yet.
   unclear,
 }
 
@@ -57,6 +58,9 @@ RemedyCheck checkRemedy(StepRemedy remedy, Iterable<Product> products) {
   ];
   final held = {for (final product in ofRemedy) ?product.potency}.toList()
     ..sort();
+  if (remedy.potencyToConfirm) {
+    return RemedyCheck(remedy, Holding.unclear, held: held);
+  }
   final wanted = remedy.potency;
   final matching = wanted == null
       ? ofRemedy

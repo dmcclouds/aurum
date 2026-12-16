@@ -279,7 +279,10 @@ class ProtocolScreen extends ConsumerWidget {
           '${c.remedy.name}: ${youHave(c.held).toLowerCase()}, not '
               '${c.remedy.potency?.label}.',
         Holding.notOnHand => '${c.remedy.label}: none.',
-        Holding.unclear => '"${c.remedy.writtenName}": which remedy?',
+        Holding.unclear =>
+          c.remedy.isSettled
+              ? '${c.remedy.label}: which potency?'
+              : '"${c.remedy.writtenName}": which remedy?',
         Holding.onHand => null,
       },
   ].nonNulls.join(' ');
@@ -345,7 +348,7 @@ class ProtocolScreen extends ConsumerWidget {
         );
       case Holding.unclear:
         if (viewOnly) return;
-        await _chooseName(context, ref, protocol, remedy);
+        await _confirm(context, ref, protocol, remedy);
       case Holding.otherPotency || Holding.notOnHand:
         await _notOnHand(context, ref, protocol, check, viewOnly: viewOnly);
     }
@@ -461,77 +464,17 @@ class ProtocolScreen extends ConsumerWidget {
     }
   }
 
-  Future<void> _chooseName(
+  Future<void> _confirm(
     BuildContext context,
     WidgetRef ref,
     Protocol protocol,
     StepRemedy remedy,
   ) async {
-    final owned = ref.read(ownNamesProvider);
-    final products = ref.read(productsProvider).value ?? const <Product>[];
-    final choices = remedy.choices(owned: owned);
-    const keep = '\u0000keep';
-    final chosen = await showPasModalSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        final colors = context.pasColors;
-        return SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(PasSpacing.comfortable),
-                  child: Text(
-                    choices.isEmpty
-                        ? '"${remedy.writtenName}" is not a remedy Aurum knows'
-                        : '"${remedy.writtenName}" could be',
-                    textAlign: TextAlign.center,
-                    style: PasTypography.title.copyWith(
-                      color: colors.evidenceText,
-                    ),
-                  ),
-                ),
-                for (final name in choices)
-                  ListTile(
-                    key: ValueKey('choose-$name'),
-                    title: Text(name),
-                    trailing: switch (checkRemedy(
-                      remedy.settle(name),
-                      products,
-                    )) {
-                      RemedyCheck(held: final held) when held.isNotEmpty =>
-                        Text(
-                          youHave(held),
-                          style: PasTypography.caption.copyWith(
-                            color: colors.conclusionText,
-                          ),
-                        ),
-                      _ => null,
-                    },
-                    onTap: () => Navigator.pop(context, name),
-                  ),
-                ListTile(
-                  key: const ValueKey('keep-as-written'),
-                  title: const Text('Keep as written'),
-                  subtitle: Text(remedy.writtenName),
-                  onTap: () => Navigator.pop(context, keep),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (chosen == null) return;
-    final settled = remedy.settle(chosen == keep ? remedy.writtenName : chosen);
-    final updated = protocol.replaceRemedy(
-      remedy,
-      settled,
-      onlyUnsettled: true,
-    );
-    await ref.read(protocolServiceProvider).save(updated);
+    final confirmed = await confirmRemedy(context, ref, remedy);
+    if (confirmed == null) return;
+    await ref
+        .read(protocolServiceProvider)
+        .save(protocol.replaceRemedy(remedy, confirmed));
   }
 }
 

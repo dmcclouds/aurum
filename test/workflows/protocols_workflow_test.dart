@@ -364,4 +364,64 @@ void main() {
     expect(find.text('Arnica montana 200X'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('two potencies written: tap to choose which, and it is checked', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('s', 'Sprains', [
+          ['Arnica 30C or 200C'],
+        ]),
+      ],
+    );
+    await app.repo.saveProduct(
+      testProduct('a', 'Arnica montana', potency: '200C'),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.text('1 to confirm'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
+    expect(
+      find.text('Arnica montana 30C / 200C: which potency?'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('Arnica montana 30C / 200C'));
+    expect(find.text('Which potency of Arnica montana?'), findsOneWidget);
+    expect(find.text('You have it'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('potency-200C')));
+    final remedy = (await app.repo.protocol(
+      's',
+    ))!.lines.single.steps.single.remedies.single;
+    expect(remedy.label, 'Arnica montana 200C');
+    expect(remedy.written, 'Arnica 30C or 200C');
+    expect(find.text('All 1 on hand'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a misspelt name is offered, never filled in silently', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('c', 'Cough', [
+          ['Brionia 30C'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-c')));
+    await tapAndSettle(tester, find.text('Brionia 30C'));
+    expect(find.text('Did "Brionia" mean'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('choose-Bryonia alba')),
+    );
+    final remedy = (await app.repo.protocol(
+      'c',
+    ))!.lines.single.steps.single.remedies.single;
+    expect(remedy.label, 'Bryonia alba 30C');
+    await app.close(tester);
+  }, variant: ios);
 }

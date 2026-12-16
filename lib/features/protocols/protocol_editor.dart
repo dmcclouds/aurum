@@ -502,7 +502,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                   label: Text(remedy.label),
                   tooltip: 'Change potency',
                   onPressed: () async {
-                    final changed = await askPotency(context, remedy);
+                    final changed = remedy.needsConfirming
+                        ? await confirmRemedy(context, ref, remedy)
+                        : await askPotency(context, remedy);
                     if (changed == null) return;
                     setState(() {
                       step.remedies[r] = changed;

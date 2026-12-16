@@ -198,8 +198,10 @@ const helpSections = <HelpSection>[
     'A protocol is one line of steps. Add another line for a 1st, 2nd and '
         '3rd line to try in order.',
     'Each remedy shows whether you have it: a tick for on hand, arrows for '
-        'another potency, + for not on hand, and ? for a name Aurum is not '
-        'sure of. Tap a ? to choose the remedy.',
+        'another potency, + for not on hand, and ? for something to confirm. '
+        'Aurum never guesses: a name it would have to correct, one that could '
+        'be several remedies, or two potencies ("30C or 200C") shows ? until '
+        'you tap it and choose.',
     'Tap a remedy you have to open it. Tap one you do not have to put it on '
         'To Buy or add it to your inventory; Add missing to To Buy lists '
         'every one at once.',
