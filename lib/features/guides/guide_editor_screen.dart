@@ -537,12 +537,15 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               ],
             ),
           ),
-          IconButton(
-            key: ValueKey('answer-menu-$i'),
-            tooltip: 'More for ${a.label}',
-            icon: Icon(Icons.more_horiz, color: colors.conclusionText),
-            onPressed: () => _answerMenu(q, i),
-          ),
+          // Only when it has something to offer: what follows to change,
+          // or an answer that can go.
+          if (a.next != null || q.canRemoveAnswer)
+            IconButton(
+              key: ValueKey('answer-menu-$i'),
+              tooltip: 'More for ${a.label}',
+              icon: Icon(Icons.more_horiz, color: colors.conclusionText),
+              onPressed: () => _answerMenu(q, i),
+            ),
           IconButton(
             key: ValueKey('answer-open-$i'),
             tooltip: 'Open ${a.label}',

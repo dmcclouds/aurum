@@ -169,6 +169,13 @@ void main() {
     await tapAndSettle(tester, find.text('Next'));
     expect(find.text('New guide'), findsOneWidget);
     expect(find.text('2 answers still to fill in'), findsOneWidget);
+    // Yes and No, nothing after them: no ⋯ with nothing in it.
+    expect(find.byKey(const ValueKey('answer-menu-0')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-answer')));
+    expect(find.byKey(const ValueKey('answer-menu-0')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-menu-2')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-remove')));
+    expect(find.byKey(const ValueKey('answer-menu-0')), findsNothing);
 
     await enter(tester, _startsWith('question-text-'), 'Hot and red?');
     // Yes: remedies.
