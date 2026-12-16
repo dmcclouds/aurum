@@ -227,6 +227,15 @@ void main() {
       expect(result.skipped.single, contains('banana'));
     });
 
+    test('exports a To Buy column, and still reads an older Reorder one', () {
+      final header = exportProductsCsv(products, tree).split('\n').first;
+      expect(header, contains('To Buy'));
+      final older = parseProductsCsv('Name,Reorder\nSepia,Needed\n');
+      expect(older.rows.single.fields['reorder'], 'needed');
+      final newer = parseProductsCsv('Name,To Buy\nSepia,Yes\n');
+      expect(newer.rows.single.fields['reorder'], 'needed');
+    });
+
     test('explains a sheet with no name column', () {
       final result = parseProductsCsv('Potency\n30C\n');
       expect(result.rows, isEmpty);

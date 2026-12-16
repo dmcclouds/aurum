@@ -227,7 +227,7 @@ void main() {
       'Price',
       'Where to buy',
       'Link to buy again',
-      'Reorder',
+      'To Buy',
     ]) {
       expect(find.text(gone), findsNothing, reason: gone);
     }

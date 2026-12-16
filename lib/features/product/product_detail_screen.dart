@@ -172,8 +172,8 @@ class ProductDetailScreen extends ConsumerWidget {
                   PasListRow(
                     key: const ValueKey('detail-list'),
                     title: product.reorder == ReorderState.needed
-                        ? 'On Reorder list'
-                        : 'Add to Reorder list',
+                        ? 'On To Buy'
+                        : 'Add to To Buy',
                     leading: Icon(
                       Icons.shopping_basket_outlined,
                       color: colors.primaryAction,

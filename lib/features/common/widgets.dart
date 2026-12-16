@@ -169,7 +169,8 @@ class ProductRow extends StatelessWidget {
                   Padding(
                     padding: EdgeInsets.only(top: product.isOut ? 4 : 0),
                     child: Text(
-                      'To buy',
+                      'To Buy',
+                      key: const ValueKey('to-buy-label'),
                       style: PasTypography.caption.copyWith(
                         color: colors.conclusionText,
                       ),
@@ -222,7 +223,7 @@ class SectionLabel extends StatelessWidget {
 const messageDuration = Duration(seconds: 5);
 
 /// A short message at the bottom, with Undo when [onUndo] is given, and
-/// one more action when [actionLabel] is ("Reorder"). It always goes away
+/// one more action when [actionLabel] is ("To Buy"). It always goes away
 /// by itself: Flutter keeps a message with a button until it is tapped
 /// unless told otherwise.
 void showMessage(

@@ -28,7 +28,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('on the Reorder list, a swipe takes it off the list, with '
+  testWidgets('on the To Buy list, a swipe takes it off the list, with '
       'Undo', (tester) async {
     final app = TestApp.create();
     await app.repo.saveProducts([
@@ -49,10 +49,10 @@ void main() {
     // a button until it is tapped unless told otherwise.
     await _swipeLeft(tester, find.text('Arnica montana'));
     await tapAndSettle(tester, find.byKey(const ValueKey('swipe-off-list-a')));
-    expect(find.text('Off the Reorder list'), findsOneWidget);
+    expect(find.text('Off To Buy'), findsOneWidget);
     await tester.pump(messageDuration + const Duration(seconds: 1));
     await settle(tester);
-    expect(find.text('Off the Reorder list'), findsNothing);
+    expect(find.text('Off To Buy'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 
@@ -86,7 +86,7 @@ void main() {
   }, variant: ios);
 
   testWidgets('press and hold a filled slot: Remove frees the slot, with '
-      'Undo and Reorder, and there is no Delete', (tester) async {
+      'Undo and To Buy, and there is no Delete', (tester) async {
     final app = TestApp.create();
     await app.repo.saveLocation(
       Location(

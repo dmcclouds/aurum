@@ -173,7 +173,7 @@ class _TabShell extends ConsumerWidget {
               label: Text('$toBuy'),
               child: const Icon(Icons.shopping_basket),
             ),
-            label: 'Reorder',
+            label: 'To Buy',
           ),
         ],
       ),

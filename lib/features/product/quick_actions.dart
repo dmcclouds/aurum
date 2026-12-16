@@ -64,7 +64,7 @@ Future<void> removeOneAndTell(
     say(
       '${product.title}: out · Removed from ${_whereFor(tree, at)}',
       onUndo: undo,
-      actionLabel: onList ? null : 'Reorder',
+      actionLabel: onList ? null : 'To Buy',
       onAction: onList
           ? null
           : () => service.setReorder([after], ReorderState.needed),
@@ -160,7 +160,7 @@ Future<void> toggleReorder(
     product,
   ], adding ? ReorderState.needed : ReorderState.none);
   say(
-    adding ? 'Added to Reorder list' : 'Off the Reorder list',
+    adding ? 'Added to To Buy' : 'Off To Buy',
     onUndo: () => service.updateProduct(product),
   );
 }
@@ -185,7 +185,7 @@ void changeCount(
 
 /// What a product is and where, with − and + beside each place (tap one to
 /// move it),
-/// and the Reorder list: the Find sheet and a row's press-and-hold menu.
+/// and the To Buy list: the Find sheet and a row's press-and-hold menu.
 class ProductPanel extends ConsumerWidget {
   const ProductPanel({required this.product, required this.tell, super.key});
 
@@ -272,9 +272,7 @@ class ProductPanel extends ConsumerWidget {
                       ? Icons.remove_shopping_cart_outlined
                       : Icons.shopping_basket_outlined,
                 ),
-                label: Text(
-                  onList ? 'Take off Reorder list' : 'Add to Reorder list',
-                ),
+                label: Text(onList ? 'Take off To Buy' : 'Add to To Buy'),
               ),
             ),
           ),
@@ -533,9 +531,7 @@ Future<void> showSlotMenu(
                     ? Icons.remove_shopping_cart_outlined
                     : Icons.shopping_basket_outlined,
               ),
-              title: Text(
-                onList ? 'Take off Reorder list' : 'Add to Reorder list',
-              ),
+              title: Text(onList ? 'Take off To Buy' : 'Add to To Buy'),
               onTap: () => pick(_SlotAction.list),
             ),
             ListTile(

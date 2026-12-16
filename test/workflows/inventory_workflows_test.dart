@@ -122,7 +122,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('on the Reorder list, Received asks how many and where, '
+  testWidgets('on the To Buy list, Received asks how many and where, '
       'starting where the last one was, and takes it off the list', (
     tester,
   ) async {

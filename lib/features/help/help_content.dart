@@ -75,13 +75,13 @@ const helpSections = <HelpSection>[
         'another location keeps some somewhere else. Tap a location to move '
         'what is there; it asks how many if there is more than one.',
     'When the last one goes, the product shows Out and is kept, with its '
-        'notes and barcode. The message offers Reorder to put it on the list.',
+        'notes and barcode. The message offers To Buy to put it on the list.',
     'The count at the top of the Inventory tab includes every one: a product '
         'with five in the kitchen and three in the car counts 8.',
   ]),
-  HelpSection('Reorder list', [
-    'Tap Add to Reorder list on a product, or Reorder when the last one '
-        'goes. The Reorder tab lists everything to buy, A to Z.',
+  HelpSection('To Buy', [
+    'Tap Add to To Buy on a product, or To Buy when the last one goes. '
+        'The To Buy tab lists everything to buy, A to Z.',
     'When it arrives, tap Received: choose how many and where they go. It '
         'starts where the last one was, and the product comes off the list.',
     'Swipe left to take something off the list. Share list sends it as text.',
@@ -102,7 +102,7 @@ const helpSections = <HelpSection>[
         'it; when the case is full, choose a slot to share.',
     'A slot can hold more than one product.',
     'Press and hold a filled slot for Remove (frees the slot), Move…, Add to '
-        'Reorder list and Open product.',
+        'To Buy and Open product.',
     'List shows a case one slot per row, with full names; Grid shows it as '
         'the box looks. Aurum remembers your choice.',
     "A location's ⋯ menu: Edit renames it; Move to… puts it, with "
@@ -128,7 +128,7 @@ const helpSections = <HelpSection>[
         'that letter: tap one, or drag along them.',
     'Products can be sorted A to Z or Recently added, to check an import or '
         'a kit you just added. Aurum remembers your choice.',
-    'Filter narrows by To buy or Out, type, potency, location, maker, form '
+    'Filter narrows by To Buy or Out, type, potency, location, maker, form '
         'and tags. A location includes everything inside it. Clear, beside '
         'Filter, clears them all.',
     'Tap a tag on a product to see everything with that tag.',
@@ -141,9 +141,9 @@ const helpSections = <HelpSection>[
   HelpSection('Changing and deleting', [
     'Open a product and tap Edit to change it or add a note.',
     'Press and hold a product for its locations with − and + (tap one to '
-        'move it), the Reorder list and Open product.',
+        'move it), Add to To Buy and Open product.',
     'To move or delete several at once, tap Select on the Inventory tab, '
-        'tap each one, then choose Move, Reorder or Delete. Move moves every '
+        'tap each one, then choose Move, To Buy or Delete. Move moves every '
         'one of each product.',
     'Delete product is at the bottom of its page. It asks first, and Undo '
         'puts it back.',
@@ -187,8 +187,8 @@ const helpSections = <HelpSection>[
     'A product counts once, however many you have. Deleted products do not '
         'count. Ones that are out do, because they are still in your '
         'inventory and on your list.',
-    'Without Pro, you can still view, edit, move and reorder everything you '
-        'have, however many that is.',
+    'Without Pro, you can still view, edit and move everything you have, '
+        'and put any of it on To Buy, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
     'Need help with a purchase? Settings › Copy ID copies the ID that '

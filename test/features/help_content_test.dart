@@ -16,7 +16,7 @@ void main() {
       'Combinations',
       'Potencies',
       'How many, and where',
-      'Reorder list',
+      'To Buy',
       'Locations and cases',
       'Kits',
       'Finding things',
@@ -54,6 +54,7 @@ void main() {
       'Edit location',
       'stays where it was',
       "maker's kit",
+      'Reorder',
     ]) {
       expect(text, isNot(contains(gone)), reason: gone);
     }

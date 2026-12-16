@@ -290,7 +290,7 @@ void main() {
     });
   });
 
-  group('the Reorder list', () {
+  group('the To Buy list', () {
     test('is A to Z', () {
       final list = shoppingList([
         _arnica(id: 's').copyWith(name: 'Sepia', reorder: ReorderState.needed),

@@ -104,7 +104,7 @@ void main() {
       findsOneWidget,
       reason: 'told in the sheet',
     );
-    await tapAndSettle(tester, find.byKey(const ValueKey('sheet-Reorder')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('sheet-To Buy')));
     expect((await _stored(app)).reorder, ReorderState.needed);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('found-open')));
@@ -112,9 +112,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Find: Add to Reorder list, with Undo in the sheet', (
-    tester,
-  ) async {
+  testWidgets('Find: Add to To Buy, with Undo in the sheet', (tester) async {
     final app = TestApp.create();
     await _places(app);
     await app.repo.saveProduct(_arnica());
@@ -123,7 +121,7 @@ void main() {
     await _scan(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('list-a')));
     expect((await _stored(app)).reorder, ReorderState.needed);
-    expect(find.text('Take off Reorder list'), findsOneWidget);
+    expect(find.text('Take off To Buy'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('sheet-undo')));
     expect((await _stored(app)).reorder, ReorderState.none);
     await app.close(tester);

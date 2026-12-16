@@ -87,7 +87,7 @@ void main() {
   }, variant: ios);
 
   testWidgets('− and + change one place; the last one going says Out, with '
-      'Undo and Reorder', (tester) async {
+      'Undo and To Buy', (tester) async {
     final app = TestApp.create();
     await _places(app);
     await app.repo.saveProduct(
@@ -123,14 +123,14 @@ void main() {
     );
     expect(find.byKey(const ValueKey('detail-out')), findsOneWidget);
 
-    await tapAndSettle(tester, find.byKey(const ValueKey('message-Reorder')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('message-To Buy')));
     product = (await app.repo.product('a'))!;
     expect(product.reorder, ReorderState.needed);
     expect(product.lastPlace, const Stock(locationId: 'k'));
 
     await goBack(tester);
     expect(find.byKey(const ValueKey('out-label')), findsOneWidget);
-    expect(find.text('To buy'), findsOneWidget);
+    expect(find.byKey(const ValueKey('to-buy-label')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

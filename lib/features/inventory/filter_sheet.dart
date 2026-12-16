@@ -10,7 +10,7 @@ import '../common/widgets.dart';
 import '../places/location_picker.dart';
 
 String statusLabel(StatusFacet status) => switch (status) {
-  StatusFacet.toBuy => 'To buy',
+  StatusFacet.toBuy => 'To Buy',
   StatusFacet.out => 'Out',
 };
 

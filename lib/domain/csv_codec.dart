@@ -23,7 +23,7 @@ const csvColumns = <String>[
   'Slot',
   'Barcode',
   'Tags',
-  'Reorder',
+  'To Buy',
   'Notes',
 ];
 
@@ -43,7 +43,7 @@ const _headerAliases = <String, List<String>>{
   'Slot': ['slot', 'position'],
   'Barcode': ['barcode', 'upc', 'ean'],
   'Tags': ['tags', 'tag', 'category'],
-  'Reorder': ['reorder'],
+  'To Buy': ['to buy', 'tobuy', 'reorder', 'shopping'],
   'Notes': ['notes', 'note', 'comments'],
 };
 
@@ -197,7 +197,7 @@ CsvImportResult parseProductsCsv(String csvText) {
               .map(tidy)
               .where((t) => t.isNotEmpty)
               .toList(),
-          'reorder': _reorderFromLabel(cell('Reorder')).name,
+          'reorder': _reorderFromLabel(cell('To Buy')).name,
           'notes': cell('Notes'),
         },
       ),
@@ -236,7 +236,7 @@ ProductKind? _kindFromLabel(String? text) => switch (compactKey(text ?? '')) {
   _ => null,
 };
 
-/// "Needed", "Yes" or "To buy" (and, from older exports, "Ordered") put a
+/// "Needed", "Yes" or "To Buy" (and, from older exports, "Ordered") put a
 /// product on the list.
 ReorderState _reorderFromLabel(String? text) =>
     switch (compactKey(text ?? '')) {

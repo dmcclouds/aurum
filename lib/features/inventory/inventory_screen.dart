@@ -571,10 +571,10 @@ class _BulkBar extends ConsumerWidget {
               key: const ValueKey('bulk-move'),
               () => _move(context, ref),
             ),
-            action('Reorder', Icons.shopping_basket_outlined, () async {
+            action('To Buy', Icons.shopping_basket_outlined, () async {
               await service.setReorder(_selected(ref), ReorderState.needed);
               if (context.mounted) {
-                showMessage(context, 'Added to Reorder list');
+                showMessage(context, 'Added to To Buy');
               }
             }),
             action(

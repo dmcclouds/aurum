@@ -24,7 +24,7 @@ class ReorderScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        title: const Text('Reorder'),
+        title: const Text('To Buy'),
         actions: [
           if (list.isNotEmpty)
             IconButton(
@@ -32,10 +32,7 @@ class ReorderScreen extends ConsumerWidget {
               tooltip: 'Share list',
               icon: const Icon(Icons.ios_share),
               onPressed: () => SharePlus.instance.share(
-                ShareParams(
-                  text: shoppingListText(list),
-                  subject: 'Reorder list',
-                ),
+                ShareParams(text: shoppingListText(list), subject: 'To Buy'),
               ),
             ),
         ],
@@ -86,7 +83,7 @@ class _ListItem extends ConsumerWidget {
         if (context.mounted) {
           showMessage(
             context,
-            'Off the Reorder list',
+            'Off To Buy',
             onUndo: () => service.updateProduct(product),
           );
         }

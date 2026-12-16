@@ -31,8 +31,8 @@ before each release.
 - [ ] The label camera shows a frame with dimmed surroundings. Text outside the frame (a second
       label, a shelf tag) is not read; text slightly over the edge still is.
 - [ ] Scan a product you own: the sheet says how many you have and where, with − and + beside each
-      location (tap one to move it), Add to Reorder list and Open product. Taking the last one shows "…: out"
-      in the sheet with Undo and Reorder.
+      location (tap one to move it), Add to To Buy and Open product. Taking the last one shows "…: out"
+      in the sheet with Undo and To Buy.
 - [ ] Press and hold a product on a remedy page opens the menu (with a haptic), not the product.
 - [ ] The barcode scanner only scans a barcode inside its frame: hold two tubes so one code is
       outside the frame and check the inside one is the one found.
@@ -58,13 +58,13 @@ before each release.
 - [ ] On a product, − and + beside a location change only that location; tapping the number lets
       you type 40. "N in all" adds them up.
 - [ ] Taking the last one: the product stays (notes, barcode kept) and shows Out; the message reads
-      "…: out · Removed from Kitchen" with Undo and Reorder. Reorder puts it on the list.
+      "…: out · Removed from Kitchen" with Undo and To Buy. To Buy puts it on the list.
 - [ ] Tapping a location with 3 asks How many?; with 1 it goes straight to where. Undo puts it
       back. On a product page, "Basement" and similar names fit on one line.
 - [ ] A product in three locations, one four levels deep: each row shows where it sits in bold
       (Container A · Slot 14) over what it is in (Kitchen › Desk), with − and + on every row.
       VoiceOver reads the whole path, then Move.
-- [ ] Add to another location, then Received on the Reorder list: it starts where the last one was.
+- [ ] Add to another location, then Received on the To Buy list: it starts where the last one was.
 - [ ] Add something you have (same remedy, potency, maker): "You have this · Saving adds to it."
       shows with its current locations; saving adds the new location. "Save as new product
       instead" keeps it separate. Another maker or size is not a match.
@@ -77,7 +77,7 @@ before each release.
       full names for combinations and others; VoiceOver reads the full name.
 - [ ] Tap an empty slot: Your products comes first with search, then New product. A product kept
       elsewhere asks "Also in Kitchen": Moved from Kitchen, or Add new.
-- [ ] Press and hold a filled slot: Remove (frees slot), Move…, Add to Reorder list, Open product.
+- [ ] Press and hold a filled slot: Remove (frees slot), Move…, Add to To Buy, Open product.
       No Delete.
 - [ ] Add from the + shows Choose a location, never the last one used. Saving without choosing asks
       Where is it?, with the last location highlighted and No location as a choice.
@@ -148,7 +148,7 @@ of its own.
       Discard changes? with Keep editing and Discard.
 - [ ] Remedies › a remedy › its only product › Delete product: you land on the list, not an empty
       page, and Undo brings it back.
-- [ ] Swiping a product row does nothing. On the Reorder list, swipe left shows Off list; it doesn't
+- [ ] Swiping a product row does nothing. On the To Buy list, swipe left shows Off list; it doesn't
       fight the iOS back swipe or vertical scrolling.
 - [ ] Press and hold a product row, a location row and a filled slot: each opens its menu. A product
       row's menu has no Delete; Delete product is at the foot of its page and asks first.
@@ -170,7 +170,7 @@ of its own.
 - [ ] Settings › Display is Automatic on a fresh install, with the iPhone in Dark mode or Light.
       Light and Dark switch at once and stay after relaunch; Automatic follows
       the iPhone's Display & Brightness, including when it changes while Aurum is open.
-- [ ] [REGRESSION] Swipe a product off the Reorder list: "Off the Reorder list" with Undo shows, then goes
+- [ ] [REGRESSION] Swipe a product off the To Buy list: "Off To Buy" with Undo shows, then goes
       away by itself after a few seconds. The same for Deleted messages.
 - [ ] Settings shows Help first; Help's contents jump to each section.
 - [ ] Delete Aurum and reinstall with the same iCloud account: everything returns.
@@ -222,7 +222,7 @@ of its own.
 - [ ] Before installing this build, Settings › Delete all data on each test device (or delete and
       reinstall), so no record in the old format is left. Expiry notifications scheduled by an
       earlier build can no longer be cancelled from the app; deleting the app removes them.
-- [ ] The Reorder tab is one A to Z list with Received and Share list; Received asks how many and
+- [ ] The To Buy tab is one A to Z list with Received and Share list; Received asks how many and
       where, then takes it off the list.
 
 ## Purchases (sandbox account)
@@ -240,6 +240,6 @@ of its own.
       from VeraLume once it reads the group.
 
 ## Sharing and export
-- [ ] Sharing the Reorder list gives clean text in Messages and Notes.
+- [ ] Sharing the To Buy list gives clean text in Messages and Notes.
 - [ ] An exported CSV opens correctly in Numbers and Excel, accents included, with one row per
       location a product is in, and imports back with no changes.
