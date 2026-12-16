@@ -109,6 +109,10 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('more-details')));
     final aka = find.byKey(const ValueKey('protocol-also-called'));
     await reveal(tester, aka);
+    expect(
+      find.text('Searchable. Shared by all Flu protocols.'),
+      findsOneWidget,
+    );
     // A pasted list becomes one name each.
     await tester.enterText(
       find.descendant(of: aka, matching: find.byType(TextField)),

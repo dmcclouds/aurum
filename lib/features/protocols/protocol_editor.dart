@@ -548,12 +548,22 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                       ),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Other names for it, so search finds it. They '
-                          'apply to all your protocols for it.',
-                          style: PasTypography.caption.copyWith(
-                            color: context.pasColors.conclusionText,
-                          ),
+                        child: ValueListenableBuilder(
+                          valueListenable: _condition,
+                          builder: (context, value, _) {
+                            final first = value.text.split(',').first.trim();
+                            return Text(
+                              first.isEmpty
+                                  ? 'Searchable. Shared by every protocol '
+                                        'for this condition.'
+                                  : 'Searchable. Shared by all $first '
+                                        'protocols.',
+                              key: const ValueKey('also-called-hint'),
+                              style: PasTypography.caption.copyWith(
+                                color: context.pasColors.conclusionText,
+                              ),
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(height: PasSpacing.standard),
