@@ -19,7 +19,7 @@ import 'protocols_screen.dart';
 /// How a number alone ("200") is read for the whole file.
 enum NumbersAs { c, x, ask }
 
-enum _Stage { file, columns, preview, names }
+enum _Stage { file, paste, columns, preview, names }
 
 /// Imports protocols from a spreadsheet: choose the file, say what each
 /// column is, see what was found and pick which protocols to import, then
@@ -54,6 +54,30 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   final _choices = <String, String>{};
   var _busy = false;
 
+  /// The protocols came from pasted text, not a file.
+  var _pasted = false;
+  final _pasteText = TextEditingController();
+
+  @override
+  void dispose() {
+    _pasteText.dispose();
+    super.dispose();
+  }
+
+  Future<void> _readPasted() async {
+    final sheet = pastedSheet(_pasteText.text);
+    if (sheet.table.rows.isEmpty) return;
+    setState(() {
+      _pasted = true;
+      _fileName = null;
+      _table = sheet.table;
+      _columns = sheet.columns;
+      _chooseOne = sheet.options;
+      _preview = null;
+    });
+    await _read();
+  }
+
   Future<void> _pick() async {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -70,6 +94,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     }
     final columns = guessColumns(table.header);
     setState(() {
+      _pasted = false;
+      _preview = null;
       _fileName = file.name;
       _table = table;
       _columns = columns;
@@ -95,6 +121,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
         NumbersAs.ask => null,
       },
       owned: ref.read(ownNamesProvider),
+      separateRows: _pasted,
     );
     final matches = matchExisting(preview.protocols, kept);
     final first = _preview == null;
@@ -203,8 +230,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   void _back() {
     setState(() {
       _stage = switch (_stage) {
-        _Stage.file || _Stage.columns => _Stage.file,
-        _Stage.preview => _Stage.columns,
+        _Stage.file || _Stage.columns || _Stage.paste => _Stage.file,
+        _Stage.preview => _pasted ? _Stage.paste : _Stage.columns,
         _Stage.names => _Stage.preview,
       };
     });
@@ -218,17 +245,19 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       appBar: AppBar(
         title: Text(switch (_stage) {
           _Stage.file => 'Import protocols',
+          _Stage.paste => 'Paste protocols',
           _Stage.columns => 'Match your columns',
           _Stage.preview => 'Import',
           _Stage.names => 'Check names',
         }),
-        leading: _stage == _Stage.file || _stage == _Stage.columns
+        leading: _stage == _Stage.file
             ? CloseButton(onPressed: () => Navigator.of(context).pop())
             : BackButton(onPressed: _back),
       ),
       body: SafeArea(
         child: switch (_stage) {
           _Stage.file => _file(context),
+          _Stage.paste => _pasteView(context),
           _Stage.columns => _columnsView(context),
           _Stage.preview => _previewView(context),
           _Stage.names => _namesView(context),
@@ -261,6 +290,60 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           onPressed: _pick,
           icon: Icons.file_open_outlined,
           label: 'Choose a file',
+        ),
+        const SizedBox(height: PasSpacing.compact),
+        OutlinedButton.icon(
+          key: const ValueKey('paste-protocols'),
+          onPressed: () => setState(() => _stage = _Stage.paste),
+          icon: const Icon(Icons.content_paste),
+          label: const Text('Paste text instead'),
+        ),
+      ],
+    );
+  }
+
+  Widget _pasteView(BuildContext context) {
+    final colors = context.pasColors;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(PasSpacing.page),
+            children: [
+              Text(
+                'Paste from Notes, an email or a document. Leave a blank '
+                'line between protocols; each one’s first line says what it '
+                'is for.',
+                style: PasTypography.bodySmall.copyWith(
+                  color: colors.conclusionText,
+                ),
+              ),
+              const SizedBox(height: PasSpacing.standard),
+              TextField(
+                key: const ValueKey('paste-text'),
+                controller: _pasteText,
+                minLines: 10,
+                maxLines: null,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  hintText:
+                      'Fever – Banerji\n'
+                      '1st line: Belladonna 30C 3D\n'
+                      '2nd line: Aconite 200C\n'
+                      '\n'
+                      'Bruises: Arnica 200C',
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(PasSpacing.page),
+          child: MainButton(
+            key: const ValueKey('paste-next'),
+            onPressed: _pasteText.text.trim().isEmpty ? null : _readPasted,
+            child: const Text('Next'),
+          ),
         ),
       ],
     );
@@ -440,28 +523,30 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   ),
                 ),
               ),
-              SectionLabel(
-                'Columns',
-                trailing: TextButton(
-                  key: const ValueKey('change-columns'),
-                  onPressed: () => setState(() => _stage = _Stage.columns),
-                  child: const Text('Change'),
+              if (!_pasted)
+                SectionLabel(
+                  'Columns',
+                  trailing: TextButton(
+                    key: const ValueKey('change-columns'),
+                    onPressed: () => setState(() => _stage = _Stage.columns),
+                    child: const Text('Change'),
+                  ),
                 ),
-              ),
-              CardList(
-                children: [
-                  Padding(
-                    key: const ValueKey('columns-summary'),
-                    padding: const EdgeInsets.all(PasSpacing.comfortable),
-                    child: Text(
-                      _columnsSummary(),
-                      style: PasTypography.bodySmall.copyWith(
-                        color: colors.evidenceText,
+              if (!_pasted)
+                CardList(
+                  children: [
+                    Padding(
+                      key: const ValueKey('columns-summary'),
+                      padding: const EdgeInsets.all(PasSpacing.comfortable),
+                      child: Text(
+                        _columnsSummary(),
+                        style: PasTypography.bodySmall.copyWith(
+                          color: colors.evidenceText,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               const SizedBox(height: PasSpacing.compact),
               CardList(
                 key: const ValueKey('import-counts'),

@@ -280,7 +280,9 @@ void main() {
 
     await _open(tester, file);
     expect(find.byKey(const ValueKey('all-already-in')), findsOneWidget);
-    await tapAndSettle(tester, find.byType(BackButton).first);
+    while (find.byType(CloseButton).evaluate().isEmpty) {
+      await tapAndSettle(tester, find.byType(BackButton).first);
+    }
     await tapAndSettle(tester, find.byType(CloseButton).first);
 
     await _open(tester, file.replaceFirst('3D', '4D'));
@@ -302,6 +304,34 @@ void main() {
     await _open(tester, 'Condition,1st Line,Rating\nFever,Belladonna 30C,5\n');
     await tapAndSettle(tester, find.byKey(const ValueKey('change-columns')));
     expect(find.text('Match your columns'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('paste text: blocks become protocols, Option lines become '
+      'options, and nothing needs a file', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('paste-protocols')));
+    await enter(
+      tester,
+      find.byKey(const ValueKey('paste-text')),
+      'Cough – Dr Lee\nOption 1: Bryonia 30C\nOption 2: Drosera 30C\n\n'
+      'Bruises: Arnica 200C 1D',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('paste-next')));
+    expect(find.text('2 OF 2 PROTOCOLS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('columns-summary')), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    final cough = await _byCondition(app, 'Cough');
+    expect(cough.name, 'Dr Lee');
+    expect(cough.chooseOne, isTrue);
+    expect(cough.lineHeading(1), 'Option 2');
+    final bruises = await _byCondition(app, 'Bruises');
+    expect(bruises.lines.single.steps.single.text, 'Arnica 200C 1D');
     await app.close(tester);
   }, variant: ios);
 }

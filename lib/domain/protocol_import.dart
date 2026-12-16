@@ -146,6 +146,120 @@ Map<int, ProtocolField> guessColumns(List<String> header) {
   return result;
 }
 
+/// Protocols pasted as text, read as a sheet with one row per protocol.
+///
+/// A blank line separates protocols. Each one's first line says what it is
+/// for, with an optional name after a dash ("Fever – Banerji"); text after
+/// a colon on that line ("Fever: Belladonna 30C") is its first line. A
+/// line starting "1st line", "Line 2" or "Option 2" starts that line; one
+/// starting "Notes:" starts the notes. Every other line is kept, as
+/// written, with the line above it.
+({SheetTable table, Map<int, ProtocolField> columns, bool options}) pastedSheet(
+  String text,
+) {
+  final blocks = text
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
+      .split(RegExp(r'\n\s*\n'))
+      .map((b) => b.trim())
+      .where((b) => b.isNotEmpty);
+  final marker = RegExp(
+    r'^\s*((?:\d{1,2}(?:st|nd|rd|th)?|first|second|third|fourth|fifth|'
+    r'sixth)\s+line|line\s*\d{1,2}|option\s*\d{1,2})\b[\s:.)\-–—]*',
+    caseSensitive: false,
+  );
+  final notesMarker = RegExp(r'^\s*notes?\s*:\s*', caseSensitive: false);
+  var options = false;
+  final rows =
+      <
+        ({String condition, String name, Map<int, String> lines, String notes})
+      >[];
+  for (final block in blocks) {
+    final all = block.split('\n');
+    var title = all.first.trim();
+    final lines = <int, List<String>>{};
+    final notes = <String>[];
+    var at = 1;
+    var inNotes = false;
+    final colon = RegExp(r'^([^:]{1,40}):\s*(.+)$').firstMatch(title);
+    if (colon != null && wordsOf(colon.group(1)!).length <= 4) {
+      title = colon.group(1)!.trim();
+      lines[1] = [colon.group(2)!.trim()];
+    }
+    final dash = RegExp(r'^(.+?)\s+[–—-]\s+(.+)$').firstMatch(title);
+    final condition = dash?.group(1)?.trim() ?? title;
+    final name = dash?.group(2)?.trim() ?? '';
+    for (final raw in all.skip(1)) {
+      final line = raw.trim();
+      if (line.isEmpty) continue;
+      final m = marker.firstMatch(line);
+      final order = m == null ? null : _markerOrder(m.group(1)!);
+      if (order != null) {
+        if (m!.group(1)!.toLowerCase().startsWith('option')) options = true;
+        at = order;
+        inNotes = false;
+        final rest = line.substring(m.end).trim();
+        lines.putIfAbsent(at, () => []);
+        if (rest.isNotEmpty) lines[at]!.add(rest);
+        continue;
+      }
+      final n = notesMarker.firstMatch(line);
+      if (n != null) {
+        inNotes = true;
+        final rest = line.substring(n.end).trim();
+        if (rest.isNotEmpty) notes.add(rest);
+        continue;
+      }
+      (inNotes ? notes : lines.putIfAbsent(at, () => [])).add(line);
+    }
+    rows.add((
+      condition: condition,
+      name: name,
+      lines: {
+        for (final e in lines.entries)
+          if (e.value.isNotEmpty) e.key: e.value.join('\n'),
+      },
+      notes: notes.join('\n'),
+    ));
+  }
+  final most = rows.fold(
+    1,
+    (m, r) => r.lines.keys.fold(m, (m, k) => k > m ? k : m),
+  );
+  final header = [
+    'Condition',
+    'Name',
+    for (var k = 1; k <= most; k++) '${ordinal(k)} Line',
+    'Notes',
+  ];
+  return (
+    table: SheetTable(header, [
+      for (final r in rows)
+        [
+          r.condition,
+          r.name,
+          for (var k = 1; k <= most; k++) r.lines[k] ?? '',
+          r.notes,
+        ],
+    ]),
+    columns: {
+      0: ProtocolField.condition,
+      1: ProtocolField.name,
+      for (var k = 1; k <= most; k++) k + 1: ProtocolField.lineText,
+      most + 2: ProtocolField.notes,
+    },
+    options: options,
+  );
+}
+
+int? _markerOrder(String marker) {
+  final lower = marker.toLowerCase();
+  if (lower.startsWith('option')) {
+    return int.tryParse(lower.replaceAll(RegExp(r'\D'), ''));
+  }
+  return _lineOrder(lower);
+}
+
 /// Whether [columns] for [header] are clear enough to go straight to the
 /// preview: a column says what each protocol is for, and every column has
 /// a title. The user can still change them from the preview.
@@ -241,6 +355,7 @@ ProtocolImportPreview readProtocols(
   PotencyScale? numbersAs = PotencyScale.centesimal,
   Iterable<String> owned = const [],
   String fallbackCondition = 'Imported',
+  bool separateRows = false,
 }) {
   ProtocolField fieldOf(int index) => columns[index] ?? ProtocolField.text;
   final width = table.rows.fold(
@@ -294,7 +409,11 @@ ProtocolImportPreview readProtocols(
       final conditions = condition.isEmpty
           ? (current?.conditions ?? [fallbackCondition])
           : _splitList(condition);
-      final key = '${conditions.join('|').toLowerCase()}#${name.toLowerCase()}';
+      // Pasted text: each block is a protocol of its own, even when two
+      // are for the same condition.
+      final key = separateRows
+          ? '#${builders.length}'
+          : '${conditions.join('|').toLowerCase()}#${name.toLowerCase()}';
       current = builders.putIfAbsent(
         key,
         () => _ProtocolBuilder(conditions, name.isEmpty ? null : name),

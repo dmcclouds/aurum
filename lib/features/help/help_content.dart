@@ -224,6 +224,11 @@ const helpSections = <HelpSection>[
         'the preview); anything else is kept as text. Columns named 1st '
         'Line, 2nd Line and 3rd Line each become that line. Every protocol '
         'in the file is ticked: untick any you do not want.',
+    'No spreadsheet? Choose Paste text instead and paste from Notes, an '
+        'email or a document. Leave a blank line between protocols. Each '
+        'starts with what it is for, and a name after a dash if you like '
+        '(Fever – Banerji). Lines starting 1st line, 2nd line or Option 1, '
+        'Option 2 start each line; Notes: starts the notes.',
     'Importing a file again never makes copies. Protocols already in '
         'Aurum are skipped. One you changed in the file (same condition and '
         'name) updates yours, keeping your tags and the remedies you '
