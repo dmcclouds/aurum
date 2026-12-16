@@ -7,6 +7,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../application/protocol_service.dart';
+import '../../application/xlsx_reader.dart';
 import '../../domain/potency.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_import.dart';
@@ -81,13 +82,22 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   Future<void> _pick() async {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['csv', 'txt', 'tsv'],
+      allowedExtensions: const ['csv', 'txt', 'tsv', 'xlsx'],
     );
     final file = picked.singleOrNull;
     if (file == null) return;
-    final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
-    final table = SheetTable.parse(text);
+    final bytes = await file.readAsBytes();
+    final table = file.name.toLowerCase().endsWith('.xlsx')
+        ? readXlsx(bytes)
+        : SheetTable.parse(utf8.decode(bytes, allowMalformed: true));
     if (!mounted) return;
+    if (table == null) {
+      showMessage(
+        context,
+        'Aurum could not read that workbook. Save it as CSV and try again.',
+      );
+      return;
+    }
     if (table.header.isEmpty) {
       showMessage(context, 'That file is empty.');
       return;
@@ -272,8 +282,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       padding: const EdgeInsets.all(PasSpacing.page),
       children: [
         Text(
-          'Choose a spreadsheet saved as CSV. Any layout works: you say '
-          'what each column is next.',
+          'Choose a spreadsheet: Excel (.xlsx) or CSV, from Numbers, Excel '
+          'or Google Sheets. Any layout works.',
           style: PasTypography.bodyStandard.copyWith(
             color: colors.evidenceText,
           ),

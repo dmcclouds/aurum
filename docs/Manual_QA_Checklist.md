@@ -275,6 +275,7 @@ of its own.
       cell and import again: that protocol shows "Updates yours" and changes in place.
 - [ ] Paste protocols copied from Apple Notes and from an email: blank lines separate them, and the
       text keeps its line breaks.
+- [ ] Import an .xlsx saved by Excel and one exported by Numbers (File › Export To › Excel).
 - [ ] Choose another remedy… opens a search with the keyboard up; your remedies are listed first.
 - [ ] Add to To Buy… on a protocol lists remedies you don't keep on the To Buy tab ("Not in
       your inventory yet"), and the tab badge counts them. Received opens Add filled in; saving takes

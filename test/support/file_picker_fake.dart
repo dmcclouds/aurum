@@ -5,13 +5,15 @@ import 'package:file_picker/file_picker.dart';
 
 /// Hands the import screen a file, as the iOS picker would.
 final class FakeFile extends PlatformFile {
-  FakeFile(this.name, this.text);
+  FakeFile(this.name, String text)
+    : _bytes = Uint8List.fromList(utf8.encode(text));
+
+  FakeFile.bytes(this.name, List<int> bytes)
+    : _bytes = Uint8List.fromList(bytes);
 
   @override
   final String name;
-  final String text;
-
-  Uint8List get _bytes => Uint8List.fromList(utf8.encode(text));
+  final Uint8List _bytes;
 
   @override
   Uri get uri => Uri.file('/tmp/$name');

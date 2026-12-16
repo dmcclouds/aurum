@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/file_picker_fake.dart';
 import '../support/harness.dart';
+import '../support/xlsx_builder.dart';
 import 'protocols_workflow_test.dart' show launchWithProtocols;
 
 const _sheet =
@@ -332,6 +333,33 @@ void main() {
     expect(cough.lineHeading(1), 'Option 2');
     final bruises = await _byCondition(app, 'Bruises');
     expect(bruises.lines.single.steps.single.text, 'Arnica 200C 1D');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('an Excel workbook imports like a CSV', (tester) async {
+    final app = await launchWithProtocols(tester);
+    FilePickerPlatform.instance = FakePicker(
+      FakeFile.bytes(
+        'protocols.xlsx',
+        buildXlsx([
+          ['Condition', '1st Line', '2nd Line', 'Notes'],
+          ['Fever', 'Belladonna 30C 3D', 'Aconite 200C', 'From the book'],
+        ]),
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('choose-protocol-file')),
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    final fever = await _byCondition(app, 'Fever');
+    expect(fever.lines, hasLength(2));
+    expect(fever.notes, 'From the book');
     await app.close(tester);
   }, variant: ios);
 }
