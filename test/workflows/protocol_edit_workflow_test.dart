@@ -1,0 +1,180 @@
+import 'package:aurum/domain/protocol.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+import '../support/harness.dart';
+import 'protocols_workflow_test.dart' show launchWithProtocols, protocol;
+
+Protocol _written() => Protocol(
+  id: 'w',
+  conditions: const ['Flu'],
+  lines: [
+    ProtocolLine(
+      steps: [
+        ProtocolStep.written(
+          'Bryonia 30 2D',
+          remedies: [StepRemedy.read('Bryonia 30')],
+        ),
+      ],
+    ),
+  ],
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+);
+
+Future<void> _edit(WidgetTester tester, String id) async {
+  await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+  await tapAndSettle(tester, find.byKey(ValueKey('protocol-$id')));
+  await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+}
+
+void main() {
+  testWidgets('Edit: change a remedy Aurum filled in, give a line its own '
+      'heading and note, and add text', (tester) async {
+    final app = await launchWithProtocols(tester, protocols: [_written()]);
+    await _edit(tester, 'w');
+
+    // Change remedy…: search every remedy; the potency stays.
+    await tapAndSettle(tester, find.text('Bryonia alba 30C'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('change-remedy')));
+    await enter(
+      tester,
+      find.byKey(const ValueKey('pick-remedy-search')),
+      'rhus tox',
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('pick-Rhus toxicodendron')),
+    );
+    expect(find.text('Rhus toxicodendron 30C'), findsOneWidget);
+
+    // A heading and a note for the only line.
+    await tapAndSettle(tester, find.byKey(const ValueKey('show-line-label-0')));
+    await enter(tester, fieldIn(const ValueKey('line-label-0')), 'Acute');
+    await tapAndSettle(tester, find.byKey(const ValueKey('show-line-note-0')));
+    await enter(
+      tester,
+      fieldIn(const ValueKey('line-note-0')),
+      'Next line if no change in 2 days',
+    );
+
+    // Another block of text, with a remedy in it.
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-text-0')));
+    await enter(
+      tester,
+      fieldIn(const ValueKey('step-text-0-1')),
+      'Then Arnica 200C once',
+    );
+    expect(find.text('Arnica montana 200C'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final saved = (await app.repo.protocol('w'))!;
+    final line = saved.lines.single;
+    expect(line.label, 'Acute');
+    expect(line.note, 'Next line if no change in 2 days');
+    expect(saved.lineHeading(0), 'Acute');
+    expect(line.steps.map((s) => s.text), [
+      'Bryonia 30 2D',
+      'Then Arnica 200C once',
+    ]);
+    expect(saved.remedies.map((r) => r.label), [
+      'Rhus toxicodendron 30C',
+      'Arnica montana 200C',
+    ]);
+    expect(
+      line.steps.first.remedies.single.written,
+      'Bryonia 30',
+      reason: 'what was written is kept',
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a product lists the protocols with its remedy and potency, '
+      'and any potency; another potency is not listed', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('a', 'Cough', [
+          ['Bryonia 200C'],
+        ]),
+        protocol('b', 'Flu', [
+          ['Bryonia'],
+        ]),
+        protocol('c', 'Fever', [
+          ['Bryonia 30C'],
+        ]),
+      ],
+    );
+    await app.repo.saveProduct(
+      testProduct('p', 'Bryonia alba', potency: '200C'),
+    );
+    await settle(tester);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('remedy-Bryonia alba')),
+    );
+    if (find.byKey(const ValueKey('product-p')).evaluate().isNotEmpty) {
+      await tapAndSettle(tester, find.byKey(const ValueKey('product-p')));
+    }
+    await reveal(tester, find.byKey(const ValueKey('in-protocol-a')));
+    expect(find.text('IN PROTOCOLS'), findsOneWidget);
+    expect(find.byKey(const ValueKey('in-protocol-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('in-protocol-b')), findsOneWidget);
+    expect(find.text('Any potency'), findsOneWidget);
+    expect(find.byKey(const ValueKey('in-protocol-c')), findsNothing);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('in-protocol-a')));
+    expect(find.byKey(const ValueKey('protocol-summary')), findsOneWidget);
+    expect(find.text('Cough'), findsWidgets);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('protocol tags: suggested from products, and a tag filter on '
+      'the Protocols list', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('a', 'Cough', [
+          ['Bryonia 30C'],
+        ]),
+        protocol('b', 'Flu', [
+          ['Gelsemium 30C'],
+        ]),
+      ],
+    );
+    await app.repo.saveProduct(
+      testProduct(
+        'p',
+        'Arnica montana',
+        potency: '30C',
+      ).copyWith(tags: const ['travel']),
+    );
+    await _edit(tester, 'a');
+    // The tag used on a product is offered here too.
+    await reveal(tester, find.widgetWithText(ActionChip, 'travel'));
+    await tapAndSettle(tester, find.widgetWithText(ActionChip, 'travel'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect((await app.repo.protocol('a'))!.tags, ['travel']);
+    await goBack(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-filter')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocol-tag-travel')),
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocol-filter-done')),
+    );
+    expect(find.text('Filter · 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-b')), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocol-filter-clear')),
+    );
+    expect(find.byKey(const ValueKey('protocol-b')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+}

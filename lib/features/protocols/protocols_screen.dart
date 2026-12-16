@@ -24,11 +24,60 @@ class ProtocolsScreen extends ConsumerStatefulWidget {
 class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
   final _search = TextEditingController();
 
+  /// Tags to show; a protocol with any of them is shown, as on Inventory.
+  final _tags = <String>{};
+
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
   }
+
+  Future<void> _chooseTags(List<String> allTags) => showPasModalSheet<void>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setSheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(PasSpacing.comfortable),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Tags',
+                style: PasTypography.title.copyWith(
+                  color: context.pasColors.evidenceText,
+                ),
+              ),
+              const SizedBox(height: PasSpacing.standard),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final tag in allTags)
+                    FilterChip(
+                      key: ValueKey('protocol-tag-$tag'),
+                      label: Text(tag),
+                      selected: _tags.contains(tag),
+                      onSelected: (on) {
+                        setState(() => on ? _tags.add(tag) : _tags.remove(tag));
+                        setSheet(() {});
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: PasSpacing.comfortable),
+              MainButton(
+                key: const ValueKey('protocol-filter-done'),
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Done'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +85,12 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     final protocols = ref.watch(protocolsProvider).value ?? const <Protocol>[];
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final viewOnly = ref.watch(viewOnlyProvider);
-    final shown = protocolsMatching(protocols, _search.text);
+    final allTags = ref.watch(protocolTagsProvider);
+    _tags.retainAll(allTags);
+    final shown = [
+      for (final p in protocolsMatching(protocols, _search.text))
+        if (_tags.isEmpty || p.tags.any(_tags.contains)) p,
+    ];
     final groups = groupByCondition(shown);
 
     return Scaffold(
@@ -90,6 +144,32 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                     ),
                   ),
                 ),
+                if (allTags.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PasSpacing.compact,
+                    ),
+                    child: Row(
+                      children: [
+                        TextButton.icon(
+                          key: const ValueKey('protocol-filter'),
+                          onPressed: () => _chooseTags(allTags),
+                          icon: const Icon(Icons.filter_list, size: 18),
+                          label: Text(
+                            _tags.isEmpty
+                                ? 'Filter'
+                                : 'Filter · ${_tags.length}',
+                          ),
+                        ),
+                        if (_tags.isNotEmpty)
+                          TextButton(
+                            key: const ValueKey('protocol-filter-clear'),
+                            onPressed: () => setState(_tags.clear),
+                            child: const Text('Clear'),
+                          ),
+                      ],
+                    ),
+                  ),
                 if (shown.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(PasSpacing.section),

@@ -510,6 +510,13 @@ class ProtocolScreen extends ConsumerWidget {
                 ),
               if (!viewOnly)
                 ListTile(
+                  key: const ValueKey('remedy-change'),
+                  leading: const Icon(Icons.search),
+                  title: const Text('Change remedy…'),
+                  onTap: () => Navigator.pop(context, 'remedy'),
+                ),
+              if (!viewOnly)
+                ListTile(
                   key: const ValueKey('remedy-potency'),
                   leading: const Icon(Icons.tune),
                   title: const Text('Change potency…'),
@@ -529,6 +536,16 @@ class ProtocolScreen extends ConsumerWidget {
     );
     if (!context.mounted) return;
     switch (action) {
+      case 'remedy':
+        final name = await pickRemedyName(
+          context,
+          ref,
+          written: remedy.written,
+        );
+        if (name == null) return;
+        await ref
+            .read(protocolServiceProvider)
+            .save(protocol.replaceRemedy(remedy, remedy.settle(name)));
       case 'potency':
         final changed = await askPotency(context, remedy);
         if (changed == null) return;

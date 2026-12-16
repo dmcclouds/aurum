@@ -196,7 +196,14 @@ const helpSections = <HelpSection>[
         'meant another scale, tap the remedy (or tap it in Edit) and choose '
         'Change potency.',
     'A protocol is one line of steps. Add another line for a 1st, 2nd and '
-        '3rd line to try in order.',
+        '3rd line to try in order. + Heading names a line in your own words '
+        '(Acute); + Line note adds a note to it.',
+    'Everything is editable in Edit. Tap a remedy there to change the '
+        'remedy (search every remedy), change its potency, or remove it.',
+    'Protocols take tags like products, from the same list. Filter on the '
+        'Protocols tab shows the ones with a tag.',
+    'With Protocols on, a product’s page lists the protocols that use '
+        'its remedy at its potency, or at any potency. Tap one to open it.',
     'Each remedy shows whether you have it: a tick for on hand, arrows for '
         'another potency, + for not on hand, and ? for something to confirm. '
         'Aurum never guesses: a name it would have to correct, one that could '
@@ -209,7 +216,8 @@ const helpSections = <HelpSection>[
         'never says one is missing: some are only in case.',
     'To import, tap the download button on the Protocols tab and choose a '
         'spreadsheet saved as CSV. Say what each column is; anything else is '
-        'kept as text. Every protocol in the file is ticked: untick any you '
+        'kept as text. Columns named 1st Line, 2nd Line and 3rd Line each '
+        'become that line. Every protocol in the file is ticked: untick any you '
         'do not want.',
     'Imported text is kept exactly as written, shorthand and all. Aurum '
         'only finds the remedies in it and lists them at the end of each '

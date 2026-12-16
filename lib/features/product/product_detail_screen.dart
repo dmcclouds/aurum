@@ -9,6 +9,7 @@ import '../../domain/inventory_filter.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
+import '../../domain/protocol_check.dart';
 import '../common/widgets.dart';
 import '../inventory/remedy_list.dart';
 import '../places/place_rows.dart';
@@ -210,6 +211,42 @@ class ProductDetailScreen extends ConsumerWidget {
               ),
             ),
           ],
+          if (ref.watch(protocolsOnProvider).value ?? false)
+            if (protocolsUsing(
+                  product,
+                  ref.watch(protocolsProvider).value ?? const [],
+                )
+                case final uses when uses.isNotEmpty) ...[
+              const SectionLabel('In protocols'),
+              _padded(
+                PasCard(
+                  padding: EdgeInsets.zero,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                      children: [
+                        for (final use in uses)
+                          ListTile(
+                            key: ValueKey('in-protocol-${use.protocol.id}'),
+                            title: Text(
+                              [
+                                use.protocol.conditions.join(', '),
+                                ?use.protocol.name,
+                              ].join(' · '),
+                            ),
+                            subtitle: use.anyPotency
+                                ? const Text('Any potency')
+                                : null,
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () =>
+                                context.push('/protocol/${use.protocol.id}'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           if (product.notes != null) ...[
             const SectionLabel('Notes'),
             _padded(

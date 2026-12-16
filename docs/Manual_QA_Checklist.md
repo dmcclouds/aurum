@@ -265,6 +265,10 @@ of its own.
       the file picker offers it, columns are matched, every protocol is ticked, and the imported
       text (shorthand, line breaks, accents) shows exactly as in the sheet, with dotted underlines
       under the remedies found and the chips at the end of each line.
+- [ ] Import your own sheet with Condition, 1st Line, 2nd Line, 3rd Line and Notes: each line
+      column becomes a line, a protocol with only a 1st Line shows no heading, and Notes fill the
+      protocol's Notes. Set other columns to Not used.
+- [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
 - [ ] Choose another remedy… opens a search with the keyboard up; your remedies are listed first.
 - [ ] Add to To Buy… on a protocol lists remedies you don't keep on the To Buy tab ("Not in
       your inventory yet"), and the tab badge counts them. Received opens Add filled in; saving takes

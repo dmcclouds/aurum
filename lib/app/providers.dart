@@ -149,6 +149,23 @@ final ownTagsProvider = Provider<List<String>>((ref) {
   return _byUse(products.expand((p) => p.tags));
 });
 
+/// Tags on protocols, most used first: the Protocols list's tag filter.
+final protocolTagsProvider = Provider<List<String>>((ref) {
+  final protocols = ref.watch(protocolsProvider).value ?? const [];
+  return _byUse(protocols.expand((p) => p.tags));
+});
+
+/// Every tag in use, on products and protocols alike: one list of tags,
+/// suggested wherever tags are added.
+final allTagsProvider = Provider<List<String>>((ref) {
+  final products = ref.watch(productsProvider).value ?? const [];
+  final protocols = ref.watch(protocolsProvider).value ?? const [];
+  return _byUse([
+    ...products.expand((p) => p.tags),
+    ...protocols.expand((p) => p.tags),
+  ]);
+});
+
 /// Forms to offer: the built-in list, then any the user has typed.
 final formChoicesProvider = Provider<List<String>>((ref) {
   final products = ref.watch(productsProvider).value ?? const [];

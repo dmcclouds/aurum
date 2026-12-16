@@ -122,3 +122,38 @@ ProtocolCheck checkProtocol(Protocol protocol, Iterable<Product> products) {
     for (final remedy in protocol.remedies) checkRemedy(remedy, list),
   ]);
 }
+
+/// A protocol that lists a product's remedy: at the product's potency, or
+/// with no potency given ([anyPotency]), which the product satisfies too.
+typedef ProtocolUse = ({Protocol protocol, bool anyPotency});
+
+/// The protocols that list [product]'s remedy and potency, a pair: the same
+/// remedy at another potency does not count, nor a name still to confirm.
+/// Only a single remedy is in protocols; a combination is not.
+List<ProtocolUse> protocolsUsing(
+  Product product,
+  Iterable<Protocol> protocols,
+) {
+  if (product.kind != ProductKind.single) return const [];
+  final name = product.name.toLowerCase();
+  final result = <ProtocolUse>[];
+  for (final protocol in protocols) {
+    bool? any;
+    for (final remedy in protocol.remedies) {
+      if (remedy.name?.toLowerCase() != name || remedy.potencyToConfirm) {
+        continue;
+      }
+      if (remedy.potency == null) {
+        any ??= true;
+      } else if (remedy.potency == product.potency) {
+        any = false;
+      }
+    }
+    if (any != null) result.add((protocol: protocol, anyPotency: any));
+  }
+  return result..sort(
+    (a, b) => a.protocol.condition.toLowerCase().compareTo(
+      b.protocol.condition.toLowerCase(),
+    ),
+  );
+}

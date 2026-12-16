@@ -502,3 +502,68 @@ Future<StepRemedy?> _choosePotency(
   if (chosen == other) return askPotency(context, remedy);
   return remedy.withPotency(Potency.tryParse(chosen));
 }
+
+/// What tapping a remedy in Edit offers: settle it if Aurum is unsure;
+/// otherwise change the remedy (search every remedy; the potency stays),
+/// change the potency, or remove it. Returns the remedy changed,
+/// [notARemedy] to remove it, or null.
+Future<StepRemedy?> editRemedy(
+  BuildContext context,
+  WidgetRef ref,
+  StepRemedy remedy,
+) async {
+  if (remedy.needsConfirming) {
+    return confirmRemedy(context, ref, remedy, canRemove: true);
+  }
+  final action = await showPasModalSheet<String>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(PasSpacing.comfortable),
+            child: Text(
+              remedy.label,
+              textAlign: TextAlign.center,
+              style: PasTypography.title.copyWith(
+                color: context.pasColors.evidenceText,
+              ),
+            ),
+          ),
+          ListTile(
+            key: const ValueKey('change-remedy'),
+            leading: const Icon(Icons.search),
+            title: const Text('Change remedy…'),
+            onTap: () => Navigator.pop(context, 'remedy'),
+          ),
+          ListTile(
+            key: const ValueKey('change-potency'),
+            leading: const Icon(Icons.tune),
+            title: const Text('Change potency…'),
+            onTap: () => Navigator.pop(context, 'potency'),
+          ),
+          ListTile(
+            key: const ValueKey('remove-remedy'),
+            leading: Icon(Icons.close, color: context.pasColors.error),
+            title: Text(
+              'Remove',
+              style: TextStyle(color: context.pasColors.error),
+            ),
+            onTap: () => Navigator.pop(context, 'remove'),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (action == null || !context.mounted) return null;
+  switch (action) {
+    case 'remedy':
+      final name = await pickRemedyName(context, ref, written: remedy.written);
+      return name == null ? null : remedy.settle(name);
+    case 'potency':
+      return askPotency(context, remedy);
+    default:
+      return notARemedy;
+  }
+}

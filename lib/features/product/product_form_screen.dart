@@ -1166,7 +1166,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _label('Tags'),
       PasTagInput(
         selected: _tags,
-        suggestions: ref.watch(ownTagsProvider),
+        suggestions: ref.watch(allTagsProvider),
         hintText: 'e.g. travel, first aid',
         onAdd: (tag) => setState(() => _tags = {..._tags, tag}.toList()),
         onRemove: (tag) =>

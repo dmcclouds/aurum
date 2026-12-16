@@ -48,8 +48,8 @@ class ProtocolEditorScreen extends ConsumerStatefulWidget {
 }
 
 class _StepDraft {
-  _StepDraft([ProtocolStep? step])
-    : asWritten = step?.asWritten ?? false,
+  _StepDraft([ProtocolStep? step, bool written = false])
+    : asWritten = step?.asWritten ?? written,
       text = TextEditingController(text: step?.text ?? ''),
       remedies = [...?step?.remedies],
       taken = step?.taken ?? Taken.together,
@@ -123,8 +123,10 @@ class _StepDraft {
 
 class _LineDraft {
   _LineDraft([ProtocolLine? line])
-    : label = line?.label,
-      note = line?.note,
+    : label = TextEditingController(text: line?.label ?? ''),
+      note = TextEditingController(text: line?.note ?? ''),
+      showLabel = line?.label != null,
+      showNote = line?.note != null,
       steps = [
         for (final step in line?.steps ?? const <ProtocolStep>[])
           _StepDraft(step),
@@ -132,11 +134,19 @@ class _LineDraft {
     if (steps.isEmpty) steps.add(_StepDraft());
   }
 
-  String? label;
-  String? note;
+  /// Its own heading ("Acute"), in place of "1st line".
+  final TextEditingController label;
+  final TextEditingController note;
+  bool showLabel;
+  bool showNote;
   final List<_StepDraft> steps;
 
+  /// Whether its steps are the user's own text (imported).
+  bool get isWritten => steps.any((step) => step.asWritten);
+
   void dispose() {
+    label.dispose();
+    note.dispose();
     for (final step in steps) {
       step.dispose();
     }
@@ -152,7 +162,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   final _condition = TextEditingController();
   final _name = TextEditingController();
   final _source = TextEditingController();
-  final _tags = TextEditingController();
+  List<String> _tags = [];
   final _notes = TextEditingController();
   final _lines = <_LineDraft>[_LineDraft()];
   Protocol? _original;
@@ -177,7 +187,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
         _condition.text = protocol.conditions.join(', ');
         _name.text = protocol.name ?? '';
         _source.text = protocol.source ?? '';
-        _tags.text = protocol.tags.join(', ');
+        _tags = [...protocol.tags];
         _notes.text = protocol.notes ?? '';
         for (final line in _lines) {
           line.dispose();
@@ -192,7 +202,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
 
   @override
   void dispose() {
-    for (final c in [_condition, _name, _source, _tags, _notes]) {
+    for (final c in [_condition, _name, _source, _notes]) {
       c.dispose();
     }
     for (final line in _lines) {
@@ -219,8 +229,8 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     final lines = [
       for (final line in _lines)
         ProtocolLine(
-          label: line.label,
-          note: line.note,
+          label: _orNull(line.label.text),
+          note: _orNull(line.note.text),
           steps: [
             for (final step in line.steps)
               if (!step.isEmpty) step.build(),
@@ -234,7 +244,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       conditions: conditions,
       name: _orNull(_name.text),
       source: _orNull(_source.text),
-      tags: _split(_tags.text),
+      tags: _tags,
       notes: _orNull(_notes.text),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
       createdAt: _original?.createdAt ?? now,
@@ -393,13 +403,35 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     decoration: const InputDecoration(labelText: 'Notes'),
                   ),
                   const SizedBox(height: PasSpacing.standard),
+                  Text(
+                    'Tags',
+                    style: PasTypography.caption.copyWith(
+                      color: context.pasColors.conclusionText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  PasTagInput(
+                    key: const ValueKey('protocol-tags'),
+                    selected: _tags,
+                    suggestions: ref.watch(allTagsProvider),
+                    hintText: 'e.g. kids, travel',
+                    onAdd: (tag) => setState(() {
+                      _tags = {..._tags, tag}.toList();
+                      _changed = true;
+                    }),
+                    onRemove: (tag) => setState(() {
+                      _tags = _tags.where((t) => t != tag).toList();
+                      _changed = true;
+                    }),
+                  ),
+                  const SizedBox(height: PasSpacing.standard),
                   ExpansionTile(
                     key: const ValueKey('more-details'),
                     tilePadding: EdgeInsets.zero,
-                    initiallyExpanded:
-                        _source.text.isNotEmpty || _tags.text.isNotEmpty,
+                    initiallyExpanded: _source.text.isNotEmpty,
                     title: const Text('More details'),
-                    subtitle: const Text('Source, tags'),
+                    subtitle: const Text('Source'),
                     children: [
                       TextField(
                         key: const ValueKey('protocol-source'),
@@ -408,16 +440,6 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                         decoration: const InputDecoration(
                           labelText: 'Source',
                           hintText: 'e.g. The Banerji Protocols, p. 60',
-                        ),
-                      ),
-                      const SizedBox(height: PasSpacing.standard),
-                      TextField(
-                        key: const ValueKey('protocol-tags'),
-                        controller: _tags,
-                        onChanged: (_) => _touch(),
-                        decoration: const InputDecoration(
-                          labelText: 'Tags',
-                          hintText: 'Separate with commas',
                         ),
                       ),
                       const SizedBox(height: PasSpacing.standard),
@@ -436,9 +458,24 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     List<String> ownNames,
   ) {
     final colors = context.pasColors;
+    final ownLabel = _orNull(line.label.text);
     final heading = _lines.length > 1
-        ? (line.label ?? '${ordinal(index + 1)} line')
-        : null;
+        ? (ownLabel ?? '${ordinal(index + 1)} line')
+        : ownLabel;
+    Widget lineField(
+      String key,
+      TextEditingController c,
+      String label,
+      String hint,
+    ) => Padding(
+      padding: const EdgeInsets.only(bottom: PasSpacing.compact),
+      child: TextField(
+        key: ValueKey('$key-$index'),
+        controller: c,
+        onChanged: (_) => setState(() => _changed = true),
+        decoration: InputDecoration(labelText: label, hintText: hint),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: PasSpacing.standard),
       child: PasCard(
@@ -458,33 +495,71 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    key: ValueKey('remove-line-$index'),
-                    tooltip: 'Remove this line',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => setState(() {
-                      _lines.removeAt(index).dispose();
-                      _changed = true;
-                    }),
-                  ),
+                  if (_lines.length > 1)
+                    IconButton(
+                      key: ValueKey('remove-line-$index'),
+                      tooltip: 'Remove this line',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => setState(() {
+                        _lines.removeAt(index).dispose();
+                        _changed = true;
+                      }),
+                    ),
                 ],
+              ),
+            if (line.showLabel)
+              lineField(
+                'line-label',
+                line.label,
+                'Heading',
+                'Instead of "${ordinal(index + 1)} line", e.g. Acute',
+              ),
+            if (line.showNote)
+              lineField(
+                'line-note',
+                line.note,
+                'Line note',
+                'e.g. Next line if no change in 2 days',
               ),
             for (final (s, step) in line.steps.indexed) ...[
               if (s > 0)
                 Divider(height: PasSpacing.comfortable, color: colors.divider),
               _stepEditor('$index-$s', line, step, products, ownNames),
             ],
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: ValueKey('add-step-$index'),
-                onPressed: () => setState(() {
-                  line.steps.add(_StepDraft());
-                  _changed = true;
-                }),
-                icon: const Icon(Icons.add),
-                label: const Text('Add a step'),
-              ),
+            Wrap(
+              children: [
+                if (line.isWritten)
+                  TextButton.icon(
+                    key: ValueKey('add-text-$index'),
+                    onPressed: () => setState(() {
+                      line.steps.add(_StepDraft(null, true));
+                      _changed = true;
+                    }),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add text'),
+                  ),
+                TextButton.icon(
+                  key: ValueKey('add-step-$index'),
+                  onPressed: () => setState(() {
+                    line.steps.add(_StepDraft());
+                    _changed = true;
+                  }),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add a step'),
+                ),
+                if (!line.showLabel)
+                  TextButton(
+                    key: ValueKey('show-line-label-$index'),
+                    onPressed: () => setState(() => line.showLabel = true),
+                    child: const Text('+ Heading'),
+                  ),
+                if (!line.showNote)
+                  TextButton(
+                    key: ValueKey('show-line-note-$index'),
+                    onPressed: () => setState(() => line.showNote = true),
+                    child: const Text('+ Line note'),
+                  ),
+              ],
             ),
           ],
         ),
@@ -530,14 +605,16 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     Holding.unclear => Icons.help_outline,
                   }, size: 16),
                   label: Text(remedy.label),
-                  tooltip: 'Change potency',
+                  tooltip: 'Change remedy or potency',
                   onPressed: () async {
-                    final changed = remedy.needsConfirming
-                        ? await confirmRemedy(context, ref, remedy)
-                        : await askPotency(context, remedy);
+                    final changed = await editRemedy(context, ref, remedy);
                     if (changed == null) return;
                     setState(() {
-                      step.remedies[r] = changed;
+                      if (identical(changed, notARemedy)) {
+                        step.remedies.removeAt(r);
+                      } else {
+                        step.remedies[r] = changed;
+                      }
                       _changed = true;
                     });
                   },
@@ -721,16 +798,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                   Holding.unclear => Icons.help_outline,
                 }, size: 16),
                 label: Text(remedy.label),
-                tooltip: 'Choose the remedy or potency',
+                tooltip: 'Change remedy or potency',
                 onPressed: () async {
-                  final changed = remedy.needsConfirming
-                      ? await confirmRemedy(
-                          context,
-                          ref,
-                          remedy,
-                          canRemove: true,
-                        )
-                      : await askPotency(context, remedy);
+                  final changed = await editRemedy(context, ref, remedy);
                   if (changed == null) return;
                   setState(() {
                     if (identical(changed, notARemedy)) {
