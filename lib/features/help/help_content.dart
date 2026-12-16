@@ -193,14 +193,20 @@ const helpSections = <HelpSection>[
         'what you enter and checks it against your inventory. It never '
         'suggests one.',
     'Tap + on the Protocols tab and choose New protocol. Add its condition, then add remedies as in '
-        'Add: "bry 30" is Bryonia alba 30C. How often takes any words; the '
-        'chips only fill it in.',
+        'Add: "bry 30" is Bryonia alba 30C, or pick the name and tap a '
+        'potency (the ones you have come first). Tap the word between two '
+        'remedies to say how they go together: and, mixed, or alternate. '
+        'How often takes any words; the suggestions only fill it in.',
+    'Under the remedies: + If… adds what to take if something applies '
+        '(If pain, then take Belladonna 30C); it needs both. + Next… adds '
+        'what comes after. + Instructions says how to take it, in your own '
+        'words.',
     'A potency written as a number alone reads as C: 200 is 200C. If it '
         'meant another scale, tap the remedy (or tap it in Edit) and choose '
         'Change potency.',
     'A protocol is one line of steps. Add another line for a 1st, 2nd and '
-        '3rd line to try in order. + Heading names a line in your own words '
-        '(Acute); + Line note adds a note to it.',
+        '3rd line to try in order. A line’s ⋯ renames it in your own words '
+        '(Acute), moves it, or removes it.',
     'Several protocols to choose from rather than try in order? With two '
         'lines or more, choose Choose one: they become Option 1, Option 2, '
         'each showing whether you have everything for it. Or keep each as '
@@ -295,9 +301,8 @@ const helpSections = <HelpSection>[
         'any part to go back to it.',
     'Remedies can be in groups, as alternatives (+ Or instead…). In a '
         'group, tap the word between two remedies to say how they go '
-        'together: and, mixed, or alternate. + If… adds remedies for when '
-        'something applies (If pain). + Add instructions says how to take '
-        'that group.',
+        'together: and, mixed, or alternate. + If…, + Next… and '
+        '+ Instructions work as in a protocol.',
     'Ending with protocols opens every protocol for that condition, so '
         'changing a protocol changes what the guide leads to. Use the note '
         'to say which to start with.',

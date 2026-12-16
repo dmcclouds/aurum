@@ -201,7 +201,7 @@ class ProtocolScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (protocol.lineHeading(index) != null ||
-                              line.note != null)
+                              (line.isWritten && line.note != null))
                             Padding(
                               padding: const EdgeInsets.only(
                                 bottom: PasSpacing.compact,
@@ -216,7 +216,9 @@ class ProtocolScreen extends ConsumerWidget {
                                           if (protocol.lineHeading(index)
                                               case final heading?)
                                             TextSpan(
-                                              text: line.note == null
+                                              text:
+                                                  line.note == null ||
+                                                      !line.isWritten
                                                   ? heading
                                                   : '$heading  ',
                                               style: PasTypography.bodyLarge
@@ -225,7 +227,8 @@ class ProtocolScreen extends ConsumerWidget {
                                                     fontWeight: FontWeight.w700,
                                                   ),
                                             ),
-                                          if (line.note != null)
+                                          if (line.isWritten &&
+                                              line.note != null)
                                             TextSpan(
                                               text: line.note,
                                               style: PasTypography.bodySmall
@@ -275,24 +278,23 @@ class ProtocolScreen extends ConsumerWidget {
                                     ),
                             )
                           else
-                            for (final (s, step) in line.steps.indexed) ...[
-                              if (s > 0)
-                                Divider(
-                                  height: PasSpacing.generous,
-                                  color: colors.divider,
-                                ),
-                              _StepView(
-                                step: step,
-                                checkOf: checkOf,
-                                onTapRemedy: (c) => _tapRemedy(
-                                  context,
-                                  ref,
-                                  protocol,
-                                  c,
-                                  viewOnly: viewOnly,
-                                ),
-                              ),
-                            ],
+                            LineStepsView(
+                              line: line,
+                              chipFor: (remedy) {
+                                final check = checkOf(remedy);
+                                return RemedyChip(
+                                  key: ValueKey('chip-${remedy.key}'),
+                                  check: check,
+                                  onTap: () => _tapRemedy(
+                                    context,
+                                    ref,
+                                    protocol,
+                                    check,
+                                    viewOnly: viewOnly,
+                                  ),
+                                );
+                              },
+                            ),
                         ],
                       ),
                     ),
@@ -825,103 +827,5 @@ class _WrittenLine extends StatelessWidget {
     }
     if (at < text.length) result.add(TextSpan(text: text.substring(at)));
     return result;
-  }
-}
-
-class _StepView extends StatelessWidget {
-  const _StepView({
-    required this.step,
-    required this.checkOf,
-    required this.onTapRemedy,
-  });
-
-  final ProtocolStep step;
-  final RemedyCheck Function(StepRemedy) checkOf;
-  final void Function(RemedyCheck) onTapRemedy;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    final join = takenJoin(step.taken);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (step.onlyIf != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: PasSpacing.compact),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.systemTint,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                'If ${step.onlyIf}',
-                style: PasTypography.caption.copyWith(
-                  color: colors.evidenceText,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final (i, remedy) in step.remedies.indexed) ...[
-              if (i > 0)
-                Text(
-                  join,
-                  style: PasTypography.caption.copyWith(
-                    color: colors.conclusionText,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              Builder(
-                builder: (context) {
-                  final check = checkOf(remedy);
-                  return RemedyChip(
-                    key: ValueKey('chip-${remedy.key}'),
-                    check: check,
-                    onTap: () => onTapRemedy(check),
-                  );
-                },
-              ),
-            ],
-          ],
-        ),
-        if (step.frequency != null || step.dose != null)
-          Padding(
-            padding: const EdgeInsets.only(top: PasSpacing.compact),
-            child: Text.rich(
-              TextSpan(
-                text: step.frequency ?? '',
-                style: PasTypography.bodyStandard.copyWith(
-                  color: colors.evidenceText,
-                ),
-                children: [
-                  if (step.dose != null)
-                    TextSpan(
-                      text:
-                          '${step.frequency == null ? '' : ' · '}${step.dose}',
-                      style: TextStyle(color: colors.conclusionText),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        if (step.note != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              step.note!,
-              style: PasTypography.bodySmall.copyWith(
-                color: colors.conclusionText,
-              ),
-            ),
-          ),
-      ],
-    );
   }
 }

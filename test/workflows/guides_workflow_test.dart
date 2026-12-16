@@ -86,7 +86,8 @@ void main() {
 
     expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
     expect(find.text('Croupy cough'), findsOneWidget);
-    expect(find.text('⇄ alternate'), findsOneWidget);
+    expect(find.text('alternate'), findsOneWidget);
+    expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
     expect(find.text('If pain'), findsOneWidget);
     expect(find.text('or'), findsOneWidget);
     expect(find.text('Every 15 minutes, up to 3 doses each.'), findsOneWidget);
@@ -182,8 +183,14 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('follow-remedies')));
     expect(find.byKey(const ValueKey('guide-crumbs')), findsOneWidget);
-    final remedies = _startsWith('group-0-remedies-');
-    await enter(tester, remedies, 'Belladonna 30C');
+    // Remedies are added as in a protocol: typed, then +.
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-entry-g0-0')),
+      'Belladonna 30C',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-g0-0')));
+    expect(find.text('Belladonna 30C'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));
     // No: a note.
     await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-1')));
@@ -236,6 +243,37 @@ void main() {
     final saved = (await app.repo.guides()).single;
     expect(saved.usesOf('croup'), hasLength(2));
     expect(saved.unfinished, 0);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('an If left without a when stops Save and opens its ending, '
+      'which says what it lacks', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(coughGuide());
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    await reveal(tester, find.byKey(const ValueKey('add-if-g0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-if-g0')));
+    expect(find.byKey(const ValueKey('box-g0-2')), findsOneWidget);
+    // Back to the first question, away from the ending.
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));
+    expect(find.byKey(const ValueKey('box-g0-2')), findsNothing);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+    expect(find.byKey(const ValueKey('box-g0-2')), findsOneWidget);
+    expect(find.text('Say when an If applies, e.g. pain.'), findsOneWidget);
+    expect((await app.repo.guides()).single.updatedAt, coughGuide().updatedAt);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('remove-step-g0-2')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+    final croup = (await app.repo.guides()).single.endings.firstWhere(
+      (e) => e.id == 'croup',
+    );
+    expect(croup.groups.first.steps, hasLength(2));
     await app.close(tester);
   }, variant: ios);
 

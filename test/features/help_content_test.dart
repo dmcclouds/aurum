@@ -43,15 +43,17 @@ void main() {
 
   test('the guide limits and buttons it names are the real ones', () {
     expect(text, contains('add up to $maxAnswers'));
-    final editor = File(
+    final editor = [
       'lib/features/guides/guide_editor_screen.dart',
-    ).readAsStringSync();
+      'lib/features/protocols/line_editor.dart',
+    ].map((f) => File(f).readAsStringSync()).join();
     for (final label in [
       'Same ending as…',
       'Copy from…',
       '+ Or instead…',
       '+ If…',
-      '+ Add instructions',
+      '+ Next…',
+      '+ Instructions',
       '+ Not sure',
       'Try it',
       'Unlink',

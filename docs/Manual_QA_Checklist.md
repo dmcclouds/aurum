@@ -249,16 +249,21 @@ of its own.
       location a product is in, and imports back with no changes.
 
 ## Protocols
-- [ ] A new install shows three tabs. Settings › Protocols turns on a fourth, Protocols, between
-      Locations and To Buy; turning it off hides the tab while it is open (Inventory is selected) and
-      keeps every protocol.
-- [ ] New protocol: For suggests conditions you already use; "bell 30" offers Belladonna 30C and
+- [ ] A new install shows the Protocols tab, between Locations and To Buy. Settings › Protocols
+      turns it off: the tab hides while it is open (Inventory is selected) and every protocol is
+      kept.
+- [ ] New protocol: Condition suggests conditions you already use; "bell 30" offers Belladonna 30C and
       Bellis perennis 30C as suggestions; typing a remedy and tapping ⊕ without choosing leaves an
       unclear name as a ? chip.
+- [ ] Editor with the keyboard up: type "bella", tap Belladonna; the potency chips show the ones
+      you have first (✓), then common ones, Other… and Any, all above the keyboard. Tap the How
+      often field: its suggestions list is not hidden by the keyboard. Add If…, Next… and
+      Instructions; an If left without a when or a remedy shows what it lacks on Save. Check in
+      Dark mode and at the largest Dynamic Type size.
 - [ ] Remedy chips read clearly in light and dark: ✓ gold on hand, ⇄ another potency with "You have
       30C" under it, + not on hand, ? to choose. VoiceOver reads the name and the state.
-- [ ] A long How often wraps and stays readable on the protocol page; Only if… shows as a label above
-      its remedies.
+- [ ] A long How often wraps and stays readable on the protocol page; an If (If pain) and a Next
+      each show in a tinted box with their remedies; Instructions show last, under a line.
 - [ ] Tapping a remedy you have opens it (or its remedy page when you have it in several products);
       Add to inventory opens Add filled in with the name and potency.
 - [ ] The Protocols paywall shows the Protocols price from App Store Connect, not Pro's.
@@ -305,6 +310,8 @@ of its own.
 - [ ] Share a guide by Messages to another iPhone: opening it asks to add the guide, then the
       import lists the protocols it opens. On a free install that already has a guide, the
       paywall shows first.
+- [ ] Editor: remedies endings add remedies as in a protocol (potency chips, If…, Next…,
+      + Or instead…); an If left unfinished on another ending opens that ending on Save.
 - [ ] Editor: rename answers, add Not sure, nest three questions deep, Same ending as…, Unlink,
       Copy from…, Try it from a middle question, Map (tap a step to edit it). Cancel after a
       change asks before discarding.

@@ -592,3 +592,221 @@ Future<StepRemedy?> editRemedy(
       return notARemedy;
   }
 }
+
+/// What shows between two remedies: "and", "mixed", "⇄ alternate".
+class JoinLabel extends StatelessWidget {
+  const JoinLabel(this.taken, {super.key, this.onTap});
+
+  final Taken taken;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final color = onTap == null ? colors.conclusionText : colors.primaryAction;
+    // Words, with an icon for alternate: a symbol font may lack ⇄.
+    final word = switch (taken) {
+      Taken.together || Taken.unstated => 'and',
+      Taken.mixed => 'mixed',
+      Taken.alternately => 'alternate',
+    };
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (taken == Taken.alternately)
+          Padding(
+            padding: const EdgeInsets.only(right: 3),
+            child: Icon(Icons.swap_horiz, size: 15, color: color),
+          ),
+        Text(
+          word,
+          style: PasTypography.caption.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (onTap != null) Icon(Icons.arrow_drop_down, size: 18, color: color),
+      ],
+    );
+    if (onTap == null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(
+          color: colors.systemTint,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: label,
+      );
+    }
+    return Material(
+      color: colors.elevatedSurface,
+      shape: StadiumBorder(side: BorderSide(color: colors.primaryAction)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 32, minWidth: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Center(widthFactor: 1, child: label),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "If pain".
+class IfTag extends StatelessWidget {
+  const IfTag(String condition, {super.key})
+    : text = condition == '' ? 'If' : 'If $condition';
+
+  /// A tag with its own words: "Next".
+  const IfTag.text(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: colors.systemTint,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: PasTypography.caption.copyWith(
+          color: colors.evidenceText,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// A line's steps, read-only: the first step's remedies and how often;
+/// each If and Next in a tinted box of its own; the line's instructions
+/// last. The same shape the editor gives them.
+class LineStepsView extends StatelessWidget {
+  const LineStepsView({
+    required this.line,
+    required this.chipFor,
+    this.showNote = true,
+    super.key,
+  });
+
+  final ProtocolLine line;
+  final Widget Function(StepRemedy) chipFor;
+  final bool showNote;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (s, step) in line.steps.indexed)
+          if (s == 0 && step.onlyIf == null)
+            StepView(step: step, chipFor: chipFor)
+          else
+            Container(
+              key: ValueKey('step-box-$s'),
+              margin: EdgeInsets.only(top: s == 0 ? 0 : PasSpacing.standard),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.pageGround,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: StepView(
+                step: step,
+                chipFor: chipFor,
+                tag: step.onlyIf != null ? 'If ${step.onlyIf}' : 'Next',
+              ),
+            ),
+        if (showNote && line.note != null)
+          Container(
+            key: const ValueKey('line-instructions'),
+            margin: const EdgeInsets.only(top: PasSpacing.standard),
+            padding: const EdgeInsets.only(top: PasSpacing.compact),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: colors.divider)),
+            ),
+            child: Text(
+              line.note!,
+              style: PasTypography.bodyStandard.copyWith(
+                color: colors.evidenceText,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One step, read-only: its tag (If pain, Next) and remedies with how they
+/// go together, then how often and how much.
+class StepView extends StatelessWidget {
+  const StepView({
+    required this.step,
+    required this.chipFor,
+    this.tag,
+    super.key,
+  });
+
+  final ProtocolStep step;
+  final Widget Function(StepRemedy) chipFor;
+  final String? tag;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final when = [?step.frequency, ?step.dose].join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (tag != null) IfTag.text(tag!),
+            for (final (i, remedy) in step.remedies.indexed) ...[
+              if (i > 0) JoinLabel(step.taken),
+              chipFor(remedy),
+            ],
+          ],
+        ),
+        if (when.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: PasSpacing.compact),
+            child: Row(
+              children: [
+                Icon(Icons.schedule, size: 16, color: colors.conclusionText),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    when,
+                    style: PasTypography.bodyStandard.copyWith(
+                      color: colors.evidenceText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (step.note != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              step.note!,
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

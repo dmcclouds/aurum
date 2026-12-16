@@ -15,6 +15,7 @@ import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../product/product_form_screen.dart';
+import '../protocols/protocol_widgets.dart';
 
 /// The mark a guide carries in lists: a route between two points.
 const guideIcon = Icons.alt_route;
@@ -225,138 +226,15 @@ class GuideGroupView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
-    final main = group.steps.isEmpty ? null : group.steps.first;
-    final ifs = group.steps.skip(1).toList();
     return Container(
       key: groupKey,
       margin: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colors.elevatedSurface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (main != null && main.remedies.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: PasSpacing.compact),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final (i, r) in main.remedies.indexed) ...[
-                    if (i > 0) JoinLabel(main.taken),
-                    chipFor(r),
-                  ],
-                ],
-              ),
-            ),
-          for (final step in ifs)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: PasSpacing.compact),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: colors.divider)),
-              ),
-              child: Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  IfTag(step.onlyIf ?? ''),
-                  for (final r in step.remedies) chipFor(r),
-                ],
-              ),
-            ),
-          if (group.note case final note?)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: PasSpacing.compact),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: colors.divider)),
-              ),
-              child: Text(
-                note,
-                style: PasTypography.bodyStandard.copyWith(
-                  color: colors.evidenceText,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// What shows between two remedies: "and", "mixed", "⇄ alternate".
-class JoinLabel extends StatelessWidget {
-  const JoinLabel(this.taken, {super.key, this.onTap});
-
-  final Taken taken;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    final text = takenJoin(taken);
-    final label = Text(
-      onTap == null ? text : '$text ▾',
-      style: PasTypography.caption.copyWith(
-        color: onTap == null ? colors.conclusionText : colors.primaryAction,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-    if (onTap == null) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(
-          color: colors.systemTint,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: label,
-      );
-    }
-    return Material(
-      color: colors.elevatedSurface,
-      shape: StadiumBorder(side: BorderSide(color: colors.primaryAction)),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 32, minWidth: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Center(widthFactor: 1, child: label),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// "If pain".
-class IfTag extends StatelessWidget {
-  const IfTag(this.condition, {super.key});
-
-  final String condition;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: colors.systemTint,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        condition.isEmpty ? 'If' : 'If $condition',
-        style: PasTypography.caption.copyWith(
-          color: colors.evidenceText,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
+      child: LineStepsView(line: group, chipFor: chipFor),
     );
   }
 }

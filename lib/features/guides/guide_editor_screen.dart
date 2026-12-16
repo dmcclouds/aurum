@@ -5,13 +5,10 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../application/guide_service.dart';
 import '../../domain/guide.dart';
-import '../../domain/product.dart';
 import '../../domain/protocol.dart';
-import '../../domain/protocol_check.dart';
-import '../../domain/remedy_finder.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
-import '../protocols/protocol_widgets.dart';
+import '../protocols/line_editor.dart';
 import 'guide_map_screen.dart';
 import 'guide_run_screen.dart';
 import 'guide_widgets.dart';
@@ -41,6 +38,38 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
 
   /// Hints, instructions and the like opened for typing though empty.
   final _opened = <String>{};
+
+  /// Each ending's remedy groups while edited, by ending id.
+  final _groups = <String, List<LineDraft>>{};
+
+  @override
+  void dispose() {
+    for (final drafts in _groups.values) {
+      for (final d in drafts) {
+        d.dispose();
+      }
+    }
+    super.dispose();
+  }
+
+  List<LineDraft> _draftsFor(GuideEnding e) =>
+      _groups.putIfAbsent(e.id, () => [for (final g in e.groups) LineDraft(g)]);
+
+  /// Writes an ending's edited groups back into the guide.
+  void _syncGroups(String endingId) => _update((g) {
+    final e = g.node(endingId);
+    if (e is! GuideEnding) return g;
+    return g.withNode(
+      e.copyWith(groups: [for (final d in _groups[endingId]!) d.build()]),
+    );
+  });
+
+  void _setGroups(String endingId, List<LineDraft> drafts) {
+    for (final d in _groups[endingId] ?? const <LineDraft>[]) {
+      if (!drafts.contains(d)) d.dispose();
+    }
+    _groups[endingId] = drafts;
+  }
 
   @override
   void initState() {
@@ -84,6 +113,21 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     if (draft.title.trim().isEmpty) {
       showMessage(context, 'Give the guide a title.');
       return;
+    }
+    // Only endings still in the guide: one left behind cannot stop a save.
+    final live = {for (final e in draft.endings) e.id};
+    for (final MapEntry(:key, :value) in _groups.entries) {
+      if (!live.contains(key)) continue;
+      if (value.any((d) => d.problem != null)) {
+        // Opens that ending, where the If box says what it lacks.
+        _showNode(key);
+        setState(() {
+          for (final d in value) {
+            d.checked = true;
+          }
+        });
+        return;
+      }
     }
     final service = ref.read(guideServiceProvider);
     final ready = draft.copyWith(title: draft.title.trim()).tidied();
@@ -185,7 +229,10 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         body: SafeArea(
           child: ListView(
             key: ValueKey('guide-editor-${_stack.last}'),
-            padding: const EdgeInsets.only(bottom: PasSpacing.section),
+            padding: const EdgeInsets.only(
+              top: PasSpacing.compact,
+              bottom: PasSpacing.section,
+            ),
             children: [
               if (_stack.length > 1) _crumbs(draft),
               switch (node) {
@@ -429,6 +476,11 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       ),
     );
     if (target == null || !mounted) return;
+    _showNode(target);
+  }
+
+  /// Opens [target] in the editor, by the first way to it.
+  void _showNode(String target) {
     final path = _draft!.pathTo(target);
     if (path == null) return;
     setState(() {
@@ -484,13 +536,15 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                     fontWeight: FontWeight.w600,
                     color: colors.evidenceText,
                   ),
-                  decoration: const InputDecoration(
+                  // Looks like a field: answers are the author's words.
+                  decoration: InputDecoration(
                     isDense: true,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(vertical: 4),
+                    hintText: 'Answer',
+                    suffixIcon: Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: colors.conclusionText,
+                    ),
                   ),
                   onChanged: (v) => _update(
                     (g) => g.withNode(
@@ -545,7 +599,10 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               tooltip: 'More for ${a.label}',
               icon: Icon(Icons.more_horiz, color: colors.conclusionText),
               onPressed: () => _answerMenu(q, i),
-            ),
+            )
+          else
+            // Keeps every answer field the same width.
+            const SizedBox(width: kMinInteractiveDimension),
           IconButton(
             key: ValueKey('answer-open-$i'),
             tooltip: 'Open ${a.label}',
@@ -907,6 +964,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               if (value.single) {
                 final condition = await pickCondition(context, ref);
                 if (condition == null || !mounted) return;
+                _setGroups(e.id, []);
                 _setEnding(
                   (n) => n.copyWith(
                     condition: () => condition,
@@ -915,14 +973,9 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                   ),
                 );
               } else {
-                _setEnding(
-                  (n) => n.copyWith(
-                    condition: () => null,
-                    groups: const [
-                      ProtocolLine(steps: [ProtocolStep(remedies: [])]),
-                    ],
-                  ),
-                );
+                _setGroups(e.id, [LineDraft()]);
+                _setEnding((n) => n.copyWith(condition: () => null));
+                _syncGroups(e.id);
               }
             },
           ),
@@ -960,9 +1013,23 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
             onChanged: (v) =>
                 _setEnding((n) => n.copyWith(title: () => _orNull(v))),
           ),
-          for (final (g, group) in e.groups.indexed) ...[
+          for (final (g, draft) in _draftsFor(e).indexed) ...[
             if (g > 0) const OrDivider(),
-            _groupEditor(e, g, group),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+              child: LineEditor(
+                key: ObjectKey(draft),
+                line: draft,
+                id: 'g$g',
+                onChanged: () => _syncGroups(e.id),
+                heading: _draftsFor(e).length > 1
+                    ? (g == 0 ? 'Remedies' : 'Or instead')
+                    : null,
+                onMenu: _draftsFor(e).length > 1
+                    ? () => _groupMenu(e.id, g)
+                    : null,
+              ),
+            ),
           ],
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: PasSpacing.compact),
@@ -970,14 +1037,10 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 key: const ValueKey('add-group'),
-                onPressed: () => _setEnding(
-                  (n) => n.copyWith(
-                    groups: [
-                      ...n.groups,
-                      const ProtocolLine(steps: [ProtocolStep(remedies: [])]),
-                    ],
-                  ),
-                ),
+                onPressed: () {
+                  _draftsFor(e).add(LineDraft());
+                  _syncGroups(e.id);
+                },
                 child: Text(hasRemedies ? '+ Or instead…' : '+ Add remedies'),
               ),
             ),
@@ -1000,248 +1063,24 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     );
   }
 
-  Widget _groupEditor(GuideEnding e, int g, ProtocolLine group) {
-    final colors = context.pasColors;
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final main = group.steps.isEmpty
-        ? const ProtocolStep(remedies: [])
-        : group.steps.first;
-    final ifs = group.steps.skip(1).toList();
-
-    void setGroup(ProtocolLine Function(ProtocolLine) change) => _setEnding(
-      (n) => n.copyWith(
-        groups: [
-          for (final (k, line) in n.groups.indexed)
-            k == g ? change(line) : line,
-        ],
+  Future<void> _groupMenu(String endingId, int g) async {
+    final remove = await showPasModalSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListTile(
+          key: const ValueKey('group-remove'),
+          leading: Icon(Icons.delete_outline, color: context.pasColors.error),
+          title: Text(
+            'Remove this group',
+            style: TextStyle(color: context.pasColors.error),
+          ),
+          onTap: () => Navigator.pop(context, true),
+        ),
       ),
     );
-    void setStep(int s, ProtocolStep Function(ProtocolStep) change) => setGroup(
-      (line) {
-        final steps = line.steps.isEmpty
-            ? [const ProtocolStep(remedies: [])]
-            : line.steps;
-        return line.copyWith(
-          steps: [
-            for (final (k, step) in steps.indexed) k == s ? change(step) : step,
-          ],
-        );
-      },
-    );
-    List<StepRemedy> read(String text) =>
-        findRemedies(text, owned: ownedNames(ref), loose: true);
-
-    Widget chips(int s, ProtocolStep step, {bool joins = false}) => Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        for (final (i, r) in step.remedies.indexed) ...[
-          if (joins && i > 0)
-            JoinLabel(
-              step.taken,
-              key: ValueKey('group-$g-join-$i'),
-              onTap: () => setStep(
-                s,
-                (st) => st.copyWith(
-                  taken: switch (st.taken) {
-                    Taken.together => Taken.mixed,
-                    Taken.mixed => Taken.alternately,
-                    _ => Taken.together,
-                  },
-                ),
-              ),
-            ),
-          () {
-            final check = checkRemedy(r, products);
-            return RemedyChip(
-              key: ValueKey('group-$g-step-$s-chip-${r.key}'),
-              check: check,
-              onTap: () async {
-                if (check.holding != Holding.unclear) {
-                  await tapGuideRemedy(context, ref, check);
-                  return;
-                }
-                final name = await pickRemedyName(
-                  context,
-                  ref,
-                  written: r.written,
-                );
-                if (name == null) return;
-                setStep(
-                  s,
-                  (st) => st.copyWith(
-                    remedies: [
-                      for (final x in st.remedies)
-                        x.key == r.key ? x.settle(name) : x,
-                    ],
-                  ),
-                );
-              },
-            );
-          }(),
-        ],
-      ],
-    );
-
-    String written(ProtocolStep step) =>
-        step.remedies.map((r) => r.written).join(', ');
-
-    return Container(
-      key: ValueKey('group-$g'),
-      margin: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-      decoration: BoxDecoration(
-        color: colors.elevatedSurface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  g == 0 ? 'Remedies' : 'Or instead',
-                  style: PasTypography.caption.copyWith(
-                    color: colors.conclusionText,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (e.groups.length > 1)
-                IconButton(
-                  key: ValueKey('group-$g-remove'),
-                  tooltip: 'Remove this group',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.close, size: 18),
-                  onPressed: () => _setEnding(
-                    (n) => n.copyWith(groups: [...n.groups]..removeAt(g)),
-                  ),
-                ),
-            ],
-          ),
-          TextFormField(
-            key: ValueKey('group-$g-remedies-${e.id}-${e.groups.length}'),
-            initialValue: written(main),
-            decoration: const InputDecoration(
-              hintText: 'e.g. Spongia 30, Aconite 200C',
-            ),
-            onChanged: (v) =>
-                setStep(0, (st) => st.copyWith(remedies: read(v))),
-          ),
-          if (main.remedies.isNotEmpty) ...[
-            const SizedBox(height: PasSpacing.compact),
-            chips(0, main, joins: true),
-          ],
-          for (final (k, step) in ifs.indexed) ...[
-            const SizedBox(height: PasSpacing.compact),
-            Container(
-              key: ValueKey('group-$g-if-$k'),
-              padding: const EdgeInsets.all(PasSpacing.compact),
-              decoration: BoxDecoration(
-                color: colors.pageGround,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const IfTag(''),
-                      const SizedBox(width: PasSpacing.compact),
-                      Expanded(
-                        child: TextFormField(
-                          key: ValueKey(
-                            'group-$g-if-$k-when-${e.id}-${group.steps.length}',
-                          ),
-                          initialValue: step.onlyIf ?? '',
-                          decoration: const InputDecoration(
-                            hintText: 'e.g. pain',
-                            isDense: true,
-                          ),
-                          onChanged: (v) => setStep(
-                            k + 1,
-                            (st) => st.copyWith(onlyIf: () => v.trim()),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        key: ValueKey('group-$g-if-$k-remove'),
-                        tooltip: 'Remove',
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () => setGroup(
-                          (line) => line.copyWith(
-                            steps: [...line.steps]..removeAt(k + 1),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  TextFormField(
-                    key: ValueKey(
-                      'group-$g-if-$k-remedies-${e.id}-${group.steps.length}',
-                    ),
-                    initialValue: written(step),
-                    decoration: const InputDecoration(
-                      hintText: 'e.g. Bell 30',
-                      isDense: true,
-                    ),
-                    onChanged: (v) =>
-                        setStep(k + 1, (st) => st.copyWith(remedies: read(v))),
-                  ),
-                  if (step.remedies.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    chips(k + 1, step),
-                  ],
-                ],
-              ),
-            ),
-          ],
-          if (group.note != null || _opened.contains('${e.id}-note-$g'))
-            Padding(
-              padding: const EdgeInsets.only(top: PasSpacing.compact),
-              child: TextFormField(
-                key: ValueKey(
-                  'group-$g-instructions-${e.id}-${e.groups.length}',
-                ),
-                initialValue: group.note ?? '',
-                maxLines: null,
-                decoration: const InputDecoration(
-                  hintText: 'How to take these',
-                ),
-                onChanged: (v) =>
-                    setGroup((line) => line.copyWith(note: () => _orNull(v))),
-              ),
-            ),
-          Wrap(
-            children: [
-              TextButton(
-                key: ValueKey('group-$g-add-if'),
-                onPressed: () => setGroup(
-                  (line) => line.copyWith(
-                    steps: [
-                      if (line.steps.isEmpty) const ProtocolStep(remedies: []),
-                      ...line.steps,
-                      const ProtocolStep(remedies: [], onlyIf: ''),
-                    ],
-                  ),
-                ),
-                child: const Text('+ If…'),
-              ),
-              if (group.note == null && !_opened.contains('${e.id}-note-$g'))
-                TextButton(
-                  key: ValueKey('group-$g-add-instructions'),
-                  onPressed: () =>
-                      setState(() => _opened.add('${e.id}-note-$g')),
-                  child: const Text('+ Add instructions'),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
+    if (remove != true || !mounted) return;
+    _groups[endingId]!.removeAt(g).dispose();
+    _syncGroups(endingId);
   }
 
   Widget _field({

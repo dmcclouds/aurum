@@ -44,6 +44,8 @@ class RemedyNameField extends StatefulWidget {
   const RemedyNameField({
     required this.controller,
     required this.onDraft,
+    this.onName,
+    this.markOwned = false,
     this.ownNames = const [],
     this.makers = knownMakers,
     this.label = 'Remedy',
@@ -60,6 +62,13 @@ class RemedyNameField extends StatefulWidget {
   /// Called when a whole quick entry is chosen, so the form can fill the
   /// potency and maker as well as the name.
   final ValueChanged<ProductDraft> onDraft;
+
+  /// Called when a remedy name alone is chosen; without it, choosing a name
+  /// only fills the field.
+  final ValueChanged<String>? onName;
+
+  /// Ticks the names the user already has.
+  final bool markOwned;
   final List<String> ownNames;
   final List<String> makers;
   final String label;
@@ -128,7 +137,11 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
       optionsBuilder: (value) => _options(value.text),
       onSelected: (option) {
         final draft = option.draft;
-        if (draft != null) widget.onDraft(draft);
+        if (draft != null) {
+          widget.onDraft(draft);
+        } else {
+          widget.onName?.call(option.name);
+        }
       },
       fieldViewBuilder: (context, textController, focusNode, onSubmitted) =>
           PasTextField(
@@ -177,6 +190,7 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
                           Expanded(
                             child: Text(
                               option.label,
+                              key: ValueKey('suggestion-${option.label}'),
                               style: PasTypography.bodyStandard.copyWith(
                                 color: colors.evidenceText,
                                 fontWeight: option.draft != null
@@ -185,6 +199,16 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
                               ),
                             ),
                           ),
+                          if (widget.markOwned &&
+                              option.draft == null &&
+                              widget.ownNames.contains(option.name))
+                            Text(
+                              'You have it',
+                              style: PasTypography.caption.copyWith(
+                                color: colors.primaryAction,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                         ],
                       ),
                     ),

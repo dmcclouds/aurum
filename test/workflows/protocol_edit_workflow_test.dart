@@ -49,17 +49,44 @@ void main() {
     );
     expect(find.text('Rhus toxicodendron 30C'), findsOneWidget);
 
-    // A heading and a note for the only line.
-    await tapAndSettle(tester, find.byKey(const ValueKey('show-line-label-0')));
-    await enter(tester, fieldIn(const ValueKey('line-label-0')), 'Acute');
-    await tapAndSettle(tester, find.byKey(const ValueKey('show-line-note-0')));
+    // Instructions for the line.
+    await reveal(tester, find.byKey(const ValueKey('add-instructions-0')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('add-instructions-0')),
+    );
     await enter(
       tester,
       fieldIn(const ValueKey('line-note-0')),
       'Next line if no change in 2 days',
     );
 
-    // Another block of text, with a remedy in it.
+    // One line has no name and no ⋯; a second line brings both.
+    expect(find.byKey(const ValueKey('line-menu-0')), findsNothing);
+    await reveal(tester, find.byKey(const ValueKey('add-line')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
+    expect(find.text('1st line'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('line-menu-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-rename')));
+    // The rename dialog's field, the newest on screen.
+    await tester.enterText(find.byType(EditableText).last, 'Acute');
+    await tapAndSettle(tester, find.text('Save').last);
+    expect(find.text('Acute'), findsOneWidget);
+    // A name can be taken off again, back to "1st line".
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-unname')));
+    expect(find.text('Acute'), findsNothing);
+    expect(find.text('1st line'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-0')));
+    expect(find.byKey(const ValueKey('line-unname')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-rename')));
+    await tester.enterText(find.byType(EditableText).last, 'Acute');
+    await tapAndSettle(tester, find.text('Save').last);
+
+    // A written line takes more text, not If or Next.
+    expect(find.byKey(const ValueKey('add-if-0')), findsNothing);
+    await reveal(tester, find.byKey(const ValueKey('add-text-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('add-text-0')));
     await enter(
       tester,
