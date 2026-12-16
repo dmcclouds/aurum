@@ -57,6 +57,36 @@ void main() {
     await enter(tester, find.byType(PasSearchField), 'travel');
     await tapAndSettle(tester, find.byKey(const ValueKey('protocols-tagged')));
     expect(find.byKey(const ValueKey('tag-screen')), findsOneWidget);
+    await tapAndSettle(tester, find.byType(BackButton).first);
+
+    // And the other way: Protocols search for the tag offers its products.
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await enter(
+      tester,
+      find.byKey(const ValueKey('protocol-search')),
+      'travel',
+    );
+    expect(find.text('1 product tagged travel'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('products-tagged')));
+    expect(find.byKey(const ValueKey('tag-screen')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Inventory: a misspelled search shows the product under Close '
+      'matches', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveProducts([
+      testProduct('b', 'Bryonia alba', potency: '30C'),
+      testProduct('c', 'Sulphur', potency: '30C'),
+    ]);
+    await settle(tester);
+    await showProducts(tester);
+    await enter(tester, find.byType(PasSearchField), 'brionia');
+    expect(find.byKey(const ValueKey('close-matches')), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-b')), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-c')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-b')));
+    expect(find.text('Bryonia alba 30C'), findsWidgets);
     await app.close(tester);
   }, variant: ios);
 

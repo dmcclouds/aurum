@@ -119,7 +119,7 @@ double _bestMatch(String stem, List<String> words) {
   var best = 0.0;
   for (final word in words) {
     if (word.startsWith(stem) || _stem(word) == stem) return 3;
-    if (stem.length >= 4 && (_typo(stem, _stem(word)) || _typo(stem, word))) {
+    if (stem.length >= 4 && (isTypo(stem, _stem(word)) || isTypo(stem, word))) {
       best = 1.5;
     }
   }
@@ -137,7 +137,7 @@ bool _contains(List<String> words, List<String> phrase) => phrase.every(
 /// phrase whose words were all typed.
 List<List<List<String>>> _groupsFor(List<String> stems) {
   bool typed(String p) =>
-      stems.any((s) => s == p || (p.length >= 5 && _typo(s, p)));
+      stems.any((s) => s == p || (p.length >= 5 && isTypo(s, p)));
   return [
     for (final group in _relatedStems)
       if (group.any((phrase) => phrase.every(typed))) group,
@@ -183,44 +183,6 @@ String _stem(String word) {
     }
   }
   return word;
-}
-
-/// One letter wrong, missing, extra, or two swapped (two such for words of
-/// six letters or more): "stomak", "headahce".
-bool _typo(String a, String b) {
-  if (a == b) return false;
-  final allowed = a.length >= 6 ? 2 : 1;
-  if ((a.length - b.length).abs() > allowed) return false;
-  return _distance(a, b) <= allowed;
-}
-
-int _distance(String a, String b) {
-  final d = List.generate(a.length + 1, (_) => List.filled(b.length + 1, 0));
-  for (var i = 0; i <= a.length; i++) {
-    d[i][0] = i;
-  }
-  for (var j = 0; j <= b.length; j++) {
-    d[0][j] = j;
-  }
-  for (var i = 1; i <= a.length; i++) {
-    for (var j = 1; j <= b.length; j++) {
-      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-      var v = [
-        d[i - 1][j] + 1,
-        d[i][j - 1] + 1,
-        d[i - 1][j - 1] + cost,
-      ].reduce((x, y) => x < y ? x : y);
-      if (i > 1 &&
-          j > 1 &&
-          a[i - 1] == b[j - 2] &&
-          a[i - 2] == b[j - 1] &&
-          d[i - 2][j - 2] + 1 < v) {
-        v = d[i - 2][j - 2] + 1;
-      }
-      d[i][j] = v;
-    }
-  }
-  return d[a.length][b.length];
 }
 
 const _stopWords = {'a', 'an', 'the', 'for', 'of', 'and', 'or', 'with', 'my'};

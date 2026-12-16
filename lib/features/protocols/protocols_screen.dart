@@ -116,6 +116,20 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     ),
   );
 
+  /// The tag typed in the search, or chosen in Filter, that products
+  /// have, with how many: (tag, count). Null when none do.
+  (String, int)? _productTag(List<Product> products) {
+    final typed = _search.text.trim().toLowerCase();
+    for (final product in products) {
+      for (final t in product.tags) {
+        if (t.toLowerCase() == typed || _tags.contains(t)) {
+          return (t, products.where((p) => p.tags.contains(t)).length);
+        }
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
@@ -223,6 +237,29 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                             child: const Text('Clear'),
                           ),
                       ],
+                    ),
+                  ),
+                // A tag products share too: one quiet line to them, as
+                // Inventory offers a tag's protocols.
+                if (_productTag(products) case final tag?)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: PasSpacing.compact,
+                      ),
+                      child: TextButton.icon(
+                        key: const ValueKey('products-tagged'),
+                        onPressed: () =>
+                            context.push('/tag/${Uri.encodeComponent(tag.$1)}'),
+                        icon: const Icon(Icons.chevron_right, size: 18),
+                        iconAlignment: IconAlignment.end,
+                        label: Text(
+                          tag.$2 == 1
+                              ? '1 product tagged ${tag.$1}'
+                              : '${tag.$2} products tagged ${tag.$1}',
+                        ),
+                      ),
                     ),
                   ),
                 if (shown.isEmpty && close.isEmpty)

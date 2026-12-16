@@ -112,6 +112,44 @@ void main() {
     });
   });
 
+  group('misspelled search: close matches', () {
+    List<String> close(String query) => closeInventoryMatches(
+      products,
+      filter: InventoryFilter.empty.copyWith(query: query),
+      locations: tree,
+    ).map((p) => p.id).toList();
+
+    test('a typo in a name, or in its start, finds it as a close match', () {
+      expect(close('arnika'), ['1', '2', '5']);
+      expect(close('belladona'), ['4']);
+      expect(close('vomic'), isEmpty, reason: 'matches as typed: not close');
+      expect(close('nux vomika'), ['3']);
+      expect(close('bellad'), isEmpty, reason: 'matches as typed');
+      expect(close('belad'), ['4']);
+    });
+
+    test('a potency must be typed right; short words too', () {
+      expect(close('arnika 1m'), ['2']);
+      expect(close('arnika 2m'), isEmpty);
+      expect(close('nix'), isEmpty, reason: 'too short to guess at');
+    });
+
+    test('filters still apply', () {
+      final filter = InventoryFilter.empty.copyWith(
+        query: 'arnika',
+        tags: {'travel'},
+      );
+      expect(
+        closeInventoryMatches(
+          products,
+          filter: filter,
+          locations: tree,
+        ).map((p) => p.id),
+        ['5'],
+      );
+    });
+  });
+
   group('search and filters', () {
     test('a potency word must match a potency', () {
       expect(ids(const InventoryFilter(query: 'arnica 1m')), ['2']);

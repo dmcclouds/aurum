@@ -101,6 +101,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final all = ref.watch(productsProvider);
     final viewOnly = ref.watch(viewOnlyProvider);
     final visible = ref.watch(visibleProductsProvider);
+    final close = ref.watch(closeProductsProvider);
     final tree = ref.watch(locationTreeProvider);
 
     return Scaffold(
@@ -207,7 +208,31 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             _ViewBar(view: view),
             if (!_selecting) _ProtocolsTagged(filter: view.filter),
             Expanded(
-              child: visible.isEmpty
+              child: visible.isEmpty && close.isNotEmpty
+                  ? ListView(
+                      key: const ValueKey('inventory-close'),
+                      children: [
+                        const SectionLabel(
+                          'Close matches',
+                          key: ValueKey('close-matches'),
+                        ),
+                        CardList(
+                          children: [
+                            for (final product in close)
+                              ProductRow(
+                                key: ValueKey('product-${product.id}'),
+                                product: product,
+                                locations: tree,
+                                onTap: () =>
+                                    context.push('/product/${product.id}'),
+                                onLongPress: () =>
+                                    showProductMenu(context, ref, product),
+                              ),
+                          ],
+                        ),
+                      ],
+                    )
+                  : visible.isEmpty
                   ? _NoMatches(
                       onClear: () {
                         _search.clear();

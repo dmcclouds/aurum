@@ -126,7 +126,8 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('Finding things', [
     'Search by any mix of words: "arnica 1m", "kitchen boiron" or "out". '
-        'A potency in the search matches that potency exactly.',
+        'A potency in the search matches that potency exactly. A misspelled '
+        'name (Brionia) shows what it is close to under Close matches.',
     'With many remedies, the letters down the right of Remedies jump to '
         'that letter: tap one, or drag along them.',
     'Products can be sorted A to Z or Recently added, to check an import or '
@@ -226,8 +227,9 @@ const helpSections = <HelpSection>[
         'language model suggests protocols close in meaning; nothing leaves '
         'the phone. It only searches your own protocols.',
     'Tap a tag that protocols share to see everything with it: its '
-        'protocols and products on one page. Searching Inventory for such a '
-        'tag offers its protocols too.',
+        'protocols and products on one page. Search either tab for a tag: '
+        'Inventory offers its protocols, and Protocols its products, in one '
+        'line that opens that page.',
     'With Protocols on, a product’s page lists the protocols that use '
         'its remedy at its potency, or at any potency. Tap one to open it.',
     'Each remedy shows whether you have it: a tick for on hand, arrows for '

@@ -313,6 +313,17 @@ final visibleProductsProvider = Provider<List<Product>>((ref) {
       : visible;
 });
 
+/// Products a misspelled search finds ("Brionia"), when nothing matches as
+/// typed: shown as close matches.
+final closeProductsProvider = Provider<List<Product>>((ref) {
+  if (ref.watch(visibleProductsProvider).isNotEmpty) return const [];
+  return closeInventoryMatches(
+    ref.watch(productsProvider).value ?? const [],
+    filter: ref.watch(inventoryViewProvider).filter,
+    locations: ref.watch(locationTreeProvider),
+  );
+});
+
 // ------------------------------------------------------------ entry defaults
 
 /// What the last product added had, so the next one starts the same way:

@@ -144,6 +144,7 @@ List<Product> applyInventoryFilter(
   Iterable<Product> products, {
   required InventoryFilter filter,
   required LocationTree locations,
+  bool typos = false,
 }) {
   final words = filter.query.trim().isEmpty
       ? const <String>[]
@@ -191,13 +192,48 @@ List<Product> applyInventoryFilter(
     if (filter.tags.isNotEmpty && !product.tags.any(filter.tags.contains)) {
       return false;
     }
-    return words.every((word) => _wordMatches(word, product, locations));
+    return words.every(
+      (word) => _wordMatches(word, product, locations, typos: typos),
+    );
   }
 
   return products.where(matches).toList()..sort(byName);
 }
 
-bool _wordMatches(String word, Product product, LocationTree locations) {
+/// Products a search with a misspelling finds ("Brionia" for Bryonia):
+/// every word matches, one or more only within a typo, under the same
+/// filters. Shown apart from what matches as typed, as close matches.
+List<Product> closeInventoryMatches(
+  Iterable<Product> products, {
+  required InventoryFilter filter,
+  required LocationTree locations,
+}) {
+  if (filter.query.trim().isEmpty) return const [];
+  final exact = {
+    for (final p in applyInventoryFilter(
+      products,
+      filter: filter,
+      locations: locations,
+    ))
+      p.id,
+  };
+  return [
+    for (final p in applyInventoryFilter(
+      products,
+      filter: filter,
+      locations: locations,
+      typos: true,
+    ))
+      if (!exact.contains(p.id)) p,
+  ];
+}
+
+bool _wordMatches(
+  String word,
+  Product product,
+  LocationTree locations, {
+  bool typos = false,
+}) {
   final potency = Potency.tryParse(word);
   if (potency != null) {
     return product.potencies.contains(potency);
@@ -222,7 +258,22 @@ bool _wordMatches(String word, Product product, LocationTree locations) {
       ...locations.pathTo(id).map((l) => l.name),
     if (product.isOut) 'out',
   ];
-  return haystack.any((text) => wordsOf(text).any((w) => w.startsWith(key)));
+  return haystack.any(
+    (text) => wordsOf(text).any(
+      (w) =>
+          w.startsWith(key) ||
+          // A misspelling, of the word or of its start: "brionia",
+          // "brion" for Bryonia. Short words must be typed right.
+          (typos &&
+              key.length >= 4 &&
+              (isTypo(key, w) ||
+                  // Its start, a letter shorter or longer as well:
+                  // "belad" is the start of Belladonna less one l.
+                  [key.length - 1, key.length, key.length + 1].any(
+                    (n) => n < w.length && isTypo(key, w.substring(0, n)),
+                  ))),
+    ),
+  );
 }
 
 /// Recently added first: newest by when it was added, then A to Z, so
