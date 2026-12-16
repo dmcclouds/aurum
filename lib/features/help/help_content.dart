@@ -192,7 +192,7 @@ const helpSections = <HelpSection>[
     'A protocol is your own record of remedies for a condition. Aurum keeps '
         'what you enter and checks it against your inventory. It never '
         'suggests one.',
-    'Tap + on the Protocols tab and choose New protocol. Say what it is for, then add remedies as in '
+    'Tap + on the Protocols tab and choose New protocol. Add its condition, then add remedies as in '
         'Add: "bry 30" is Bryonia alba 30C. How often takes any words; the '
         'chips only fill it in.',
     'A potency written as a number alone reads as C: 200 is 200C. If it '

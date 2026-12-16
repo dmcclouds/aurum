@@ -95,7 +95,7 @@ Future<void> startNewGuide(BuildContext context, WidgetRef ref) async {
   final title = await askText(
     context,
     title: 'New guide',
-    hint: 'What it is for, e.g. Cough',
+    hint: 'e.g. Cough',
     action: 'Next',
   );
   if (title == null || title.trim().isEmpty || !context.mounted) return;

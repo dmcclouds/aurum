@@ -9,7 +9,7 @@ import 'text_normalize.dart';
 
 /// What a spreadsheet column can be imported as.
 enum ProtocolField {
-  condition('For'),
+  condition('Condition'),
   name('Name'),
   alsoCalled('Also called'),
   line('Line'),
@@ -26,7 +26,7 @@ enum ProtocolField {
 
   /// How each field is described where columns are matched.
   String get description => switch (this) {
-    condition => 'What it is for',
+    condition => 'What it is for, e.g. Fever',
     name => 'Tells protocols for one condition apart',
     alsoCalled => 'Other names it goes by, for search',
     line => 'Which line a row belongs to (1st, 2nd…)',

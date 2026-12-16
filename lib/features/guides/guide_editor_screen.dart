@@ -264,7 +264,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         if (isRoot) ...[
           _field(
             key: const ValueKey('guide-title'),
-            label: 'For',
+            label: 'Title',
             initial: draft.title,
             hint: 'e.g. Cough',
             onChanged: (v) => _update((g) => g.copyWith(title: v)),

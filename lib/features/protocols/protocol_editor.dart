@@ -267,7 +267,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   Future<void> _save() async {
     final conditions = _split(_condition.text);
     if (conditions.isEmpty) {
-      setState(() => _conditionError = 'Say what it is for, e.g. Fever.');
+      setState(() => _conditionError = 'Add a condition, e.g. Fever.');
       return;
     }
     final lines = [
@@ -413,7 +413,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                           _touch();
                         },
                         decoration: InputDecoration(
-                          labelText: 'For',
+                          labelText: 'Condition',
                           hintText: 'e.g. Fever',
                           errorText: _conditionError,
                         ),
@@ -429,6 +429,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Name (optional)',
                       hintText: 'e.g. Banerji, Dr. Lee, My notes',
+                      helperText: 'Tells protocols for one condition apart',
                     ),
                   ),
                   const SizedBox(height: PasSpacing.comfortable),

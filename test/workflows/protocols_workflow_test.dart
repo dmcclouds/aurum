@@ -104,7 +104,7 @@ void main() {
 
     // For is required.
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
-    expect(find.text('Say what it is for, e.g. Fever.'), findsOneWidget);
+    expect(find.text('Add a condition, e.g. Fever.'), findsOneWidget);
 
     await enter(tester, fieldIn(const ValueKey('protocol-for')), 'Fever');
     // "bell" could be Belladonna or Bellis perennis: a suggestion settles
