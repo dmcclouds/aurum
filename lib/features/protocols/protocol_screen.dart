@@ -842,11 +842,7 @@ class _StepView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final join = switch (step.taken) {
-      Taken.alternately => '⇄ alternately',
-      Taken.together => '+ together',
-      Taken.unstated => '·',
-    };
+    final join = takenJoin(step.taken);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -860,7 +856,7 @@ class _StepView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                'Only if ${step.onlyIf}',
+                'If ${step.onlyIf}',
                 style: PasTypography.caption.copyWith(
                   color: colors.evidenceText,
                   fontWeight: FontWeight.w600,

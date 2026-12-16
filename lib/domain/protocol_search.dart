@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'guide.dart';
 import 'protocol.dart';
 import 'text_normalize.dart';
 
@@ -49,15 +50,69 @@ bool sameCondition(Protocol a, Protocol b) {
 String _normName(String s) => s.trim().toLowerCase();
 
 ProtocolSearch searchProtocols(List<Protocol> protocols, String query) {
+  final (matches, close) = _search(
+    protocols,
+    query,
+    (protocol) => _wordsOf(protocol, alsoCalledFor(protocol, protocols)),
+  );
+  return ProtocolSearch(matches, close);
+}
+
+/// What a search of the user's guides found, as [ProtocolSearch]: every
+/// word typed found in what they ask, their answers, where they lead
+/// (remedies, a condition, notes), title and tags; then close matches.
+@immutable
+class GuideSearch {
+  const GuideSearch(this.matches, this.close);
+
+  final List<Guide> matches;
+  final List<Guide> close;
+}
+
+GuideSearch searchGuides(List<Guide> guides, String query) {
+  final (matches, close) = _search(guides, query, guideWords);
+  return GuideSearch(matches, close);
+}
+
+/// Every word of [g] that search looks through.
+List<String> guideWords(Guide g) => wordsOf(
+  [
+    g.title,
+    ...g.tags,
+    for (final q in g.questions) ...[
+      q.text,
+      ?q.hint,
+      for (final a in q.answers) a.label,
+    ],
+    for (final e in g.endings) ...[
+      ?e.title,
+      ?e.condition,
+      ?e.note,
+      for (final line in e.groups) ...[
+        ?line.note,
+        for (final step in line.steps) ...[
+          ?step.onlyIf,
+          for (final remedy in step.remedies) ...[remedy.label, remedy.written],
+        ],
+      ],
+    ],
+  ].join(' '),
+);
+
+(List<T>, List<T>) _search<T>(
+  List<T> items,
+  String query,
+  List<String> Function(T) wordsOfItem,
+) {
   final terms = wordsOf(query).where((w) => !_stopWords.contains(w)).toList();
-  if (terms.isEmpty) return ProtocolSearch(protocols, const []);
+  if (terms.isEmpty) return (items, <T>[]);
   final stems = terms.map(_stem).toList();
   final groups = _groupsFor(stems);
 
-  final matches = <Protocol>[];
-  final close = <(Protocol, double)>[];
-  for (final protocol in protocols) {
-    final words = _wordsOf(protocol, alsoCalledFor(protocol, protocols));
+  final matches = <T>[];
+  final close = <(T, double)>[];
+  for (final item in items) {
+    final words = wordsOfItem(item);
     var all = true;
     var score = 0.0;
     var covered = 0;
@@ -68,7 +123,7 @@ ProtocolSearch searchProtocols(List<Protocol> protocols, String query) {
       score += s;
     }
     if (all) {
-      matches.add(protocol);
+      matches.add(item);
       continue;
     }
     // Words that mean much the same: "muscle aches" finds "sore muscles".
@@ -78,10 +133,10 @@ ProtocolSearch searchProtocols(List<Protocol> protocols, String query) {
         covered = stems.length;
       }
     }
-    if (covered == stems.length && score > 0) close.add((protocol, score));
+    if (covered == stems.length && score > 0) close.add((item, score));
   }
   close.sort((a, b) => b.$2.compareTo(a.$2));
-  return ProtocolSearch(matches, [for (final (p, _) in close) p]);
+  return (matches, [for (final (p, _) in close) p]);
 }
 
 /// What [p] is about, briefly, for comparing meaning on the device: what

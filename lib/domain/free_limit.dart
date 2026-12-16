@@ -18,6 +18,14 @@ int productsAllowedToAdd({
   return requested < room ? requested : room;
 }
 
+/// Guides kept without Pro: one, to make and try. Like protocols, existing
+/// guides are never locked: only adding more is held back.
+const freeGuideLimit = 1;
+
+/// Whether a new guide can be added now.
+bool canAddGuide({required int currentCount, required bool unlocked}) =>
+    unlocked || currentCount < freeGuideLimit;
+
 /// Protocols kept without Pro. Like products, existing
 /// protocols are never locked: only adding more is held back.
 const freeProtocolLimit = 2;

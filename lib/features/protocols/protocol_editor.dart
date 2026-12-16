@@ -806,11 +806,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
           SegmentedButton<Taken>(
             key: ValueKey('taken-$id'),
             segments: const [
-              ButtonSegment(value: Taken.together, label: Text('Together')),
-              ButtonSegment(
-                value: Taken.alternately,
-                label: Text('Alternately'),
-              ),
+              ButtonSegment(value: Taken.together, label: Text('And')),
+              ButtonSegment(value: Taken.mixed, label: Text('Mixed')),
+              ButtonSegment(value: Taken.alternately, label: Text('Alternate')),
             ],
             selected: {if (step.taken != Taken.unstated) step.taken},
             emptySelectionAllowed: step.taken == Taken.unstated,
@@ -848,7 +846,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
           ],
         ),
         if (step.showDose) optional('Dose', step.dose, 'dose'),
-        if (step.showOnlyIf) optional('Only if…', step.onlyIf, 'only-if'),
+        if (step.showOnlyIf) optional('If…', step.onlyIf, 'only-if'),
         if (step.showNote) optional('Note', step.note, 'note'),
         Wrap(
           children: [
@@ -862,7 +860,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
               TextButton(
                 key: ValueKey('show-only-if-$id'),
                 onPressed: () => setState(() => step.showOnlyIf = true),
-                child: const Text('+ Only if…'),
+                child: const Text('+ If…'),
               ),
             if (!step.showNote)
               TextButton(

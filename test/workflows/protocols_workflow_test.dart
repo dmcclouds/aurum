@@ -154,7 +154,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('two remedies in a step: Together or Alternately', (
+  testWidgets('two remedies in a step: And, Mixed or Alternate', (
     tester,
   ) async {
     final app = await launchWithProtocols(tester);
@@ -170,7 +170,9 @@ void main() {
       'rhus tox 30',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
-    await tapAndSettle(tester, find.text('Alternately'));
+    expect(find.text('And'), findsOneWidget);
+    expect(find.text('Mixed'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Alternate'));
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     final step = (await app.repo.protocols()).single.lines.single.steps.single;
@@ -179,7 +181,7 @@ void main() {
       'Bryonia alba 30C',
       'Rhus toxicodendron 30C',
     ]);
-    expect(find.text('⇄ alternately'), findsOneWidget);
+    expect(find.text('⇄ alternate'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

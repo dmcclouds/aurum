@@ -269,9 +269,21 @@ class ProtocolLine {
   );
 }
 
-/// How the remedies of one step are taken. [unstated] when a source lists
-/// several without saying ("Bry 30, Rhus tox 30"): Aurum does not guess.
-enum Taken { together, alternately, unstated }
+/// How the remedies of one step are taken: both ([together], shown "and"),
+/// combined in one dose ([mixed]), or one then the other ([alternately]).
+/// [unstated] when a source lists several without saying ("Bry 30, Rhus
+/// tox 30"): Aurum does not guess. An older version reads [mixed] as
+/// [together].
+enum Taken { together, mixed, alternately, unstated }
+
+/// What shows between two remedies of a step: "and", "mixed",
+/// "alternate", or a dot when the source did not say.
+String takenJoin(Taken taken) => switch (taken) {
+  Taken.together => 'and',
+  Taken.mixed => 'mixed',
+  Taken.alternately => '⇄ alternate',
+  Taken.unstated => '·',
+};
 
 /// One step: one remedy, or several taken together or alternately, with how
 /// often. How often, the dose and when are the user's own words: protocols
@@ -354,6 +366,7 @@ class ProtocolStep {
     ],
     taken: switch (json['taken']) {
       'alternately' => Taken.alternately,
+      'mixed' => Taken.mixed,
       'unstated' => Taken.unstated,
       _ => Taken.together,
     },

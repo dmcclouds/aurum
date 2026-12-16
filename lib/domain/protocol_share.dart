@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'guide.dart';
 import 'protocol.dart';
 
 /// The extension of a file of protocols one person sends another
@@ -14,21 +15,66 @@ const _version = 1;
 /// [protocols] as a file to send: what each says, without what is the
 /// sender's own (tags, favorites) or their record ids and dates.
 String encodeSharedProtocols(List<Protocol> protocols) =>
-    const JsonEncoder.withIndent(' ').convert({
-      'kind': _kind,
-      'version': _version,
-      'protocols': [
-        for (final p in protocols)
-          {
-            ...p.toJson()
-              ..remove('id')
-              ..remove('tags')
-              ..remove('favorite')
-              ..remove('createdAt')
-              ..remove('updatedAt'),
-          },
-      ],
-    });
+    encodeShared(protocols: protocols);
+
+/// [protocols] and [guides] as one file to send, as
+/// [encodeSharedProtocols]. A guide goes with the protocols it opens (pass
+/// them in [protocols]) so it never leads to nothing on the other phone.
+/// An older version reads the protocols and passes over the guides.
+String encodeShared({
+  List<Protocol> protocols = const [],
+  List<Guide> guides = const [],
+}) {
+  Map<String, Object?> bare(Map<String, Object?> json) => json
+    ..remove('id')
+    ..remove('tags')
+    ..remove('favorite')
+    ..remove('createdAt')
+    ..remove('updatedAt');
+  return const JsonEncoder.withIndent(' ').convert({
+    'kind': _kind,
+    'version': _version,
+    'protocols': [for (final p in protocols) bare(p.toJson())],
+    if (guides.isNotEmpty) 'guides': [for (final g in guides) bare(g.toJson())],
+  });
+}
+
+/// What a shared file holds: its protocols and guides.
+typedef SharedItems = ({List<Protocol> protocols, List<Guide> guides});
+
+/// The protocols and guides in a file someone sent, as
+/// [decodeSharedProtocols]; null when it is not an Aurum file.
+SharedItems? decodeShared(
+  String text, {
+  required String Function() newId,
+  required DateTime now,
+}) {
+  final protocols = decodeSharedProtocols(text, newId: newId, now: now);
+  if (protocols == null) return null;
+  final json = jsonDecode(text) as Map<String, Object?>;
+  final stamp = now.toUtc().toIso8601String();
+  final guides = <Guide>[];
+  final list = json['guides'];
+  if (list is List) {
+    for (final item in list) {
+      if (item is! Map<String, Object?>) continue;
+      try {
+        final g = Guide.fromJson({
+          ...item,
+          'id': newId(),
+          'tags': const <String>[],
+          'favorite': false,
+          'createdAt': stamp,
+          'updatedAt': stamp,
+        });
+        if (g.title.isNotEmpty) guides.add(g);
+      } on Object {
+        continue;
+      }
+    }
+  }
+  return (protocols: protocols, guides: guides);
+}
 
 /// The protocols in a file someone sent, each with a new id from [newId]
 /// and dated [now], or null when it is not an Aurum protocols file.
@@ -47,7 +93,7 @@ List<Protocol>? decodeSharedProtocols(
     return null;
   }
   if (json is! Map<String, Object?> || json['kind'] != _kind) return null;
-  final list = json['protocols'];
+  final list = json['protocols'] ?? const <Object?>[];
   if (list is! List) return null;
   final stamp = now.toUtc().toIso8601String();
   final protocols = <Protocol>[];
@@ -72,10 +118,18 @@ List<Protocol>? decodeSharedProtocols(
 }
 
 /// A file name for [protocols]: the condition of one ("Fever.aurum"), else
-/// "Protocols.aurum".
-String sharedFileName(List<Protocol> protocols) {
+/// "Protocols.aurum". With [guides], the title of one ("Cough.aurum"), else
+/// "Guides.aurum".
+String sharedFileName(
+  List<Protocol> protocols, {
+  List<Guide> guides = const [],
+}) {
   final conditions = {for (final p in protocols) p.condition};
-  final name = conditions.length == 1 ? conditions.single : 'Protocols';
+  final name = guides.isNotEmpty
+      ? (guides.length == 1 ? guides.single.title : 'Guides')
+      : conditions.length == 1
+      ? conditions.single
+      : 'Protocols';
   final safe = name.replaceAll(RegExp(r'[^\w\- ]+'), '').trim();
   return '${safe.isEmpty ? 'Protocols' : safe}.$sharedFileExtension';
 }

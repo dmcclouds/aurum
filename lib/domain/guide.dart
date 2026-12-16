@@ -1,0 +1,518 @@
+import 'package:meta/meta.dart';
+
+import 'protocol.dart';
+
+/// A guide the user writes: their own questions, each answer leading to
+/// another question or to an ending, so anyone on the inventory can walk it
+/// quickly when it matters. Aurum ships none and never suggests one; it
+/// stores what the user wrote, runs it, and checks its remedies against
+/// their inventory.
+///
+/// A tree of [nodes] from [rootId]. Each question is reached from one place
+/// only; an ending may be reached from several ("Same ending as"), which is
+/// why nodes are kept by id rather than nested. Only endings are shared, so
+/// a guide can never loop.
+@immutable
+class Guide {
+  const Guide({
+    required this.id,
+    required this.title,
+    required this.rootId,
+    required this.nodes,
+    required this.createdAt,
+    required this.updatedAt,
+    this.tags = const [],
+    this.favorite = false,
+  });
+
+  /// A new guide for [title]: one question, answered Yes or No, with
+  /// nothing after either yet.
+  factory Guide.start({
+    required String id,
+    required String title,
+    required String Function() newId,
+    required DateTime now,
+    String question = '',
+  }) {
+    final root = GuideQuestion.yesNo(newId(), question);
+    return Guide(
+      id: id,
+      title: title,
+      rootId: root.id,
+      nodes: {root.id: root},
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  final String id;
+
+  /// What it is for ("Cough"). Search and the list use it.
+  final String title;
+  final String rootId;
+  final Map<String, GuideNode> nodes;
+  final List<String> tags;
+  final bool favorite;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  GuideNode? node(String id) => nodes[id];
+  GuideQuestion? get root => switch (nodes[rootId]) {
+    final GuideQuestion q => q,
+    _ => null,
+  };
+
+  /// Every node reachable from the root, root first, each once.
+  List<GuideNode> get reachable {
+    final seen = <String>{};
+    final out = <GuideNode>[];
+    void visit(String? id) {
+      if (id == null || !seen.add(id)) return;
+      final node = nodes[id];
+      if (node == null) return;
+      out.add(node);
+      if (node is GuideQuestion) {
+        for (final answer in node.answers) {
+          visit(answer.next);
+        }
+      }
+    }
+
+    visit(rootId);
+    return out;
+  }
+
+  List<GuideQuestion> get questions => [
+    for (final n in reachable)
+      if (n is GuideQuestion) n,
+  ];
+
+  List<GuideEnding> get endings => [
+    for (final n in reachable)
+      if (n is GuideEnding) n,
+  ];
+
+  /// Answers with nothing after them yet: what is left to fill in.
+  int get unfinished => [
+    for (final q in questions)
+      for (final a in q.answers)
+        if (a.next == null) a,
+  ].length;
+
+  /// Every remedy in its endings, each once.
+  List<StepRemedy> get remedies {
+    final seen = <String>{};
+    return [
+      for (final ending in endings)
+        for (final line in ending.groups)
+          for (final step in line.steps)
+            for (final remedy in step.remedies)
+              if (seen.add(remedy.key)) remedy,
+    ];
+  }
+
+  /// The conditions whose protocols its endings open ("Chest cold").
+  List<String> get linkedConditions {
+    final seen = <String>{};
+    return [
+      for (final ending in endings)
+        if (ending.condition case final String c)
+          if (seen.add(c.toLowerCase())) c,
+    ];
+  }
+
+  /// Where [nodeId] is reached from: each (question, answer index) whose
+  /// answer leads to it. One for a question; one or more for an ending.
+  List<(GuideQuestion, int)> usesOf(String nodeId) => [
+    for (final q in questions)
+      for (final (i, a) in q.answers.indexed)
+        if (a.next == nodeId) (q, i),
+  ];
+
+  /// The answers that lead from the root to [nodeId], in order: the trail
+  /// shown above it ("Dry and barking › Yes"). The first way there, for an
+  /// ending reached several ways. Empty for the root, null when [nodeId]
+  /// is not in the guide.
+  List<(GuideQuestion, int)>? pathTo(String nodeId) {
+    if (nodeId == rootId) return const [];
+    List<(GuideQuestion, int)>? search(String id, Set<String> seen) {
+      if (!seen.add(id)) return null;
+      final node = nodes[id];
+      if (node is! GuideQuestion) return null;
+      for (final (i, a) in node.answers.indexed) {
+        final next = a.next;
+        if (next == null) continue;
+        if (next == nodeId) return [(node, i)];
+        final rest = search(next, seen);
+        if (rest != null) return [(node, i), ...rest];
+      }
+      return null;
+    }
+
+    return search(rootId, {});
+  }
+
+  /// This guide with [node] in place of the node of the same id, or added.
+  Guide withNode(GuideNode node) => copyWith(nodes: {...nodes, node.id: node});
+
+  /// Answer [index] of [questionId] leading to [next] (null: nothing yet).
+  /// What it led to before, if nothing else reaches it, is removed.
+  Guide setNext(String questionId, int index, String? next) {
+    final q = nodes[questionId];
+    if (q is! GuideQuestion) return this;
+    return withNode(
+      q.withAnswer(index, q.answers[index].copyWith(next: next)),
+    ).tidied();
+  }
+
+  /// Answer [index] of [questionId] leading to a new [node] of its own.
+  Guide addAfter(String questionId, int index, GuideNode node) =>
+      withNode(node).setNext(questionId, index, node.id);
+
+  /// A copy of [nodeId] and everything after it, with new ids, and the id
+  /// of the copy. Endings it reaches are copied too, so the copy is its
+  /// own: changing it changes nothing else.
+  (Guide, String) copyOf(String nodeId, String Function() newId) {
+    final ids = <String, String>{};
+    final added = <String, GuideNode>{};
+    String copy(String id) {
+      final done = ids[id];
+      if (done != null) return done;
+      final node = nodes[id]!;
+      final fresh = newId();
+      ids[id] = fresh;
+      added[fresh] = switch (node) {
+        final GuideQuestion q => q.copyWith(
+          id: fresh,
+          answers: [
+            for (final a in q.answers)
+              a.next == null || nodes[a.next] == null
+                  ? a
+                  : a.copyWith(next: copy(a.next!)),
+          ],
+        ),
+        final GuideEnding e => e.copyWith(id: fresh),
+      };
+      return fresh;
+    }
+
+    final top = copy(nodeId);
+    return (copyWith(nodes: {...nodes, ...added}), top);
+  }
+
+  /// Answer [index] of [questionId] given its own copy of the ending it
+  /// shares with other answers ("Unlink").
+  Guide unlink(String questionId, int index, String Function() newId) {
+    final q = nodes[questionId];
+    if (q is! GuideQuestion) return this;
+    final next = q.answers[index].next;
+    if (next == null || nodes[next] is! GuideEnding) return this;
+    final (copied, id) = copyOf(next, newId);
+    return copied.setNext(questionId, index, id);
+  }
+
+  /// Without nodes nothing reaches any more.
+  Guide tidied() {
+    final keep = {for (final n in reachable) n.id};
+    if (keep.length == nodes.length) return this;
+    return copyWith(
+      nodes: {
+        for (final e in nodes.entries)
+          if (keep.contains(e.key)) e.key: e.value,
+      },
+    );
+  }
+
+  Guide copyWith({
+    String? title,
+    String? rootId,
+    Map<String, GuideNode>? nodes,
+    List<String>? tags,
+    bool? favorite,
+    DateTime? updatedAt,
+  }) => Guide(
+    id: id,
+    title: title ?? this.title,
+    rootId: rootId ?? this.rootId,
+    nodes: nodes ?? this.nodes,
+    tags: tags ?? this.tags,
+    favorite: favorite ?? this.favorite,
+    createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'rootId': rootId,
+    'nodes': [for (final n in reachable) n.toJson()],
+    'tags': tags,
+    if (favorite) 'favorite': true,
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
+  };
+
+  /// Reads a stored guide. Lenient: unknown fields are ignored, a node that
+  /// does not read is left out, and an answer leading to a missing node
+  /// shows as not filled in yet.
+  static Guide fromJson(Map<String, Object?> json) {
+    final created = _date(json['createdAt']) ?? DateTime.utc(2026);
+    final nodes = <String, GuideNode>{};
+    for (final raw in _maps(json['nodes'])) {
+      final node = GuideNode.fromJson(raw);
+      if (node != null) nodes[node.id] = node;
+    }
+    var rootId = _text(json['rootId']) ?? '';
+    if (nodes[rootId] is! GuideQuestion) {
+      final root = GuideQuestion.yesNo(rootId.isEmpty ? 'root' : rootId, '');
+      rootId = root.id;
+      nodes[rootId] = root;
+    }
+    return Guide(
+      id: json['id']! as String,
+      title: _text(json['title']) ?? '',
+      rootId: rootId,
+      nodes: {
+        for (final e in nodes.entries)
+          e.key: switch (e.value) {
+            final GuideQuestion q => q.copyWith(
+              answers: [
+                for (final a in q.answers)
+                  a.next != null && !nodes.containsKey(a.next)
+                      ? a.copyWith(next: null)
+                      : a,
+              ],
+            ),
+            final GuideEnding end => end,
+          },
+      },
+      tags: _strings(json['tags']),
+      favorite: json['favorite'] == true,
+      createdAt: created,
+      updatedAt: _date(json['updatedAt']) ?? created,
+    );
+  }
+}
+
+/// A question or an ending.
+@immutable
+sealed class GuideNode {
+  const GuideNode(this.id);
+
+  final String id;
+
+  Map<String, Object?> toJson();
+
+  static GuideNode? fromJson(Map<String, Object?> json) {
+    final id = _text(json['id']);
+    if (id == null) return null;
+    return switch (json['type']) {
+      'question' => GuideQuestion.fromJson(id, json),
+      'ending' => GuideEnding.fromJson(id, json),
+      _ => null,
+    };
+  }
+}
+
+/// Answers a question can have: two at least, five at most, so each stays
+/// a big button.
+const minAnswers = 2;
+const maxAnswers = 5;
+
+/// One question and its answers, in the author's words.
+@immutable
+class GuideQuestion extends GuideNode {
+  const GuideQuestion({
+    required String id,
+    required this.text,
+    required this.answers,
+    this.hint,
+  }) : super(id);
+
+  /// A new question answered Yes or No, nothing after either yet.
+  const GuideQuestion.yesNo(String id, String text)
+    : this(
+        id: id,
+        text: text,
+        answers: const [
+          GuideAnswer(label: 'Yes'),
+          GuideAnswer(label: 'No'),
+        ],
+      );
+
+  /// "What is the cough like?"
+  final String text;
+
+  /// "Listen for a moment before choosing."
+  final String? hint;
+  final List<GuideAnswer> answers;
+
+  bool get canAddAnswer => answers.length < maxAnswers;
+  bool get canRemoveAnswer => answers.length > minAnswers;
+
+  GuideQuestion withAnswer(int index, GuideAnswer answer) => copyWith(
+    answers: [for (final (i, a) in answers.indexed) i == index ? answer : a],
+  );
+
+  GuideQuestion copyWith({
+    String? id,
+    String? text,
+    String? Function()? hint,
+    List<GuideAnswer>? answers,
+  }) => GuideQuestion(
+    id: id ?? this.id,
+    text: text ?? this.text,
+    hint: hint == null ? this.hint : hint(),
+    answers: answers ?? this.answers,
+  );
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'question',
+    'id': id,
+    'text': text,
+    'hint': hint,
+    'answers': [for (final a in answers) a.toJson()],
+  };
+
+  static GuideQuestion fromJson(String id, Map<String, Object?> json) {
+    final answers = [
+      for (final a in _maps(json['answers'])) GuideAnswer.fromJson(a),
+    ];
+    return GuideQuestion(
+      id: id,
+      text: _text(json['text']) ?? '',
+      hint: _text(json['hint']),
+      answers: answers.length >= minAnswers
+          ? answers
+          : [
+              ...answers,
+              for (var i = answers.length; i < minAnswers; i++)
+                GuideAnswer(label: i == 0 ? 'Yes' : 'No'),
+            ],
+    );
+  }
+}
+
+/// One answer: its words, and the node it leads to (null: nothing yet).
+@immutable
+class GuideAnswer {
+  const GuideAnswer({required this.label, this.next});
+
+  final String label;
+  final String? next;
+
+  GuideAnswer copyWith({String? label, Object? next = _keep}) => GuideAnswer(
+    label: label ?? this.label,
+    next: identical(next, _keep) ? this.next : next as String?,
+  );
+
+  Map<String, Object?> toJson() => {'label': label, 'next': next};
+
+  static GuideAnswer fromJson(Map<String, Object?> json) =>
+      GuideAnswer(label: _text(json['label']) ?? '', next: _text(json['next']));
+}
+
+const _keep = Object();
+
+/// Where a guide leads: a condition's protocols, or remedies, never both;
+/// with a note either way. Neither is a note alone ("Call the doctor").
+///
+/// Remedies come in [groups], each an alternative ("or instead"): one
+/// protocol line each, its first step the remedies taken (and, mixed or
+/// alternately), any further steps remedies taken only "If" something
+/// applies, and its note how to take the group.
+@immutable
+class GuideEnding extends GuideNode {
+  const GuideEnding({
+    required String id,
+    this.title,
+    this.condition,
+    this.groups = const [],
+    this.note,
+  }) : super(id);
+
+  /// "Croupy cough".
+  final String? title;
+
+  /// The condition whose protocols it opens ("Chest cold"): all of them,
+  /// kept current, so the protocols stay the one place they are written.
+  final String? condition;
+  final List<ProtocolLine> groups;
+
+  /// For the whole ending: "Steam in the bathroom helps either way."
+  final String? note;
+
+  bool get leadsToProtocols => condition != null;
+
+  /// Every remedy, each once.
+  List<StepRemedy> get remedies {
+    final seen = <String>{};
+    return [
+      for (final line in groups)
+        for (final step in line.steps)
+          for (final remedy in step.remedies)
+            if (seen.add(remedy.key)) remedy,
+    ];
+  }
+
+  GuideEnding copyWith({
+    String? id,
+    String? Function()? title,
+    String? Function()? condition,
+    List<ProtocolLine>? groups,
+    String? Function()? note,
+  }) => GuideEnding(
+    id: id ?? this.id,
+    title: title == null ? this.title : title(),
+    condition: condition == null ? this.condition : condition(),
+    groups: groups ?? this.groups,
+    note: note == null ? this.note : note(),
+  );
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'ending',
+    'id': id,
+    'title': title,
+    'condition': condition,
+    'groups': [for (final g in groups) g.toJson()],
+    'note': note,
+  };
+
+  static GuideEnding fromJson(String id, Map<String, Object?> json) {
+    final condition = _text(json['condition']);
+    return GuideEnding(
+      id: id,
+      title: _text(json['title']),
+      condition: condition,
+      groups: condition != null
+          ? const []
+          : [for (final g in _maps(json['groups'])) ProtocolLine.fromJson(g)],
+      note: _text(json['note']),
+    );
+  }
+}
+
+String? _text(Object? value) {
+  if (value is! String) return null;
+  final trimmed = value.trim();
+  return trimmed.isEmpty ? null : trimmed;
+}
+
+List<String> _strings(Object? value) => value is List
+    ? [
+        for (final item in value)
+          if (_text(item) case final String text) text,
+      ]
+    : const [];
+
+List<Map<String, Object?>> _maps(Object? value) => value is List
+    ? [
+        for (final item in value)
+          if (item is Map) item.cast<String, Object?>(),
+      ]
+    : const [];
+
+DateTime? _date(Object? value) =>
+    value is String ? DateTime.tryParse(value)?.toUtc() : null;
