@@ -42,23 +42,35 @@ class ProtocolService {
     await _repo.saveProtocol(protocol.copyWith(updatedAt: _repo.now().toUtc()));
   }
 
-  /// Adds [protocols] (an import, or one shared with the user), all or
-  /// none; with [partial], as many as the limit allows.
+  /// Saves [protocols] (an import, or one shared with the user), all or
+  /// none. Those already kept are updates, never limited; with [partial],
+  /// as many new ones as the limit allows.
   Future<List<Protocol>> addAll(
     List<Protocol> protocols, {
     bool partial = false,
   }) async {
-    final allowed = await allowedToAdd(protocols.length);
-    if (allowed < protocols.length && !(partial && allowed > 0)) {
-      throw ProtocolLimitReached(allowed, protocols.length);
+    final isNew = [
+      for (final p in protocols) await _repo.protocol(p.id) == null,
+    ];
+    final newCount = isNew.where((n) => n).length;
+    final allowed = await allowedToAdd(newCount);
+    if (allowed < newCount && !partial) {
+      throw ProtocolLimitReached(allowed, newCount);
     }
-    final toAdd = protocols.take(allowed).toList();
+    var added = 0;
+    final toSave = [
+      for (final (i, p) in protocols.indexed)
+        if (!isNew[i])
+          p.copyWith(updatedAt: _repo.now().toUtc())
+        else if (added++ < allowed)
+          p,
+    ];
     await _repo.transaction(() async {
-      for (final protocol in toAdd) {
+      for (final protocol in toSave) {
         await _repo.saveProtocol(protocol);
       }
     });
-    return toAdd;
+    return toSave;
   }
 
   Future<void> delete(String id) => _repo.deleteProtocol(id);

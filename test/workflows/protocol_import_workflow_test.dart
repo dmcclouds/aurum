@@ -25,8 +25,10 @@ Future<void> _open(WidgetTester tester, String csv) async {
     tester,
     find.byKey(const ValueKey('choose-protocol-file')),
   );
-  expect(find.text('Match your columns'), findsOneWidget);
-  await tapAndSettle(tester, find.byKey(const ValueKey('columns-next')));
+  // Columns Aurum is sure of skip straight to the preview.
+  if (find.byKey(const ValueKey('columns-next')).evaluate().isNotEmpty) {
+    await tapAndSettle(tester, find.byKey(const ValueKey('columns-next')));
+  }
 }
 
 Future<Protocol> _byCondition(TestApp app, String condition) async =>
@@ -255,4 +257,51 @@ void main() {
     },
     variant: ios,
   );
+
+  testWidgets('importing the file again: unchanged ones skipped, a changed '
+      'one updates yours in place', (tester) async {
+    const file =
+        'Condition,1st Line,2nd Line,Notes\n'
+        'Fever,Belladonna 30C 3D,Aconite 30C,\n'
+        'Cough,Bryonia 30C,,\n';
+    final app = await launchWithProtocols(tester);
+    await _open(tester, file);
+    expect(
+      find.text('Match your columns'),
+      findsNothing,
+      reason: 'clear columns go straight to the preview',
+    );
+    expect(find.textContaining('1st Line → A line'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect(await app.repo.protocolCount(), 2);
+
+    await _open(tester, file);
+    expect(find.byKey(const ValueKey('all-already-in')), findsOneWidget);
+    await tapAndSettle(tester, find.byType(BackButton).first);
+    await tapAndSettle(tester, find.byType(CloseButton).first);
+
+    await _open(tester, file.replaceFirst('3D', '4D'));
+    expect(find.text('1 OF 1 PROTOCOLS'), findsOneWidget);
+    expect(find.textContaining('Updates yours'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect(find.text('Updated 1.'), findsOneWidget);
+    expect(await app.repo.protocolCount(), 2);
+    final fever = await _byCondition(app, 'Fever');
+    expect(fever.lines.first.steps.first.text, 'Belladonna 30C 4D');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Change on the preview opens the columns', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await _open(tester, 'Condition,1st Line,Rating\nFever,Belladonna 30C,5\n');
+    await tapAndSettle(tester, find.byKey(const ValueKey('change-columns')));
+    expect(find.text('Match your columns'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 }

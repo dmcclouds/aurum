@@ -220,10 +220,14 @@ const helpSections = <HelpSection>[
     'Aurum counts the remedies a protocol lists and how many you have. It '
         'never says one is missing: some are only in case.',
     'To import, tap the download button on the Protocols tab and choose a '
-        'spreadsheet saved as CSV. Say what each column is; anything else is '
-        'kept as text. Columns named 1st Line, 2nd Line and 3rd Line each '
-        'become that line. Every protocol in the file is ticked: untick any you '
-        'do not want.',
+        'spreadsheet saved as CSV. Aurum matches the columns (Change them on '
+        'the preview); anything else is kept as text. Columns named 1st '
+        'Line, 2nd Line and 3rd Line each become that line. Every protocol '
+        'in the file is ticked: untick any you do not want.',
+    'Importing a file again never makes copies. Protocols already in '
+        'Aurum are skipped. One you changed in the file (same condition and '
+        'name) updates yours, keeping your tags and the remedies you '
+        'confirmed. Untick it to keep yours as it is.',
     'Imported text is kept exactly as written, shorthand and all. Aurum '
         'only finds the remedies in it and lists them at the end of each '
         'line. A Notes column becomes the protocol’s Notes.',

@@ -10,6 +10,7 @@ import '../../application/protocol_service.dart';
 import '../../domain/potency.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_import.dart';
+import '../../domain/protocol_reimport.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import 'protocol_widgets.dart';
@@ -42,6 +43,10 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   var _chooseOne = false;
   ProtocolImportPreview? _preview;
 
+  /// The preview's protocols matched with those already kept: the same are
+  /// skipped, changed ones replace the kept one.
+  List<MatchedProtocol> _matches = const [];
+
   /// Indexes into the preview's protocols; all to begin with.
   final _selected = <int>{};
 
@@ -63,16 +68,20 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       showMessage(context, 'That file is empty.');
       return;
     }
+    final columns = guessColumns(table.header);
     setState(() {
       _fileName = file.name;
       _table = table;
-      _columns = guessColumns(table.header);
+      _columns = columns;
       _stage = _Stage.columns;
     });
+    // Columns Aurum is sure of go straight to the preview; Change there.
+    if (columnsAreClear(table.header, columns)) await _read();
   }
 
-  void _read() {
+  Future<void> _read() async {
     final table = _table!;
+    final kept = await ref.read(repositoryProvider).protocols();
     var n = 0;
     final stamp = DateTime.now().microsecondsSinceEpoch;
     final preview = readProtocols(
@@ -87,21 +96,31 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       },
       owned: ref.read(ownNamesProvider),
     );
+    final matches = matchExisting(preview.protocols, kept);
     final first = _preview == null;
+    if (!mounted) return;
     setState(() {
       _preview = preview;
+      _matches = matches;
       if (first || _selected.length > preview.protocols.length) {
         _selected
           ..clear()
-          ..addAll(List.generate(preview.protocols.length, (i) => i));
+          ..addAll(_offered);
       }
+      _selected.removeWhere((i) => matches[i].kind == ImportKind.same);
       _stage = _Stage.preview;
     });
   }
 
+  /// Indexes of the protocols offered: all but those already in Aurum.
+  List<int> get _offered => [
+    for (final (i, m) in _matches.indexed)
+      if (m.kind != ImportKind.same) i,
+  ];
+
   List<Protocol> get _chosen => [
-    for (final (i, p) in _preview!.protocols.indexed)
-      if (_selected.contains(i)) p,
+    for (final (i, m) in _matches.indexed)
+      if (_selected.contains(i)) m.protocol,
   ];
 
   /// Unsure names among the protocols chosen, each once, most used first.
@@ -134,28 +153,37 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       List<Protocol> added;
       try {
         added = await service.addAll(protocols);
-      } on ProtocolLimitReached catch (limit) {
+      } on ProtocolLimitReached {
         if (!mounted) return;
         final choice = await showPaywall(context);
         if (!mounted) return;
         if (choice == PaywallResult.unlocked) {
           added = await service.addAll(protocols);
-        } else if (limit.allowed > 0) {
-          added = await service.addAll(protocols, partial: true);
         } else {
-          showMessage(context, 'Nothing imported.');
+          added = await service.addAll(protocols, partial: true);
+        }
+        if (added.isEmpty) {
+          if (mounted) showMessage(context, 'Nothing imported.');
           return;
         }
       }
       await ref.read(repositoryProvider).setSetting(protocolsOnKey, 'true');
       if (!mounted) return;
       final left = protocols.length - added.length;
+      final updatedIds = {
+        for (final m in _matches)
+          if (m.kind == ImportKind.update) m.protocol.id,
+      };
+      final updated = added.where((p) => updatedIds.contains(p.id)).length;
+      final newOnes = added.length - updated;
       showMessage(
         context,
         [
-          added.length == 1
-              ? 'Imported 1 protocol.'
-              : 'Imported ${added.length} protocols.',
+          if (newOnes > 0 || updated == 0)
+            newOnes == 1
+                ? 'Imported 1 protocol.'
+                : 'Imported $newOnes protocols.',
+          if (updated > 0) updated == 1 ? 'Updated 1.' : 'Updated $updated.',
           if (left > 0) 'Unlock Pro to import the other $left.',
         ].join(' '),
       );
@@ -164,6 +192,13 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  /// "Condition → For · 1st Line → A line · Rating → Text".
+  String _columnsSummary() => [
+    for (final (i, title) in _table!.header.indexed)
+      '${title.isEmpty ? 'Column ${i + 1}' : title} → '
+          '${(_columns[i] ?? ProtocolField.text).label}',
+  ].join(' · ');
 
   void _back() {
     setState(() {
@@ -337,7 +372,13 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     final chosen = _chosen;
     final names = _names;
     final remedies = chosen.fold(0, (sum, p) => sum + p.remedies.length);
-    final all = _selected.length == preview.protocols.length;
+    final offered = _offered;
+    final all = _selected.length == offered.length;
+    final same = _matches.length - offered.length;
+    final updates = [
+      for (final i in _selected)
+        if (_matches[i].kind == ImportKind.update) i,
+    ].length;
 
     Widget count(String number, String text, [String? sub]) => Padding(
       padding: const EdgeInsets.symmetric(
@@ -399,6 +440,28 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   ),
                 ),
               ),
+              SectionLabel(
+                'Columns',
+                trailing: TextButton(
+                  key: const ValueKey('change-columns'),
+                  onPressed: () => setState(() => _stage = _Stage.columns),
+                  child: const Text('Change'),
+                ),
+              ),
+              CardList(
+                children: [
+                  Padding(
+                    key: const ValueKey('columns-summary'),
+                    padding: const EdgeInsets.all(PasSpacing.comfortable),
+                    child: Text(
+                      _columnsSummary(),
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.evidenceText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: PasSpacing.compact),
               CardList(
                 key: const ValueKey('import-counts'),
@@ -411,6 +474,15 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                           ? 'name to confirm'
                           : 'names to confirm',
                       'Asked once each, or later on the protocol',
+                    ),
+                  if (same > 0)
+                    count('$same', 'already in Aurum', 'Unchanged, so skipped'),
+                  if (updates > 0)
+                    count(
+                      '$updates',
+                      'to update',
+                      'Already in Aurum, changed in the file. Your tags, '
+                          'notes and confirmed remedies are kept.',
                     ),
                   if (preview.rowsAsText > 0)
                     count(
@@ -507,46 +579,65 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   ],
                 ),
               ],
-              SectionLabel(
-                '${_selected.length} of ${preview.protocols.length} '
-                'protocols',
-                trailing: TextButton(
-                  key: ValueKey(all ? 'select-none' : 'select-all'),
-                  onPressed: () => setState(() {
-                    if (all) {
-                      _selected.clear();
-                    } else {
-                      _selected.addAll(
-                        List.generate(preview.protocols.length, (i) => i),
-                      );
-                    }
-                  }),
-                  child: Text(all ? 'Select none' : 'Select all'),
-                ),
-              ),
-              CardList(
-                children: [
-                  for (final (i, p) in preview.protocols.indexed)
-                    _Tiles(
-                      child: CheckboxListTile(
-                        key: ValueKey('pick-protocol-$i'),
-                        value: _selected.contains(i),
-                        controlAffinity: ListTileControlAffinity.leading,
-                        title: Text(
-                          [p.conditions.join(', '), ?p.name].join(' · '),
-                        ),
-                        subtitle: Text(protocolShape(p)),
-                        onChanged: (on) => setState(() {
-                          if (on ?? false) {
-                            _selected.add(i);
-                          } else {
-                            _selected.remove(i);
-                          }
-                        }),
-                      ),
+              if (offered.isEmpty)
+                Padding(
+                  key: const ValueKey('all-already-in'),
+                  padding: const EdgeInsets.all(PasSpacing.page),
+                  child: Text(
+                    'Everything in this file is already in Aurum.',
+                    textAlign: TextAlign.center,
+                    style: PasTypography.bodyStandard.copyWith(
+                      color: colors.evidenceText,
                     ),
-                ],
-              ),
+                  ),
+                )
+              else ...[
+                SectionLabel(
+                  '${_selected.length} of ${offered.length} '
+                  'protocols',
+                  trailing: TextButton(
+                    key: ValueKey(all ? 'select-none' : 'select-all'),
+                    onPressed: () => setState(() {
+                      if (all) {
+                        _selected.clear();
+                      } else {
+                        _selected.addAll(offered);
+                      }
+                    }),
+                    child: Text(all ? 'Select none' : 'Select all'),
+                  ),
+                ),
+                CardList(
+                  children: [
+                    for (final i in offered)
+                      if (_matches[i].protocol case final p)
+                        _Tiles(
+                          child: CheckboxListTile(
+                            key: ValueKey('pick-protocol-$i'),
+                            value: _selected.contains(i),
+                            controlAffinity: ListTileControlAffinity.leading,
+                            title: Text(
+                              [p.conditions.join(', '), ?p.name].join(' · '),
+                            ),
+                            subtitle: Text(
+                              [
+                                if (_matches[i].kind == ImportKind.update)
+                                  'Updates yours',
+                                protocolShape(p),
+                              ].join(' · '),
+                            ),
+                            onChanged: (on) => setState(() {
+                              if (on ?? false) {
+                                _selected.add(i);
+                              } else {
+                                _selected.remove(i);
+                              }
+                            }),
+                          ),
+                        ),
+                  ],
+                ),
+              ],
               const SizedBox(height: PasSpacing.comfortable),
             ],
           ),

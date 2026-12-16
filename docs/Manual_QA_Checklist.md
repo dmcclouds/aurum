@@ -271,6 +271,8 @@ of its own.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
 - [ ] Try in order / Choose one shows only once a protocol has two lines. Choose one reads Option 1,
       Option 2 with a count per option; the list says "1 of 3 options on hand", gold when any is.
+- [ ] Import the same file twice: the second time says everything is already in Aurum. Edit one
+      cell and import again: that protocol shows "Updates yours" and changes in place.
 - [ ] Choose another remedy… opens a search with the keyboard up; your remedies are listed first.
 - [ ] Add to To Buy… on a protocol lists remedies you don't keep on the To Buy tab ("Not in
       your inventory yet"), and the tab badge counts them. Received opens Add filled in; saving takes

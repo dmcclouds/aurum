@@ -146,6 +146,19 @@ Map<int, ProtocolField> guessColumns(List<String> header) {
   return result;
 }
 
+/// Whether [columns] for [header] are clear enough to go straight to the
+/// preview: a column says what each protocol is for, and every column has
+/// a title. The user can still change them from the preview.
+bool columnsAreClear(List<String> header, Map<int, ProtocolField> columns) =>
+    header.every((t) => t.trim().isNotEmpty) &&
+    columns.values.contains(ProtocolField.condition) &&
+    columns.values.any(
+      (f) =>
+          f == ProtocolField.remedies ||
+          f == ProtocolField.lineText ||
+          f == ProtocolField.text,
+    );
+
 /// Something in the file Aurum would not decide alone.
 @immutable
 class NameToConfirm {
