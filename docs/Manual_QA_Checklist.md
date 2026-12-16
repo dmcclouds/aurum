@@ -271,8 +271,9 @@ of its own.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
 - [ ] In order / Choose one shows only once a protocol has two lines. Choose one reads Option 1,
       Option 2 with a count per option; the list says "1 of 3 options on hand", gold when any is.
-- [ ] Import the same file twice: the second time says everything is already in Aurum. Edit one
-      cell and import again: that protocol shows "Updates yours" and changes in place.
+- [ ] Import a file, then import it again: each protocol with the same name shows "Replaces yours".
+      Import asks "Replace N of your protocols?" with each name on its own line, readable with
+      10+ names (the list scrolls). Go back changes nothing; Replace keeps your tags.
 - [ ] Paste protocols copied from Apple Notes and from an email: blank lines separate them, and the
       text keeps its line breaks.
 - [ ] Import an .xlsx saved by Excel and one exported by Numbers (File › Export To › Excel).

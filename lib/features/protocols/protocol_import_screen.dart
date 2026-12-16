@@ -48,8 +48,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   var _chooseOne = false;
   ProtocolImportPreview? _preview;
 
-  /// The preview's protocols matched with those already kept: the same are
-  /// skipped, changed ones replace the kept one.
+  /// The preview's protocols matched with those already kept by title: a
+  /// match replaces the kept one, once the user confirms.
   List<MatchedProtocol> _matches = const [];
 
   /// Indexes into the preview's protocols; all to begin with.
@@ -170,15 +170,17 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           ..clear()
           ..addAll(_offered);
       }
-      _selected.removeWhere((i) => matches[i].kind == ImportKind.same);
       _stage = _Stage.preview;
     });
   }
 
-  /// Indexes of the protocols offered: all but those already in Aurum.
-  List<int> get _offered => [
+  /// Indexes of every protocol in the file.
+  List<int> get _offered => [for (var i = 0; i < _matches.length; i++) i];
+
+  /// The user's protocols the chosen ones would replace.
+  List<Protocol> get _toReplace => [
     for (final (i, m) in _matches.indexed)
-      if (m.kind != ImportKind.same) i,
+      if (_selected.contains(i) && m.kind == ImportKind.replace) m.existing!,
   ];
 
   List<Protocol> get _chosen => [
@@ -210,6 +212,9 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
         _chooseOne && p.lines.length > 1 ? p.copyWith(chooseOne: true) : p,
     ];
     if (protocols.isEmpty) return;
+    final replacing = _toReplace;
+    if (replacing.isNotEmpty && !await _confirmReplace(replacing)) return;
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final service = ref.read(protocolServiceProvider);
@@ -243,11 +248,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       }
       if (!mounted) return;
       final left = protocols.length - added.length;
-      final updatedIds = {
-        for (final m in _matches)
-          if (m.kind == ImportKind.update) m.protocol.id,
-      };
-      final updated = added.where((p) => updatedIds.contains(p.id)).length;
+      final replacedIds = {for (final p in replacing) p.id};
+      final updated = added.where((p) => replacedIds.contains(p.id)).length;
       final newOnes = added.length - updated;
       showMessage(
         context,
@@ -256,7 +258,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
             newOnes == 1
                 ? 'Imported 1 protocol.'
                 : 'Imported $newOnes protocols.',
-          if (updated > 0) updated == 1 ? 'Updated 1.' : 'Updated $updated.',
+          if (updated > 0) 'Replaced $updated.',
           if (left > 0) 'Unlock Pro to import the other $left.',
         ].join(' '),
       );
@@ -281,6 +283,87 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       '${title.isEmpty ? 'Column ${i + 1}' : title} → '
           '${(_columns[i] ?? ProtocolField.text).label}',
   ].join(' · ');
+
+  /// Asks before the file replaces any of the user's protocols, listing
+  /// each one on a line of its own.
+  Future<bool> _confirmReplace(List<Protocol> replacing) async {
+    final colors = context.pasColors;
+    final n = replacing.length;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog.adaptive(
+        title: Text(
+          n == 1
+              ? 'Replace 1 of your protocols?'
+              : 'Replace $n of your protocols?',
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 280),
+          child: SingleChildScrollView(
+            child: Column(
+              key: const ValueKey('replace-list'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 8),
+                for (final p in replacing)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '•  ',
+                          style: PasTypography.bodyStandard.copyWith(
+                            color: colors.conclusionText,
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            _titleOf(p),
+                            style: PasTypography.bodyStandard.copyWith(
+                              color: colors.evidenceText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 10),
+                Text(
+                  'The file’s version replaces yours, including changes made '
+                  'in Aurum. Your tags are kept.',
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('replace-back'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Go back'),
+          ),
+          TextButton(
+            key: const ValueKey('replace-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: context.pasColors.destructiveAction,
+            ),
+            child: const Text('Replace'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  static String _titleOf(Protocol p) =>
+      [p.conditions.join(', '), ?p.name].join(' · ');
 
   void _back() {
     setState(() {
@@ -510,10 +593,9 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     final remedies = chosen.fold(0, (sum, p) => sum + p.remedies.length);
     final offered = _offered;
     final all = _selected.length == offered.length;
-    final same = _matches.length - offered.length;
-    final updates = [
+    final replaces = [
       for (final i in _selected)
-        if (_matches[i].kind == ImportKind.update) i,
+        if (_matches[i].kind == ImportKind.replace) i,
     ].length;
 
     Widget count(String number, String text, [String? sub]) => Padding(
@@ -621,14 +703,11 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                           : 'names settled as before',
                       'As you chose last time. Tap a remedy to change it.',
                     ),
-                  if (same > 0)
-                    count('$same', 'already in Aurum', 'Unchanged, so skipped'),
-                  if (updates > 0)
+                  if (replaces > 0)
                     count(
-                      '$updates',
-                      'to update',
-                      'Already in Aurum, changed in the file. Your tags, '
-                          'notes and confirmed remedies are kept.',
+                      '$replaces',
+                      'to replace yours',
+                      'Same name as one in Aurum. Untick any to keep yours.',
                     ),
                   if (preview.rowsAsText > 0)
                     count(
@@ -725,19 +804,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   ],
                 ),
               ],
-              if (offered.isEmpty)
-                Padding(
-                  key: const ValueKey('all-already-in'),
-                  padding: const EdgeInsets.all(PasSpacing.page),
-                  child: Text(
-                    'Everything in this file is already in Aurum.',
-                    textAlign: TextAlign.center,
-                    style: PasTypography.bodyStandard.copyWith(
-                      color: colors.evidenceText,
-                    ),
-                  ),
-                )
-              else ...[
+              ...[
                 SectionLabel(
                   '${_selected.length} of ${offered.length} '
                   'protocols',
@@ -767,8 +834,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                             ),
                             subtitle: Text(
                               [
-                                if (_matches[i].kind == ImportKind.update)
-                                  'Updates yours',
+                                if (_matches[i].kind == ImportKind.replace)
+                                  'Replaces yours',
                                 protocolShape(p),
                               ].join(' · '),
                             ),

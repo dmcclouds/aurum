@@ -238,10 +238,9 @@ const helpSections = <HelpSection>[
         'starts with what it is for, and a name after a dash if you like '
         '(Fever – Banerji). Lines starting 1st line, 2nd line or Option 1, '
         'Option 2 start each line; Notes: starts the notes.',
-    'Importing a file again never makes copies. Protocols already in '
-        'Aurum are skipped. One you changed in the file (same condition and '
-        'name) updates yours, keeping your tags and the remedies you '
-        'confirmed. Untick it to keep yours as it is.',
+    'A protocol in the file with the same name as one of yours shows '
+        'Replaces yours. Untick any to keep yours; Import asks before '
+        'replacing. Your tags are kept.',
     'Imported text is kept exactly as written, shorthand and all. Aurum '
         'only finds the remedies in it and lists them at the end of each '
         'line. A Notes column becomes the protocol’s Notes.',

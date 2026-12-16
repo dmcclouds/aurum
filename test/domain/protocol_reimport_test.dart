@@ -20,68 +20,70 @@ void main() {
       'Fever,Belladonna 30C 3D,Aconite 30C,From the book\n'
       'Cough,Bryonia 30C,,\n';
 
-  test('the same file again: everything already in Aurum, nothing copied', () {
+  test('matched by title alone: the same name replaces, even with the same '
+      'text; a new name is added', () {
     final kept = _read(file);
-    final again = matchExisting(_read(file), kept);
-    expect(again.map((m) => m.kind), [ImportKind.same, ImportKind.same]);
+    final again = matchExisting(
+      _read(
+        '$file'
+        'Flu,Gelsemium 30C,,\n',
+      ),
+      kept,
+    );
+    expect(again.map((m) => m.kind), [
+      ImportKind.replace,
+      ImportKind.replace,
+      ImportKind.add,
+    ]);
   });
 
-  test('a changed protocol updates the kept one: same id, the file text, '
-      'and the user\'s tags, choices and hand-added remedies stay', () {
+  test('a replacement is the file\'s version under the kept id; tags stay, '
+      'confirmed names are reused, Notes stay only when the file has none', () {
     final kept = _read(file);
     final fever = kept.first;
     final edited = fever.copyWith(
       tags: const ['kids'],
-      lines: [
-        fever.lines[0].withRemedy(StepRemedy.read('Arnica 200C')),
-        // "Not a remedy": the user removed Aconite from the 2nd line.
-        fever.lines[1].withoutRemedy(fever.lines[1].remedies.single),
-      ],
+      notes: () => 'Mine',
+      lines: [fever.lines[0].withRemedy(StepRemedy.read('Arnica 200C'))],
     );
-    final changed = file.replaceFirst('3D', '4D');
-    final matches = matchExisting(_read(changed), [edited, kept[1]]);
-    expect(matches.map((m) => m.kind), [ImportKind.update, ImportKind.same]);
-    final update = matches.first.protocol;
-    expect(update.id, fever.id);
-    expect(update.createdAt, fever.createdAt);
-    expect(update.tags, ['kids']);
-    expect(update.lines[0].steps.first.text, 'Belladonna 30C 4D');
+    final match = matchExisting(_read(file.replaceFirst('3D', '4D')), [
+      edited,
+      kept[1],
+    ]).first;
+    final p = match.protocol;
+    expect(match.existing, edited);
+    expect(p.id, fever.id);
+    expect(p.createdAt, fever.createdAt);
+    expect(p.tags, ['kids']);
+    expect(p.notes, 'From the book', reason: 'the file has Notes');
+    expect(p.lines, hasLength(2), reason: 'the file\'s lines');
     expect(
-      update.remedies.map((r) => r.label),
-      containsAll(['Belladonna 30C', 'Arnica montana 200C']),
+      p.remedies.map((r) => r.label),
+      isNot(contains('Arnica montana 200C')),
+      reason: 'edits in Aurum are replaced',
     );
-    expect(
-      update.lines[1].remedies,
-      isEmpty,
-      reason: 'an unchanged line keeps the user\'s removal',
-    );
+
+    final noNotes = matchExisting(
+      _read('Condition,1st Line\nFever,Belladonna 30C\n'),
+      [edited],
+    ).single.protocol;
+    expect(noNotes.notes, 'Mine');
   });
 
-  test(
-    'tags, headings and notes added in Aurum alone do not make an update',
-    () {
-      final kept = _read(file);
-      final withTags = [
-        for (final p in kept)
-          p.copyWith(
-            tags: const ['kids'],
-            lines: [for (final l in p.lines) l.copyWith(label: () => 'Acute')],
-          ),
-      ];
-      expect(
-        matchExisting(_read(file), withTags).map((m) => m.kind),
-        everyElement(ImportKind.same),
-      );
-    },
-  );
-
-  test('never merges on a guess: two kept protocols for Fever with no name '
-      'mean the file\'s changed Fever is added, not written over', () {
+  test('never picks between two of yours: two called Fever means the file\'s '
+      'Fever is added', () {
     final kept = _read(file);
     final twoFevers = [kept.first, kept.first.copyWith(notes: () => 'other')];
-    final changed = file.replaceFirst('3D', '4D');
-    final matches = matchExisting(_read(changed), twoFevers);
-    expect(matches.first.kind, ImportKind.add);
+    expect(matchExisting(_read(file), twoFevers).first.kind, ImportKind.add);
+  });
+
+  test('the name counts: Fever · Banerji is not Fever · Dr Lee', () {
+    final banerji = _read(
+      'Condition,Name,1st Line\nFever,Banerji,Belladonna 30C\n',
+    );
+    final lee = _read('Condition,Name,1st Line\nFever,Dr Lee,Aconite 30C\n');
+    expect(matchExisting(lee, banerji).single.kind, ImportKind.add);
+    expect(matchExisting(banerji, banerji).single.kind, ImportKind.replace);
   });
 
   test('columns: clear with a For column, else asked', () {
