@@ -31,7 +31,8 @@ const helpSections = <HelpSection>[
         'in the frame; only what is inside it is read. If the name could be '
         'more than one remedy, choose it from the list or tap Other. Check each '
         'field before saving.',
-    'The chips under Potency and Form are the ones you use most. More… lists '
+    'The potency chips are the common ones: 6X, 6C, 12C, 30C, 200C and 1M. '
+        'Type any other. The Form chips are the ones you use most. More… lists '
         'every form, and Other… adds your own.',
     'If you already have it, Aurum says You have this, and saving adds to '
         'it. Tap Save as new product instead to keep it separate, such as a '

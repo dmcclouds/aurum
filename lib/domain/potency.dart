@@ -1,7 +1,5 @@
 import 'package:meta/meta.dart';
 
-import 'product.dart';
-
 /// The dilution scale a potency is made on.
 ///
 /// Equivalent spellings collapse onto one scale so "6X" and "D6", or "30C"
@@ -201,20 +199,6 @@ class Potency implements Comparable<Potency> {
   String toString() => label;
 }
 
-/// Potency chips under the field before the user has any of their own:
-/// the most kept. Their own most used replace these as they add.
-const potencySuggestions = <String>['6X', '6C', '12C', '30C', '200C', '1M'];
-
-/// How many potency chips the add screen shows.
-const potencyChipCount = 6;
-
-/// The potency chips to show: the user's most used, then the defaults,
-/// lowest first.
-List<String> potencyChips(List<String> byUse) {
-  final chips = quickChoices(
-    potencySuggestions,
-    byUse,
-    count: potencyChipCount,
-  ).map(Potency.tryParse).nonNulls.toList()..sort();
-  return [for (final potency in chips) potency.label];
-}
+/// The potency chips under the field: always these, in this order. Any
+/// other potency is typed, with autocomplete.
+const potencyChips = <String>['6X', '6C', '12C', '30C', '200C', '1M'];

@@ -88,6 +88,30 @@ void main() {
     variant: ios,
   );
 
+  testWidgets('the potency chips are always the common six, in order, '
+      'however often another potency is used', (tester) async {
+    final app = TestApp.create();
+    for (var i = 0; i < 8; i++) {
+      await app.repo.saveProduct(
+        testProduct('p$i', 'Remedy $i', potency: '3X'),
+      );
+    }
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+
+    final chips = tester
+        .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+        .map((chip) => (chip.label as Text).data)
+        .where(['6X', '6C', '12C', '30C', '200C', '1M', '3X'].contains)
+        .toList();
+    expect(chips, ['6X', '6C', '12C', '30C', '200C', '1M']);
+
+    // Any other potency is typed.
+    await enter(tester, fieldIn(const ValueKey('potency')), '3x');
+    expect(fieldWithText('3x'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a new product starts with the maker blank; makers you have '
       'are suggested', (tester) async {
     final app = TestApp.create();

@@ -839,7 +839,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             spacing: PasSpacing.compact,
             runSpacing: PasSpacing.compact,
             children: [
-              for (final label in ref.watch(potencyChipsProvider))
+              for (final label in potencyChips)
                 ChoiceChip(
                   label: Text(label),
                   selected:
