@@ -59,4 +59,33 @@ void main() {
     expect(find.byKey(const ValueKey('tag-screen')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('Protocols search: words typed match; a word meaning much the '
+      'same shows under Close matches', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('s', 'Sore muscles', [
+          ['Arnica 30C'],
+        ]),
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await enter(
+      tester,
+      find.byKey(const ValueKey('protocol-search')),
+      'muscle aches',
+    );
+    expect(find.text('CLOSE MATCHES'), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-s')), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-f')), findsNothing);
+
+    await enter(tester, find.byKey(const ValueKey('protocol-search')), 'fever');
+    expect(find.byKey(const ValueKey('close-matches')), findsNothing);
+    expect(find.byKey(const ValueKey('protocol-f')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 }

@@ -207,6 +207,10 @@ const helpSections = <HelpSection>[
         'remedy (search every remedy), change its potency, or remove it.',
     'Protocols take tags like products, from the same list. Filter on the '
         'Protocols tab shows the ones with a tag.',
+    'Search on the Protocols tab looks through everything in your '
+        'protocols. It forgives typos and other forms of a word, and shows '
+        'protocols worded differently under Close matches: muscle aches '
+        'finds Sore muscles. It only searches your own protocols.',
     'Tap a tag that protocols share to see everything with it: its '
         'protocols and products on one page. Searching Inventory for such a '
         'tag offers its protocols too.',

@@ -1,0 +1,61 @@
+import 'package:aurum/domain/protocol.dart';
+import 'package:aurum/domain/protocol_search.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Protocol _p(String id, String condition, {String text = '', String? notes}) =>
+    Protocol(
+      id: id,
+      conditions: [condition],
+      notes: notes,
+      lines: [
+        ProtocolLine(steps: [ProtocolStep.written(text)]),
+      ],
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+
+List<String> _ids(List<Protocol> ps) => [for (final p in ps) p.id];
+
+void main() {
+  final protocols = [
+    _p('sore', 'Sore muscles', text: 'Arnica 30C after exercise'),
+    _p('flu', 'Flu', text: 'Gelsemium 30C'),
+    _p('fever', 'Fever', text: 'Rest and fluids'),
+    _p('stomach', 'Stomach ache'),
+    _p('jet', 'Jet lag'),
+  ];
+
+  test('every word typed: a match, as before', () {
+    final r = searchProtocols(protocols, 'sore musc');
+    expect(_ids(r.matches), ['sore']);
+  });
+
+  test('muscle aches finds sore muscles, as a close match', () {
+    final r = searchProtocols(protocols, 'muscle aches');
+    expect(r.matches, isEmpty);
+    expect(_ids(r.close), ['sore']);
+  });
+
+  test('a typo or another form of a word is close', () {
+    expect(_ids(searchProtocols(protocols, 'stomak').close), ['stomach']);
+    expect(_ids(searchProtocols(protocols, 'aching stomach').matches), [
+      'stomach',
+    ]);
+  });
+
+  test('related words: temperature finds Fever; influenza finds Flu, never '
+      'a protocol that only mentions fluids', () {
+    expect(_ids(searchProtocols(protocols, 'temperature').close), ['fever']);
+    expect(_ids(searchProtocols(protocols, 'influenza').close), ['flu']);
+  });
+
+  test('nothing related: nothing found', () {
+    final r = searchProtocols(protocols, 'eczema');
+    expect(r.matches, isEmpty);
+    expect(r.close, isEmpty);
+  });
+
+  test('an empty search shows everything', () {
+    expect(searchProtocols(protocols, '  ').matches, hasLength(5));
+  });
+}

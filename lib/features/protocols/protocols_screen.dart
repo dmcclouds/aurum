@@ -7,7 +7,7 @@ import '../../app/providers.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
-import '../../domain/text_normalize.dart';
+import '../../domain/protocol_search.dart';
 import '../common/widgets.dart';
 import 'protocol_editor.dart';
 import 'protocol_widgets.dart';
@@ -87,10 +87,10 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     final viewOnly = ref.watch(viewOnlyProvider);
     final allTags = ref.watch(protocolTagsProvider);
     _tags.retainAll(allTags);
-    final shown = [
-      for (final p in protocolsMatching(protocols, _search.text))
-        if (_tags.isEmpty || p.tags.any(_tags.contains)) p,
-    ];
+    bool tagged(Protocol p) => _tags.isEmpty || p.tags.any(_tags.contains);
+    final search = searchProtocols(protocols, _search.text);
+    final shown = search.matches.where(tagged).toList();
+    final close = search.close.where(tagged).toList();
     final groups = groupByCondition(shown);
 
     return Scaffold(
@@ -170,7 +170,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                       ],
                     ),
                   ),
-                if (shown.isEmpty)
+                if (shown.isEmpty && close.isEmpty)
                   Padding(
                     padding: const EdgeInsets.all(PasSpacing.section),
                     child: Text(
@@ -193,6 +193,23 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                     ],
                   ),
                 ],
+                // Close matches: a typo, another form of a word, or a word
+                // that means much the same ("muscle aches", "sore muscles").
+                if (close.isNotEmpty) ...[
+                  SectionLabel(
+                    shown.isEmpty ? 'Close matches' : 'Also close',
+                    key: const ValueKey('close-matches'),
+                  ),
+                  CardList(
+                    children: [
+                      for (final protocol in close)
+                        ProtocolRow(
+                          protocol: protocol,
+                          check: checkProtocol(protocol, products),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
     );
@@ -202,36 +219,6 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
 /// Protocols whose condition, name, source, tags, notes or remedies hold
 /// every word of [query]. The forgiving search comes later; this one
 /// matches the start of words.
-List<Protocol> protocolsMatching(List<Protocol> protocols, String query) {
-  final words = wordsOf(query);
-  if (words.isEmpty) return protocols;
-  return [
-    for (final protocol in protocols)
-      if (words.every((word) => _text(protocol).any((w) => w.startsWith(word))))
-        protocol,
-  ];
-}
-
-List<String> _text(Protocol p) => wordsOf(
-  [
-    ...p.conditions,
-    ?p.name,
-    ?p.source,
-    ...p.tags,
-    ?p.notes,
-    for (final line in p.lines) ...[
-      ?line.label,
-      ?line.note,
-      for (final step in line.steps) ...[
-        ?step.frequency,
-        ?step.dose,
-        ?step.onlyIf,
-        ?step.note,
-        for (final remedy in step.remedies) ...[remedy.label, remedy.written],
-      ],
-    ],
-  ].join(' '),
-);
 
 /// Protocols under each of their conditions, A to Z, and A to Z within.
 List<(String, List<Protocol>)> groupByCondition(List<Protocol> protocols) {

@@ -1,0 +1,286 @@
+import 'package:meta/meta.dart';
+
+import 'protocol.dart';
+import 'text_normalize.dart';
+
+/// What a search of the user's protocols found: those matching every word
+/// typed, then close matches (a typo, another form of a word, or a word
+/// that means much the same), best first.
+///
+/// Only the user's own protocols are searched. Nothing is suggested: the
+/// related words are plain search vocabulary (everyday words and their
+/// medical names), never remedies or advice.
+@immutable
+class ProtocolSearch {
+  const ProtocolSearch(this.matches, this.close);
+
+  final List<Protocol> matches;
+  final List<Protocol> close;
+}
+
+ProtocolSearch searchProtocols(List<Protocol> protocols, String query) {
+  final terms = wordsOf(query).where((w) => !_stopWords.contains(w)).toList();
+  if (terms.isEmpty) return ProtocolSearch(protocols, const []);
+  final stems = terms.map(_stem).toList();
+  final groups = _groupsFor(stems);
+
+  final matches = <Protocol>[];
+  final close = <(Protocol, double)>[];
+  for (final protocol in protocols) {
+    final words = _wordsOf(protocol);
+    var all = true;
+    var score = 0.0;
+    var covered = 0;
+    for (final stem in stems) {
+      final s = _bestMatch(stem, words);
+      if (s < 3) all = false;
+      if (s > 0) covered++;
+      score += s;
+    }
+    if (all) {
+      matches.add(protocol);
+      continue;
+    }
+    // Words that mean much the same: "muscle aches" finds "sore muscles".
+    for (final group in groups) {
+      if (group.any((phrase) => _contains(words, phrase))) {
+        score += 2.5;
+        covered = stems.length;
+      }
+    }
+    if (covered == stems.length && score > 0) close.add((protocol, score));
+  }
+  close.sort((a, b) => b.$2.compareTo(a.$2));
+  return ProtocolSearch(matches, [for (final (p, _) in close) p]);
+}
+
+/// 3: a word starting with the term (or its stem); 1.5: one typo away.
+double _bestMatch(String stem, List<String> words) {
+  var best = 0.0;
+  for (final word in words) {
+    if (word.startsWith(stem) || _stem(word) == stem) return 3;
+    if (stem.length >= 4 && (_typo(stem, _stem(word)) || _typo(stem, word))) {
+      best = 1.5;
+    }
+  }
+  return best;
+}
+
+/// Whether [words] hold every word of [phrase], in any form.
+/// A short word ("flu") must be the whole word, never the start of one
+/// ("fluids").
+bool _contains(List<String> words, List<String> phrase) => phrase.every(
+  (p) => words.any((w) => _stem(w) == p || (p.length > 3 && w.startsWith(p))),
+);
+
+/// The related phrases (as stems) for what was typed: every group with a
+/// phrase whose words were all typed.
+List<List<List<String>>> _groupsFor(List<String> stems) {
+  bool typed(String p) =>
+      stems.any((s) => s == p || (p.length >= 5 && _typo(s, p)));
+  return [
+    for (final group in _relatedStems)
+      if (group.any((phrase) => phrase.every(typed))) group,
+  ];
+}
+
+List<String> _wordsOf(Protocol p) => wordsOf(
+  [
+    ...p.conditions,
+    ?p.name,
+    ?p.source,
+    ...p.tags,
+    ?p.notes,
+    for (final line in p.lines) ...[
+      ?line.label,
+      ?line.note,
+      for (final step in line.steps) ...[
+        ?step.frequency,
+        ?step.dose,
+        ?step.onlyIf,
+        ?step.note,
+        for (final remedy in step.remedies) ...[remedy.label, remedy.written],
+      ],
+    ],
+  ].join(' '),
+);
+
+/// A light stem, enough for search: aches, aching, ached → ach.
+String _stem(String word) {
+  if (word.length <= 3) return word;
+  for (final (suffix, keep) in const [
+    ('ies', 'y'),
+    ('ing', ''),
+    ('ed', ''),
+    ('es', ''),
+    ('s', ''),
+    ('e', ''),
+    ('y', ''),
+  ]) {
+    if (word.endsWith(suffix) && word.length - suffix.length >= 3) {
+      return word.substring(0, word.length - suffix.length) + keep;
+    }
+  }
+  return word;
+}
+
+/// One letter wrong, missing, extra, or two swapped (two such for words of
+/// six letters or more): "stomak", "headahce".
+bool _typo(String a, String b) {
+  if (a == b) return false;
+  final allowed = a.length >= 6 ? 2 : 1;
+  if ((a.length - b.length).abs() > allowed) return false;
+  return _distance(a, b) <= allowed;
+}
+
+int _distance(String a, String b) {
+  final d = List.generate(a.length + 1, (_) => List.filled(b.length + 1, 0));
+  for (var i = 0; i <= a.length; i++) {
+    d[i][0] = i;
+  }
+  for (var j = 0; j <= b.length; j++) {
+    d[0][j] = j;
+  }
+  for (var i = 1; i <= a.length; i++) {
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      var v = [
+        d[i - 1][j] + 1,
+        d[i][j - 1] + 1,
+        d[i - 1][j - 1] + cost,
+      ].reduce((x, y) => x < y ? x : y);
+      if (i > 1 &&
+          j > 1 &&
+          a[i - 1] == b[j - 2] &&
+          a[i - 2] == b[j - 1] &&
+          d[i - 2][j - 2] + 1 < v) {
+        v = d[i - 2][j - 2] + 1;
+      }
+      d[i][j] = v;
+    }
+  }
+  return d[a.length][b.length];
+}
+
+const _stopWords = {'a', 'an', 'the', 'for', 'of', 'and', 'or', 'with', 'my'};
+
+/// Groups of words that mean much the same, for search only: everyday
+/// words with their medical names. Never remedies.
+const _related = <List<String>>[
+  [
+    'muscle ache',
+    'sore muscle',
+    'muscle pain',
+    'myalgia',
+    'stiffness',
+    'stiff',
+    'overexertion',
+    'overuse',
+    'muscle strain',
+  ],
+  ['bruise', 'bruising', 'contusion', 'black eye'],
+  ['sprain', 'strain', 'twisted ankle', 'ligament'],
+  ['injury', 'trauma', 'fall', 'accident', 'shock'],
+  ['cut', 'wound', 'laceration', 'graze', 'scrape'],
+  ['burn', 'scald', 'sunburn'],
+  ['bite', 'sting', 'insect', 'bee', 'wasp', 'mosquito'],
+  ['fever', 'temperature', 'pyrexia', 'feverish', 'chills'],
+  [
+    'cold',
+    'common cold',
+    'coryza',
+    'runny nose',
+    'stuffy nose',
+    'congestion',
+    'sneezing',
+  ],
+  ['flu', 'influenza', 'grippe'],
+  ['cough', 'tussis', 'croup', 'bronchitis', 'chesty'],
+  [
+    'sore throat',
+    'throat',
+    'pharyngitis',
+    'tonsillitis',
+    'tonsils',
+    'laryngitis',
+    'hoarse',
+    'hoarseness',
+  ],
+  ['earache', 'ear ache', 'ear pain', 'otitis', 'ear infection'],
+  ['headache', 'head ache', 'head pain', 'cephalalgia', 'migraine'],
+  ['toothache', 'tooth ache', 'teething', 'dental'],
+  [
+    'stomach ache',
+    'stomach',
+    'tummy',
+    'belly',
+    'abdominal pain',
+    'abdomen',
+    'colic',
+    'cramps',
+    'indigestion',
+    'dyspepsia',
+  ],
+  [
+    'nausea',
+    'nauseous',
+    'vomiting',
+    'sick',
+    'queasy',
+    'travel sickness',
+    'motion sickness',
+    'seasickness',
+  ],
+  ['diarrhoea', 'diarrhea', 'loose stools', 'upset stomach', 'food poisoning'],
+  ['constipation', 'constipated'],
+  ['heartburn', 'reflux', 'indigestion'],
+  ['sleep', 'insomnia', 'sleeplessness', 'sleepless', 'restless'],
+  [
+    'anxiety',
+    'anxious',
+    'nerves',
+    'nervous',
+    'worry',
+    'fear',
+    'panic',
+    'stage fright',
+  ],
+  ['grief', 'bereavement', 'sadness'],
+  ['jet lag', 'jetlag', 'travel'],
+  ['hay fever', 'allergy', 'allergies', 'allergic', 'rhinitis', 'pollen'],
+  [
+    'rash',
+    'hives',
+    'urticaria',
+    'eczema',
+    'itch',
+    'itching',
+    'itchy',
+    'dermatitis',
+  ],
+  ['eye', 'eyes', 'conjunctivitis', 'pink eye', 'sore eyes'],
+  ['back pain', 'backache', 'back ache', 'lumbago', 'sciatica'],
+  ['joint pain', 'joints', 'arthritis', 'rheumatism', 'rheumatic'],
+  [
+    'period pain',
+    'menstrual',
+    'dysmenorrhoea',
+    'dysmenorrhea',
+    'cramps',
+    'pms',
+  ],
+  ['surgery', 'operation', 'post-operative', 'dental surgery'],
+  ['exhaustion', 'fatigue', 'tired', 'tiredness', 'weakness', 'convalescence'],
+  ['chickenpox', 'chicken pox', 'varicella'],
+  ['measles', 'mumps', 'rubella'],
+  ['sinus', 'sinusitis', 'sinuses', 'catarrh'],
+  ['bladder', 'cystitis', 'urinary'],
+];
+
+/// [_related] with each phrase as the stems of its words.
+final _relatedStems = [
+  for (final group in _related)
+    [
+      for (final phrase in group) [for (final w in wordsOf(phrase)) _stem(w)],
+    ],
+];
