@@ -231,6 +231,9 @@ const helpSections = <HelpSection>[
     'Imported text is kept exactly as written, shorthand and all. Aurum '
         'only finds the remedies in it and lists them at the end of each '
         'line. A Notes column becomes the protocol’s Notes.',
+    'A remedy written out with no potency ("Give Arnica every hour") is '
+        'found too, as any potency. Shorthand is found only next to a '
+        'potency. Not a remedy removes a chip.',
     'Names Aurum is not sure of are asked once each, or left as ? to '
         'decide later. Tap a ? to choose, search every remedy with Choose '
         'another remedy, or say Not a remedy. Add a remedy adds one it '

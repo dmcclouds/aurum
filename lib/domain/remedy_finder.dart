@@ -1,5 +1,6 @@
 import 'potency.dart';
 import 'protocol.dart';
+import 'remedy_catalog.dart';
 import 'text_normalize.dart';
 
 /// Finds the remedies written in a piece of a protocol, strictly.
@@ -91,8 +92,107 @@ List<StepRemedy> findRemedies(
       i = end;
     }
   }
+  // A remedy written out in a sentence with no potency ("Give Arnica every
+  // hour"): only a full name, or the one remedy a name starts with, never
+  // shorthand. Any potency will do.
+  final named = {for (final r in found) ?r.name};
+  for (final name in namesWrittenIn(text)) {
+    if (named.add(name)) {
+      add(StepRemedy(written: name, name: name));
+    }
+  }
   return found;
 }
+
+/// Remedy names written out in [text], in order: a full name ("Nux
+/// vomica"), or the first word of exactly one remedy ("Arnica"). Words that
+/// are also everyday words (Iris, China, Opium) and acid names alone
+/// ("Phosphoricum") are left out, as are abbreviations.
+List<String> namesWrittenIn(String text) {
+  final words = [
+    for (final w in text.split(RegExp(r'[\s,;:+()/]+')))
+      if (_clean(w).isNotEmpty) _clean(w).toLowerCase(),
+  ];
+  final result = <String>[];
+  var i = 0;
+  while (i < words.length) {
+    String? name;
+    var length = 1;
+    for (var k = 4; k >= 1 && name == null; k--) {
+      if (i + k > words.length) continue;
+      final found = _writtenNames[words.sublist(i, i + k).join(' ')];
+      if (found != null) {
+        name = found;
+        length = k;
+      }
+    }
+    if (name != null && !result.contains(name)) result.add(name);
+    i += length;
+  }
+  return result;
+}
+
+/// Everyday words that are also the start of a remedy's name.
+const _everydayWords = {
+  'alfalfa',
+  'aloe',
+  'alpha-lipoicum',
+  'arum',
+  'asparagus',
+  'borax',
+  'cactus',
+  'cartilago',
+  'castor',
+  'china',
+  'coca',
+  'coenzyme',
+  'cortisone',
+  'crocus',
+  'embryo',
+  'eucalyptus',
+  'ficus',
+  'formica',
+  'geranium',
+  'ginkgo',
+  'ginseng',
+  'iris',
+  'lappa',
+  'lithium',
+  'luffa',
+  'magnolia',
+  'medusa',
+  'opium',
+  'paris',
+  'petroleum',
+  'placenta',
+  'radium',
+  'salix',
+  'senna',
+  'tilia',
+  'uranium',
+  'vinca',
+  'yucca',
+};
+
+final Map<String, String> _writtenNames = () {
+  final firstWords = <String, List<String>>{};
+  for (final name in remedyCatalog) {
+    firstWords
+        .putIfAbsent(name.split(' ').first.toLowerCase(), () => [])
+        .add(name);
+  }
+  bool plain(String word) =>
+      word.length >= 4 &&
+      !_everydayWords.contains(word) &&
+      !word.endsWith('icum');
+  return {
+    for (final e in firstWords.entries)
+      if (e.value.length == 1 && plain(e.key)) e.key: e.value.single,
+    for (final name in remedyCatalog)
+      if (name.contains(' ') || plain(name.toLowerCase()))
+        name.toLowerCase(): name,
+  };
+}();
 
 /// Splits text into the pieces that may each name one remedy: at "+", ";",
 /// new lines, and words that join remedies ("and", "then", "alternately").
