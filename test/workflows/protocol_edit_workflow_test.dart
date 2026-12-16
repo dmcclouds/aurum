@@ -90,36 +90,59 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Also called: other names, under More details, shown small on '
-      'the protocol and found by search; never headings of their own', (
+  testWidgets('Also called: other names added like tags, under More '
+      'details; shown small on the protocol, shared by every protocol for the '
+      'condition, found by search, never headings of their own', (
     tester,
   ) async {
-    final app = await launchWithProtocols(tester, protocols: [_written()]);
-    final condition = (await app.repo.protocol('w'))!.condition;
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        _written(),
+        protocol('o', 'Flu', [
+          ['Gelsemium 30C'],
+        ], name: 'Dr Lee').copyWith(source: () => 'The Flu Book'),
+      ],
+    );
     await _edit(tester, 'w');
     await reveal(tester, find.byKey(const ValueKey('more-details')));
     await tapAndSettle(tester, find.byKey(const ValueKey('more-details')));
-    await enter(
+    final aka = find.byKey(const ValueKey('protocol-also-called'));
+    await reveal(tester, aka);
+    // A pasted list becomes one name each.
+    await tester.enterText(
+      find.descendant(of: aka, matching: find.byType(TextField)),
+      'Grippe, Influenza',
+    );
+    await tapAndSettle(
       tester,
-      fieldIn(const ValueKey('protocol-also-called')),
-      'Grippe, Common cold;  ',
+      find.descendant(of: aka, matching: find.byTooltip('Add name')),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
-    expect((await app.repo.protocol('w'))!.alsoCalled, [
-      'Grippe',
-      'Common cold',
-    ]);
-    expect(find.text('Also called Grippe, Common cold'), findsOneWidget);
+    expect((await app.repo.protocol('w'))!.alsoCalled, ['Grippe', 'Influenza']);
+    expect(
+      (await app.repo.protocol('o'))!.alsoCalled,
+      ['Grippe', 'Influenza'],
+      reason: 'they belong to the condition',
+    );
+    expect(find.text('Also called Grippe, Influenza'), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton).first);
 
     expect(find.text('GRIPPE'), findsNothing, reason: 'not a heading');
-    expect(find.text(condition.toUpperCase()), findsOneWidget);
+    expect(find.text('FLU'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('protocol-search')),
       'grippe',
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('protocol-w')), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-o')), findsOneWidget);
+
+    // The name joins the title; the source sits at the bottom, labelled.
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-o')));
+    expect(find.text('Flu · Dr Lee'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('protocol-source-view')));
+    expect(find.text('The Flu Book'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

@@ -8,6 +8,7 @@ import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../../domain/protocol_search.dart';
 import '../../domain/remedy_finder.dart';
 import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
@@ -50,6 +51,7 @@ class ProtocolScreen extends ConsumerWidget {
       );
     }
     final check = checkProtocol(protocol, products);
+    final alsoCalled = alsoCalledFor(protocol, protocols!);
     RemedyCheck checkOf(StepRemedy remedy) =>
         check.remedies.firstWhere((c) => c.remedy.key == remedy.key);
 
@@ -99,27 +101,18 @@ class ProtocolScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  protocol.conditions.join(', '),
+                  [protocol.conditions.join(', '), ?protocol.name].join(' · '),
+                  key: const ValueKey('protocol-title'),
                   style: PasTypography.headline.copyWith(
                     color: colors.evidenceText,
                   ),
                 ),
-                if (protocol.alsoCalled.isNotEmpty)
+                if (alsoCalled.isNotEmpty)
                   Padding(
                     key: const ValueKey('also-called'),
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      'Also called ${protocol.alsoCalled.join(', ')}',
-                      style: PasTypography.bodySmall.copyWith(
-                        color: colors.conclusionText,
-                      ),
-                    ),
-                  ),
-                if (protocol.name != null || protocol.source != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      [?protocol.name, ?protocol.source].join(' · '),
+                      'Also called ${alsoCalled.join(', ')}',
                       style: PasTypography.bodySmall.copyWith(
                         color: colors.conclusionText,
                       ),
@@ -315,6 +308,23 @@ class ProtocolScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(PasSpacing.comfortable),
                   child: SelectableText(
                     protocol.notes!,
+                    style: PasTypography.bodyStandard.copyWith(
+                      color: colors.evidenceText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (protocol.source case final source?) ...[
+            const SectionLabel('Source'),
+            CardList(
+              children: [
+                Padding(
+                  key: const ValueKey('protocol-source-view'),
+                  padding: const EdgeInsets.all(PasSpacing.comfortable),
+                  child: SelectableText(
+                    source,
                     style: PasTypography.bodyStandard.copyWith(
                       color: colors.evidenceText,
                     ),

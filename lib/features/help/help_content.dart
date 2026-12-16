@@ -207,11 +207,11 @@ const helpSections = <HelpSection>[
         'remedy (search every remedy), change its potency, or remove it.',
     'Tap the star on a protocol to keep it under Favorites, at the top '
         'of the Protocols tab.',
-    'Other names for what a protocol is for (Common cold, Coryza) go in '
-        'Edit › More details › Also called, separated by commas. Search finds '
-        'the protocol by them; they never become headings of their own. A '
-        'spreadsheet column named Also called or Aliases fills them in, and '
-        'an import for one of them adds to your protocol.',
+    'Other names for a condition (Common cold, Coryza) go in Edit › More '
+        'details › Also called: type each and tap +, as with tags. They '
+        'belong to the condition, so every protocol for it is found by them; '
+        'they never become headings of their own. A spreadsheet column named '
+        'Also called or Aliases fills them in.',
     'To send a protocol to someone with Aurum, open it and choose ⋯ › '
         'Share. It goes as a file (Fever.aurum) by Messages, Mail or '
         'AirDrop, with its notes but not your tags. Opening the file on '

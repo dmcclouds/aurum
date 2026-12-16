@@ -307,11 +307,13 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   }
 
   /// "Condition → For · 1st Line → A line · Rating → Text".
-  String _columnsSummary() => [
+  /// Columns Aurum did not place, each kept with the text: "Rating: kept
+  /// with the text". Empty when every column was matched.
+  List<String> _unplacedColumns() => [
     for (final (i, title) in _table!.header.indexed)
-      '${title.isEmpty ? 'Column ${i + 1}' : title} → '
-          '${(_columns[i] ?? ProtocolField.text).label}',
-  ].join(' · ');
+      if ((_columns[i] ?? ProtocolField.text) == ProtocolField.text)
+        '${title.isEmpty ? 'Column ${i + 1}' : title}: kept with the text',
+  ];
 
   static String? _matchNote(MatchedProtocol m) => switch (m.kind) {
     ImportKind.add => null,
@@ -340,7 +342,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           _Stage.paste => 'Paste protocols',
           _Stage.columns => 'Match your columns',
           _Stage.preview => 'Import',
-          _Stage.names => 'Check names',
+          _Stage.names => 'Confirm remedies',
         }),
         leading:
             _stage == _Stage.file || (_fromShare && _stage == _Stage.preview)
@@ -614,30 +616,50 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   ),
                 ),
               ),
-              if (!_pasted && !_fromShare)
-                SectionLabel(
-                  'Columns',
-                  trailing: TextButton(
-                    key: const ValueKey('change-columns'),
-                    onPressed: () => setState(() => _stage = _Stage.columns),
-                    child: const Text('Change'),
-                  ),
-                ),
-              if (!_pasted && !_fromShare)
+              if (!_pasted && !_fromShare) ...[
+                const SizedBox(height: PasSpacing.standard),
                 CardList(
                   children: [
                     Padding(
                       key: const ValueKey('columns-summary'),
-                      padding: const EdgeInsets.all(PasSpacing.comfortable),
-                      child: Text(
-                        _columnsSummary(),
-                        style: PasTypography.bodySmall.copyWith(
-                          color: colors.evidenceText,
-                        ),
+                      padding: const EdgeInsets.only(
+                        left: PasSpacing.comfortable,
+                        right: PasSpacing.compact,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Columns matched',
+                                  style: PasTypography.bodyStandard.copyWith(
+                                    color: colors.evidenceText,
+                                  ),
+                                ),
+                                for (final line in _unplacedColumns())
+                                  Text(
+                                    line,
+                                    style: PasTypography.caption.copyWith(
+                                      color: colors.conclusionText,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            key: const ValueKey('change-columns'),
+                            onPressed: () =>
+                                setState(() => _stage = _Stage.columns),
+                            child: const Text('Change'),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
+              ],
               const SizedBox(height: PasSpacing.compact),
               CardList(
                 key: const ValueKey('import-counts'),
@@ -647,9 +669,9 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                     count(
                       '${names.length}',
                       names.length == 1
-                          ? 'name to confirm'
-                          : 'names to confirm',
-                      'Asked once each, or later on the protocol',
+                          ? 'remedy to confirm'
+                          : 'remedies to confirm',
+                      'Aurum asks rather than guesses',
                     ),
                   if (_remembered > 0)
                     count(
@@ -831,8 +853,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                       : () => setState(() => _stage = _Stage.names),
                   child: Text(
                     names.length == 1
-                        ? 'Check 1 name'
-                        : 'Check ${names.length} names',
+                        ? 'Confirm 1 remedy'
+                        : 'Confirm ${names.length} remedies',
                   ),
                 ),
                 const SizedBox(height: PasSpacing.compact),

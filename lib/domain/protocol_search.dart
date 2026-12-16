@@ -18,6 +18,36 @@ class ProtocolSearch {
   final List<Protocol> close;
 }
 
+/// Other names for what [p] is for: its own and those of every protocol in
+/// [all] for the same condition, each once. Other names belong to the
+/// condition: "Coryza" on one Colds protocol finds every Colds protocol.
+List<String> alsoCalledFor(Protocol p, Iterable<Protocol> all) =>
+    alsoCalledForConditions(p.conditions, [p, ...all]);
+
+/// Other names for [conditions], from every protocol in [all] for any of
+/// them, each once, in order.
+List<String> alsoCalledForConditions(
+  List<String> conditions,
+  Iterable<Protocol> all,
+) {
+  final mine = {for (final c in conditions) _normName(c)};
+  final seen = <String>{};
+  return [
+    for (final other in all)
+      if (other.conditions.any((c) => mine.contains(_normName(c))))
+        for (final name in other.alsoCalled)
+          if (seen.add(_normName(name))) name,
+  ];
+}
+
+/// Whether [a] and [b] are for the same condition, so share other names.
+bool sameCondition(Protocol a, Protocol b) {
+  final mine = {for (final c in a.conditions) _normName(c)};
+  return b.conditions.any((c) => mine.contains(_normName(c)));
+}
+
+String _normName(String s) => s.trim().toLowerCase();
+
 ProtocolSearch searchProtocols(List<Protocol> protocols, String query) {
   final terms = wordsOf(query).where((w) => !_stopWords.contains(w)).toList();
   if (terms.isEmpty) return ProtocolSearch(protocols, const []);
@@ -27,7 +57,7 @@ ProtocolSearch searchProtocols(List<Protocol> protocols, String query) {
   final matches = <Protocol>[];
   final close = <(Protocol, double)>[];
   for (final protocol in protocols) {
-    final words = _wordsOf(protocol);
+    final words = _wordsOf(protocol, alsoCalledFor(protocol, protocols));
     var all = true;
     var score = 0.0;
     var covered = 0;
@@ -56,11 +86,11 @@ ProtocolSearch searchProtocols(List<Protocol> protocols, String query) {
 
 /// What [p] is about, briefly, for comparing meaning on the device: what
 /// it is for, its name and tags, line headings, and the start of its notes.
-String meaningText(Protocol p) {
+String meaningText(Protocol p, {List<String>? alsoCalled}) {
   final notes = p.notes ?? '';
   return [
     p.conditions.join(', '),
-    ...p.alsoCalled,
+    ...alsoCalled ?? p.alsoCalled,
     ?p.name,
     ...p.tags,
     for (final line in p.lines) ?line.label,
@@ -114,10 +144,10 @@ List<List<List<String>>> _groupsFor(List<String> stems) {
   ];
 }
 
-List<String> _wordsOf(Protocol p) => wordsOf(
+List<String> _wordsOf(Protocol p, List<String> alsoCalled) => wordsOf(
   [
     ...p.conditions,
-    ...p.alsoCalled,
+    ...alsoCalled,
     ?p.name,
     ?p.source,
     ...p.tags,

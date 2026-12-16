@@ -58,7 +58,10 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
       final distances = await ref
           .read(appServicesProvider)
           .meaning
-          .distances(query, protocols.map(meaningText).toList());
+          .distances(query, [
+            for (final p in protocols)
+              meaningText(p, alsoCalled: alsoCalledFor(p, protocols)),
+          ]);
       if (!mounted || _search.text != query || distances == null) return;
       setState(() {
         _meaningFor = query;

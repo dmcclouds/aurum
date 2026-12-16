@@ -34,6 +34,18 @@ void main() {
     expect(_ids(searchProtocols(named, 'common cold').matches), ['cold']);
   });
 
+  test('other names belong to the condition: on one Colds protocol, they '
+      'find every Colds protocol', () {
+    final colds = [
+      _p('a', 'Colds').copyWith(alsoCalled: ['Coryza']),
+      _p('b', 'colds'),
+      _p('c', 'Flu'),
+    ];
+    expect(_ids(searchProtocols(colds, 'coryza').matches), ['a', 'b']);
+    expect(alsoCalledFor(colds[1], colds), ['Coryza']);
+    expect(alsoCalledFor(colds[2], colds), isEmpty);
+  });
+
   test('every word typed: a match, as before', () {
     final r = searchProtocols(protocols, 'sore musc');
     expect(_ids(r.matches), ['sore']);

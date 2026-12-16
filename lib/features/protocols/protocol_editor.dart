@@ -8,6 +8,7 @@ import '../../application/protocol_service.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../../domain/protocol_search.dart';
 import '../../domain/remedy_finder.dart';
 import '../../domain/text_normalize.dart';
 import '../common/widgets.dart';
@@ -176,8 +177,12 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   final _name = TextEditingController();
   final _source = TextEditingController();
 
-  /// Other names, separated by commas.
-  final _alsoCalled = TextEditingController();
+  /// Other names for the condition, shared by all its protocols.
+  List<String> _alsoCalled = [];
+
+  /// The other names when the editor opened: saving changes them for the
+  /// condition's other protocols only if the user changed them.
+  List<String> _alsoCalledBefore = const [];
   List<String> _tags = [];
   final _notes = TextEditingController();
   final _lines = <_LineDraft>[_LineDraft()];
@@ -199,8 +204,10 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
 
   Future<void> _load() async {
     final id = widget.protocolId;
+    final all = await ref.read(repositoryProvider).protocols();
     if (id == null && widget.initialFor != null) {
       _condition.text = widget.initialFor!;
+      _alsoCalled = alsoCalledForConditions([widget.initialFor!], all);
     }
     if (id != null) {
       final protocol = await ref.read(repositoryProvider).protocol(id);
@@ -209,7 +216,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
         _condition.text = protocol.conditions.join(', ');
         _name.text = protocol.name ?? '';
         _source.text = protocol.source ?? '';
-        _alsoCalled.text = protocol.alsoCalled.join(', ');
+        _alsoCalled = alsoCalledFor(protocol, all);
         _tags = [...protocol.tags];
         _notes.text = protocol.notes ?? '';
         _chooseOne = protocol.chooseOne;
@@ -221,12 +228,25 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
           ..addAll(protocol.lines.map(_LineDraft.new));
       }
     }
+    _alsoCalledBefore = [..._alsoCalled];
     if (mounted) setState(() => _loaded = true);
   }
 
+  /// Adds names typed or pasted with commas between them as each its own.
+  void _addAlsoCalled(String typed) => setState(() {
+    for (final n in typed.split(RegExp('[,;]'))) {
+      final name = n.trim();
+      if (name.isNotEmpty &&
+          !_alsoCalled.any((a) => a.toLowerCase() == name.toLowerCase())) {
+        _alsoCalled = [..._alsoCalled, name];
+      }
+    }
+    _changed = true;
+  });
+
   @override
   void dispose() {
-    for (final c in [_condition, _name, _source, _alsoCalled, _notes]) {
+    for (final c in [_condition, _name, _source, _notes]) {
       c.dispose();
     }
     for (final line in _lines) {
@@ -267,10 +287,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       id: _original?.id ?? service.newId(),
       conditions: conditions,
       name: _orNull(_name.text),
-      alsoCalled: {
-        for (final n in _alsoCalled.text.split(RegExp('[,;]')))
-          if (n.trim().isNotEmpty) n.trim(),
-      }.toList(),
+      alsoCalled: _alsoCalled,
       source: _orNull(_source.text),
       tags: _tags,
       notes: _orNull(_notes.text),
@@ -286,6 +303,14 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       final choice = await showPaywall(context);
       if (choice != PaywallResult.unlocked) return;
       await service.save(protocol);
+    }
+    // Other names belong to the condition: its other protocols get them too.
+    if (_alsoCalled.join('|') != _alsoCalledBefore.join('|')) {
+      for (final other in await ref.read(repositoryProvider).protocols()) {
+        if (other.id != protocol.id && sameCondition(protocol, other)) {
+          await service.save(other.copyWith(alsoCalled: _alsoCalled));
+        }
+      }
     }
     if (!mounted) return;
     showMessage(context, 'Saved');
@@ -481,19 +506,44 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     key: const ValueKey('more-details'),
                     tilePadding: EdgeInsets.zero,
                     initiallyExpanded:
-                        _source.text.isNotEmpty || _alsoCalled.text.isNotEmpty,
+                        _source.text.isNotEmpty || _alsoCalled.isNotEmpty,
                     title: const Text('More details'),
                     subtitle: const Text('Also called, source'),
                     children: [
-                      TextField(
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Also called',
+                          style: PasTypography.caption.copyWith(
+                            color: context.pasColors.conclusionText,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      PasTagInput(
                         key: const ValueKey('protocol-also-called'),
-                        controller: _alsoCalled,
-                        onChanged: (_) => _touch(),
-                        textCapitalization: TextCapitalization.sentences,
-                        decoration: const InputDecoration(
-                          labelText: 'Also called',
-                          hintText: 'e.g. Common cold, Coryza',
-                          helperText: 'Other names, for search',
+                        selected: _alsoCalled,
+                        suggestions: const [],
+                        label: 'Another name',
+                        submitTooltip: 'Add name',
+                        hintText: 'e.g. Common cold',
+                        onAdd: _addAlsoCalled,
+                        onRemove: (name) => setState(() {
+                          _alsoCalled = _alsoCalled
+                              .where((a) => a != name)
+                              .toList();
+                          _changed = true;
+                        }),
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Other names for it, so search finds it. They '
+                          'apply to all your protocols for it.',
+                          style: PasTypography.caption.copyWith(
+                            color: context.pasColors.conclusionText,
+                          ),
                         ),
                       ),
                       const SizedBox(height: PasSpacing.standard),
