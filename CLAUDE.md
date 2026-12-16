@@ -50,8 +50,7 @@ commit. Changes to `pas` go on a branch and are never merged without review.
   `RecordType` (`inventory_repository.dart`) must exist in the CloudKit Console with one String
   field, `payloadJSON`, and be deployed to Production. New fields need nothing, because
   everything lives inside that one JSON field.
-- **Existing data is never locked.** The free limits (20 products; 2 protocols without the
-  Protocols unlock) only gate *adding*.
+- **Existing data is never locked.** The free limits (20 products; 2 protocols without Pro) only gate *adding*.
 - **Help stays current.** `lib/features/help/help_content.dart` is tested against the code
   (`test/features/help_content_test.dart`). Update both when behaviour changes.
 - **Frictionless and uncluttered UI.** Copy is plain and short. Text meets WCAG AA contrast

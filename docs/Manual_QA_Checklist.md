@@ -234,11 +234,8 @@ of its own.
       ID itself is not shown anywhere. The row is hidden in builds without a RevenueCat key.
 - [ ] A Family Sharing member gets Pro.
 - [ ] Importing 30 rows on Free offers "Add the first N".
-- [ ] RevenueCat setup for Protocols: entitlement `aurum_apothecary_protocols`, and a package with
-      identifier `protocols` in the current offering, holding the Protocols product from App Store
-      Connect. Pro stays the offering's Lifetime package.
-- [ ] Buying Protocols unlocks protocols only (not Pro), survives an offline relaunch, and Restore
-      purchase brings back both unlocks on a second device.
+- [ ] With 2 protocols on Free, a 3rd (or an import) shows the Pro paywall; buying Pro removes
+      both limits.
 
 ## VeraLume link
 - [ ] `aurum://app/find?q=arnica` from Safari opens Aurum already searched.
@@ -264,6 +261,11 @@ of its own.
 - [ ] Tapping a remedy you have opens it (or its remedy page when you have it in several products);
       Add to inventory opens Add filled in with the name and potency.
 - [ ] The Protocols paywall shows the Protocols price from App Store Connect, not Pro's.
-- [ ] Add missing to To Buy on a protocol lists remedies you don't keep on the To Buy tab ("Not in
+- [ ] Import a protocols CSV saved from Numbers, Excel and Google Sheets (comma and semicolon):
+      the file picker offers it, columns are matched, every protocol is ticked, and the imported
+      text (shorthand, line breaks, accents) shows exactly as in the sheet, with dotted underlines
+      under the remedies found and the chips at the end of each line.
+- [ ] Choose another remedy… opens a search with the keyboard up; your remedies are listed first.
+- [ ] Add to To Buy… on a protocol lists remedies you don't keep on the To Buy tab ("Not in
       your inventory yet"), and the tab badge counts them. Received opens Add filled in; saving takes
       the entry off. It syncs to the other device.

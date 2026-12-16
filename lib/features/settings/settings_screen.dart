@@ -11,7 +11,6 @@ import '../../application/sync_engine.dart';
 import '../../domain/free_limit.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
-import '../protocols/protocol_editor.dart';
 import 'import_export.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -475,8 +474,6 @@ class _ProtocolsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final on = ref.watch(protocolsOnProvider).value ?? false;
-    final unlocked = ref.watch(hasProtocolsProvider).value ?? false;
-    final count = ref.watch(protocolsProvider).value?.length ?? 0;
     final repo = ref.read(repositoryProvider);
     Future<void> set(bool value) =>
         repo.setSetting(protocolsOnKey, value ? 'true' : null);
@@ -500,19 +497,6 @@ class _ProtocolsSection extends ConsumerWidget {
           ),
           onTap: () => set(!on),
         ),
-        if (on && unlocked)
-          const PasListRow(
-            title: 'Protocols unlocked',
-            subtitle: 'No limit on protocols',
-            showChevron: false,
-          )
-        else if (on)
-          PasListRow(
-            key: const ValueKey('unlock-protocols'),
-            title: 'Unlock Protocols',
-            subtitle: protocolsUsed(count),
-            onTap: () => showPaywall(context, unlock: Unlock.protocols),
-          ),
       ],
     );
   }

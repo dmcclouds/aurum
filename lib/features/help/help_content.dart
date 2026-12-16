@@ -207,6 +207,17 @@ const helpSections = <HelpSection>[
         'several at once.',
     'Aurum counts the remedies a protocol lists and how many you have. It '
         'never says one is missing: some are only in case.',
+    'To import, tap the download button on the Protocols tab and choose a '
+        'spreadsheet saved as CSV. Say what each column is; anything else is '
+        'kept as text. Every protocol in the file is ticked: untick any you '
+        'do not want.',
+    'Imported text is kept exactly as written, shorthand and all. Aurum '
+        'only finds the remedies in it and lists them at the end of each '
+        'line. A Notes column becomes the protocol’s Notes.',
+    'Names Aurum is not sure of are asked once each, or left as ? to '
+        'decide later. Tap a ? to choose, search every remedy with Choose '
+        'another remedy, or say Not a remedy. Add a remedy adds one it '
+        'missed.',
   ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '
@@ -219,8 +230,8 @@ const helpSections = <HelpSection>[
         'and put any of it on To Buy, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
-    'Protocols is a separate unlock: the free version keeps '
-        '$freeProtocolLimit protocols, and the unlock removes that limit.',
+    'The free version also keeps $freeProtocolLimit protocols; Pro removes '
+        'that limit too.',
     'Need help with a purchase? Settings › Copy ID copies the ID that '
         'identifies it, to send with your question.',
   ]),

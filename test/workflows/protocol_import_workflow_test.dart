@@ -1,0 +1,237 @@
+import 'package:aurum/app/providers.dart';
+import 'package:aurum/domain/protocol.dart';
+import 'package:aurum/features/common/widgets.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/file_picker_fake.dart';
+import '../support/harness.dart';
+import 'protocols_workflow_test.dart' show launchWithProtocols;
+
+const _sheet =
+    'Condition,Remedy,Potency,Frequency,Notes\n'
+    'Sprains,Arnica,200,2D,Start at once\n'
+    ',Rhus tox,30,3D,\n'
+    'Cough,Bryonia + Phosphorus,30C,every 2 hours,\n'
+    'Fever,Belladonna,200C,1D,\n'
+    ',Brionia,30C,,\n';
+
+Future<void> _open(WidgetTester tester, String csv) async {
+  FilePickerPlatform.instance = FakePicker(FakeFile('protocols.csv', csv));
+  await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+  await tapAndSettle(tester, find.byKey(const ValueKey('import-protocols')));
+  await tapAndSettle(
+    tester,
+    find.byKey(const ValueKey('choose-protocol-file')),
+  );
+  expect(find.text('Match your columns'), findsOneWidget);
+  await tapAndSettle(tester, find.byKey(const ValueKey('columns-next')));
+}
+
+Future<Protocol> _byCondition(TestApp app, String condition) async =>
+    (await app.repo.protocols()).firstWhere(
+      (p) => p.conditions.single == condition,
+    );
+
+void main() {
+  testWidgets('import: every protocol is listed and ticked; untick one, '
+      'settle the unsure name once, and each row keeps its text exactly', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await _open(tester, _sheet);
+
+    expect(find.text('3 OF 3 PROTOCOLS'), findsOneWidget);
+    expect(
+      find.text('2 potencies are a number alone ("30", "200").'),
+      findsOneWidget,
+    );
+    // Untick Cough.
+    await tapAndSettle(tester, find.byKey(const ValueKey('pick-protocol-1')));
+    expect(find.text('2 OF 3 PROTOCOLS'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('check-names')));
+    expect(find.text('"BRIONIA" · 1 TIME'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('name-Brionia-Bryonia alba')),
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect(find.text('Imported 2 protocols.'), findsOneWidget);
+
+    final saved = await app.repo.protocols();
+    expect(saved.map((p) => p.condition).toSet(), {'Sprains', 'Fever'});
+    final fever = await _byCondition(app, 'Fever');
+    expect(fever.remedies.map((r) => r.label), [
+      'Belladonna 200C',
+      'Bryonia alba 30C',
+    ]);
+    expect(fever.lines.single.steps.last.text, 'Brionia 30C');
+    final sprains = await _byCondition(app, 'Sprains');
+    expect(sprains.lines.single.steps.first.text, 'Arnica 200\nFrequency: 2D');
+    expect(sprains.notes, 'Start at once');
+
+    // The protocol page: the text as written, then the chips, then Notes.
+    await tapAndSettle(tester, find.byKey(ValueKey('protocol-${sprains.id}')));
+    expect(find.textContaining('Frequency: 2D'), findsOneWidget);
+    expect(find.text('Arnica montana 200C'), findsOneWidget);
+    expect(find.text('Remedies'), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-notes-view')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Select none, then Select all; nothing ticked imports nothing', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await _open(
+      tester,
+      'For,Remedy\nFever,Belladonna 30C\nCough,Bryonia 30C\n',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-none')));
+    expect(find.text('0 OF 2 PROTOCOLS'), findsOneWidget);
+    final go = find.byKey(const ValueKey('import-protocols-go'));
+    expect(tester.widget<MainButton>(go).onPressed, isNull);
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-all')));
+    expect(find.text('2 OF 2 PROTOCOLS'), findsOneWidget);
+    await tapAndSettle(tester, go);
+    expect(await app.repo.protocols(), hasLength(2));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('numbers alone: Read as X changes every one', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await _open(tester, 'For,Remedy\nSprains,Arnica 200\n');
+    await tapAndSettle(tester, find.text('Read as X'));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    final remedy = (await app.repo.protocols()).single.remedies.single;
+    expect(remedy.label, 'Arnica montana 200X');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('decide later leaves ?; on the protocol: choose another remedy '
+      'by search, say one is not a remedy, and add one it missed', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await _open(
+      tester,
+      'For,Remedy,How often\n'
+      'Flu,Eupat 30,Rest. Bell 30C SOS if pain\n',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-later')));
+    final flu = (await app.repo.protocols()).single;
+    expect(flu.remedies.map((r) => r.label), ['Eupat 30C', 'Bell 30C']);
+
+    await tapAndSettle(tester, find.byKey(ValueKey('protocol-${flu.id}')));
+    expect(
+      find.textContaining('How often: Rest. Bell 30C SOS if pain'),
+      findsOneWidget,
+    );
+
+    // Eupat: search every remedy.
+    await tapAndSettle(tester, find.text('Eupat 30C'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('choose-other')));
+    expect(find.text('Which remedy?'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('pick-Eupatorium perfoliatum')),
+    );
+    expect(find.text('Eupatorium perfoliatum 30C'), findsOneWidget);
+
+    // Bell: not a remedy here; the text stays.
+    await tapAndSettle(tester, find.text('Bell 30C'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('not-a-remedy')));
+    expect(find.text('Bell 30C'), findsNothing);
+    expect(find.textContaining('Bell 30C SOS'), findsOneWidget);
+
+    // One the import missed.
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-line-0')));
+    await enter(tester, find.byType(EditableText).last, 'Arnica 200C');
+    await tapAndSettle(tester, find.text('Add').last);
+    final saved = (await app.repo.protocols()).single;
+    expect(saved.remedies.map((r) => r.label), [
+      'Eupatorium perfoliatum 30C',
+      'Arnica montana 200C',
+    ]);
+    expect(saved.lines.single.steps.first.text, contains('Bell 30C SOS'));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('editing an imported step: remedies are found again as you '
+      'type, and choices already made stay', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'w',
+          conditions: const ['Flu'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep.written(
+                  'Ars 200 daily',
+                  remedies: [
+                    StepRemedy.read('Ars 200').settle('Arsenicum album'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-w')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await enter(
+      tester,
+      find.descendant(
+        of: find.byKey(const ValueKey('step-text-0-0')),
+        matching: find.byType(EditableText),
+      ),
+      'Ars 200 daily\nGelsemium 30C if weak',
+    );
+    expect(find.text('Arsenicum album 200C'), findsOneWidget);
+    expect(find.text('Gelsemium sempervirens 30C'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final step = (await app.repo.protocol('w'))!.lines.single.steps.single;
+    expect(step.text, 'Ars 200 daily\nGelsemium 30C if weak');
+    expect(step.remedies.map((r) => r.label), [
+      'Arsenicum album 200C',
+      'Gelsemium sempervirens 30C',
+    ]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('more than the free limit: the paywall, then the first two', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await _open(
+      tester,
+      'For,Remedy\nA,Arnica 30C\nB,Bryonia 30C\nC,Belladonna 30C\n',
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    await tapAndSettle(tester, find.text('Not now'));
+    expect(
+      find.text('Imported 2 protocols. Unlock Pro to import the other 1.'),
+      findsOneWidget,
+    );
+    expect(await app.repo.protocols(), hasLength(2));
+    expect(await app.repo.setting(protocolsOnKey), 'true');
+    await app.close(tester);
+  }, variant: ios);
+}

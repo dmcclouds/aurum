@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:aurum/domain/csv_codec.dart';
 import 'package:aurum/domain/free_limit.dart';
 import 'package:aurum/domain/location.dart';
@@ -9,55 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
+import '../support/file_picker_fake.dart';
 import '../support/harness.dart';
 
-/// Hands the import screen a file, as the iOS picker would.
-final class _FakeFile extends PlatformFile {
-  _FakeFile(this.name, this.text);
-
-  @override
-  final String name;
-  final String text;
-
-  Uint8List get _bytes => Uint8List.fromList(utf8.encode(text));
-
-  @override
-  Uri get uri => Uri.file('/tmp/$name');
-  @override
-  Never get xFile => throw UnimplementedError();
-  @override
-  int lengthSync() => _bytes.length;
-  @override
-  Future<int> length() async => _bytes.length;
-  @override
-  Future<Uint8List> readAsBytes() async => _bytes;
-  @override
-  Stream<Uint8List> readAsByteStream() => Stream.value(_bytes);
-}
-
-class _FakePicker extends FilePickerPlatform {
-  _FakePicker(this.file);
-
-  final PlatformFile file;
-
-  @override
-  Future<List<PlatformFile>> pickFiles({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    int compressionQuality = 0,
-    AndroidOptions androidOptions = const AndroidOptions(),
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async => [file];
-}
-
 Future<void> _import(WidgetTester tester, TestApp app, String csv) async {
-  FilePickerPlatform.instance = _FakePicker(_FakeFile('stock.csv', csv));
+  FilePickerPlatform.instance = FakePicker(FakeFile('stock.csv', csv));
   await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
   await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
   await tapAndSettle(tester, find.byKey(const ValueKey('choose-file')));

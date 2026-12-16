@@ -28,10 +28,7 @@ class AppServices {
     required this.summaryWriter,
     this.sharing,
   }) : inventory = InventoryService(repository, isPro: () => purchases.isPro),
-       protocols = ProtocolService(
-         repository,
-         unlocked: () => purchases.hasProtocols,
-       ),
+       protocols = ProtocolService(repository, unlocked: () => purchases.isPro),
        sync = SyncEngine(transport, repository, sharing: sharing);
 
   final AurumDatabase database;

@@ -131,12 +131,6 @@ final isProProvider = StreamProvider<bool>((ref) async* {
   yield* purchases.proChanges;
 });
 
-final hasProtocolsProvider = StreamProvider<bool>((ref) async* {
-  final purchases = ref.watch(appServicesProvider).purchases;
-  yield purchases.hasProtocols;
-  yield* purchases.protocolsChanges;
-});
-
 final syncStateProvider = StreamProvider<SyncState>((ref) async* {
   final sync = ref.watch(appServicesProvider).sync;
   yield sync.state;

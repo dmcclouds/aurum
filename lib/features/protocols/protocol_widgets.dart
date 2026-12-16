@@ -8,6 +8,7 @@ import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../../domain/remedy_catalog.dart';
 import '../common/widgets.dart';
 
 /// "You have 30C, 200C".
@@ -167,15 +168,20 @@ Future<StepRemedy?> askPotency(BuildContext context, StepRemedy remedy) async {
 /// Asks the user what Aurum would not guess: which remedy an unsettled name
 /// is, then, if more than one potency was written, which potency. Returns
 /// the remedy confirmed, or null when cancelled.
+///
+/// With [canRemove], the user may also say it is not a remedy at all: the
+/// result is then [notARemedy].
 Future<StepRemedy?> confirmRemedy(
   BuildContext context,
   WidgetRef ref,
-  StepRemedy remedy,
-) async {
+  StepRemedy remedy, {
+  bool canRemove = false,
+}) async {
   var current = remedy;
   if (!current.isSettled) {
-    final name = await _chooseName(context, ref, current);
+    final name = await _chooseName(context, ref, current, canRemove: canRemove);
     if (name == null) return null;
+    if (name == _notARemedy) return notARemedy;
     current = current.settle(name);
   }
   if (current.potencyToConfirm && context.mounted) {
@@ -186,15 +192,23 @@ Future<StepRemedy?> confirmRemedy(
   return current;
 }
 
+/// What [confirmRemedy] returns when the user says the text it found is
+/// not a remedy: take the chip away, keep the text.
+const notARemedy = StepRemedy(written: '');
+
+const _notARemedy = '\u0000none';
+
 Future<String?> _chooseName(
   BuildContext context,
   WidgetRef ref,
-  StepRemedy remedy,
-) async {
+  StepRemedy remedy, {
+  required bool canRemove,
+}) async {
   final owned = ref.read(ownNamesProvider);
   final products = ref.read(productsProvider).value ?? const <Product>[];
   final choices = remedy.choices(owned: owned);
   const keep = '\u0000keep';
+  const other = '\u0000other';
   final chosen = await showPasModalSheet<String>(
     context: context,
     isScrollControlled: true,
@@ -238,19 +252,188 @@ Future<String?> _chooseName(
                   onTap: () => Navigator.pop(context, name),
                 ),
               ListTile(
+                key: const ValueKey('choose-other'),
+                title: Text(
+                  'Choose another remedy…',
+                  style: TextStyle(color: context.pasColors.primaryAction),
+                ),
+                onTap: () => Navigator.pop(context, other),
+              ),
+              ListTile(
                 key: const ValueKey('keep-as-written'),
                 title: const Text('Keep as written'),
                 subtitle: Text(remedy.writtenName),
                 onTap: () => Navigator.pop(context, keep),
               ),
+              if (canRemove)
+                ListTile(
+                  key: const ValueKey('not-a-remedy'),
+                  title: const Text('Not a remedy'),
+                  subtitle: const Text('Your text stays as written'),
+                  onTap: () => Navigator.pop(context, _notARemedy),
+                ),
             ],
           ),
         ),
       );
     },
   );
-  if (chosen == null) return null;
+  if (chosen == null || !context.mounted) return null;
+  if (chosen == other) {
+    return pickRemedyName(context, ref, written: remedy.written);
+  }
   return chosen == keep ? remedy.writtenName : chosen;
+}
+
+/// Lets the user pick any remedy by name: their own first, then every
+/// remedy Aurum knows, or the name as typed. Returns the name, or null.
+Future<String?> pickRemedyName(
+  BuildContext context,
+  WidgetRef ref, {
+  required String written,
+}) => Navigator.of(context).push<String>(
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (context) => _RemedyPicker(
+      written: written,
+      initial: StepRemedy(written: written).writtenName,
+    ),
+  ),
+);
+
+class _RemedyPicker extends ConsumerStatefulWidget {
+  const _RemedyPicker({required this.written, required this.initial});
+
+  final String written;
+  final String initial;
+
+  @override
+  ConsumerState<_RemedyPicker> createState() => _RemedyPickerState();
+}
+
+class _RemedyPickerState extends ConsumerState<_RemedyPicker> {
+  late final _query = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final owned = ref.watch(ownNamesProvider);
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final query = _query.text.trim();
+    final found = searchRemedyNames(
+      query,
+      extraNames: owned,
+      preferred: owned.toSet(),
+      limit: 30,
+    );
+    final yours = [
+      for (final name in found)
+        if (owned.contains(name)) name,
+    ];
+    final others = [
+      for (final name in found)
+        if (!owned.contains(name)) name,
+    ];
+    Widget row(String name) {
+      final held = checkRemedy(
+        StepRemedy(written: name, name: name),
+        products,
+      ).held;
+      return ListTile(
+        key: ValueKey('pick-$name'),
+        title: Text(name),
+        trailing: held.isEmpty
+            ? null
+            : Text(
+                youHave(held),
+                style: PasTypography.caption.copyWith(
+                  color: colors.conclusionText,
+                ),
+              ),
+        onTap: () => Navigator.pop(context, name),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Which remedy?'),
+        leading: TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        leadingWidth: 88,
+      ),
+      body: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.page,
+              PasSpacing.compact,
+              PasSpacing.page,
+              0,
+            ),
+            child: Text(
+              'Written as "${widget.written}"',
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(PasSpacing.page),
+            child: TextField(
+              key: const ValueKey('pick-remedy-search'),
+              controller: _query,
+              autofocus: true,
+              autocorrect: false,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Search every remedy',
+              ),
+            ),
+          ),
+          if (yours.isNotEmpty) ...[
+            const SectionLabel('Your remedies'),
+            for (final name in yours) row(name),
+          ],
+          if (others.isNotEmpty) ...[
+            const SectionLabel('All remedies'),
+            for (final name in others) row(name),
+          ],
+          if (query.isNotEmpty) ...[
+            const SectionLabel('Not listed?'),
+            ListTile(
+              key: const ValueKey('pick-as-typed'),
+              title: Text('Use "$query" as the name'),
+              onTap: () => Navigator.pop(context, query),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks for a remedy to add by hand ("bell 30"), then anything about it
+/// Aurum is not sure of. Null when cancelled.
+Future<StepRemedy?> askNewRemedy(BuildContext context, WidgetRef ref) async {
+  final typed = await askText(
+    context,
+    title: 'Add a remedy',
+    action: 'Add',
+    hint: 'Remedy and potency, e.g. bell 30',
+  );
+  if (typed == null || !context.mounted) return null;
+  final remedy = StepRemedy.read(typed, owned: ref.read(ownNamesProvider));
+  if (!remedy.needsConfirming) return remedy;
+  return confirmRemedy(context, ref, remedy);
 }
 
 Future<StepRemedy?> _choosePotency(

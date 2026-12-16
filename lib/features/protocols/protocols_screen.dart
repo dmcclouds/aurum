@@ -46,6 +46,13 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
         actions: [
           if (!viewOnly)
             IconButton(
+              key: const ValueKey('import-protocols'),
+              tooltip: 'Import from a spreadsheet',
+              icon: const Icon(Icons.file_download_outlined),
+              onPressed: () => context.push('/protocols-import'),
+            ),
+          if (!viewOnly)
+            IconButton(
               key: const ValueKey('add-protocol'),
               tooltip: 'New protocol',
               icon: const Icon(Icons.add),
@@ -273,6 +280,12 @@ class _Empty extends ConsumerWidget {
                 key: const ValueKey('empty-add-protocol'),
                 onPressed: () => startNewProtocol(context, ref),
                 child: const Text('Add a protocol'),
+              ),
+              const SizedBox(height: PasSpacing.compact),
+              TextButton(
+                key: const ValueKey('empty-import-protocols'),
+                onPressed: () => context.push('/protocols-import'),
+                child: const Text('Import from a spreadsheet'),
               ),
             ],
           ],

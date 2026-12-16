@@ -13,7 +13,6 @@ import 'infrastructure/sync/cloudkit_sync_transport.dart';
 import 'infrastructure/text_recognition.dart';
 
 const _proCacheKey = 'pro.cached';
-const _protocolsCacheKey = 'protocols.cached';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,9 +25,6 @@ Future<void> main() async {
   final purchases = await RevenueCatPurchaseService.start(
     cachedPro: await repository.setting(_proCacheKey) == 'true',
     saveCache: (pro) => repository.setSetting(_proCacheKey, '$pro'),
-    cachedProtocols: await repository.setting(_protocolsCacheKey) == 'true',
-    saveProtocolsCache: (on) =>
-        repository.setSetting(_protocolsCacheKey, '$on'),
   );
 
   final cloudKit = CloudKitSyncTransport();

@@ -11,6 +11,7 @@ import '../features/places/places_screen.dart';
 import '../features/product/product_detail_screen.dart';
 import '../features/product/product_form_screen.dart';
 import '../features/protocols/protocol_editor.dart';
+import '../features/protocols/protocol_import_screen.dart';
 import '../features/protocols/protocol_screen.dart';
 import '../features/protocols/protocols_screen.dart';
 import '../features/reorder/reorder_screen.dart';
@@ -88,6 +89,14 @@ GoRouter buildRouter() => GoRouter(
               ? state.extra! as AddRequest
               : const AddRequest(),
         ),
+      ),
+    ),
+    GoRoute(
+      path: '/protocols-import',
+      redirect: _notViewOnly('/protocols'),
+      pageBuilder: (context, state) => const MaterialPage(
+        fullscreenDialog: true,
+        child: ProtocolImportScreen(),
       ),
     ),
     GoRoute(

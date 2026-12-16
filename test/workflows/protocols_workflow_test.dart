@@ -66,8 +66,8 @@ void main() {
       findsOneWidget,
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
-    expect(find.byKey(const ValueKey('unlock-protocols')), findsOneWidget);
-    expect(find.text('1 of 2 free protocols used'), findsOneWidget);
+    // Pro covers protocols: there is no separate unlock.
+    expect(find.byKey(const ValueKey('unlock-protocols')), findsNothing);
     await goBack(tester);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
@@ -182,8 +182,9 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('a third protocol offers the Protocols unlock; buying it opens '
-      'the new protocol', (tester) async {
+  testWidgets('a third protocol offers Pro; buying it opens the new protocol', (
+    tester,
+  ) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [
@@ -197,11 +198,9 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
-    expect(find.text('Unlimited protocols.'), findsOneWidget);
-    expect(find.text(r'Unlock Protocols for $9.99'), findsOneWidget);
+    expect(find.text('Unlimited products and protocols.'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('paywall-buy')));
-    expect(app.purchases.hasProtocols, isTrue);
-    expect(app.purchases.isPro, isFalse, reason: 'a separate unlock');
+    expect(app.purchases.isPro, isTrue);
     expect(find.text('New protocol'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);

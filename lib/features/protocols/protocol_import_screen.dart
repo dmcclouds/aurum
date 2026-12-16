@@ -1,0 +1,660 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../app/providers.dart';
+import '../../application/protocol_service.dart';
+import '../../domain/potency.dart';
+import '../../domain/protocol.dart';
+import '../../domain/protocol_import.dart';
+import '../common/widgets.dart';
+import '../paywall/paywall.dart';
+import 'protocol_widgets.dart';
+import 'protocols_screen.dart';
+
+/// How a number alone ("200") is read for the whole file.
+enum NumbersAs { c, x, ask }
+
+enum _Stage { file, columns, preview, names }
+
+/// Imports protocols from a spreadsheet: choose the file, say what each
+/// column is, see what was found and pick which protocols to import, then
+/// settle the names Aurum is not sure of (or leave them for later).
+class ProtocolImportScreen extends ConsumerStatefulWidget {
+  const ProtocolImportScreen({super.key});
+
+  @override
+  ConsumerState<ProtocolImportScreen> createState() =>
+      _ProtocolImportScreenState();
+}
+
+class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
+  var _stage = _Stage.file;
+  String? _fileName;
+  SheetTable? _table;
+  Map<int, ProtocolField> _columns = {};
+  var _numbers = NumbersAs.c;
+  ProtocolImportPreview? _preview;
+
+  /// Indexes into the preview's protocols; all to begin with.
+  final _selected = <int>{};
+
+  /// The remedy chosen for each unsure name; absent means decide later.
+  final _choices = <String, String>{};
+  var _busy = false;
+
+  Future<void> _pick() async {
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['csv', 'txt', 'tsv'],
+    );
+    final file = picked.singleOrNull;
+    if (file == null) return;
+    final text = utf8.decode(await file.readAsBytes(), allowMalformed: true);
+    final table = SheetTable.parse(text);
+    if (!mounted) return;
+    if (table.header.isEmpty) {
+      showMessage(context, 'That file is empty.');
+      return;
+    }
+    setState(() {
+      _fileName = file.name;
+      _table = table;
+      _columns = guessColumns(table.header);
+      _stage = _Stage.columns;
+    });
+  }
+
+  void _read() {
+    final table = _table!;
+    var n = 0;
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final preview = readProtocols(
+      table,
+      columns: _columns,
+      newId: () => 'import-$stamp-${n++}',
+      now: ref.read(clockProvider)().toUtc(),
+      numbersAs: switch (_numbers) {
+        NumbersAs.c => PotencyScale.centesimal,
+        NumbersAs.x => PotencyScale.decimal,
+        NumbersAs.ask => null,
+      },
+      owned: ref.read(ownNamesProvider),
+    );
+    final first = _preview == null;
+    setState(() {
+      _preview = preview;
+      if (first || _selected.length > preview.protocols.length) {
+        _selected
+          ..clear()
+          ..addAll(List.generate(preview.protocols.length, (i) => i));
+      }
+      _stage = _Stage.preview;
+    });
+  }
+
+  List<Protocol> get _chosen => [
+    for (final (i, p) in _preview!.protocols.indexed)
+      if (_selected.contains(i)) p,
+  ];
+
+  /// Unsure names among the protocols chosen, each once, most used first.
+  List<NameToConfirm> get _names {
+    final counts = <String, int>{};
+    for (final p in _chosen) {
+      for (final line in p.lines) {
+        for (final step in line.steps) {
+          for (final r in step.remedies) {
+            if (!r.isSettled) {
+              counts[r.writtenName] = (counts[r.writtenName] ?? 0) + 1;
+            }
+          }
+        }
+      }
+    }
+    return [for (final e in counts.entries) NameToConfirm(e.key, e.value)]
+      ..sort((a, b) => b.rows.compareTo(a.rows));
+  }
+
+  Future<void> _import() async {
+    final protocols = applyNameChoices(_chosen, _choices);
+    if (protocols.isEmpty) return;
+    setState(() => _busy = true);
+    try {
+      final service = ref.read(protocolServiceProvider);
+      List<Protocol> added;
+      try {
+        added = await service.addAll(protocols);
+      } on ProtocolLimitReached catch (limit) {
+        if (!mounted) return;
+        final choice = await showPaywall(context);
+        if (!mounted) return;
+        if (choice == PaywallResult.unlocked) {
+          added = await service.addAll(protocols);
+        } else if (limit.allowed > 0) {
+          added = await service.addAll(protocols, partial: true);
+        } else {
+          showMessage(context, 'Nothing imported.');
+          return;
+        }
+      }
+      await ref.read(repositoryProvider).setSetting(protocolsOnKey, 'true');
+      if (!mounted) return;
+      final left = protocols.length - added.length;
+      showMessage(
+        context,
+        [
+          added.length == 1
+              ? 'Imported 1 protocol.'
+              : 'Imported ${added.length} protocols.',
+          if (left > 0) 'Unlock Pro to import the other $left.',
+        ].join(' '),
+      );
+      Navigator.of(context).pop();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _back() {
+    setState(() {
+      _stage = switch (_stage) {
+        _Stage.file || _Stage.columns => _Stage.file,
+        _Stage.preview => _Stage.columns,
+        _Stage.names => _Stage.preview,
+      };
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Scaffold(
+      backgroundColor: colors.pageGround,
+      appBar: AppBar(
+        title: Text(switch (_stage) {
+          _Stage.file => 'Import protocols',
+          _Stage.columns => 'Match your columns',
+          _Stage.preview => 'Import',
+          _Stage.names => 'Check names',
+        }),
+        leading: _stage == _Stage.file || _stage == _Stage.columns
+            ? CloseButton(onPressed: () => Navigator.of(context).pop())
+            : BackButton(onPressed: _back),
+      ),
+      body: SafeArea(
+        child: switch (_stage) {
+          _Stage.file => _file(context),
+          _Stage.columns => _columnsView(context),
+          _Stage.preview => _previewView(context),
+          _Stage.names => _namesView(context),
+        },
+      ),
+    );
+  }
+
+  Widget _file(BuildContext context) {
+    final colors = context.pasColors;
+    return ListView(
+      padding: const EdgeInsets.all(PasSpacing.page),
+      children: [
+        Text(
+          'Choose a spreadsheet saved as CSV. Any layout works: you say '
+          'what each column is next.',
+          style: PasTypography.bodyStandard.copyWith(
+            color: colors.evidenceText,
+          ),
+        ),
+        const SizedBox(height: PasSpacing.standard),
+        Text(
+          'Your text is kept exactly as written. Aurum only finds the '
+          'remedies in it, and asks about any it is not sure of.',
+          style: PasTypography.bodySmall.copyWith(color: colors.conclusionText),
+        ),
+        const SizedBox(height: PasSpacing.comfortable),
+        MainButton.icon(
+          key: const ValueKey('choose-protocol-file'),
+          onPressed: _pick,
+          icon: Icons.file_open_outlined,
+          label: 'Choose a file',
+        ),
+      ],
+    );
+  }
+
+  Widget _columnsView(BuildContext context) {
+    final colors = context.pasColors;
+    final table = _table!;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.compact,
+                  PasSpacing.page,
+                  0,
+                ),
+                child: Text(
+                  '${_fileName ?? 'File'} · ${table.rows.length} rows. '
+                  'Anything not matched is kept as text.',
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              ),
+              const SizedBox(height: PasSpacing.compact),
+              CardList(
+                children: [
+                  for (final (i, title) in table.header.indexed)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: PasSpacing.comfortable,
+                        vertical: PasSpacing.compact,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title.isEmpty ? 'Column ${i + 1}' : title,
+                                  style: PasTypography.bodyLarge.copyWith(
+                                    color: colors.evidenceText,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  table.samples(i).join(' · '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: PasTypography.caption.copyWith(
+                                    color: colors.conclusionText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: PasSpacing.compact),
+                          DropdownButton<ProtocolField>(
+                            key: ValueKey('column-$i'),
+                            value: _columns[i] ?? ProtocolField.text,
+                            underline: const SizedBox.shrink(),
+                            items: [
+                              for (final field in ProtocolField.values)
+                                DropdownMenuItem(
+                                  value: field,
+                                  child: Text(field.label),
+                                ),
+                            ],
+                            onChanged: (field) => setState(
+                              () => _columns[i] = field ?? ProtocolField.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(PasSpacing.page),
+          child: MainButton(
+            key: const ValueKey('columns-next'),
+            onPressed: _read,
+            child: const Text('Next'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _previewView(BuildContext context) {
+    final colors = context.pasColors;
+    final preview = _preview!;
+    final chosen = _chosen;
+    final names = _names;
+    final remedies = chosen.fold(0, (sum, p) => sum + p.remedies.length);
+    final all = _selected.length == preview.protocols.length;
+
+    Widget count(String number, String text, [String? sub]) => Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: PasSpacing.comfortable,
+        vertical: PasSpacing.compact,
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 40,
+            child: Text(
+              number,
+              textAlign: TextAlign.right,
+              style: PasTypography.title.copyWith(color: colors.evidenceText),
+            ),
+          ),
+          const SizedBox(width: PasSpacing.standard),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  text,
+                  style: PasTypography.bodyStandard.copyWith(
+                    color: colors.evidenceText,
+                  ),
+                ),
+                if (sub != null)
+                  Text(
+                    sub,
+                    style: PasTypography.caption.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.compact,
+                  PasSpacing.page,
+                  0,
+                ),
+                child: Text(
+                  'Your text is kept exactly as written. Aurum only finds '
+                  'the remedies in it.',
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              ),
+              const SizedBox(height: PasSpacing.compact),
+              CardList(
+                key: const ValueKey('import-counts'),
+                children: [
+                  count('$remedies', 'remedies found', 'Shown under your text'),
+                  if (names.isNotEmpty)
+                    count(
+                      '${names.length}',
+                      names.length == 1
+                          ? 'name to confirm'
+                          : 'names to confirm',
+                      'Asked once each, or later on the protocol',
+                    ),
+                  if (preview.rowsAsText > 0)
+                    count(
+                      '${preview.rowsAsText}',
+                      preview.rowsAsText == 1
+                          ? 'row with no remedy'
+                          : 'rows with no remedy',
+                      'Kept as text',
+                    ),
+                ],
+              ),
+              if (preview.numbersOnly > 0) ...[
+                const SectionLabel('Numbers with no scale'),
+                CardList(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(PasSpacing.comfortable),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            preview.numbersOnly == 1
+                                ? '1 potency is a number alone ("200").'
+                                : '${preview.numbersOnly} potencies are a '
+                                      'number alone ("30", "200").',
+                            style: PasTypography.bodyStandard.copyWith(
+                              color: colors.evidenceText,
+                            ),
+                          ),
+                          const SizedBox(height: PasSpacing.compact),
+                          SegmentedButton<NumbersAs>(
+                            key: const ValueKey('numbers-as'),
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(
+                                value: NumbersAs.c,
+                                label: Text('Read as C'),
+                              ),
+                              ButtonSegment(
+                                value: NumbersAs.x,
+                                label: Text('Read as X'),
+                              ),
+                              ButtonSegment(
+                                value: NumbersAs.ask,
+                                label: Text('Ask each'),
+                              ),
+                            ],
+                            selected: {_numbers},
+                            onSelectionChanged: (value) {
+                              _numbers = value.single;
+                              _read();
+                            },
+                          ),
+                          const SizedBox(height: PasSpacing.compact),
+                          Text(
+                            'Change any one later by tapping it.',
+                            style: PasTypography.caption.copyWith(
+                              color: colors.conclusionText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              SectionLabel(
+                '${_selected.length} of ${preview.protocols.length} '
+                'protocols',
+                trailing: TextButton(
+                  key: ValueKey(all ? 'select-none' : 'select-all'),
+                  onPressed: () => setState(() {
+                    if (all) {
+                      _selected.clear();
+                    } else {
+                      _selected.addAll(
+                        List.generate(preview.protocols.length, (i) => i),
+                      );
+                    }
+                  }),
+                  child: Text(all ? 'Select none' : 'Select all'),
+                ),
+              ),
+              CardList(
+                children: [
+                  for (final (i, p) in preview.protocols.indexed)
+                    _Tiles(
+                      child: CheckboxListTile(
+                        key: ValueKey('pick-protocol-$i'),
+                        value: _selected.contains(i),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: Text(
+                          [p.conditions.join(', '), ?p.name].join(' · '),
+                        ),
+                        subtitle: Text(protocolShape(p)),
+                        onChanged: (on) => setState(() {
+                          if (on ?? false) {
+                            _selected.add(i);
+                          } else {
+                            _selected.remove(i);
+                          }
+                        }),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: PasSpacing.comfortable),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(PasSpacing.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (names.isNotEmpty) ...[
+                MainButton(
+                  key: const ValueKey('check-names'),
+                  onPressed: chosen.isEmpty
+                      ? null
+                      : () => setState(() => _stage = _Stage.names),
+                  child: Text(
+                    names.length == 1
+                        ? 'Check 1 name'
+                        : 'Check ${names.length} names',
+                  ),
+                ),
+                const SizedBox(height: PasSpacing.compact),
+                TextButton(
+                  key: const ValueKey('import-later'),
+                  onPressed: chosen.isEmpty || _busy ? null : _import,
+                  child: const Text('Import now, decide later'),
+                ),
+              ] else
+                MainButton(
+                  key: const ValueKey('import-protocols-go'),
+                  onPressed: chosen.isEmpty || _busy ? null : _import,
+                  child: Text(_importLabel(chosen.length)),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _namesView(BuildContext context) {
+    final colors = context.pasColors;
+    final owned = ref.read(ownNamesProvider);
+    final names = _names;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.compact,
+                  PasSpacing.page,
+                  0,
+                ),
+                child: Text(
+                  'Each choice applies everywhere the name is written. '
+                  'Leave any for later: it shows as ? on its protocol.',
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              ),
+              for (final name in names) ...[
+                SectionLabel(
+                  '"${name.written}" · ${name.rows} '
+                  '${name.rows == 1 ? 'time' : 'times'}',
+                ),
+                CardList(
+                  children: [
+                    _Tiles(
+                      child: RadioGroup<String>(
+                        groupValue: _choices[name.written] ?? '',
+                        onChanged: (value) => setState(() {
+                          if (value == null || value.isEmpty) {
+                            _choices.remove(name.written);
+                          } else {
+                            _choices[name.written] = value;
+                          }
+                        }),
+                        child: Column(
+                          children: [
+                            for (final choice in {
+                              ...StepRemedy(
+                                written: name.written,
+                              ).choices(owned: owned),
+                              ?_choices[name.written],
+                            })
+                              RadioListTile<String>(
+                                key: ValueKey('name-${name.written}-$choice'),
+                                value: choice,
+                                title: Text(choice),
+                              ),
+                            RadioListTile<String>(
+                              key: ValueKey('name-${name.written}-later'),
+                              value: '',
+                              title: const Text('Decide later'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _Tiles(
+                      child: ListTile(
+                        key: ValueKey('name-${name.written}-other'),
+                        title: Text(
+                          'Choose another remedy…',
+                          style: TextStyle(color: colors.primaryAction),
+                        ),
+                        onTap: () async {
+                          final picked = await pickRemedyName(
+                            context,
+                            ref,
+                            written: name.written,
+                          );
+                          if (picked == null) return;
+                          setState(() => _choices[name.written] = picked);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: PasSpacing.comfortable),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(PasSpacing.page),
+          child: MainButton(
+            key: const ValueKey('import-protocols-go'),
+            onPressed: _busy ? null : _import,
+            child: Text(_importLabel(_chosen.length)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String _importLabel(int count) =>
+    count == 1 ? 'Import 1 protocol' : 'Import $count protocols';
+
+/// Gives list tiles inside a card their own surface, so their tap
+/// highlight shows above the card's colour.
+class _Tiles extends StatelessWidget {
+  const _Tiles({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Material(type: MaterialType.transparency, child: child);
+}

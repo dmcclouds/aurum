@@ -18,7 +18,7 @@ int productsAllowedToAdd({
   return requested < room ? requested : room;
 }
 
-/// Protocols kept without the Protocols unlock. Like products, existing
+/// Protocols kept without Pro. Like products, existing
 /// protocols are never locked: only adding more is held back.
 const freeProtocolLimit = 2;
 

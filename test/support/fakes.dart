@@ -57,28 +57,11 @@ Product testProduct(
 }
 
 class FakePurchases implements PurchaseService {
-  FakePurchases({this.isPro = false, this.hasProtocols = false});
+  FakePurchases({this.isPro = false});
 
   @override
   bool isPro;
-  @override
-  bool hasProtocols;
   final _changes = StreamController<bool>.broadcast();
-  final _protocolsChanges = StreamController<bool>.broadcast();
-
-  @override
-  Stream<bool> get protocolsChanges => _protocolsChanges.stream;
-
-  @override
-  Future<String?> protocolsPriceLabel() async => r'$9.99';
-
-  @override
-  Future<void> buyProtocols() async {
-    if (failNext) throw const PurchaseUnavailable('Store unavailable');
-    hasProtocols = true;
-    _protocolsChanges.add(true);
-  }
-
   bool failNext = false;
 
   @override
@@ -101,10 +84,7 @@ class FakePurchases implements PurchaseService {
   Future<String?> customerId() async => r'$RCAnonymousID:test-customer';
 
   @override
-  Future<void> dispose() async {
-    await _changes.close();
-    await _protocolsChanges.close();
-  }
+  Future<void> dispose() => _changes.close();
 }
 
 /// One account's iCloud zone: records with real change-tag semantics.

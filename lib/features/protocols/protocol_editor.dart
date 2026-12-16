@@ -5,23 +5,23 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../application/protocol_service.dart';
-import '../../domain/free_limit.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../../domain/remedy_finder.dart';
 import '../../domain/text_normalize.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../product/remedy_name_field.dart';
 import 'protocol_widgets.dart';
 
-/// Opens a new protocol, first offering the Protocols unlock if the free
+/// Opens a new protocol, first offering Pro if the free
 /// limit is reached.
 Future<void> startNewProtocol(BuildContext context, WidgetRef ref) async {
   final service = ref.read(protocolServiceProvider);
   if (!await service.canAddOne()) {
     if (!context.mounted) return;
-    final choice = await showPaywall(context, unlock: Unlock.protocols);
+    final choice = await showPaywall(context);
     if (choice != PaywallResult.unlocked || !context.mounted) return;
   }
   if (context.mounted) await context.push('/protocol-new');
@@ -49,7 +49,9 @@ class ProtocolEditorScreen extends ConsumerStatefulWidget {
 
 class _StepDraft {
   _StepDraft([ProtocolStep? step])
-    : remedies = [...?step?.remedies],
+    : asWritten = step?.asWritten ?? false,
+      text = TextEditingController(text: step?.text ?? ''),
+      remedies = [...?step?.remedies],
       taken = step?.taken ?? Taken.together,
       frequency = TextEditingController(text: step?.frequency ?? ''),
       dose = TextEditingController(text: step?.dose ?? ''),
@@ -59,6 +61,9 @@ class _StepDraft {
       showOnlyIf = step?.onlyIf != null,
       showNote = step?.note != null;
 
+  /// Holds the user's own text, as written: see [ProtocolStep.written].
+  final bool asWritten;
+  final TextEditingController text;
   final List<StepRemedy> remedies;
   Taken taken;
   final TextEditingController frequency;
@@ -72,19 +77,45 @@ class _StepDraft {
 
   bool get isEmpty =>
       remedies.isEmpty &&
-      [frequency, dose, onlyIf, note].every((c) => c.text.trim().isEmpty);
+      [text, frequency, dose, onlyIf, note].every((c) => c.text.trim().isEmpty);
 
-  ProtocolStep build() => ProtocolStep(
-    remedies: remedies,
-    taken: taken,
-    frequency: _orNull(frequency.text),
-    dose: _orNull(dose.text),
-    onlyIf: _orNull(onlyIf.text),
-    note: _orNull(note.text),
-  );
+  /// Finds the remedies in the edited text again. Choices the user made
+  /// stay (matched by what was written), remedies they added by hand stay,
+  /// and one they said is not a remedy stays out.
+  void refind(String before, Iterable<String> owned) {
+    final foundBefore = {
+      for (final r in findRemedies(before, owned: owned)) r.written,
+    };
+    final kept = {for (final r in remedies) r.written: r};
+    final handAdded = [
+      for (final r in remedies)
+        if (!foundBefore.contains(r.written)) r,
+    ];
+    final dismissed = foundBefore.difference(kept.keys.toSet());
+    final now = [
+      for (final r in findRemedies(text.text, owned: owned))
+        if (!dismissed.contains(r.written)) kept[r.written] ?? r,
+    ];
+    final keys = {for (final r in now) r.key};
+    remedies
+      ..clear()
+      ..addAll(now)
+      ..addAll(handAdded.where((r) => keys.add(r.key)));
+  }
+
+  ProtocolStep build() => asWritten && text.text.trim().isNotEmpty
+      ? ProtocolStep.written(text.text.trim(), remedies: remedies)
+      : ProtocolStep(
+          remedies: remedies,
+          taken: taken,
+          frequency: _orNull(frequency.text),
+          dose: _orNull(dose.text),
+          onlyIf: _orNull(onlyIf.text),
+          note: _orNull(note.text),
+        );
 
   void dispose() {
-    for (final c in [frequency, dose, onlyIf, note, entry]) {
+    for (final c in [text, frequency, dose, onlyIf, note, entry]) {
       c.dispose();
     }
   }
@@ -213,7 +244,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       await service.save(protocol);
     } on ProtocolLimitReached {
       if (!mounted) return;
-      final choice = await showPaywall(context, unlock: Unlock.protocols);
+      final choice = await showPaywall(context);
       if (choice != PaywallResult.unlocked) return;
       await service.save(protocol);
     }
@@ -353,15 +384,22 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     ),
                   ),
                   const SizedBox(height: PasSpacing.comfortable),
+                  TextField(
+                    key: const ValueKey('protocol-notes'),
+                    controller: _notes,
+                    minLines: 2,
+                    maxLines: 8,
+                    onChanged: (_) => _touch(),
+                    decoration: const InputDecoration(labelText: 'Notes'),
+                  ),
+                  const SizedBox(height: PasSpacing.standard),
                   ExpansionTile(
                     key: const ValueKey('more-details'),
                     tilePadding: EdgeInsets.zero,
                     initiallyExpanded:
-                        _source.text.isNotEmpty ||
-                        _tags.text.isNotEmpty ||
-                        _notes.text.isNotEmpty,
+                        _source.text.isNotEmpty || _tags.text.isNotEmpty,
                     title: const Text('More details'),
-                    subtitle: const Text('Source, tags, notes'),
+                    subtitle: const Text('Source, tags'),
                     children: [
                       TextField(
                         key: const ValueKey('protocol-source'),
@@ -381,15 +419,6 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                           labelText: 'Tags',
                           hintText: 'Separate with commas',
                         ),
-                      ),
-                      const SizedBox(height: PasSpacing.standard),
-                      TextField(
-                        key: const ValueKey('protocol-notes'),
-                        controller: _notes,
-                        minLines: 2,
-                        maxLines: 6,
-                        onChanged: (_) => _touch(),
-                        decoration: const InputDecoration(labelText: 'Notes'),
                       ),
                       const SizedBox(height: PasSpacing.standard),
                     ],
@@ -482,6 +511,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
           ),
         );
 
+    if (step.asWritten) return _writtenStepEditor(id, line, step, products);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -646,8 +676,147 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       ],
     );
   }
+
+  /// A step of the user's own text (imported): the text to edit freely,
+  /// and the remedies found in it, found again as they type.
+  Widget _writtenStepEditor(
+    String id,
+    _LineDraft line,
+    _StepDraft step,
+    List<Product> products,
+  ) {
+    final colors = context.pasColors;
+    final owned = ref.read(ownNamesProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _WrittenField(
+          key: ValueKey('step-text-$id'),
+          controller: step.text,
+          onChanged: (before) => setState(() {
+            step.refind(before, owned);
+            _changed = true;
+          }),
+        ),
+        const SizedBox(height: PasSpacing.compact),
+        Text(
+          step.remedies.isEmpty ? 'No remedies found' : 'Remedies found',
+          style: PasTypography.caption.copyWith(
+            color: colors.conclusionText,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (r, remedy) in step.remedies.indexed)
+              InputChip(
+                key: ValueKey('remedy-$id-$r'),
+                avatar: Icon(switch (checkRemedy(remedy, products).holding) {
+                  Holding.onHand => Icons.check,
+                  Holding.otherPotency => Icons.swap_horiz,
+                  Holding.notOnHand => Icons.add,
+                  Holding.unclear => Icons.help_outline,
+                }, size: 16),
+                label: Text(remedy.label),
+                tooltip: 'Choose the remedy or potency',
+                onPressed: () async {
+                  final changed = remedy.needsConfirming
+                      ? await confirmRemedy(
+                          context,
+                          ref,
+                          remedy,
+                          canRemove: true,
+                        )
+                      : await askPotency(context, remedy);
+                  if (changed == null) return;
+                  setState(() {
+                    if (identical(changed, notARemedy)) {
+                      step.remedies.removeAt(r);
+                    } else {
+                      step.remedies[r] = changed;
+                    }
+                    _changed = true;
+                  });
+                },
+                onDeleted: () => setState(() {
+                  step.remedies.removeAt(r);
+                  _changed = true;
+                }),
+              ),
+            ActionChip(
+              key: ValueKey('add-missed-$id'),
+              avatar: const Icon(Icons.add, size: 16),
+              label: const Text('Add a remedy it missed'),
+              onPressed: () async {
+                final remedy = await askNewRemedy(context, ref);
+                if (remedy == null) return;
+                setState(() {
+                  if (!step.remedies.any((r) => r.key == remedy.key)) {
+                    step.remedies.add(remedy);
+                  }
+                  _changed = true;
+                });
+              },
+            ),
+          ],
+        ),
+        if (line.steps.length > 1)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: ValueKey('remove-step-$id'),
+              onPressed: () => setState(() {
+                line.steps.remove(step);
+                step.dispose();
+                _changed = true;
+              }),
+              child: Text('Remove', style: TextStyle(color: colors.error)),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
-/// How many protocols the free version keeps, for the Settings row.
-String protocolsUsed(int count) =>
-    '$count of $freeProtocolLimit free protocols used';
+/// The text of a written step. Reports the text as it was before each
+/// change, so the remedies found can be compared.
+class _WrittenField extends StatefulWidget {
+  const _WrittenField({
+    required this.controller,
+    required this.onChanged,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_WrittenField> createState() => _WrittenFieldState();
+}
+
+class _WrittenFieldState extends State<_WrittenField> {
+  late String _before;
+
+  @override
+  void initState() {
+    super.initState();
+    _before = widget.controller.text;
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: widget.controller,
+    minLines: 2,
+    maxLines: 12,
+    keyboardType: TextInputType.multiline,
+    decoration: const InputDecoration(labelText: 'As written'),
+    onChanged: (text) {
+      final before = _before;
+      _before = text;
+      widget.onChanged(before);
+    },
+  );
+}
