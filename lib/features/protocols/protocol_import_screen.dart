@@ -198,7 +198,13 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     setState(() {
       _preview = preview;
       _matches = matches;
-      _remembered = unsure.where(remembered.containsKey).length;
+      _remembered = countNames(unsure)
+          .where(
+            (n) => remembered.keys.any(
+              (k) => k.toLowerCase() == n.written.toLowerCase(),
+            ),
+          )
+          .length;
       if (first || _selected.length > preview.protocols.length) {
         _selected
           ..clear()
@@ -231,8 +237,10 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
         }
       }
     }
-    return [for (final e in counts.entries) NameToConfirm(e.key, e.value)]
-      ..sort((a, b) => b.rows.compareTo(a.rows));
+    return countNames([
+      for (final e in counts.entries)
+        for (var i = 0; i < e.value; i++) e.key,
+    ]);
   }
 
   Future<void> _import() async {

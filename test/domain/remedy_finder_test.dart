@@ -12,6 +12,32 @@ void main() {
     expect(_labels('nux vomica at bedtime'), ['Nux vomica']);
   });
 
+  test('2D after the potency is twice a day, never a second potency', () {
+    List<String> found(String t) => [for (final r in findRemedies(t)) r.label];
+    expect(found('Thuja 30, 2D.'), ['Thuja occidentalis 30C']);
+    expect(found('Antimonium crud 6, 2D'), ['Antimonium crudum 6C']);
+    expect(found('Arnica 30 or 200, 3D'), ['Arnica montana 30C / 200C']);
+    expect(findRemedies('Thuja 30, 2D.').single.potencyToConfirm, isFalse);
+    // Ending the sentence before, or a list number: not part of the name.
+    expect(found('Sepia 30, 2D. Colocynthis 200C every hour'), [
+      'Sepia 30C',
+      'Colocynthis 200C',
+    ]);
+    expect(found('2. Thuja 200C, e3D'), ['Thuja occidentalis 200C']);
+  });
+
+  test('an amount is not a potency: after "to", or before a measure', () {
+    final r = findRemedies(
+      '1 teaspoon of Calendula to 19 teaspoons of water',
+    ).single;
+    expect(r.name, 'Calendula officinalis');
+    expect(r.potency, isNull, reason: 'any potency, not 19C');
+    expect(
+      findRemedies('Calendula 30').single.label,
+      'Calendula officinalis 30C',
+    );
+  });
+
   test('a name with a potency is not found twice', () {
     expect(_labels('Arnica 200C, then Arnica again if needed'), [
       'Arnica montana 200C',

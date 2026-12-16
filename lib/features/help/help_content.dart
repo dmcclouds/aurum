@@ -243,7 +243,10 @@ const helpSections = <HelpSection>[
     'To import, tap the download button on the Protocols tab and choose a '
         'spreadsheet: Excel (.xlsx) or CSV. Aurum matches the columns (Change them on '
         'the preview); anything else is kept as text. Columns named 1st '
-        'Line, 2nd Line and 3rd Line each become that line. Every protocol '
+        'Line, 2nd Line and 3rd Line each become that line, and each row is '
+        'a protocol: two rows for Boils (from two books, say) are two '
+        'protocols under Boils. 2D after a potency is read as how often, '
+        'not another potency. Every protocol '
         'in the file is ticked: untick any you do not want.',
     'No spreadsheet? Choose Paste text instead and paste from Notes, an '
         'email or a document. Leave a blank line between protocols. Each '

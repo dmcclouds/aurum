@@ -95,6 +95,57 @@ void main() {
     );
   });
 
+  test('with 1st Line, 2nd Line columns each row is its own protocol: two '
+      'rows for Boils from two books are two protocols; a row with no '
+      'condition continues the one above', () {
+    final table = SheetTable.parse(
+      'Condition,1st Line,2nd Line,Source\n'
+      'Boils,Hepar sulph 200,Silicea 30,Book A\n'
+      'Boils,Arnica 200,,Book B\n'
+      ',Belladonna 30,,\n',
+    );
+    var n = 0;
+    final ps = readProtocols(
+      table,
+      columns: guessColumns(table.header),
+      newId: () => 'p${n++}',
+      now: DateTime(2026),
+    ).protocols;
+    expect(ps.map((p) => p.source), ['Book A', 'Book B']);
+    expect(ps[1].lines.single.steps, hasLength(2));
+  });
+
+  test('columns empty all the way down, title and all, are dropped, so the '
+      'columns are clear', () {
+    final table = SheetTable.parse(
+      'Condition,1st Line,Notes,,,\nFever,Belladonna 30,,,,\n',
+    );
+    expect(table.header, ['Condition', '1st Line', 'Notes']);
+    expect(columnsAreClear(table.header, guessColumns(table.header)), isTrue);
+  });
+
+  test('a name to confirm is asked once whatever its case, and the choice '
+      'settles every spelling', () {
+    final table = SheetTable.parse(
+      'Condition,1st Line\nA,Arsenicum 30\nB,arsenicum 200\nC,ARSENICUM 6\n',
+    );
+    var n = 0;
+    final preview = readProtocols(
+      table,
+      columns: guessColumns(table.header),
+      newId: () => 'p${n++}',
+      now: DateTime(2026),
+    );
+    expect(preview.names.map((x) => (x.written, x.rows)), [('Arsenicum', 3)]);
+    final settled = applyNameChoices(preview.protocols, {
+      'Arsenicum': 'Arsenicum album',
+    });
+    expect(
+      settled.expand((p) => p.remedies).map((r) => r.isSettled),
+      everyElement(isTrue),
+    );
+  });
+
   test('numbers alone: read as C, as X, or each left to choose', () {
     expect(
       labels(

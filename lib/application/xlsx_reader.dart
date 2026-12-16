@@ -57,7 +57,7 @@ SheetTable? readXlsx(List<int> bytes) {
       rows.removeAt(0);
     }
     if (rows.isEmpty) return const SheetTable([], []);
-    return SheetTable(rows.first, rows.sublist(1));
+    return SheetTable(rows.first, rows.sublist(1)).withoutEmptyColumns();
   } on Object {
     return null;
   }

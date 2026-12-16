@@ -41,7 +41,7 @@ List<StepRemedy> findRemedies(
     ];
     final potencyAt = [
       for (var i = 0; i < words.length; i++)
-        if (_isPotency(words[i])) i,
+        if (_isPotency(words[i]) && !_isAmount(words, i)) i,
     ];
 
     if (potencyAt.isEmpty) {
@@ -59,8 +59,14 @@ List<StepRemedy> findRemedies(
     var from = 0;
     var i = 0;
     while (i < words.length) {
-      if (!_isPotency(words[i]) || i == from) {
+      if (!potencyAt.contains(i)) {
         i++;
+        continue;
+      }
+      if (i == from) {
+        // A potency with no name before it ("2D. Colocynthis 200C", a list
+        // number "2. Thuja 200C") is never part of the next name.
+        from = ++i;
         continue;
       }
       // The potencies written together: "30C", "30C or 200C", "30/200".
@@ -213,9 +219,13 @@ List<String> splitRemedyPieces(String text) {
   for (final part in rough) {
     final commaParts = part.split(',').map(tidy).where((p) => p.isNotEmpty);
     for (final piece in commaParts) {
-      final potencyOnly = piece
-          .split(RegExp(r'\s+'))
-          .every((w) => _isPotency(_clean(w)) || w.toLowerCase() == 'or');
+      final words = piece.split(RegExp(r'\s+'));
+      final potencyOnly =
+          words.every(
+            (w) => _isPotency(_clean(w)) || w.toLowerCase() == 'or',
+          ) &&
+          // "Thuja 30, 2D": 2D is twice daily, not a second potency.
+          !words.any((w) => _timesADay.hasMatch(_clean(w)));
       if (potencyOnly && result.isNotEmpty) {
         result[result.length - 1] = '${result.last} or $piece';
       } else {
@@ -256,6 +266,71 @@ bool _letter(String c) => RegExp('[a-z]').hasMatch(c);
 /// A word without the punctuation around it: "(30C)," → "30C".
 String _clean(String word) =>
     word.replaceAll(RegExp(r'^[\s"“”‘’(\[{.:,]+|[\s"“”‘’)\]}.:,!?]+$'), '');
+
+/// "2D", "3D": how many times a day, as Banerji protocols write it after
+/// the potency ("Thuja 30, 2D").
+final _timesADay = RegExp(r'^\d{1,2}D$', caseSensitive: false);
+
+/// Measures a number can come before: "19 teaspoons" is an amount.
+const _measures = {
+  'teaspoon',
+  'teaspoons',
+  'tsp',
+  'tablespoon',
+  'tablespoons',
+  'tbsp',
+  'drop',
+  'drops',
+  'ml',
+  'cc',
+  'oz',
+  'cup',
+  'cups',
+  'glass',
+  'glasses',
+  'pellet',
+  'pellets',
+  'pill',
+  'pills',
+  'tablet',
+  'tablets',
+  'pilules',
+  'granules',
+  'globules',
+  'doses',
+  'dose',
+  'times',
+  'minutes',
+  'mins',
+  'min',
+  'hours',
+  'hrs',
+  'hour',
+  'days',
+  'day',
+  'weeks',
+  'week',
+  'months',
+  'parts',
+  'part',
+  'g',
+  'mg',
+  'grams',
+  'liters',
+  'litres',
+  'l',
+};
+
+/// Whether the number at [i] is an amount, not a potency: written after
+/// "to" ("Calendula to 19 teaspoons", "1:20") or before a measure.
+bool _isAmount(List<String> words, int i) {
+  if (!RegExp(r'^\d+$').hasMatch(words[i])) return false;
+  if (i > 0 &&
+      const {'to', 'of', 'in', 'x'}.contains(words[i - 1].toLowerCase())) {
+    return true;
+  }
+  return i + 1 < words.length && _measures.contains(words[i + 1].toLowerCase());
+}
 
 bool _isPotency(String word) =>
     word.isNotEmpty &&

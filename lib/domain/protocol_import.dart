@@ -121,7 +121,30 @@ class SheetTable {
       rows.removeAt(0);
     }
     if (rows.isEmpty) return const SheetTable([], []);
-    return SheetTable(rows.first, rows.sublist(1));
+    return SheetTable(rows.first, rows.sublist(1)).withoutEmptyColumns();
+  }
+
+  /// Without columns that are empty all the way down, title and all, as
+  /// a spreadsheet saved from Excel often has at its right.
+  SheetTable withoutEmptyColumns() {
+    final width = rows.fold(
+      header.length,
+      (w, row) => row.length > w ? row.length : w,
+    );
+    String cell(List<String> row, int i) => i < row.length ? row[i] : '';
+    final keep = [
+      for (var i = 0; i < width; i++)
+        if (cell(header, i).trim().isNotEmpty ||
+            rows.any((r) => cell(r, i).trim().isNotEmpty))
+          i,
+    ];
+    if (keep.length == width && header.length == width) return this;
+    return SheetTable(
+      [for (final i in keep) cell(header, i)],
+      [
+        for (final row in rows) [for (final i in keep) cell(row, i)],
+      ],
+    );
   }
 
   /// A few values from column [index], for showing what it holds.
@@ -383,6 +406,11 @@ ProtocolImportPreview readProtocols(
 
   final conditionCol = columnOf(ProtocolField.condition);
   final nameCol = columnOf(ProtocolField.name);
+  // A row holding whole lines (1st Line, 2nd Line…) is a whole protocol:
+  // two rows for one condition are two protocols (two books, two
+  // doctors), never merged into one.
+  final rowPerProtocol =
+      separateRows || columns.values.contains(ProtocolField.lineText);
 
   final builders = <String, _ProtocolBuilder>{};
   _ProtocolBuilder? current;
@@ -390,14 +418,14 @@ ProtocolImportPreview readProtocols(
   var rowsAsText = 0;
   var numbersOnly = 0;
   var potenciesToConfirm = 0;
-  final unsure = <String, int>{};
+  final unsure = <String>[];
 
   void count(List<StepRemedy> remedies) {
     for (final remedy in remedies) {
       if (remedy.writtenWithNumberAlone) numbersOnly++;
       if (remedy.potencyToConfirm) potenciesToConfirm++;
       if (!remedy.isSettled) {
-        unsure[remedy.writtenName] = (unsure[remedy.writtenName] ?? 0) + 1;
+        unsure.add(remedy.writtenName);
       }
     }
   }
@@ -423,7 +451,7 @@ ProtocolImportPreview readProtocols(
           : _splitList(condition);
       // Pasted text: each block is a protocol of its own, even when two
       // are for the same condition.
-      final key = separateRows
+      final key = rowPerProtocol
           ? '#${builders.length}'
           : '${conditions.join('|').toLowerCase()}#${name.toLowerCase()}';
       current = builders.putIfAbsent(
@@ -519,9 +547,7 @@ ProtocolImportPreview readProtocols(
   ];
   return ProtocolImportPreview(
     protocols: protocols,
-    names: [
-      for (final entry in unsure.entries) NameToConfirm(entry.key, entry.value),
-    ]..sort((a, b) => b.rows.compareTo(a.rows)),
+    names: countNames(unsure),
     potenciesToConfirm: potenciesToConfirm,
     numbersOnly: numbersOnly,
     rowsAsText: rowsAsText,
@@ -532,7 +558,31 @@ ProtocolImportPreview readProtocols(
 /// Applies the user's choices for unsure names ("Arsenicum" means
 /// Arsenicum album) to every remedy written so. A name with no choice stays
 /// as it is, to confirm later on its protocol.
+/// Each name in [written] once, with how often it is written, most first.
+/// Case is ignored ("Arsenicum", "arsenicum"): the first spelling shows.
+List<NameToConfirm> countNames(Iterable<String> written) {
+  final counts = <String, int>{};
+  final shown = <String, String>{};
+  for (final w in written) {
+    final key = w.toLowerCase();
+    shown.putIfAbsent(key, () => w);
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return [for (final e in counts.entries) NameToConfirm(shown[e.key]!, e.value)]
+    ..sort((a, b) => b.rows.compareTo(a.rows));
+}
+
 List<Protocol> applyNameChoices(
+  List<Protocol> protocols,
+  Map<String, String> choices,
+) {
+  final byName = {
+    for (final e in choices.entries) e.key.toLowerCase(): e.value,
+  };
+  return _applyNameChoices(protocols, byName);
+}
+
+List<Protocol> _applyNameChoices(
   List<Protocol> protocols,
   Map<String, String> choices,
 ) => [
@@ -546,8 +596,9 @@ List<Protocol> applyNameChoices(
                 step.copyWith(
                   remedies: [
                     for (final r in step.remedies)
-                      if (!r.isSettled && choices[r.writtenName] != null)
-                        r.settle(choices[r.writtenName]!)
+                      if (!r.isSettled &&
+                          choices[r.writtenName.toLowerCase()] != null)
+                        r.settle(choices[r.writtenName.toLowerCase()]!)
                       else
                         r,
                   ],
