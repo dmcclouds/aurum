@@ -114,6 +114,8 @@ class _Card extends StatelessWidget {
                 ),
             ],
           ),
+          if (p.alsoCalled.isNotEmpty)
+            Text('Also called ${p.alsoCalled.join(', ')}', style: small),
           for (final (i, line) in p.lines.indexed) ...[
             const SizedBox(height: PasSpacing.standard),
             if (p.lineHeading(i) case final heading?)

@@ -25,6 +25,15 @@ void main() {
     _p('jet', 'Jet lag'),
   ];
 
+  test('another name it goes by is found as a match', () {
+    final named = [
+      ...protocols,
+      _p('cold', 'Colds').copyWith(alsoCalled: ['Coryza', 'Common cold']),
+    ];
+    expect(_ids(searchProtocols(named, 'coryza').matches), ['cold']);
+    expect(_ids(searchProtocols(named, 'common cold').matches), ['cold']);
+  });
+
   test('every word typed: a match, as before', () {
     final r = searchProtocols(protocols, 'sore musc');
     expect(_ids(r.matches), ['sore']);

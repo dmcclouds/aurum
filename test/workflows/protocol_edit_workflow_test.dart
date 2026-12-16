@@ -90,6 +90,39 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Also called: other names, under More details, shown small on '
+      'the protocol and found by search; never headings of their own', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester, protocols: [_written()]);
+    final condition = (await app.repo.protocol('w'))!.condition;
+    await _edit(tester, 'w');
+    await reveal(tester, find.byKey(const ValueKey('more-details')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('more-details')));
+    await enter(
+      tester,
+      fieldIn(const ValueKey('protocol-also-called')),
+      'Grippe, Common cold;  ',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect((await app.repo.protocol('w'))!.alsoCalled, [
+      'Grippe',
+      'Common cold',
+    ]);
+    expect(find.text('Also called Grippe, Common cold'), findsOneWidget);
+    await tapAndSettle(tester, find.byType(BackButton).first);
+
+    expect(find.text('GRIPPE'), findsNothing, reason: 'not a heading');
+    expect(find.text(condition.toUpperCase()), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('protocol-search')),
+      'grippe',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('protocol-w')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a product lists the protocols with its remedy and potency, '
       'and any potency; another potency is not listed', (tester) async {
     final app = await launchWithProtocols(

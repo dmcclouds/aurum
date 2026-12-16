@@ -58,6 +58,27 @@ void main() {
     expect(matchExisting(other, [mine]).single.kind, ImportKind.addsTo);
   });
 
+  test('an Also called column is read, split on commas; a file for another '
+      'name of yours adds to yours, under your heading', () {
+    final kept = _read(
+      'Condition,Also called,1st Line\n'
+      'Colds,"Coryza, Common cold",Aconite 30C\n',
+    );
+    expect(kept.single.alsoCalled, ['Coryza', 'Common cold']);
+    final match = matchExisting(
+      _read('Condition,1st Line\nCommon cold,Gelsemium 30C\n'),
+      kept,
+    ).single;
+    expect(match.kind, ImportKind.addsTo);
+    expect(match.heading, 'Colds');
+    // Your other names do not make the same protocol different.
+    final same = matchExisting(
+      _read('Condition,1st Line\nColds,Aconite 30C\n'),
+      kept,
+    ).single;
+    expect(same.kind, ImportKind.same);
+  });
+
   test('columns: clear with a For column, else asked', () {
     List<String> h(String s) => s.split(',');
     bool clear(String s) => columnsAreClear(h(s), guessColumns(h(s)));

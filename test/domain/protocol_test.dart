@@ -184,6 +184,14 @@ void main() {
       expect(back.lines[1].steps.single.taken, Taken.alternately);
     });
 
+    test('other names survive JSON; one stored before them reads with '
+        'none', () {
+      final named = fever().copyWith(alsoCalled: ['Pyrexia']);
+      expect(Protocol.fromJson(named.toJson()).alsoCalled, ['Pyrexia']);
+      expect(fever().toJson().containsKey('alsoCalled'), isFalse);
+      expect(Protocol.fromJson(fever().toJson()).alsoCalled, isEmpty);
+    });
+
     test('a favorite survives JSON; one stored before favorites reads as '
         'not a favorite and writes back unchanged', () {
       final starred = fever().copyWith(favorite: true);

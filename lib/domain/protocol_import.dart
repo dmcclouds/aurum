@@ -11,6 +11,7 @@ import 'text_normalize.dart';
 enum ProtocolField {
   condition('For'),
   name('Name'),
+  alsoCalled('Also called'),
   line('Line'),
   lineText('A line'),
   remedies('Remedies'),
@@ -27,6 +28,7 @@ enum ProtocolField {
   String get description => switch (this) {
     condition => 'What it is for',
     name => 'Tells protocols for one condition apart',
+    alsoCalled => 'Other names it goes by, for search',
     line => 'Which line a row belongs to (1st, 2nd…)',
     lineText => 'A whole line of the protocol (1st Line, 2nd Line…)',
     remedies => 'Remedies, with or without potency',
@@ -74,6 +76,16 @@ const _aliases = <ProtocolField, List<String>>{
   ProtocolField.notes: ['notes', 'note', 'comments', 'comment', 'details'],
   ProtocolField.tags: ['tags', 'tag', 'category', 'categories', 'group'],
   ProtocolField.source: ['source', 'reference', 'book', 'from', 'author'],
+  ProtocolField.alsoCalled: [
+    'alsocalled',
+    'alsoknownas',
+    'aka',
+    'alias',
+    'aliases',
+    'othernames',
+    'othername',
+    'synonyms',
+  ],
 };
 
 /// A spreadsheet as read: its header and rows, every cell as text.
@@ -425,6 +437,9 @@ ProtocolImportPreview readProtocols(
       protocol.tags.addAll(_splitList(tag));
     }
     protocol.sources.addAll(cellsOf(row, ProtocolField.source));
+    for (final names in cellsOf(row, ProtocolField.alsoCalled)) {
+      protocol.alsoCalled.addAll(_splitList(names));
+    }
     protocol.notes.addAll(cellsOf(row, ProtocolField.notes));
 
     // Columns that each hold a whole line ("1st Line", "2nd Line").
@@ -594,6 +609,7 @@ class _ProtocolBuilder {
   final String? name;
   final tags = <String>{};
   final sources = <String>{};
+  final alsoCalled = <String>{};
   final notes = <String>[];
   final lines = <_LineBuilder>[];
 
@@ -625,6 +641,7 @@ class _ProtocolBuilder {
       id: id,
       conditions: conditions,
       name: name,
+      alsoCalled: alsoCalled.toList(),
       source: sources.isEmpty ? null : sources.join('; '),
       tags: tags.toList(),
       notes: notesText.isEmpty ? null : notesText.join('\n'),

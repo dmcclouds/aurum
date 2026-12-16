@@ -60,6 +60,7 @@ String meaningText(Protocol p) {
   final notes = p.notes ?? '';
   return [
     p.conditions.join(', '),
+    ...p.alsoCalled,
     ?p.name,
     ...p.tags,
     for (final line in p.lines) ?line.label,
@@ -116,6 +117,7 @@ List<List<List<String>>> _groupsFor(List<String> stems) {
 List<String> _wordsOf(Protocol p) => wordsOf(
   [
     ...p.conditions,
+    ...p.alsoCalled,
     ?p.name,
     ?p.source,
     ...p.tags,

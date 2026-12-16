@@ -175,6 +175,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   final _condition = TextEditingController();
   final _name = TextEditingController();
   final _source = TextEditingController();
+
+  /// Other names, separated by commas.
+  final _alsoCalled = TextEditingController();
   List<String> _tags = [];
   final _notes = TextEditingController();
   final _lines = <_LineDraft>[_LineDraft()];
@@ -206,6 +209,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
         _condition.text = protocol.conditions.join(', ');
         _name.text = protocol.name ?? '';
         _source.text = protocol.source ?? '';
+        _alsoCalled.text = protocol.alsoCalled.join(', ');
         _tags = [...protocol.tags];
         _notes.text = protocol.notes ?? '';
         _chooseOne = protocol.chooseOne;
@@ -222,7 +226,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
 
   @override
   void dispose() {
-    for (final c in [_condition, _name, _source, _notes]) {
+    for (final c in [_condition, _name, _source, _alsoCalled, _notes]) {
       c.dispose();
     }
     for (final line in _lines) {
@@ -263,6 +267,10 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       id: _original?.id ?? service.newId(),
       conditions: conditions,
       name: _orNull(_name.text),
+      alsoCalled: {
+        for (final n in _alsoCalled.text.split(RegExp('[,;]')))
+          if (n.trim().isNotEmpty) n.trim(),
+      }.toList(),
       source: _orNull(_source.text),
       tags: _tags,
       notes: _orNull(_notes.text),
@@ -472,10 +480,23 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                   ExpansionTile(
                     key: const ValueKey('more-details'),
                     tilePadding: EdgeInsets.zero,
-                    initiallyExpanded: _source.text.isNotEmpty,
+                    initiallyExpanded:
+                        _source.text.isNotEmpty || _alsoCalled.text.isNotEmpty,
                     title: const Text('More details'),
-                    subtitle: const Text('Source'),
+                    subtitle: const Text('Also called, source'),
                     children: [
+                      TextField(
+                        key: const ValueKey('protocol-also-called'),
+                        controller: _alsoCalled,
+                        onChanged: (_) => _touch(),
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'Also called',
+                          hintText: 'e.g. Common cold, Coryza',
+                          helperText: 'Other names, for search',
+                        ),
+                      ),
+                      const SizedBox(height: PasSpacing.standard),
                       TextField(
                         key: const ValueKey('protocol-source'),
                         controller: _source,

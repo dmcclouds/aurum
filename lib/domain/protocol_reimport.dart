@@ -31,12 +31,17 @@ class MatchedProtocol {
 
   /// The heading it goes under, as the user wrote it ("Colds").
   String get heading {
+    final names = {
+      for (final c in [...protocol.conditions, ...protocol.alsoCalled])
+        _norm(c),
+    };
     for (final e in existing) {
       for (final c in e.conditions) {
-        if (protocol.conditions.any((p) => _norm(p) == _norm(c))) return c;
+        if (names.contains(_norm(c))) return c;
       }
     }
-    return protocol.condition;
+    // Found by another name only: under the user's own first condition.
+    return existing.isEmpty ? protocol.condition : existing.first.condition;
   }
 }
 
@@ -55,8 +60,11 @@ List<MatchedProtocol> matchExisting(
 
 MatchedProtocol _match(Protocol p, List<Protocol> under) {
   final notes = p.notes != null;
-  final key = contentKey(p, notes: notes);
-  if (under.any((e) => contentKey(e, notes: notes) == key)) {
+  final alsoCalled = p.alsoCalled.isNotEmpty;
+  final key = contentKey(p, notes: notes, alsoCalled: alsoCalled);
+  if (under.any(
+    (e) => contentKey(e, notes: notes, alsoCalled: alsoCalled) == key,
+  )) {
     return MatchedProtocol(ImportKind.same, p, under);
   }
   return MatchedProtocol(
@@ -66,17 +74,23 @@ MatchedProtocol _match(Protocol p, List<Protocol> under) {
   );
 }
 
+/// Whether [a] and [b] are for the same thing: a condition or another
+/// name either goes by ("Colds" also called "Common cold").
 bool _shareCondition(Protocol a, Protocol b) {
-  final mine = {for (final c in b.conditions) _norm(c)};
-  return a.conditions.any((c) => mine.contains(_norm(c)));
+  final mine = {
+    for (final c in [...b.conditions, ...b.alsoCalled]) _norm(c),
+  };
+  return [...a.conditions, ...a.alsoCalled].any((c) => mine.contains(_norm(c)));
 }
 
 /// What a protocol says, ignoring case and spacing, and ignoring what only
 /// the user adds in Aurum (tags, favorites, In order or Choose one) and how
-/// a written name was settled. Notes count when [notes] is true: a file with no Notes says
-/// nothing about the user's own.
-String contentKey(Protocol p, {bool notes = true}) => [
+/// a written name was settled. Notes and other names count when [notes]
+/// and [alsoCalled] are true: a file without them says nothing about the
+/// user's own.
+String contentKey(Protocol p, {bool notes = true, bool alsoCalled = true}) => [
   ([for (final c in p.conditions) _norm(c)]..sort()).join(','),
+  if (alsoCalled) ([for (final c in p.alsoCalled) _norm(c)]..sort()).join(','),
   _norm(p.name ?? ''),
   _norm(p.source ?? ''),
   if (notes) _norm(p.notes ?? ''),

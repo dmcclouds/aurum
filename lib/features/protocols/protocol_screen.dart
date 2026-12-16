@@ -104,6 +104,17 @@ class ProtocolScreen extends ConsumerWidget {
                     color: colors.evidenceText,
                   ),
                 ),
+                if (protocol.alsoCalled.isNotEmpty)
+                  Padding(
+                    key: const ValueKey('also-called'),
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'Also called ${protocol.alsoCalled.join(', ')}',
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ),
                 if (protocol.name != null || protocol.source != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),

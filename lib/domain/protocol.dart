@@ -20,6 +20,7 @@ class Protocol {
     required this.createdAt,
     required this.updatedAt,
     this.name,
+    this.alsoCalled = const [],
     this.source,
     this.tags = const [],
     this.notes,
@@ -35,6 +36,10 @@ class Protocol {
 
   /// Tells protocols for one condition apart ("Banerji", "Dr. Lee").
   final String? name;
+
+  /// Other names for what it is for ("Common cold", "Coryza"), so search
+  /// finds it by them too. Never headings of their own.
+  final List<String> alsoCalled;
 
   /// Where it came from ("The Banerji Protocols, p. 60").
   final String? source;
@@ -79,6 +84,7 @@ class Protocol {
   Protocol copyWith({
     List<String>? conditions,
     String? Function()? name,
+    List<String>? alsoCalled,
     String? Function()? source,
     List<String>? tags,
     String? Function()? notes,
@@ -90,6 +96,7 @@ class Protocol {
     id: id,
     conditions: conditions ?? this.conditions,
     name: name == null ? this.name : name(),
+    alsoCalled: alsoCalled ?? this.alsoCalled,
     source: source == null ? this.source : source(),
     tags: tags ?? this.tags,
     notes: notes == null ? this.notes : notes(),
@@ -129,6 +136,7 @@ class Protocol {
     'id': id,
     'conditions': conditions,
     'name': name,
+    if (alsoCalled.isNotEmpty) 'alsoCalled': alsoCalled,
     'source': source,
     'tags': tags,
     'notes': notes,
@@ -151,6 +159,7 @@ class Protocol {
       id: json['id']! as String,
       conditions: _strings(json['conditions']),
       name: _text(json['name']),
+      alsoCalled: _strings(json['alsoCalled']),
       source: _text(json['source']),
       tags: _strings(json['tags']),
       notes: _text(json['notes']),
