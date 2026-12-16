@@ -54,6 +54,35 @@ ProtocolSearch searchProtocols(List<Protocol> protocols, String query) {
   return ProtocolSearch(matches, [for (final (p, _) in close) p]);
 }
 
+/// What [p] is about, briefly, for comparing meaning on the device: what
+/// it is for, its name and tags, line headings, and the start of its notes.
+String meaningText(Protocol p) {
+  final notes = p.notes ?? '';
+  return [
+    p.conditions.join(', '),
+    ?p.name,
+    ...p.tags,
+    for (final line in p.lines) ?line.label,
+    if (notes.isNotEmpty) notes.length > 160 ? notes.substring(0, 160) : notes,
+  ].join('. ');
+}
+
+/// The protocols nearest in meaning, from [distances] (one per protocol,
+/// as [meaningText]): those within [within], nearest first, at most
+/// [limit]. Used only when words found nothing.
+List<Protocol> nearestInMeaning(
+  List<Protocol> protocols,
+  List<double> distances, {
+  double within = 0.85,
+  int limit = 5,
+}) {
+  final pairs = [
+    for (final (i, p) in protocols.indexed)
+      if (i < distances.length && distances[i] <= within) (p, distances[i]),
+  ]..sort((a, b) => a.$2.compareTo(b.$2));
+  return [for (final (p, _) in pairs.take(limit)) p];
+}
+
 /// 3: a word starting with the term (or its stem); 1.5: one typo away.
 double _bestMatch(String stem, List<String> words) {
   var best = 0.0;

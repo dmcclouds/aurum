@@ -88,4 +88,32 @@ void main() {
     expect(find.byKey(const ValueKey('protocol-f')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('words find nothing: the device\'s language model offers '
+      'protocols near in meaning', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('h', 'Hangover', [
+          ['Nux vomica 30C'],
+        ]),
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+      ],
+    );
+    (app.services.meaning as FakeMeaningRanker).near.add('Hangover');
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await enter(
+      tester,
+      find.byKey(const ValueKey('protocol-search')),
+      'too much wine',
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('CLOSE MATCHES'), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-h')), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-f')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,13 +26,45 @@ class ProtocolsScreen extends ConsumerStatefulWidget {
 class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
   final _search = TextEditingController();
 
+  /// Protocols near in meaning to the search, from the device's language
+  /// model, for when words find nothing; and the search they were for.
+  List<Protocol> _byMeaning = const [];
+  String _meaningFor = '';
+  Timer? _meaningWait;
+
   /// Tags to show; a protocol with any of them is shown, as on Inventory.
   final _tags = <String>{};
 
   @override
   void dispose() {
     _search.dispose();
+    _meaningWait?.cancel();
     super.dispose();
+  }
+
+  /// After a pause in typing, asks the device's language model which
+  /// protocols are near in meaning, when the words themselves find nothing.
+  void _askMeaning() {
+    _meaningWait?.cancel();
+    final query = _search.text;
+    _meaningWait = Timer(const Duration(milliseconds: 350), () async {
+      final protocols = ref.read(protocolsProvider).value ?? const <Protocol>[];
+      final words = searchProtocols(protocols, query);
+      if (query.trim().length < 3 ||
+          words.matches.isNotEmpty ||
+          words.close.isNotEmpty) {
+        return;
+      }
+      final distances = await ref
+          .read(appServicesProvider)
+          .meaning
+          .distances(query, protocols.map(meaningText).toList());
+      if (!mounted || _search.text != query || distances == null) return;
+      setState(() {
+        _meaningFor = query;
+        _byMeaning = nearestInMeaning(protocols, distances);
+      });
+    });
   }
 
   Future<void> _chooseTags(List<String> allTags) => showPasModalSheet<void>(
@@ -90,7 +124,14 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     bool tagged(Protocol p) => _tags.isEmpty || p.tags.any(_tags.contains);
     final search = searchProtocols(protocols, _search.text);
     final shown = search.matches.where(tagged).toList();
-    final close = search.close.where(tagged).toList();
+    final close = [
+      ...search.close,
+      // Words found nothing: what the device's language model finds near.
+      if (search.matches.isEmpty &&
+          search.close.isEmpty &&
+          _meaningFor == _search.text)
+        ..._byMeaning,
+    ].where(tagged).toList();
     final groups = groupByCondition(shown);
 
     return Scaffold(
@@ -130,7 +171,10 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                   child: TextField(
                     key: const ValueKey('protocol-search'),
                     controller: _search,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) {
+                      setState(() {});
+                      _askMeaning();
+                    },
                     decoration: InputDecoration(
                       hintText: 'Search condition, remedy, tag…',
                       prefixIcon: const Icon(Icons.search),

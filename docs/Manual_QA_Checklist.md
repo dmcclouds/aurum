@@ -276,6 +276,10 @@ of its own.
 - [ ] Paste protocols copied from Apple Notes and from an email: blank lines separate them, and the
       text keeps its line breaks.
 - [ ] Import an .xlsx saved by Excel and one exported by Numbers (File › Export To › Excel).
+- [ ] Protocols search by meaning (device only, Apple NaturalLanguage): with protocols for
+      Hangover, Sore muscles and Fever, search "too much wine", "achy legs after a run" and
+      "high temperature". Close matches should be sensible and few. If too many or too few appear,
+      tune `within` in `nearestInMeaning` (now 0.85). Works in Airplane Mode.
 - [ ] Choose another remedy… opens a search with the keyboard up; your remedies are listed first.
 - [ ] Add to To Buy… on a protocol lists remedies you don't keep on the To Buy tab ("Not in
       your inventory yet"), and the tab badge counts them. Received opens Add filled in; saving takes

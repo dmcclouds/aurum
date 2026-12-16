@@ -210,7 +210,9 @@ const helpSections = <HelpSection>[
     'Search on the Protocols tab looks through everything in your '
         'protocols. It forgives typos and other forms of a word, and shows '
         'protocols worded differently under Close matches: muscle aches '
-        'finds Sore muscles. It only searches your own protocols.',
+        'finds Sore muscles. When no words match, your iPhone’s own '
+        'language model suggests protocols close in meaning; nothing leaves '
+        'the phone. It only searches your own protocols.',
     'Tap a tag that protocols share to see everything with it: its '
         'protocols and products on one page. Searching Inventory for such a '
         'tag offers its protocols too.',

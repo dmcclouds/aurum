@@ -58,4 +58,10 @@ void main() {
   test('an empty search shows everything', () {
     expect(searchProtocols(protocols, '  ').matches, hasLength(5));
   });
+
+  test('nearest in meaning: within the limit, nearest first, at most five', () {
+    final near = nearestInMeaning(protocols, [0.9, 0.2, 0.5, 1.4, 0.85]);
+    expect(_ids(near), ['flu', 'fever', 'jet']);
+    expect(meaningText(protocols.first), 'Sore muscles');
+  });
 }

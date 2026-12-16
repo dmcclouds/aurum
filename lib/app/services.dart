@@ -11,6 +11,7 @@ import '../data/inventory_repository.dart';
 import '../domain/inventory_summary.dart';
 import '../domain/location.dart';
 import '../infrastructure/app_group_summary.dart';
+import '../infrastructure/meaning.dart';
 import '../infrastructure/open_fda_client.dart';
 import '../infrastructure/purchases.dart';
 import '../infrastructure/text_recognition.dart';
@@ -27,6 +28,7 @@ class AppServices {
     required this.textRecognizer,
     required this.summaryWriter,
     this.sharing,
+    this.meaning = const AppleMeaningRanker(),
   }) : inventory = InventoryService(repository, isPro: () => purchases.isPro),
        protocols = ProtocolService(repository, unlocked: () => purchases.isPro),
        sync = SyncEngine(transport, repository, sharing: sharing);
@@ -40,6 +42,9 @@ class AppServices {
   final SharingPlatform? sharing;
   final OpenFdaClient openFda;
   final TextRecognizer textRecognizer;
+
+  /// Compares meaning on the device, for Protocols search.
+  final MeaningRanker meaning;
   final SummaryWriter summaryWriter;
   final InventoryService inventory;
   final ProtocolService protocols;
