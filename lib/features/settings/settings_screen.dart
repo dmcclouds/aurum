@@ -11,6 +11,7 @@ import '../../application/sync_engine.dart';
 import '../../domain/free_limit.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
+import '../protocols/protocol_editor.dart';
 import 'import_export.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -100,6 +101,8 @@ class SettingsScreen extends ConsumerWidget {
                 ),
             ],
           ),
+          const SizedBox(height: PasSpacing.generous),
+          const _ProtocolsSection(),
           const SizedBox(height: PasSpacing.generous),
           const _DisplaySection(),
           const SizedBox(height: PasSpacing.generous),
@@ -461,5 +464,56 @@ class _SharingRow extends ConsumerWidget {
         );
       }
     }
+  }
+}
+
+/// Protocols are optional: one switch shows or hides the tab. Turning it
+/// off only hides them.
+class _ProtocolsSection extends ConsumerWidget {
+  const _ProtocolsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(protocolsOnProvider).value ?? false;
+    final unlocked = ref.watch(hasProtocolsProvider).value ?? false;
+    final count = ref.watch(protocolsProvider).value?.length ?? 0;
+    final repo = ref.read(repositoryProvider);
+    Future<void> set(bool value) =>
+        repo.setSetting(protocolsOnKey, value ? 'true' : null);
+
+    return PasListSection(
+      backgroundColor: context.pasColors.pageGround,
+      header: 'Protocols',
+      footer: on
+          ? null
+          : 'Off: Aurum is inventory only. Your protocols are kept.',
+      children: [
+        PasListRow(
+          key: const ValueKey('protocols-switch-row'),
+          title: 'Protocols',
+          subtitle: 'Keep your own protocols and see which remedies you have',
+          showChevron: false,
+          trailing: Switch.adaptive(
+            key: const ValueKey('protocols-switch'),
+            value: on,
+            onChanged: set,
+          ),
+          onTap: () => set(!on),
+        ),
+        if (on && unlocked)
+          const PasListRow(
+            title: 'Protocols unlocked',
+            subtitle: 'No limit on protocols',
+            showChevron: false,
+          )
+        else if (on)
+          PasListRow(
+            key: const ValueKey('unlock-protocols'),
+            title: 'Unlock Protocols',
+            subtitle: protocolsUsed(count),
+            onTap: () => showPaywall(context, unlock: Unlock.protocols),
+          ),
+      ],
+    );
   }
 }

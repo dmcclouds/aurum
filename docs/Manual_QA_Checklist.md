@@ -249,3 +249,18 @@ of its own.
 - [ ] Sharing the To Buy list gives clean text in Messages and Notes.
 - [ ] An exported CSV opens correctly in Numbers and Excel, accents included, with one row per
       location a product is in, and imports back with no changes.
+
+## Protocols
+- [ ] A new install shows three tabs. Settings › Protocols turns on a fourth, Protocols, between
+      Locations and To Buy; turning it off hides the tab while it is open (Inventory is selected) and
+      keeps every protocol.
+- [ ] New protocol: For suggests conditions you already use; "bell 30" offers Belladonna 30C and
+      Bellis perennis 30C as suggestions; typing a remedy and tapping ⊕ without choosing leaves an
+      unclear name as a ? chip.
+- [ ] Remedy chips read clearly in light and dark: ✓ gold on hand, ⇄ another potency with "You have
+      30C" under it, + not on hand, ? to choose. VoiceOver reads the name and the state.
+- [ ] A long How often wraps and stays readable on the protocol page; Only if… shows as a label above
+      its remedies.
+- [ ] Tapping a remedy you have opens it (or its remedy page when you have it in several products);
+      Add to inventory opens Add filled in with the name and potency.
+- [ ] The Protocols paywall shows the Protocols price from App Store Connect, not Pro's.

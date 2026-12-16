@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../app/theme.dart';
+import '../../domain/potency.dart';
+import '../../domain/protocol_check.dart';
+
+/// "You have 30C, 200C".
+String youHave(List<Potency> held) =>
+    'You have ${held.map((p) => p.label).join(', ')}';
+
+/// A protocol's remedy, showing whether the user has it with a symbol as
+/// well as colour: ✓ on hand, ≈ another potency, + not on hand, ? a name to
+/// confirm.
+class RemedyChip extends StatelessWidget {
+  const RemedyChip({required this.check, this.onTap, super.key});
+
+  final RemedyCheck check;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final aurum = context.aurum;
+    final (icon, fill, border, state) = switch (check.holding) {
+      Holding.onHand => (Icons.check, aurum.heldTint, aurum.held, 'on hand'),
+      Holding.otherPotency => (
+        Icons.swap_horiz,
+        colors.elevatedSurface,
+        aurum.held,
+        'other potency',
+      ),
+      Holding.notOnHand => (
+        Icons.add,
+        colors.elevatedSurface,
+        colors.divider,
+        'not on hand',
+      ),
+      Holding.unclear => (
+        Icons.help_outline,
+        colors.elevatedSurface,
+        colors.conclusionText,
+        'tap to choose which remedy',
+      ),
+    };
+    final under = check.holding == Holding.otherPotency
+        ? youHave(check.held)
+        : null;
+    return Semantics(
+      button: onTap != null,
+      label: '${check.remedy.label}, $state${under == null ? '' : ', $under'}',
+      excludeSemantics: true,
+      child: Material(
+        color: fill,
+        shape: StadiumBorder(side: BorderSide(color: border, width: 1.5)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 16, color: colors.evidenceText),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          check.remedy.label,
+                          style: PasTypography.bodySmall.copyWith(
+                            color: colors.evidenceText,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (under != null)
+                          Text(
+                            under,
+                            style: PasTypography.caption.copyWith(
+                              color: colors.conclusionText,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A protocol's state in its row: "All on hand", or what is missing.
+class CheckPill extends StatelessWidget {
+  const CheckPill({required this.check, super.key});
+
+  final ProtocolCheck check;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final aurum = context.aurum;
+    final all = check.allOnHand;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: all ? aurum.heldTint : colors.systemTint,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (all) ...[
+            Icon(Icons.check, size: 14, color: colors.evidenceText),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            check.summary,
+            style: PasTypography.caption.copyWith(
+              color: colors.evidenceText,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

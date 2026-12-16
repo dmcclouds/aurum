@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/inventory_service.dart';
+import '../application/protocol_service.dart';
 import '../application/sharing.dart';
 import '../application/sync_engine.dart';
 import '../data/inventory_repository.dart';
@@ -25,6 +26,10 @@ final repositoryProvider = Provider<InventoryRepository>(
 
 final inventoryServiceProvider = Provider<InventoryService>(
   (ref) => ref.watch(appServicesProvider).inventory,
+);
+
+final protocolServiceProvider = Provider<ProtocolService>(
+  (ref) => ref.watch(appServicesProvider).protocols,
 );
 
 /// The current time; overridden in tests.

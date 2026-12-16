@@ -11,27 +11,38 @@ import '../common/widgets.dart';
 
 enum PaywallResult { unlocked, addAllowedOnly, dismissed }
 
-/// Offers Pro when an addition would pass the free limit. [allowed] is how
-/// many of [requested] still fit; when some do (an import or a kit),
+/// The two one-time unlocks.
+enum Unlock { pro, protocols }
+
+/// Offers [unlock] when an addition would pass its free limit. [allowed] is
+/// how many of [requested] still fit; when some do (an import or a kit),
 /// the user can add just those instead.
 Future<PaywallResult> showPaywall(
   BuildContext context, {
   int allowed = 0,
   int requested = 1,
+  Unlock unlock = Unlock.pro,
 }) async {
   final result = await showPasModalSheet<PaywallResult>(
     context: context,
     isScrollControlled: true,
-    builder: (context) => PaywallSheet(allowed: allowed, requested: requested),
+    builder: (context) =>
+        PaywallSheet(allowed: allowed, requested: requested, unlock: unlock),
   );
   return result ?? PaywallResult.dismissed;
 }
 
 class PaywallSheet extends ConsumerStatefulWidget {
-  const PaywallSheet({this.allowed = 0, this.requested = 1, super.key});
+  const PaywallSheet({
+    this.allowed = 0,
+    this.requested = 1,
+    this.unlock = Unlock.pro,
+    super.key,
+  });
 
   final int allowed;
   final int requested;
+  final Unlock unlock;
 
   @override
   ConsumerState<PaywallSheet> createState() => _PaywallSheetState();
@@ -45,9 +56,13 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
   @override
   void initState() {
     super.initState();
-    ref.read(appServicesProvider).purchases.priceLabel().then((price) {
-      if (mounted) setState(() => _price = price);
-    });
+    final purchases = ref.read(appServicesProvider).purchases;
+    (widget.unlock == Unlock.pro
+            ? purchases.priceLabel()
+            : purchases.protocolsPriceLabel())
+        .then((price) {
+          if (mounted) setState(() => _price = price);
+        });
   }
 
   Future<void> _buy() async {
@@ -56,7 +71,10 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
       _error = null;
     });
     try {
-      await ref.read(appServicesProvider).purchases.buyPro();
+      final purchases = ref.read(appServicesProvider).purchases;
+      await (widget.unlock == Unlock.pro
+          ? purchases.buyPro()
+          : purchases.buyProtocols());
       if (mounted) Navigator.pop(context, PaywallResult.unlocked);
     } on PurchaseCancelled {
       if (mounted) setState(() => _busy = false);
@@ -76,9 +94,10 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
       _error = null;
     });
     try {
-      final pro = await ref.read(appServicesProvider).purchases.restore();
+      final purchases = ref.read(appServicesProvider).purchases;
+      final pro = await purchases.restore();
       if (!mounted) return;
-      if (pro) {
+      if (widget.unlock == Unlock.pro ? pro : purchases.hasProtocols) {
         Navigator.pop(context, PaywallResult.unlocked);
       } else {
         setState(() {
@@ -101,6 +120,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
     final colors = context.pasColors;
     final aurum = context.aurum;
     final someFit = widget.allowed > 0 && widget.allowed < widget.requested;
+    final pro = widget.unlock == Unlock.pro;
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -124,7 +144,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
-                    Icons.inventory_2_outlined,
+                    pro ? Icons.inventory_2_outlined : Icons.menu_book_outlined,
                     color: colors.primaryAction,
                     size: 28,
                   ),
@@ -132,7 +152,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
               const SizedBox(height: PasSpacing.comfortable),
               Text(
-                'Aurum Pro',
+                pro ? 'Aurum Pro' : 'Protocols',
                 textAlign: TextAlign.center,
                 style: PasTypography.headline.copyWith(
                   color: colors.evidenceText,
@@ -140,18 +160,25 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
               const SizedBox(height: PasSpacing.compact),
               Text(
-                'Unlimited products.',
+                pro ? 'Unlimited products.' : 'Unlimited protocols.',
                 textAlign: TextAlign.center,
                 style: PasTypography.bodyStandard.copyWith(
                   color: colors.conclusionText,
                 ),
               ),
               const SizedBox(height: PasSpacing.generous),
-              for (final line in const [
-                'Add as many products as you like.',
-                'One payment. No subscription.',
-                'On all your devices, and shared with Family Sharing.',
-              ])
+              for (final line
+                  in pro
+                      ? const [
+                          'Add as many products as you like.',
+                          'One payment. No subscription.',
+                          'On all your devices, and shared with Family Sharing.',
+                        ]
+                      : const [
+                          'Keep as many protocols as you like.',
+                          'One payment. No subscription.',
+                          'On all your devices.',
+                        ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: PasSpacing.compact),
                   child: Row(
@@ -181,8 +208,8 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                       )
                     : Text(
                         _price == null
-                            ? 'Unlock Pro'
-                            : 'Unlock Pro for $_price',
+                            ? 'Unlock ${pro ? 'Pro' : 'Protocols'}'
+                            : 'Unlock ${pro ? 'Pro' : 'Protocols'} for $_price',
                       ),
               ),
               if (_error != null) ...[

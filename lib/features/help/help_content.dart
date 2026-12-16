@@ -180,6 +180,23 @@ const helpSections = <HelpSection>[
     "To change someone's permission or stop sharing, open Share with family "
         'again. To leave an inventory shared with you, tap it in Settings.',
   ]),
+  HelpSection('Protocols', [
+    'Protocols are off until you turn them on in Settings › Protocols. '
+        'Turning them off only hides them; your protocols are kept.',
+    'A protocol is your own record of remedies for a condition. Aurum keeps '
+        'what you enter and checks it against your inventory. It never '
+        'suggests one.',
+    'Tap + on the Protocols tab. Say what it is for, then add remedies as in '
+        'Add: "bry 30" is Bryonia alba 30C. How often takes any words; the '
+        'chips only fill it in.',
+    'A protocol is one line of steps. Add another line for a 1st, 2nd and '
+        '3rd line to try in order.',
+    'Each remedy shows whether you have it: a tick for on hand, arrows for '
+        'another potency, + for not on hand, and ? for a name Aurum is not '
+        'sure of. Tap a ? to choose the remedy.',
+    'Tap a remedy you have to open it, or one you do not have to add it to '
+        'your inventory.',
+  ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '
         'Pro is a single payment that removes the limit, on all your devices '
@@ -191,6 +208,8 @@ const helpSections = <HelpSection>[
         'and put any of it on To Buy, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
+    'Protocols is a separate unlock: the free version keeps '
+        '$freeProtocolLimit protocols, and the unlock removes that limit.',
     'Need help with a purchase? Settings › Copy ID copies the ID that '
         'identifies it, to send with your question.',
   ]),

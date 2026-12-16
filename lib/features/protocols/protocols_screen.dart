@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../app/providers.dart';
+import '../../domain/product.dart';
+import '../../domain/protocol.dart';
+import '../../domain/protocol_check.dart';
+import '../../domain/text_normalize.dart';
+import '../common/widgets.dart';
+import 'protocol_editor.dart';
+import 'protocol_widgets.dart';
+
+/// The user's protocols, grouped by condition, each checked against the
+/// inventory.
+class ProtocolsScreen extends ConsumerStatefulWidget {
+  const ProtocolsScreen({super.key});
+
+  @override
+  ConsumerState<ProtocolsScreen> createState() => _ProtocolsScreenState();
+}
+
+class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final protocols = ref.watch(protocolsProvider).value ?? const <Protocol>[];
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final viewOnly = ref.watch(viewOnlyProvider);
+    final shown = protocolsMatching(protocols, _search.text);
+    final groups = groupByCondition(shown);
+
+    return Scaffold(
+      backgroundColor: colors.pageGround,
+      appBar: AppBar(
+        title: const Text('Protocols'),
+        actions: [
+          if (!viewOnly)
+            IconButton(
+              key: const ValueKey('add-protocol'),
+              tooltip: 'New protocol',
+              icon: const Icon(Icons.add),
+              onPressed: () => startNewProtocol(context, ref),
+            ),
+        ],
+      ),
+      body: protocols.isEmpty
+          ? _Empty(viewOnly: viewOnly)
+          : ListView(
+              key: const ValueKey('protocol-list'),
+              padding: const EdgeInsets.only(bottom: PasSpacing.section),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.page,
+                    PasSpacing.compact,
+                    PasSpacing.page,
+                    0,
+                  ),
+                  child: TextField(
+                    key: const ValueKey('protocol-search'),
+                    controller: _search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'Search condition, remedy, tag…',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear',
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(_search.clear),
+                            ),
+                    ),
+                  ),
+                ),
+                if (shown.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(PasSpacing.section),
+                    child: Text(
+                      'Nothing matches.',
+                      textAlign: TextAlign.center,
+                      style: PasTypography.bodyStandard.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ),
+                for (final (condition, list) in groups) ...[
+                  SectionLabel(condition),
+                  CardList(
+                    children: [
+                      for (final protocol in list)
+                        _ProtocolRow(
+                          protocol: protocol,
+                          check: checkProtocol(protocol, products),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+/// Protocols whose condition, name, source, tags, notes or remedies hold
+/// every word of [query]. The forgiving search comes later; this one
+/// matches the start of words.
+List<Protocol> protocolsMatching(List<Protocol> protocols, String query) {
+  final words = wordsOf(query);
+  if (words.isEmpty) return protocols;
+  return [
+    for (final protocol in protocols)
+      if (words.every((word) => _text(protocol).any((w) => w.startsWith(word))))
+        protocol,
+  ];
+}
+
+List<String> _text(Protocol p) => wordsOf(
+  [
+    ...p.conditions,
+    ?p.name,
+    ?p.source,
+    ...p.tags,
+    ?p.notes,
+    for (final line in p.lines) ...[
+      ?line.label,
+      ?line.note,
+      for (final step in line.steps) ...[
+        ?step.frequency,
+        ?step.dose,
+        ?step.onlyIf,
+        ?step.note,
+        for (final remedy in step.remedies) ...[remedy.label, remedy.written],
+      ],
+    ],
+  ].join(' '),
+);
+
+/// Protocols under each of their conditions, A to Z, and A to Z within.
+List<(String, List<Protocol>)> groupByCondition(List<Protocol> protocols) {
+  final groups = <String, List<Protocol>>{};
+  final shown = <String, String>{};
+  for (final protocol in protocols) {
+    final conditions = protocol.conditions.isEmpty
+        ? const ['Other']
+        : protocol.conditions;
+    for (final condition in conditions) {
+      final key = condition.toLowerCase();
+      shown.putIfAbsent(key, () => condition);
+      groups.putIfAbsent(key, () => []).add(protocol);
+    }
+  }
+  final keys = groups.keys.toList()..sort();
+  return [
+    for (final key in keys)
+      (
+        shown[key]!,
+        groups[key]!..sort(
+          (a, b) => protocolTitle(
+            a,
+          ).toLowerCase().compareTo(protocolTitle(b).toLowerCase()),
+        ),
+      ),
+  ];
+}
+
+/// What a protocol's row is called under its condition: its name, else
+/// "Protocol".
+String protocolTitle(Protocol p) => p.name ?? 'Protocol';
+
+/// "3 lines · 6 remedies", or "2 remedies" for one line.
+String protocolShape(Protocol p) {
+  final remedies = p.remedies.length;
+  final parts = [
+    if (p.lines.length > 1) '${p.lines.length} lines',
+    '$remedies ${remedies == 1 ? 'remedy' : 'remedies'}',
+  ];
+  return parts.join(' · ');
+}
+
+class _ProtocolRow extends StatelessWidget {
+  const _ProtocolRow({required this.protocol, required this.check});
+
+  final Protocol protocol;
+  final ProtocolCheck check;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return InkWell(
+      key: ValueKey('protocol-${protocol.id}'),
+      onTap: () => context.push('/protocol/${protocol.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: PasSpacing.comfortable,
+          vertical: PasSpacing.standard,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    protocolTitle(protocol),
+                    style: PasTypography.bodyLarge.copyWith(
+                      color: colors.evidenceText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [protocolShape(protocol), ...protocol.tags].join(' · '),
+                    style: PasTypography.bodySmall.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: PasSpacing.compact),
+            CheckPill(check: check),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Empty extends ConsumerWidget {
+  const _Empty({required this.viewOnly});
+
+  final bool viewOnly;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(PasSpacing.section),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'No protocols yet',
+              style: PasTypography.title.copyWith(color: colors.evidenceText),
+            ),
+            const SizedBox(height: PasSpacing.compact),
+            Text(
+              'Keep your own protocols here and see which remedies you have.',
+              textAlign: TextAlign.center,
+              style: PasTypography.bodyStandard.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+            if (!viewOnly) ...[
+              const SizedBox(height: PasSpacing.comfortable),
+              MainButton(
+                key: const ValueKey('empty-add-protocol'),
+                onPressed: () => startNewProtocol(context, ref),
+                child: const Text('Add a protocol'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -10,6 +10,9 @@ import '../features/inventory/remedy_screen.dart';
 import '../features/places/places_screen.dart';
 import '../features/product/product_detail_screen.dart';
 import '../features/product/product_form_screen.dart';
+import '../features/protocols/protocol_editor.dart';
+import '../features/protocols/protocol_screen.dart';
+import '../features/protocols/protocols_screen.dart';
 import '../features/reorder/reorder_screen.dart';
 import '../features/settings/import_export.dart';
 import '../features/settings/settings_screen.dart';
@@ -60,6 +63,14 @@ GoRouter buildRouter() => GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
+              path: '/protocols',
+              builder: (context, state) => const ProtocolsScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
               path: '/reorder',
               builder: (context, state) => const ReorderScreen(),
             ),
@@ -78,6 +89,31 @@ GoRouter buildRouter() => GoRouter(
               : const AddRequest(),
         ),
       ),
+    ),
+    GoRoute(
+      path: '/protocol-new',
+      redirect: _notViewOnly('/protocols'),
+      pageBuilder: (context, state) => const MaterialPage(
+        fullscreenDialog: true,
+        child: ProtocolEditorScreen(),
+      ),
+    ),
+    GoRoute(
+      path: '/protocol/:id',
+      builder: (context, state) =>
+          ProtocolScreen(protocolId: state.pathParameters['id']!),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          redirect: (context, state) => _notViewOnly(
+            '/protocol/${state.pathParameters['id']}',
+          )(context, state),
+          pageBuilder: (context, state) => MaterialPage(
+            fullscreenDialog: true,
+            child: ProtocolEditorScreen(protocolId: state.pathParameters['id']),
+          ),
+        ),
+      ],
     ),
     GoRoute(
       path: '/remedy/:name',
@@ -135,47 +171,62 @@ class _TabShell extends ConsumerWidget {
         .where((p) => p.reorder == ReorderState.needed)
         .length;
     final colors = context.pasColors;
+    // Branches: 0 Inventory, 1 Locations, 2 Protocols, 3 To Buy. Protocols
+    // shows only when turned on in Settings.
+    final protocolsOn = ref.watch(protocolsOnProvider).value ?? false;
+    final shown = [0, 1, if (protocolsOn) 2, 3];
+    final selected = shown.indexOf(shell.currentIndex);
+    final destinations = {
+      0: const NavigationDestination(
+        key: ValueKey('tab-inventory'),
+        icon: Icon(Icons.inventory_2_outlined),
+        selectedIcon: Icon(Icons.inventory_2),
+        label: 'Inventory',
+      ),
+      1: const NavigationDestination(
+        key: ValueKey('tab-places'),
+        icon: Icon(Icons.place_outlined),
+        selectedIcon: Icon(Icons.place),
+        label: 'Locations',
+      ),
+      2: const NavigationDestination(
+        key: ValueKey('tab-protocols'),
+        icon: Icon(Icons.menu_book_outlined),
+        selectedIcon: Icon(Icons.menu_book),
+        label: 'Protocols',
+      ),
+      3: NavigationDestination(
+        key: const ValueKey('tab-reorder'),
+        icon: Badge(
+          isLabelVisible: toBuy > 0,
+          label: Text('$toBuy'),
+          child: const Icon(Icons.shopping_basket_outlined),
+        ),
+        selectedIcon: Badge(
+          isLabelVisible: toBuy > 0,
+          label: Text('$toBuy'),
+          child: const Icon(Icons.shopping_basket),
+        ),
+        label: 'To Buy',
+      ),
+    };
     return Scaffold(
       body: shell,
       // Messages ("Saved", "Deleted · Undo") are drawn by this outer
       // scaffold, which cannot see the + button each tab's own scaffold
       // shows, so they covered it. An empty space of the same size here
       // makes a message float above the button instead of over it.
-      floatingActionButton: shell.currentIndex == 2 ? null : const _FabSpace(),
+      floatingActionButton: shell.currentIndex >= 2 ? null : const _FabSpace(),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
+        // A tab that was turned off while open shows Inventory selected.
+        selectedIndex: selected < 0 ? 0 : selected,
         backgroundColor: colors.elevatedSurface,
         indicatorColor: colors.systemTint,
-        onDestinationSelected: (index) =>
-            shell.goBranch(index, initialLocation: index == shell.currentIndex),
-        destinations: [
-          const NavigationDestination(
-            key: ValueKey('tab-inventory'),
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2),
-            label: 'Inventory',
-          ),
-          const NavigationDestination(
-            key: ValueKey('tab-places'),
-            icon: Icon(Icons.place_outlined),
-            selectedIcon: Icon(Icons.place),
-            label: 'Locations',
-          ),
-          NavigationDestination(
-            key: const ValueKey('tab-reorder'),
-            icon: Badge(
-              isLabelVisible: toBuy > 0,
-              label: Text('$toBuy'),
-              child: const Icon(Icons.shopping_basket_outlined),
-            ),
-            selectedIcon: Badge(
-              isLabelVisible: toBuy > 0,
-              label: Text('$toBuy'),
-              child: const Icon(Icons.shopping_basket),
-            ),
-            label: 'To Buy',
-          ),
-        ],
+        onDestinationSelected: (index) {
+          final branch = shown[index];
+          shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+        },
+        destinations: [for (final branch in shown) destinations[branch]!],
       ),
     );
   }

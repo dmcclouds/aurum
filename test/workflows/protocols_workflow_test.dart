@@ -1,0 +1,297 @@
+import 'package:aurum/app/providers.dart';
+import 'package:aurum/domain/protocol.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fakes.dart';
+import '../support/harness.dart';
+
+Protocol protocol(
+  String id,
+  String condition,
+  List<List<String>> lines, {
+  String? name,
+}) => Protocol(
+  id: id,
+  conditions: [condition],
+  name: name,
+  lines: [
+    for (final line in lines)
+      ProtocolLine(
+        steps: [
+          for (final remedy in line)
+            ProtocolStep(
+              remedies: [StepRemedy.read(remedy)],
+              frequency: 'Twice daily',
+            ),
+        ],
+      ),
+  ],
+  createdAt: DateTime.utc(2026, 12, 16),
+  updatedAt: DateTime.utc(2026, 12, 16),
+);
+
+Future<TestApp> launchWithProtocols(
+  WidgetTester tester, {
+  List<Protocol> protocols = const [],
+  bool on = true,
+}) async {
+  final app = TestApp.create();
+  for (final p in protocols) {
+    await app.repo.saveProtocol(p);
+  }
+  if (on) await app.repo.setSetting(protocolsOnKey, 'true');
+  await app.launch(tester);
+  return app;
+}
+
+void main() {
+  testWidgets('Protocols start off: no tab until the Settings switch; off '
+      'again hides the tab and keeps the protocols', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+      ],
+      on: false,
+    );
+    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
+    expect(find.text('To Buy'), findsWidgets);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    expect(
+      find.text('Off: Aurum is inventory only. Your protocols are kept.'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
+    expect(find.byKey(const ValueKey('unlock-protocols')), findsOneWidget);
+    expect(find.text('1 of 2 free protocols used'), findsOneWidget);
+    await goBack(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.text('FEVER'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
+    await goBack(tester);
+    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
+    expect(await app.repo.protocols(), hasLength(1));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('add a protocol: quick entry, How often by chip, saved and '
+      'checked against the shelf, one line with no heading', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveProduct(testProduct('b', 'Belladonna', potency: '30C'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.text('No protocols yet'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('empty-add-protocol')),
+    );
+
+    // For is required.
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(find.text('Say what it is for, e.g. Fever.'), findsOneWidget);
+
+    await enter(tester, fieldIn(const ValueKey('protocol-for')), 'Fever');
+    // "bell" could be Belladonna or Bellis perennis: a suggestion settles
+    // it, as in Add.
+    await enter(tester, fieldIn(const ValueKey('remedy-entry-0-0')), 'bell 30');
+    await tapAndSettle(tester, find.text('Belladonna 30C'));
+    expect(find.text('Belladonna 30C'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Every hour'));
+    expect(fieldWithText('Every hour'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.protocols()).single;
+    expect(saved.conditions, ['Fever']);
+    final step = saved.lines.single.steps.single;
+    expect(step.remedies.single.label, 'Belladonna 30C');
+    expect(step.frequency, 'Every hour');
+
+    // The protocol page: one line, so no "1st line".
+    expect(find.text('All 1 on hand'), findsOneWidget);
+    expect(find.text('1st line'), findsNothing);
+    expect(find.text('Every hour'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('How often takes any words, and a second line brings headings', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
+    await enter(tester, fieldIn(const ValueKey('protocol-for')), 'Sprains');
+    await enter(tester, fieldIn(const ValueKey('remedy-entry-0-0')), 'arn 200');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
+    await enter(
+      tester,
+      fieldIn(const ValueKey('frequency-0-0')),
+      'Every 15 minutes for 4 doses, then hourly as it eases',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
+    expect(find.text('1st line'), findsOneWidget);
+    expect(find.text('2nd line'), findsOneWidget);
+    await enter(tester, fieldIn(const ValueKey('remedy-entry-1-0')), 'ruta 6');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-1-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.protocols()).single;
+    expect(saved.lines, hasLength(2));
+    expect(
+      saved.lines.first.steps.single.frequency,
+      'Every 15 minutes for 4 doses, then hourly as it eases',
+    );
+    expect(find.text('1st line'), findsOneWidget);
+    expect(find.text('2nd line'), findsOneWidget);
+    expect(find.text('0 of 2 on hand'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('two remedies in a step: Together or Alternately', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
+    await enter(tester, fieldIn(const ValueKey('protocol-for')), 'Fever');
+    await enter(tester, fieldIn(const ValueKey('remedy-entry-0-0')), 'bry 30');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
+    expect(find.byKey(const ValueKey('taken-0-0')), findsNothing);
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-entry-0-0')),
+      'rhus tox 30',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
+    await tapAndSettle(tester, find.text('Alternately'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final step = (await app.repo.protocols()).single.lines.single.steps.single;
+    expect(step.taken, Taken.alternately);
+    expect(step.remedies.map((r) => r.label), [
+      'Bryonia alba 30C',
+      'Rhus toxicodendron 30C',
+    ]);
+    expect(find.text('⇄ alternately'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a third protocol offers the Protocols unlock; buying it opens '
+      'the new protocol', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('a', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+        protocol('b', 'Cough', [
+          ['Drosera 30C'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
+    expect(find.text('Unlimited protocols.'), findsOneWidget);
+    expect(find.text(r'Unlock Protocols for $9.99'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('paywall-buy')));
+    expect(app.purchases.hasProtocols, isTrue);
+    expect(app.purchases.isPro, isFalse, reason: 'a separate unlock');
+    expect(find.text('New protocol'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a ? remedy: tap to choose which, and the choice is saved', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('s', 'Sprains', [
+          ['Calc 6X'],
+        ]),
+      ],
+    );
+    await app.repo.saveProduct(
+      testProduct('c', 'Calcarea phosphorica', potency: '6X'),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
+    expect(find.text('0 of 1 on hand'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Calc 6X'));
+    expect(find.text('"Calc" could be'), findsOneWidget);
+    expect(find.text('You have 6X'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('choose-Calcarea phosphorica')),
+    );
+    final remedy = (await app.repo.protocol(
+      's',
+    ))!.lines.single.steps.single.remedies.single;
+    expect(remedy.name, 'Calcarea phosphorica');
+    expect(find.text('All 1 on hand'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a remedy not on hand offers Add to inventory, filled in', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Aconite 200C'],
+        ]),
+      ],
+    );
+    await app.repo.saveProduct(
+      testProduct('a', 'Aconitum napellus', potency: '30C'),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.text('1 other potency'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    expect(find.text('You have 30C'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Aconitum napellus 200C'));
+    expect(find.text('You have 30C.'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('remedy-add-to-inventory')),
+    );
+    expect(fieldWithText('Aconitum napellus'), findsOneWidget);
+    expect(fieldWithText('200C'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('delete a protocol, with Undo; editing is never limited', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        for (final id in ['a', 'b', 'c'])
+          protocol(id, 'Fever $id', [
+            ['Belladonna 30C'],
+          ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-a')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await enter(tester, fieldIn(const ValueKey('protocol-name')), 'Mine');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect((await app.repo.protocol('a'))!.name, 'Mine');
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete-protocol')));
+    await tapAndSettle(tester, find.text('Delete').last);
+    expect(await app.repo.protocol('a'), isNull);
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(await app.repo.protocol('a'), isNotNull);
+    await app.close(tester);
+  }, variant: ios);
+}

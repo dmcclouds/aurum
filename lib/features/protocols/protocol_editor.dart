@@ -1,0 +1,640 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../app/providers.dart';
+import '../../application/protocol_service.dart';
+import '../../domain/free_limit.dart';
+import '../../domain/product.dart';
+import '../../domain/protocol.dart';
+import '../../domain/protocol_check.dart';
+import '../../domain/text_normalize.dart';
+import '../common/widgets.dart';
+import '../paywall/paywall.dart';
+import '../product/remedy_name_field.dart';
+
+/// Opens a new protocol, first offering the Protocols unlock if the free
+/// limit is reached.
+Future<void> startNewProtocol(BuildContext context, WidgetRef ref) async {
+  final service = ref.read(protocolServiceProvider);
+  if (!await service.canAddOne()) {
+    if (!context.mounted) return;
+    final choice = await showPaywall(context, unlock: Unlock.protocols);
+    if (choice != PaywallResult.unlocked || !context.mounted) return;
+  }
+  if (context.mounted) await context.push('/protocol-new');
+}
+
+/// Suggestions for How often: they fill the field, which takes anything.
+const frequencySuggestions = [
+  'Every 15 minutes',
+  'Every hour',
+  'Twice daily',
+  '3 times daily',
+  'As needed',
+];
+
+/// Adds a protocol, or edits [protocolId].
+class ProtocolEditorScreen extends ConsumerStatefulWidget {
+  const ProtocolEditorScreen({this.protocolId, super.key});
+
+  final String? protocolId;
+
+  @override
+  ConsumerState<ProtocolEditorScreen> createState() =>
+      _ProtocolEditorScreenState();
+}
+
+class _StepDraft {
+  _StepDraft([ProtocolStep? step])
+    : remedies = [...?step?.remedies],
+      taken = step?.taken ?? Taken.together,
+      frequency = TextEditingController(text: step?.frequency ?? ''),
+      dose = TextEditingController(text: step?.dose ?? ''),
+      onlyIf = TextEditingController(text: step?.onlyIf ?? ''),
+      note = TextEditingController(text: step?.note ?? ''),
+      showDose = step?.dose != null,
+      showOnlyIf = step?.onlyIf != null,
+      showNote = step?.note != null;
+
+  final List<StepRemedy> remedies;
+  Taken taken;
+  final TextEditingController frequency;
+  final TextEditingController dose;
+  final TextEditingController onlyIf;
+  final TextEditingController note;
+  final entry = TextEditingController();
+  bool showDose;
+  bool showOnlyIf;
+  bool showNote;
+
+  bool get isEmpty =>
+      remedies.isEmpty &&
+      [frequency, dose, onlyIf, note].every((c) => c.text.trim().isEmpty);
+
+  ProtocolStep build() => ProtocolStep(
+    remedies: remedies,
+    taken: taken,
+    frequency: _orNull(frequency.text),
+    dose: _orNull(dose.text),
+    onlyIf: _orNull(onlyIf.text),
+    note: _orNull(note.text),
+  );
+
+  void dispose() {
+    for (final c in [frequency, dose, onlyIf, note, entry]) {
+      c.dispose();
+    }
+  }
+}
+
+class _LineDraft {
+  _LineDraft([ProtocolLine? line])
+    : label = line?.label,
+      note = line?.note,
+      steps = [
+        for (final step in line?.steps ?? const <ProtocolStep>[])
+          _StepDraft(step),
+      ] {
+    if (steps.isEmpty) steps.add(_StepDraft());
+  }
+
+  String? label;
+  String? note;
+  final List<_StepDraft> steps;
+
+  void dispose() {
+    for (final step in steps) {
+      step.dispose();
+    }
+  }
+}
+
+String? _orNull(String text) {
+  final t = tidy(text);
+  return t.isEmpty ? null : t;
+}
+
+class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
+  final _condition = TextEditingController();
+  final _name = TextEditingController();
+  final _source = TextEditingController();
+  final _tags = TextEditingController();
+  final _notes = TextEditingController();
+  final _lines = <_LineDraft>[_LineDraft()];
+  Protocol? _original;
+  bool _loaded = false;
+  bool _changed = false;
+  String? _conditionError;
+
+  bool get _editing => widget.protocolId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final id = widget.protocolId;
+    if (id != null) {
+      final protocol = await ref.read(repositoryProvider).protocol(id);
+      if (protocol != null) {
+        _original = protocol;
+        _condition.text = protocol.conditions.join(', ');
+        _name.text = protocol.name ?? '';
+        _source.text = protocol.source ?? '';
+        _tags.text = protocol.tags.join(', ');
+        _notes.text = protocol.notes ?? '';
+        for (final line in _lines) {
+          line.dispose();
+        }
+        _lines
+          ..clear()
+          ..addAll(protocol.lines.map(_LineDraft.new));
+      }
+    }
+    if (mounted) setState(() => _loaded = true);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_condition, _name, _source, _tags, _notes]) {
+      c.dispose();
+    }
+    for (final line in _lines) {
+      line.dispose();
+    }
+    super.dispose();
+  }
+
+  void _touch() {
+    if (!_changed) setState(() => _changed = true);
+  }
+
+  List<String> _split(String text) => [
+    for (final part in text.split(','))
+      if (tidy(part).isNotEmpty) tidy(part),
+  ];
+
+  Future<void> _save() async {
+    final conditions = _split(_condition.text);
+    if (conditions.isEmpty) {
+      setState(() => _conditionError = 'Say what it is for, e.g. Fever.');
+      return;
+    }
+    final lines = [
+      for (final line in _lines)
+        ProtocolLine(
+          label: line.label,
+          note: line.note,
+          steps: [
+            for (final step in line.steps)
+              if (!step.isEmpty) step.build(),
+          ],
+        ),
+    ].where((line) => line.steps.isNotEmpty).toList();
+    final now = ref.read(clockProvider)().toUtc();
+    final service = ref.read(protocolServiceProvider);
+    final protocol = Protocol(
+      id: _original?.id ?? service.newId(),
+      conditions: conditions,
+      name: _orNull(_name.text),
+      source: _orNull(_source.text),
+      tags: _split(_tags.text),
+      notes: _orNull(_notes.text),
+      lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
+      createdAt: _original?.createdAt ?? now,
+      updatedAt: now,
+    );
+    try {
+      await service.save(protocol);
+    } on ProtocolLimitReached {
+      if (!mounted) return;
+      final choice = await showPaywall(context, unlock: Unlock.protocols);
+      if (choice != PaywallResult.unlocked) return;
+      await service.save(protocol);
+    }
+    if (!mounted) return;
+    showMessage(context, 'Saved');
+    if (_editing) {
+      context.pop();
+    } else {
+      context.pushReplacement('/protocol/${protocol.id}');
+    }
+  }
+
+  Future<void> _cancel() async {
+    if (!_changed) {
+      context.pop();
+      return;
+    }
+    final discard = await confirm(
+      context,
+      title: 'Discard changes?',
+      action: 'Discard',
+      cancelLabel: 'Keep editing',
+      destructive: true,
+    );
+    if (discard && mounted) context.pop();
+  }
+
+  void _addRemedy(_StepDraft step, StepRemedy remedy) {
+    setState(() {
+      step.remedies.add(remedy);
+      step.entry.clear();
+      _changed = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final protocols = ref.watch(protocolsProvider).value ?? const <Protocol>[];
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final ownNames = ref.watch(ownNamesProvider);
+    final conditions = {for (final p in protocols) ...p.conditions}.toList()
+      ..sort();
+
+    return PopScope(
+      canPop: !_changed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancel();
+      },
+      child: Scaffold(
+        backgroundColor: colors.pageGround,
+        appBar: AppBar(
+          leading: TextButton(
+            key: const ValueKey('cancel'),
+            onPressed: _cancel,
+            child: const Text('Cancel'),
+          ),
+          leadingWidth: 88,
+          title: Text(_editing ? 'Edit protocol' : 'New protocol'),
+          actions: [
+            TextButton(
+              key: const ValueKey('save'),
+              onPressed: _loaded ? _save : null,
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+        body: !_loaded
+            ? const SizedBox.shrink()
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.compact,
+                  PasSpacing.page,
+                  PasSpacing.section,
+                ),
+                children: [
+                  Autocomplete<String>(
+                    optionsBuilder: (value) {
+                      final typed = value.text.trim().toLowerCase();
+                      if (typed.isEmpty) return const [];
+                      return conditions.where(
+                        (c) =>
+                            c.toLowerCase().startsWith(typed) &&
+                            c.toLowerCase() != typed,
+                      );
+                    },
+                    onSelected: (_) => _touch(),
+                    fieldViewBuilder: (context, controller, focus, submit) {
+                      if (controller.text != _condition.text &&
+                          controller.text.isEmpty) {
+                        controller.text = _condition.text;
+                      }
+                      return TextField(
+                        key: const ValueKey('protocol-for'),
+                        controller: controller,
+                        focusNode: focus,
+                        textCapitalization: TextCapitalization.sentences,
+                        onChanged: (text) {
+                          _condition.text = text;
+                          _conditionError = null;
+                          _touch();
+                        },
+                        decoration: InputDecoration(
+                          labelText: 'For',
+                          hintText: 'e.g. Fever',
+                          errorText: _conditionError,
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: PasSpacing.standard),
+                  TextField(
+                    key: const ValueKey('protocol-name'),
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    onChanged: (_) => _touch(),
+                    decoration: const InputDecoration(
+                      labelText: 'Name (optional)',
+                      hintText: 'e.g. Banerji, Dr. Lee, My notes',
+                    ),
+                  ),
+                  const SizedBox(height: PasSpacing.comfortable),
+                  for (final (index, line) in _lines.indexed)
+                    _lineCard(index, line, products, ownNames),
+                  OutlinedButton.icon(
+                    key: const ValueKey('add-line'),
+                    onPressed: () => setState(() {
+                      _lines.add(_LineDraft());
+                      _changed = true;
+                    }),
+                    icon: const Icon(Icons.add),
+                    label: Text(
+                      _lines.length == 1
+                          ? 'Add another line (1st, 2nd…)'
+                          : 'Add a ${ordinal(_lines.length + 1)} line',
+                    ),
+                  ),
+                  const SizedBox(height: PasSpacing.comfortable),
+                  ExpansionTile(
+                    key: const ValueKey('more-details'),
+                    tilePadding: EdgeInsets.zero,
+                    initiallyExpanded:
+                        _source.text.isNotEmpty ||
+                        _tags.text.isNotEmpty ||
+                        _notes.text.isNotEmpty,
+                    title: const Text('More details'),
+                    subtitle: const Text('Source, tags, notes'),
+                    children: [
+                      TextField(
+                        key: const ValueKey('protocol-source'),
+                        controller: _source,
+                        onChanged: (_) => _touch(),
+                        decoration: const InputDecoration(
+                          labelText: 'Source',
+                          hintText: 'e.g. The Banerji Protocols, p. 60',
+                        ),
+                      ),
+                      const SizedBox(height: PasSpacing.standard),
+                      TextField(
+                        key: const ValueKey('protocol-tags'),
+                        controller: _tags,
+                        onChanged: (_) => _touch(),
+                        decoration: const InputDecoration(
+                          labelText: 'Tags',
+                          hintText: 'Separate with commas',
+                        ),
+                      ),
+                      const SizedBox(height: PasSpacing.standard),
+                      TextField(
+                        key: const ValueKey('protocol-notes'),
+                        controller: _notes,
+                        minLines: 2,
+                        maxLines: 6,
+                        onChanged: (_) => _touch(),
+                        decoration: const InputDecoration(labelText: 'Notes'),
+                      ),
+                      const SizedBox(height: PasSpacing.standard),
+                    ],
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Widget _lineCard(
+    int index,
+    _LineDraft line,
+    List<Product> products,
+    List<String> ownNames,
+  ) {
+    final colors = context.pasColors;
+    final heading = _lines.length > 1
+        ? (line.label ?? '${ordinal(index + 1)} line')
+        : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: PasSpacing.standard),
+      child: PasCard(
+        key: ValueKey('line-$index'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (heading != null)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      heading,
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: ValueKey('remove-line-$index'),
+                    tooltip: 'Remove this line',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => setState(() {
+                      _lines.removeAt(index).dispose();
+                      _changed = true;
+                    }),
+                  ),
+                ],
+              ),
+            for (final (s, step) in line.steps.indexed) ...[
+              if (s > 0)
+                Divider(height: PasSpacing.comfortable, color: colors.divider),
+              _stepEditor('$index-$s', line, step, products, ownNames),
+            ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: ValueKey('add-step-$index'),
+                onPressed: () => setState(() {
+                  line.steps.add(_StepDraft());
+                  _changed = true;
+                }),
+                icon: const Icon(Icons.add),
+                label: const Text('Add a step'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stepEditor(
+    String id,
+    _LineDraft line,
+    _StepDraft step,
+    List<Product> products,
+    List<String> ownNames,
+  ) {
+    final colors = context.pasColors;
+    Widget optional(String label, TextEditingController c, String key) =>
+        Padding(
+          padding: const EdgeInsets.only(top: PasSpacing.compact),
+          child: TextField(
+            key: ValueKey('$key-$id'),
+            controller: c,
+            onChanged: (_) => _touch(),
+            decoration: InputDecoration(labelText: label),
+          ),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (step.remedies.isNotEmpty)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final (r, remedy) in step.remedies.indexed)
+                InputChip(
+                  key: ValueKey('remedy-$id-$r'),
+                  avatar: Icon(switch (checkRemedy(remedy, products).holding) {
+                    Holding.onHand => Icons.check,
+                    Holding.otherPotency => Icons.swap_horiz,
+                    Holding.notOnHand => Icons.add,
+                    Holding.unclear => Icons.help_outline,
+                  }, size: 16),
+                  label: Text(remedy.label),
+                  onDeleted: () => setState(() {
+                    step.remedies.removeAt(r);
+                    _changed = true;
+                  }),
+                ),
+            ],
+          ),
+        const SizedBox(height: PasSpacing.compact),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: RemedyNameField(
+                key: ValueKey('remedy-entry-$id'),
+                controller: step.entry,
+                ownNames: ownNames,
+                makers: const [],
+                label: step.remedies.isEmpty ? 'Remedy' : 'Another remedy',
+                hint: 'Remedy and potency, e.g. bry 30',
+                onDraft: (draft) => _addRemedy(
+                  step,
+                  draft.name.isEmpty
+                      ? StepRemedy.read(step.entry.text, owned: ownNames)
+                      : StepRemedy(
+                          written: [
+                            draft.name,
+                            if (draft.potency != null) draft.potency!.label,
+                          ].join(' '),
+                          name: draft.name,
+                          potency: draft.potency,
+                        ),
+                ),
+              ),
+            ),
+            IconButton(
+              key: ValueKey('add-remedy-$id'),
+              tooltip: 'Add remedy',
+              icon: const Icon(Icons.add_circle_outline),
+              onPressed: () {
+                if (step.entry.text.trim().isEmpty) return;
+                _addRemedy(
+                  step,
+                  StepRemedy.read(step.entry.text, owned: ownNames),
+                );
+              },
+            ),
+          ],
+        ),
+        if (step.remedies.length > 1) ...[
+          const SizedBox(height: PasSpacing.compact),
+          SegmentedButton<Taken>(
+            key: ValueKey('taken-$id'),
+            segments: const [
+              ButtonSegment(value: Taken.together, label: Text('Together')),
+              ButtonSegment(
+                value: Taken.alternately,
+                label: Text('Alternately'),
+              ),
+            ],
+            selected: {step.taken},
+            showSelectedIcon: false,
+            onSelectionChanged: (value) => setState(() {
+              step.taken = value.single;
+              _changed = true;
+            }),
+          ),
+        ],
+        const SizedBox(height: PasSpacing.compact),
+        TextField(
+          key: ValueKey('frequency-$id'),
+          controller: step.frequency,
+          onChanged: (_) => setState(() => _changed = true),
+          decoration: const InputDecoration(
+            labelText: 'How often',
+            hintText: 'e.g. Every 15 minutes, then hourly as it eases',
+          ),
+        ),
+        const SizedBox(height: PasSpacing.compact),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final suggestion in frequencySuggestions)
+              ChoiceChip(
+                label: Text(suggestion),
+                selected: step.frequency.text == suggestion,
+                onSelected: (_) => setState(() {
+                  step.frequency.text = suggestion;
+                  _changed = true;
+                }),
+              ),
+          ],
+        ),
+        if (step.showDose) optional('Dose', step.dose, 'dose'),
+        if (step.showOnlyIf) optional('Only if…', step.onlyIf, 'only-if'),
+        if (step.showNote) optional('Note', step.note, 'note'),
+        Wrap(
+          children: [
+            if (!step.showDose)
+              TextButton(
+                key: ValueKey('show-dose-$id'),
+                onPressed: () => setState(() => step.showDose = true),
+                child: const Text('+ Dose'),
+              ),
+            if (!step.showOnlyIf)
+              TextButton(
+                key: ValueKey('show-only-if-$id'),
+                onPressed: () => setState(() => step.showOnlyIf = true),
+                child: const Text('+ Only if…'),
+              ),
+            if (!step.showNote)
+              TextButton(
+                key: ValueKey('show-note-$id'),
+                onPressed: () => setState(() => step.showNote = true),
+                child: const Text('+ Note'),
+              ),
+            if (line.steps.length > 1)
+              TextButton(
+                key: ValueKey('remove-step-$id'),
+                onPressed: () => setState(() {
+                  line.steps.remove(step);
+                  step.dispose();
+                  _changed = true;
+                }),
+                child: Text(
+                  'Remove step',
+                  style: TextStyle(color: colors.error),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// How many protocols the free version keeps, for the Settings row.
+String protocolsUsed(int count) =>
+    '$count of $freeProtocolLimit free protocols used';

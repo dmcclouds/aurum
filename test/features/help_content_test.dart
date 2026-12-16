@@ -23,6 +23,7 @@ void main() {
       'Changing and deleting',
       'iCloud',
       'Sharing with family',
+      'Protocols',
       'Free and Pro',
       'Import and export',
       'Privacy',
