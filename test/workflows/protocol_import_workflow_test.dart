@@ -234,4 +234,25 @@ void main() {
     expect(await app.repo.setting(protocolsOnKey), 'true');
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets(
+    'a file of options: Choose one, asked only when there are lines',
+    (tester) async {
+      final app = await launchWithProtocols(tester);
+      await _open(
+        tester,
+        'Condition,1st Line,2nd Line\nFever,Belladonna 30C,Aconite 30C\n',
+      );
+      await tapAndSettle(tester, find.text('Choose one'));
+      await tapAndSettle(
+        tester,
+        find.byKey(const ValueKey('import-protocols-go')),
+      );
+      final fever = (await app.repo.protocols()).single;
+      expect(fever.chooseOne, isTrue);
+      expect(fever.lineHeading(0), 'Option 1');
+      await app.close(tester);
+    },
+    variant: ios,
+  );
 }

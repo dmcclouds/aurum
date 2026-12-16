@@ -12,6 +12,7 @@ import '../../domain/remedy_finder.dart';
 import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
+import 'protocol_editor.dart';
 import 'protocol_widgets.dart';
 
 /// One protocol: its lines and steps, each remedy checked against the
@@ -173,29 +174,56 @@ class ProtocolScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (protocol.lineHeading(index) case final heading?)
+                          if (protocol.lineHeading(index) != null ||
+                              line.note != null)
                             Padding(
                               padding: const EdgeInsets.only(
                                 bottom: PasSpacing.compact,
                               ),
-                              child: Text.rich(
-                                TextSpan(
-                                  text: heading,
-                                  style: PasTypography.bodyLarge.copyWith(
-                                    color: colors.evidenceText,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  children: [
-                                    if (line.note != null)
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text.rich(
                                       TextSpan(
-                                        text: '  ${line.note}',
-                                        style: PasTypography.bodySmall.copyWith(
-                                          color: colors.conclusionText,
-                                          fontWeight: FontWeight.w400,
-                                        ),
+                                        children: [
+                                          if (protocol.lineHeading(index)
+                                              case final heading?)
+                                            TextSpan(
+                                              text: line.note == null
+                                                  ? heading
+                                                  : '$heading  ',
+                                              style: PasTypography.bodyLarge
+                                                  .copyWith(
+                                                    color: colors.evidenceText,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          if (line.note != null)
+                                            TextSpan(
+                                              text: line.note,
+                                              style: PasTypography.bodySmall
+                                                  .copyWith(
+                                                    color:
+                                                        colors.conclusionText,
+                                                  ),
+                                            ),
+                                        ],
                                       ),
-                                  ],
-                                ),
+                                    ),
+                                  ),
+                                  // Choose one: whether this option is on
+                                  // hand, since only one is needed.
+                                  if (protocol.chooseOne &&
+                                      line.remedies.isNotEmpty)
+                                    CheckPill(
+                                      key: ValueKey('option-pill-$index'),
+                                      check: ProtocolCheck([
+                                        for (final r in line.remedies)
+                                          checkOf(r),
+                                      ]),
+                                    ),
+                                ],
                               ),
                             ),
                           if (line.isWritten)
@@ -391,6 +419,12 @@ class ProtocolScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              key: const ValueKey('add-another'),
+              leading: const Icon(Icons.add),
+              title: Text('Add another for ${protocol.condition}'),
+              onTap: () => Navigator.pop(context, false),
+            ),
+            ListTile(
               key: const ValueKey('delete-protocol'),
               leading: Icon(
                 Icons.delete_outline,
@@ -406,7 +440,11 @@ class ProtocolScreen extends ConsumerWidget {
         ),
       ),
     );
-    if (delete != true || !context.mounted) return;
+    if (delete == null || !context.mounted) return;
+    if (!delete) {
+      await startNewProtocol(context, ref, condition: protocol.condition);
+      return;
+    }
     final sure = await confirm(
       context,
       title: 'Delete this protocol?',

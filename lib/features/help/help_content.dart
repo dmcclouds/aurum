@@ -198,6 +198,11 @@ const helpSections = <HelpSection>[
     'A protocol is one line of steps. Add another line for a 1st, 2nd and '
         '3rd line to try in order. + Heading names a line in your own words '
         '(Acute); + Line note adds a note to it.',
+    'Several protocols to choose from rather than try in order? With two '
+        'lines or more, choose Choose one: they become Option 1, Option 2, '
+        'each showing whether you have everything for it. Or keep each as '
+        'its own protocol: ⋯ › Add another starts one for the same '
+        'condition, and the list groups them.',
     'Everything is editable in Edit. Tap a remedy there to change the '
         'remedy (search every remedy), change its potency, or remove it.',
     'Protocols take tags like products, from the same list. Filter on the '

@@ -177,4 +177,62 @@ void main() {
     expect(find.byKey(const ValueKey('protocol-b')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('Choose one: options instead of lines, each with its own count; '
+      'Add another starts one for the same condition', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+          ['Aconite 30C'],
+        ]),
+      ],
+    );
+    await app.repo.saveProduct(testProduct('b', 'Belladonna', potency: '30C'));
+    await _edit(tester, 'f');
+    expect(find.text('Try in order'), findsOneWidget, reason: 'the default');
+    await tapAndSettle(tester, find.text('Choose one'));
+    expect(find.text('Option 1'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('add-line')));
+    expect(find.text('Add another option'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect((await app.repo.protocol('f'))!.chooseOne, isTrue);
+
+    expect(find.text('1 of 2 options on hand'), findsOneWidget);
+    expect(find.textContaining('Option 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('option-pill-0')), findsOneWidget);
+    expect(find.text('All 1 on hand'), findsOneWidget, reason: 'option 1');
+
+    // Add another for Fever: For is filled in.
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-another')));
+    expect(find.text('New protocol'), findsOneWidget);
+    expect(
+      tester
+          .widget<EditableText>(fieldIn(const ValueKey('protocol-for')))
+          .controller
+          .text,
+      'Fever',
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a single line needs no choice: the switch shows only with two', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+      ],
+    );
+    await _edit(tester, 'f');
+    expect(find.byKey(const ValueKey('lines-mode')), findsNothing);
+    await reveal(tester, find.byKey(const ValueKey('add-line')));
+    expect(find.text('Add another line or option'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 }

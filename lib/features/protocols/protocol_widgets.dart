@@ -113,7 +113,7 @@ class CheckPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final aurum = context.aurum;
-    final all = check.allOnHand;
+    final all = check.highlighted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(

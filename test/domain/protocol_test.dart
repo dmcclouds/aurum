@@ -431,4 +431,34 @@ void main() {
       expect(await repo.toBuyItems(), isEmpty);
     });
   });
+
+  test('choose one: each option counted alone; stored, and read by default '
+      'as in order', () {
+    final p = fever(
+      lines: [
+        ProtocolLine(
+          steps: [
+            ProtocolStep(remedies: [StepRemedy.read('Belladonna 30C')]),
+          ],
+        ),
+        ProtocolLine(
+          steps: [
+            ProtocolStep(remedies: [StepRemedy.read('Aconite 30C')]),
+          ],
+        ),
+      ],
+    ).copyWith(chooseOne: true);
+    expect(p.lineHeading(1), 'Option 2');
+    final check = checkProtocol(p, [
+      testProduct('b', 'Belladonna', potency: '30C'),
+    ]);
+    expect(check.optionsOnHand, 1);
+    expect(check.summary, '1 of 2 options on hand');
+    expect(check.highlighted, isTrue, reason: 'one option is enough');
+    expect(Protocol.fromJson(p.toJson()).chooseOne, isTrue);
+    expect(
+      Protocol.fromJson(p.toJson()..remove('chooseOne')).chooseOne,
+      isFalse,
+    );
+  });
 }

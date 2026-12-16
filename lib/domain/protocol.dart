@@ -23,6 +23,7 @@ class Protocol {
     this.source,
     this.tags = const [],
     this.notes,
+    this.chooseOne = false,
   });
 
   final String id;
@@ -41,6 +42,10 @@ class Protocol {
 
   /// At least one. A single line shows no "1st line" heading.
   final List<ProtocolLine> lines;
+
+  /// Whether the lines are options to choose between (Option 1, Option 2…)
+  /// rather than tried in order (1st line, 2nd line…), the default.
+  final bool chooseOne;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -64,7 +69,7 @@ class Protocol {
     final label = lines[index].label;
     if (label != null && label.isNotEmpty) return label;
     if (lines.length == 1) return null;
-    return '${ordinal(index + 1)} line';
+    return lineName(index, chooseOne: chooseOne);
   }
 
   Protocol copyWith({
@@ -74,6 +79,7 @@ class Protocol {
     List<String>? tags,
     String? Function()? notes,
     List<ProtocolLine>? lines,
+    bool? chooseOne,
     DateTime? updatedAt,
   }) => Protocol(
     id: id,
@@ -83,6 +89,7 @@ class Protocol {
     tags: tags ?? this.tags,
     notes: notes == null ? this.notes : notes(),
     lines: lines ?? this.lines,
+    chooseOne: chooseOne ?? this.chooseOne,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -120,6 +127,7 @@ class Protocol {
     'tags': tags,
     'notes': notes,
     'lines': [for (final line in lines) line.toJson()],
+    if (chooseOne) 'chooseOne': true,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
@@ -140,6 +148,7 @@ class Protocol {
       tags: _strings(json['tags']),
       notes: _text(json['notes']),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
+      chooseOne: json['chooseOne'] == true,
       createdAt: created,
       updatedAt: _date(json['updatedAt']) ?? created,
     );
@@ -570,6 +579,10 @@ bool _sureOf(String typed, String name, Iterable<String> owned) {
   }
   return true;
 }
+
+/// "2nd line", or "Option 2" when the lines are options to choose from.
+String lineName(int index, {required bool chooseOne}) =>
+    chooseOne ? 'Option ${index + 1}' : '${ordinal(index + 1)} line';
 
 /// 1st, 2nd, 3rd, 4th… 11th, 12th, 13th, 21st.
 String ordinal(int n) {

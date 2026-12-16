@@ -37,6 +37,9 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   SheetTable? _table;
   Map<int, ProtocolField> _columns = {};
   var _numbers = NumbersAs.c;
+
+  /// Whether the file's lines are options to choose between.
+  var _chooseOne = false;
   ProtocolImportPreview? _preview;
 
   /// Indexes into the preview's protocols; all to begin with.
@@ -120,7 +123,10 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   }
 
   Future<void> _import() async {
-    final protocols = applyNameChoices(_chosen, _choices);
+    final protocols = [
+      for (final p in applyNameChoices(_chosen, _choices))
+        _chooseOne && p.lines.length > 1 ? p.copyWith(chooseOne: true) : p,
+    ];
     if (protocols.isEmpty) return;
     setState(() => _busy = true);
     try {
@@ -466,6 +472,36 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              if (preview.protocols.any((p) => p.lines.length > 1)) ...[
+                const SectionLabel('Lines'),
+                CardList(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(PasSpacing.comfortable),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<bool>(
+                          key: const ValueKey('import-lines-mode'),
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: false,
+                              label: Text('Try in order'),
+                            ),
+                            ButtonSegment(
+                              value: true,
+                              label: Text('Choose one'),
+                            ),
+                          ],
+                          selected: {_chooseOne},
+                          onSelectionChanged: (value) =>
+                              setState(() => _chooseOne = value.single),
+                        ),
                       ),
                     ),
                   ],

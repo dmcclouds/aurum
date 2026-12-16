@@ -102,9 +102,11 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: '/protocol-new',
       redirect: _notViewOnly('/protocols'),
-      pageBuilder: (context, state) => const MaterialPage(
+      pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
-        child: ProtocolEditorScreen(),
+        child: ProtocolEditorScreen(
+          initialFor: state.uri.queryParameters['for'],
+        ),
       ),
     ),
     GoRoute(

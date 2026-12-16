@@ -17,14 +17,23 @@ import 'protocol_widgets.dart';
 
 /// Opens a new protocol, first offering Pro if the free
 /// limit is reached.
-Future<void> startNewProtocol(BuildContext context, WidgetRef ref) async {
+Future<void> startNewProtocol(
+  BuildContext context,
+  WidgetRef ref, {
+  String? condition,
+}) async {
   final service = ref.read(protocolServiceProvider);
   if (!await service.canAddOne()) {
     if (!context.mounted) return;
     final choice = await showPaywall(context);
     if (choice != PaywallResult.unlocked || !context.mounted) return;
   }
-  if (context.mounted) await context.push('/protocol-new');
+  if (!context.mounted) return;
+  await context.push(
+    condition == null
+        ? '/protocol-new'
+        : '/protocol-new?for=${Uri.encodeQueryComponent(condition)}',
+  );
 }
 
 /// Suggestions for How often: they fill the field, which takes anything.
@@ -38,9 +47,13 @@ const frequencySuggestions = [
 
 /// Adds a protocol, or edits [protocolId].
 class ProtocolEditorScreen extends ConsumerStatefulWidget {
-  const ProtocolEditorScreen({this.protocolId, super.key});
+  const ProtocolEditorScreen({this.protocolId, this.initialFor, super.key});
 
   final String? protocolId;
+
+  /// What a new protocol is for, when started from another one's
+  /// "Add another for…".
+  final String? initialFor;
 
   @override
   ConsumerState<ProtocolEditorScreen> createState() =>
@@ -167,6 +180,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   final _lines = <_LineDraft>[_LineDraft()];
   Protocol? _original;
   bool _loaded = false;
+
+  /// Lines are options to choose between, not tried in order.
+  bool _chooseOne = false;
   bool _changed = false;
   String? _conditionError;
 
@@ -180,6 +196,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
 
   Future<void> _load() async {
     final id = widget.protocolId;
+    if (id == null && widget.initialFor != null) {
+      _condition.text = widget.initialFor!;
+    }
     if (id != null) {
       final protocol = await ref.read(repositoryProvider).protocol(id);
       if (protocol != null) {
@@ -189,6 +208,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
         _source.text = protocol.source ?? '';
         _tags = [...protocol.tags];
         _notes.text = protocol.notes ?? '';
+        _chooseOne = protocol.chooseOne;
         for (final line in _lines) {
           line.dispose();
         }
@@ -247,6 +267,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       tags: _tags,
       notes: _orNull(_notes.text),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
+      chooseOne: _chooseOne && lines.length > 1,
       createdAt: _original?.createdAt ?? now,
       updatedAt: now,
     );
@@ -378,6 +399,29 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     ),
                   ),
                   const SizedBox(height: PasSpacing.comfortable),
+                  // Only once there are two: one line needs no choice.
+                  if (_lines.length > 1) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<bool>(
+                        key: const ValueKey('lines-mode'),
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(
+                            value: false,
+                            label: Text('Try in order'),
+                          ),
+                          ButtonSegment(value: true, label: Text('Choose one')),
+                        ],
+                        selected: {_chooseOne},
+                        onSelectionChanged: (value) => setState(() {
+                          _chooseOne = value.single;
+                          _changed = true;
+                        }),
+                      ),
+                    ),
+                    const SizedBox(height: PasSpacing.standard),
+                  ],
                   for (final (index, line) in _lines.indexed)
                     _lineCard(index, line, products, ownNames),
                   OutlinedButton.icon(
@@ -389,7 +433,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     icon: const Icon(Icons.add),
                     label: Text(
                       _lines.length == 1
-                          ? 'Add another line (1st, 2nd…)'
+                          ? 'Add another line or option'
+                          : _chooseOne
+                          ? 'Add another option'
                           : 'Add a ${ordinal(_lines.length + 1)} line',
                     ),
                   ),
@@ -460,7 +506,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     final colors = context.pasColors;
     final ownLabel = _orNull(line.label.text);
     final heading = _lines.length > 1
-        ? (ownLabel ?? '${ordinal(index + 1)} line')
+        ? (ownLabel ?? lineName(index, chooseOne: _chooseOne))
         : ownLabel;
     Widget lineField(
       String key,
@@ -512,7 +558,8 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                 'line-label',
                 line.label,
                 'Heading',
-                'Instead of "${ordinal(index + 1)} line", e.g. Acute',
+                'Instead of "${lineName(index, chooseOne: _chooseOne)}", '
+                    'e.g. Acute',
               ),
             if (line.showNote)
               lineField(
