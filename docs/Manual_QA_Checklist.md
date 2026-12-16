@@ -269,7 +269,7 @@ of its own.
       column becomes a line, a protocol with only a 1st Line shows no heading, and Notes fill the
       protocol's Notes. Set other columns to Not used.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
-- [ ] Try in order / Choose one shows only once a protocol has two lines. Choose one reads Option 1,
+- [ ] In order / Choose one shows only once a protocol has two lines. Choose one reads Option 1,
       Option 2 with a count per option; the list says "1 of 3 options on hand", gold when any is.
 - [ ] Import the same file twice: the second time says everything is already in Aurum. Edit one
       cell and import again: that protocol shows "Updates yours" and changes in place.

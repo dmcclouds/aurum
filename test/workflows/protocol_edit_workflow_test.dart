@@ -191,7 +191,7 @@ void main() {
     );
     await app.repo.saveProduct(testProduct('b', 'Belladonna', potency: '30C'));
     await _edit(tester, 'f');
-    expect(find.text('Try in order'), findsOneWidget, reason: 'the default');
+    expect(find.text('In order'), findsOneWidget, reason: 'the default');
     await tapAndSettle(tester, find.text('Choose one'));
     expect(find.text('Option 1'), findsOneWidget);
     await reveal(tester, find.byKey(const ValueKey('add-line')));

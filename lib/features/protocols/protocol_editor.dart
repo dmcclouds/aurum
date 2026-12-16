@@ -407,10 +407,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                         key: const ValueKey('lines-mode'),
                         showSelectedIcon: false,
                         segments: const [
-                          ButtonSegment(
-                            value: false,
-                            label: Text('Try in order'),
-                          ),
+                          ButtonSegment(value: false, label: Text('In order')),
                           ButtonSegment(value: true, label: Text('Choose one')),
                         ],
                         selected: {_chooseOne},

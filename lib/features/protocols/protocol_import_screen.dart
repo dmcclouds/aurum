@@ -327,16 +327,14 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       padding: const EdgeInsets.all(PasSpacing.page),
       children: [
         Text(
-          'Choose a spreadsheet: Excel (.xlsx) or CSV, from Numbers, Excel '
-          'or Google Sheets. Any layout works.',
+          'Choose an Excel or CSV file.',
           style: PasTypography.bodyStandard.copyWith(
             color: colors.evidenceText,
           ),
         ),
         const SizedBox(height: PasSpacing.standard),
         Text(
-          'Your text is kept exactly as written. Aurum only finds the '
-          'remedies in it, and asks about any it is not sure of.',
+          'Your text is kept as written.',
           style: PasTypography.bodySmall.copyWith(color: colors.conclusionText),
         ),
         const SizedBox(height: PasSpacing.comfortable),
@@ -711,7 +709,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                           segments: const [
                             ButtonSegment(
                               value: false,
-                              label: Text('Try in order'),
+                              label: Text('In order'),
                             ),
                             ButtonSegment(
                               value: true,
