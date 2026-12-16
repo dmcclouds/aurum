@@ -362,4 +362,30 @@ void main() {
     expect(fever.notes, 'From the book');
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('a name settled in one import is settled the same way in the '
+      'next', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await _open(tester, 'Condition,Remedy\nFever,Brionia 30C\n');
+    await tapAndSettle(tester, find.byKey(const ValueKey('check-names')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('name-Brionia-Bryonia alba')),
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+
+    await _open(tester, 'Condition,Remedy\nCough,Brionia 200C\n');
+    expect(find.text('name settled as before'), findsOneWidget);
+    expect(find.byKey(const ValueKey('check-names')), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    final cough = await _byCondition(app, 'Cough');
+    expect(cough.remedies.single.label, 'Bryonia alba 200C');
+    await app.close(tester);
+  }, variant: ios);
 }

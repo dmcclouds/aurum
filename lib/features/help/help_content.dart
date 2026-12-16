@@ -242,7 +242,8 @@ const helpSections = <HelpSection>[
     'Names Aurum is not sure of are asked once each, or left as ? to '
         'decide later. Tap a ? to choose, search every remedy with Choose '
         'another remedy, or say Not a remedy. Add a remedy adds one it '
-        'missed.',
+        'missed. A name you settle while importing is settled the same way '
+        'in later imports.',
   ]),
   HelpSection('Free and Pro', [
     'The free version holds $freeProductLimit products, with every feature. '

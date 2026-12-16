@@ -20,6 +20,10 @@ import 'protocols_screen.dart';
 /// How a number alone ("200") is read for the whole file.
 enum NumbersAs { c, x, ask }
 
+/// The names the user settled in earlier imports ("Arsenicum" means
+/// Arsenicum album), as JSON: their own choices, used again.
+const nameChoicesKey = 'protocols.importNames';
+
 enum _Stage { file, paste, columns, preview, names }
 
 /// Imports protocols from a spreadsheet: choose the file, say what each
@@ -55,9 +59,21 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   final _choices = <String, String>{};
   var _busy = false;
 
+  /// Names settled from the user's choices in earlier imports.
+  var _remembered = 0;
+
   /// The protocols came from pasted text, not a file.
   var _pasted = false;
   final _pasteText = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // A message from the last import would cover this screen's buttons.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    });
+  }
 
   @override
   void dispose() {
@@ -117,7 +133,9 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
 
   Future<void> _read() async {
     final table = _table!;
-    final kept = await ref.read(repositoryProvider).protocols();
+    final repo = ref.read(repositoryProvider);
+    final kept = await repo.protocols();
+    final remembered = _decodeChoices(await repo.setting(nameChoicesKey));
     var n = 0;
     final stamp = DateTime.now().microsecondsSinceEpoch;
     final preview = readProtocols(
@@ -133,12 +151,20 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       owned: ref.read(ownNamesProvider),
       separateRows: _pasted,
     );
-    final matches = matchExisting(preview.protocols, kept);
+    // Names the user settled before are settled the same way again.
+    final unsure = {
+      for (final p in preview.protocols)
+        for (final r in p.remedies)
+          if (!r.isSettled) r.writtenName,
+    };
+    final protocols = applyNameChoices(preview.protocols, remembered);
+    final matches = matchExisting(protocols, kept);
     final first = _preview == null;
     if (!mounted) return;
     setState(() {
       _preview = preview;
       _matches = matches;
+      _remembered = unsure.where(remembered.containsKey).length;
       if (first || _selected.length > preview.protocols.length) {
         _selected
           ..clear()
@@ -204,7 +230,17 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           return;
         }
       }
-      await ref.read(repositoryProvider).setSetting(protocolsOnKey, 'true');
+      final repo = ref.read(repositoryProvider);
+      await repo.setSetting(protocolsOnKey, 'true');
+      if (_choices.isNotEmpty) {
+        await repo.setSetting(
+          nameChoicesKey,
+          jsonEncode({
+            ..._decodeChoices(await repo.setting(nameChoicesKey)),
+            ..._choices,
+          }),
+        );
+      }
       if (!mounted) return;
       final left = protocols.length - added.length;
       final updatedIds = {
@@ -227,6 +263,15 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       Navigator.of(context).pop();
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  static Map<String, String> _decodeChoices(String? json) {
+    if (json == null) return const {};
+    try {
+      return Map<String, String>.from(jsonDecode(json) as Map);
+    } on Object {
+      return const {};
     }
   }
 
@@ -569,6 +614,14 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                           ? 'name to confirm'
                           : 'names to confirm',
                       'Asked once each, or later on the protocol',
+                    ),
+                  if (_remembered > 0)
+                    count(
+                      '$_remembered',
+                      _remembered == 1
+                          ? 'name settled as before'
+                          : 'names settled as before',
+                      'As you chose last time. Tap a remedy to change it.',
                     ),
                   if (same > 0)
                     count('$same', 'already in Aurum', 'Unchanged, so skipped'),
