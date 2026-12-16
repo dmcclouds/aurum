@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../domain/product.dart';
+import '../domain/protocol.dart';
 import '../features/help/help_screen.dart';
 import '../features/inventory/inventory_screen.dart';
 import '../features/inventory/remedy_screen.dart';
@@ -95,9 +96,14 @@ GoRouter buildRouter() => GoRouter(
     GoRoute(
       path: '/protocols-import',
       redirect: _notViewOnly('/protocols'),
-      pageBuilder: (context, state) => const MaterialPage(
+      pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
-        child: ProtocolImportScreen(),
+        // Protocols someone sent, from a file opened in Aurum.
+        child: ProtocolImportScreen(
+          shared: state.extra is List<Protocol>
+              ? state.extra! as List<Protocol>
+              : null,
+        ),
       ),
     ),
     GoRoute(

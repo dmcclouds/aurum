@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:aurum/app/app.dart';
@@ -8,6 +9,7 @@ import 'package:aurum/features/capture/capture.dart';
 import 'package:aurum/infrastructure/app_group_summary.dart';
 import 'package:aurum/infrastructure/meaning.dart';
 import 'package:aurum/infrastructure/open_fda_client.dart';
+import 'package:aurum/infrastructure/opened_files.dart';
 import 'package:aurum/infrastructure/text_recognition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +39,28 @@ class FakeMeaningRanker implements MeaningRanker {
   Future<List<double>?> distances(String query, List<String> texts) async => [
     for (final t in texts) near.any(t.contains) ? 0.3 : 1.2,
   ];
+}
+
+/// Stands in for files opened in Aurum from Messages or Mail: [open]
+/// one as the system would.
+class FakeOpenedFiles implements OpenedFiles {
+  final _waiting = <String>[];
+  final _events = StreamController<void>.broadcast();
+
+  /// A file that launched Aurum, before it was ready.
+  void waitAtLaunch(String text) => _waiting.add(text);
+
+  void open(String text) {
+    _waiting.add(text);
+    _events.add(null);
+  }
+
+  @override
+  Stream<void> get opened => _events.stream;
+
+  @override
+  Future<String?> take() async =>
+      _waiting.isEmpty ? null : _waiting.removeAt(0);
 }
 
 class RecordingSummaryWriter implements SummaryWriter {
@@ -96,6 +120,7 @@ class TestApp {
       textRecognizer: FakeTextRecognizer(),
       summaryWriter: RecordingSummaryWriter(),
       meaning: FakeMeaningRanker(),
+      openedFiles: FakeOpenedFiles(),
     );
     return TestApp._(services, purchases, cloud, clock);
   }

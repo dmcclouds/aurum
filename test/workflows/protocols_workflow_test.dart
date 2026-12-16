@@ -35,8 +35,9 @@ Future<TestApp> launchWithProtocols(
   WidgetTester tester, {
   List<Protocol> protocols = const [],
   bool on = true,
+  bool pro = false,
 }) async {
-  final app = TestApp.create();
+  final app = TestApp.create(pro: pro);
   for (final p in protocols) {
     await app.repo.saveProtocol(p);
   }

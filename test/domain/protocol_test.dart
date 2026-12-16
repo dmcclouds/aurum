@@ -184,6 +184,17 @@ void main() {
       expect(back.lines[1].steps.single.taken, Taken.alternately);
     });
 
+    test('a favorite survives JSON; one stored before favorites reads as '
+        'not a favorite and writes back unchanged', () {
+      final starred = fever().copyWith(favorite: true);
+      expect(Protocol.fromJson(starred.toJson()).favorite, isTrue);
+      final older = fever().toJson();
+      expect(older.containsKey('favorite'), isFalse);
+      final read = Protocol.fromJson(older);
+      expect(read.favorite, isFalse);
+      expect(read.toJson(), older);
+    });
+
     test('reads leniently: unknown fields ignored, missing ones defaulted', () {
       final read = Protocol.fromJson({
         'id': 'p',

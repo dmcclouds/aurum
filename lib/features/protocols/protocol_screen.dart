@@ -13,6 +13,7 @@ import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import 'protocol_editor.dart';
+import 'protocol_sharing.dart';
 import 'protocol_widgets.dart';
 
 /// One protocol: its lines and steps, each remedy checked against the
@@ -57,6 +58,19 @@ class ProtocolScreen extends ConsumerWidget {
       appBar: AppBar(
         actions: [
           if (!viewOnly) ...[
+            IconButton(
+              key: const ValueKey('favorite-protocol'),
+              tooltip: protocol.favorite
+                  ? 'Remove from Favorites'
+                  : 'Add to Favorites',
+              icon: Icon(
+                protocol.favorite ? Icons.star : Icons.star_border,
+                color: protocol.favorite ? colors.primaryAction : null,
+              ),
+              onPressed: () => ref
+                  .read(protocolServiceProvider)
+                  .save(protocol.copyWith(favorite: !protocol.favorite)),
+            ),
             TextButton(
               key: const ValueKey('edit-protocol'),
               onPressed: () => context.push('/protocol/${protocol.id}/edit'),
@@ -420,7 +434,7 @@ class ProtocolScreen extends ConsumerWidget {
     WidgetRef ref,
     Protocol protocol,
   ) async {
-    final delete = await showPasModalSheet<bool>(
+    final choice = await showPasModalSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -430,7 +444,14 @@ class ProtocolScreen extends ConsumerWidget {
               key: const ValueKey('add-another'),
               leading: const Icon(Icons.add),
               title: Text('Add another for ${protocol.condition}'),
-              onTap: () => Navigator.pop(context, false),
+              onTap: () => Navigator.pop(context, 'another'),
+            ),
+            ListTile(
+              key: const ValueKey('share-protocol'),
+              leading: const Icon(Icons.ios_share),
+              title: const Text('Share'),
+              subtitle: const Text('As a file for someone with Aurum'),
+              onTap: () => Navigator.pop(context, 'share'),
             ),
             ListTile(
               key: const ValueKey('delete-protocol'),
@@ -442,15 +463,19 @@ class ProtocolScreen extends ConsumerWidget {
                 'Delete protocol',
                 style: TextStyle(color: context.pasColors.error),
               ),
-              onTap: () => Navigator.pop(context, true),
+              onTap: () => Navigator.pop(context, 'delete'),
             ),
           ],
         ),
       ),
     );
-    if (delete == null || !context.mounted) return;
-    if (!delete) {
+    if (choice == null || !context.mounted) return;
+    if (choice == 'another') {
       await startNewProtocol(context, ref, condition: protocol.condition);
+      return;
+    }
+    if (choice == 'share') {
+      await shareProtocols([protocol]);
       return;
     }
     final sure = await confirm(

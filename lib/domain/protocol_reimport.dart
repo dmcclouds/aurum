@@ -3,91 +3,100 @@ import 'package:meta/meta.dart';
 import 'protocol.dart';
 
 /// What importing a protocol would do, given the protocols already kept.
+/// Importing only ever adds: nothing of the user's is replaced or merged.
 enum ImportKind {
-  /// No protocol of the user's has its title: added.
+  /// Nothing of the user's is for what it is for: a new entry.
   add,
 
-  /// One of the user's protocols has the same title: the file's version
-  /// replaces it, once the user confirms.
-  replace,
+  /// The user already has protocols for what it is for ("Colds"): it is
+  /// added under the same heading, beside them.
+  addsTo,
+
+  /// One of the user's protocols says exactly the same, word for word:
+  /// offered unticked, since importing it would make a copy.
+  same,
 }
 
 @immutable
 class MatchedProtocol {
-  const MatchedProtocol(this.kind, this.protocol, [this.existing]);
+  const MatchedProtocol(this.kind, this.protocol, [this.existing = const []]);
 
   final ImportKind kind;
 
-  /// What would be saved: for a replacement, the file's protocol under the
-  /// kept one's id, with the user's tags.
+  /// The file's protocol, as it would be added.
   final Protocol protocol;
 
-  /// The protocol it replaces.
-  final Protocol? existing;
+  /// The user's protocols under the same heading, to show beside it.
+  final List<Protocol> existing;
+
+  /// The heading it goes under, as the user wrote it ("Colds").
+  String get heading {
+    for (final e in existing) {
+      for (final c in e.conditions) {
+        if (protocol.conditions.any((p) => _norm(p) == _norm(c))) return c;
+      }
+    }
+    return protocol.condition;
+  }
 }
 
-/// Matches each of [incoming] (a file's protocols) with [existing] ones by
-/// title: what it is for, and its name if it has one ("Fever · Banerji").
-///
-/// Exactly one kept protocol with the title (and only one in the file):
-/// [ImportKind.replace]. Otherwise it is added; Aurum never picks which of
-/// two protocols to replace.
+/// Matches each of [incoming] (a file's protocols) with the [existing] ones
+/// for the same condition, ignoring case and spacing.
 List<MatchedProtocol> matchExisting(
   List<Protocol> incoming,
   List<Protocol> existing,
-) {
-  int countOf(Iterable<Protocol> ps, String key) =>
-      ps.where((p) => titleKey(p) == key).length;
-  return [
-    for (final p in incoming)
-      if (countOf(existing, titleKey(p)) == 1 &&
-          countOf(incoming, titleKey(p)) == 1)
-        _replace(existing.firstWhere((e) => titleKey(e) == titleKey(p)), p)
-      else
-        MatchedProtocol(ImportKind.add, p),
-  ];
-}
+) => [
+  for (final p in incoming)
+    _match(p, [
+      for (final e in existing)
+        if (_shareCondition(p, e)) e,
+    ]),
+];
 
-/// The file's version in place of [kept]: its text, lines, remedies and
-/// Notes. The user's tags stay (the file's are added), Notes stay when the
-/// file has none, and a name the user already confirmed ("Ars" is
-/// Arsenicum album) is not asked again.
-MatchedProtocol _replace(Protocol kept, Protocol file) {
-  final confirmed = <String, StepRemedy>{
-    for (final line in kept.lines)
-      for (final r in line.remedies)
-        if (!r.needsConfirming && r.written.isNotEmpty)
-          r.written.toLowerCase(): r,
-  };
-  StepRemedy reuse(StepRemedy r) =>
-      r.needsConfirming ? (confirmed[r.written.toLowerCase()] ?? r) : r;
+MatchedProtocol _match(Protocol p, List<Protocol> under) {
+  final notes = p.notes != null;
+  final key = contentKey(p, notes: notes);
+  if (under.any((e) => contentKey(e, notes: notes) == key)) {
+    return MatchedProtocol(ImportKind.same, p, under);
+  }
   return MatchedProtocol(
-    ImportKind.replace,
-    kept.copyWith(
-      conditions: file.conditions,
-      name: () => file.name,
-      source: () => file.source,
-      tags: {...kept.tags, ...file.tags}.toList(),
-      notes: () => file.notes ?? kept.notes,
-      chooseOne: file.chooseOne,
-      lines: [
-        for (final line in file.lines)
-          line.copyWith(
-            steps: [
-              for (final step in line.steps)
-                step.copyWith(remedies: step.remedies.map(reuse).toList()),
-            ],
-          ),
-      ],
-    ),
-    kept,
+    under.isEmpty ? ImportKind.add : ImportKind.addsTo,
+    p,
+    under,
   );
 }
 
-/// A protocol's title, ignoring case and spacing: the same title names
-/// the same protocol.
-String titleKey(Protocol p) =>
-    [...p.conditions.map(_norm), _norm(p.name ?? '')].join('|');
+bool _shareCondition(Protocol a, Protocol b) {
+  final mine = {for (final c in b.conditions) _norm(c)};
+  return a.conditions.any((c) => mine.contains(_norm(c)));
+}
+
+/// What a protocol says, ignoring case and spacing, and ignoring what only
+/// the user adds in Aurum (tags, favorites, In order or Choose one) and how
+/// a written name was settled. Notes count when [notes] is true: a file with no Notes says
+/// nothing about the user's own.
+String contentKey(Protocol p, {bool notes = true}) => [
+  ([for (final c in p.conditions) _norm(c)]..sort()).join(','),
+  _norm(p.name ?? ''),
+  _norm(p.source ?? ''),
+  if (notes) _norm(p.notes ?? ''),
+  for (final line in p.lines)
+    [
+      _norm(line.label ?? ''),
+      _norm(line.note ?? ''),
+      for (final step in line.steps)
+        step.asWritten
+            ? _norm(step.note ?? '')
+            : [
+                for (final r in step.remedies) _norm(r.written),
+                step.taken.name,
+                _norm(step.frequency ?? ''),
+                _norm(step.dose ?? ''),
+                _norm(step.onlyIf ?? ''),
+                _norm(step.note ?? ''),
+              ].join('~'),
+    ].join(';'),
+].join('|');
 
 String _norm(String s) =>
     s.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();

@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import '../../domain/protocol.dart';
+import '../../domain/protocol_reimport.dart';
+
+/// Shows a protocol from a file as it would be saved, and beside it the
+/// user's own protocols for the same condition, so they can see whether
+/// it is one they want before importing it.
+Future<void> showImportPreview(BuildContext context, MatchedProtocol match) =>
+    showPasModalSheet<void>(
+      context: context,
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.95,
+        builder: (context, scroll) => _Preview(match: match, scroll: scroll),
+      ),
+    );
+
+class _Preview extends StatelessWidget {
+  const _Preview({required this.match, required this.scroll});
+
+  final MatchedProtocol match;
+  final ScrollController scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final yours = match.existing;
+    return ListView(
+      key: const ValueKey('import-preview'),
+      controller: scroll,
+      padding: const EdgeInsets.all(PasSpacing.comfortable),
+      children: [
+        Text(
+          match.heading,
+          style: PasTypography.title.copyWith(color: colors.evidenceText),
+        ),
+        const SizedBox(height: PasSpacing.standard),
+        _Card(
+          protocol: match.protocol,
+          badge: switch (match.kind) {
+            ImportKind.same => 'Already in Aurum',
+            _ => yours.isEmpty ? null : 'New',
+          },
+        ),
+        if (yours.isNotEmpty) ...[
+          const SizedBox(height: PasSpacing.comfortable),
+          Text(
+            yours.length == 1
+                ? 'Yours for ${match.heading}'
+                : 'Yours for ${match.heading} (${yours.length})',
+            style: PasTypography.caption.copyWith(
+              color: colors.conclusionText,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          for (final p in yours) ...[
+            const SizedBox(height: PasSpacing.standard),
+            _Card(protocol: p),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+/// A protocol written out in full: its name and source, each line with
+/// its heading, and its Notes.
+class _Card extends StatelessWidget {
+  const _Card({required this.protocol, this.badge});
+
+  final Protocol protocol;
+  final String? badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final p = protocol;
+    final body = PasTypography.bodyStandard.copyWith(
+      color: colors.evidenceText,
+      height: 1.4,
+    );
+    final small = PasTypography.bodySmall.copyWith(
+      color: colors.conclusionText,
+    );
+    return Container(
+      padding: const EdgeInsets.all(PasSpacing.comfortable),
+      decoration: BoxDecoration(
+        color: colors.elevatedSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: badge == 'New' ? colors.primaryAction : colors.divider,
+          width: badge == 'New' ? 1.5 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  [?p.name, ?p.source].join(' · ').ifEmpty('Protocol'),
+                  style: body.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (badge case final badge?)
+                Text(
+                  badge,
+                  key: ValueKey('preview-badge-$badge'),
+                  style: small.copyWith(fontWeight: FontWeight.w600),
+                ),
+            ],
+          ),
+          for (final (i, line) in p.lines.indexed) ...[
+            const SizedBox(height: PasSpacing.standard),
+            if (p.lineHeading(i) case final heading?)
+              Text(heading, style: small.copyWith(fontWeight: FontWeight.w600)),
+            if (line.note case final note?) Text(note, style: small),
+            for (final step in line.steps) Text(stepText(step), style: body),
+          ],
+          if (p.notes case final notes?) ...[
+            const SizedBox(height: PasSpacing.standard),
+            Text('Notes', style: small.copyWith(fontWeight: FontWeight.w600)),
+            Text(notes, style: body),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A step as one line of text: as written, or its remedies and how.
+String stepText(ProtocolStep step) {
+  if (step.text case final text?) return text;
+  return [
+    step.remedies
+        .map((r) => r.label)
+        .join(step.taken == Taken.alternately ? ' ⇄ ' : ' + '),
+    ?step.frequency,
+    ?step.dose,
+    if (step.onlyIf case final onlyIf?) 'if $onlyIf',
+    ?step.note,
+  ].join(' · ');
+}
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}

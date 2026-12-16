@@ -20,70 +20,42 @@ void main() {
       'Fever,Belladonna 30C 3D,Aconite 30C,From the book\n'
       'Cough,Bryonia 30C,,\n';
 
-  test('matched by title alone: the same name replaces, even with the same '
-      'text; a new name is added', () {
+  test('word for word the same is "same"; the same condition with other '
+      'words adds to it; a new condition is added', () {
     final kept = _read(file);
     final again = matchExisting(
-      _read(
-        '$file'
-        'Flu,Gelsemium 30C,,\n',
-      ),
+      _read('${file.replaceFirst('3D', '4D')}Flu,Gelsemium 30C,,\n'),
       kept,
     );
     expect(again.map((m) => m.kind), [
-      ImportKind.replace,
-      ImportKind.replace,
+      ImportKind.addsTo,
+      ImportKind.same,
       ImportKind.add,
     ]);
+    expect(again.first.existing, [kept.first]);
+    expect(again.first.heading, 'Fever');
   });
 
-  test('a replacement is the file\'s version under the kept id; tags stay, '
-      'confirmed names are reused, Notes stay only when the file has none', () {
-    final kept = _read(file);
-    final fever = kept.first;
-    final edited = fever.copyWith(
-      tags: const ['kids'],
-      notes: () => 'Mine',
-      lines: [fever.lines[0].withRemedy(StepRemedy.read('Arnica 200C'))],
+  test('case and spacing, tags, In order or Choose one, and how names were '
+      'settled do not make it different', () {
+    final kept = _read(
+      file,
+    ).map((p) => p.copyWith(tags: const ['kids'], chooseOne: true));
+    final again = matchExisting(
+      _read(file.replaceFirst('Fever', 'fever ').replaceFirst('30C', '30c')),
+      kept.toList(),
     );
-    final match = matchExisting(_read(file.replaceFirst('3D', '4D')), [
-      edited,
-      kept[1],
-    ]).first;
-    final p = match.protocol;
-    expect(match.existing, edited);
-    expect(p.id, fever.id);
-    expect(p.createdAt, fever.createdAt);
-    expect(p.tags, ['kids']);
-    expect(p.notes, 'From the book', reason: 'the file has Notes');
-    expect(p.lines, hasLength(2), reason: 'the file\'s lines');
-    expect(
-      p.remedies.map((r) => r.label),
-      isNot(contains('Arnica montana 200C')),
-      reason: 'edits in Aurum are replaced',
-    );
-
-    final noNotes = matchExisting(
-      _read('Condition,1st Line\nFever,Belladonna 30C\n'),
-      [edited],
-    ).single.protocol;
-    expect(noNotes.notes, 'Mine');
+    expect(again.first.kind, ImportKind.same);
+    expect(again.first.heading, 'Fever', reason: 'your wording');
   });
 
-  test('never picks between two of yours: two called Fever means the file\'s '
-      'Fever is added', () {
-    final kept = _read(file);
-    final twoFevers = [kept.first, kept.first.copyWith(notes: () => 'other')];
-    expect(matchExisting(_read(file), twoFevers).first.kind, ImportKind.add);
-  });
-
-  test('the name counts: Fever · Banerji is not Fever · Dr Lee', () {
-    final banerji = _read(
-      'Condition,Name,1st Line\nFever,Banerji,Belladonna 30C\n',
-    );
-    final lee = _read('Condition,Name,1st Line\nFever,Dr Lee,Aconite 30C\n');
-    expect(matchExisting(lee, banerji).single.kind, ImportKind.add);
-    expect(matchExisting(banerji, banerji).single.kind, ImportKind.replace);
+  test('Notes: yours added in Aurum still match a file with none; a file '
+      'with other Notes is different', () {
+    const bare = 'Condition,1st Line\nCough,Bryonia 30C\n';
+    final mine = _read(bare).single.copyWith(notes: () => 'Mine');
+    expect(matchExisting(_read(bare), [mine]).single.kind, ImportKind.same);
+    final other = _read('Condition,1st Line,Notes\nCough,Bryonia 30C,Theirs\n');
+    expect(matchExisting(other, [mine]).single.kind, ImportKind.addsTo);
   });
 
   test('columns: clear with a For column, else asked', () {

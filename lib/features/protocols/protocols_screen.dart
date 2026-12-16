@@ -133,6 +133,14 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
         ..._byMeaning,
     ].where(tagged).toList();
     final groups = groupByCondition(shown);
+    // Favorites first, while not searching or filtering.
+    final favorites = _search.text.trim().isEmpty && _tags.isEmpty
+        ? (protocols.where((p) => p.favorite).toList()..sort(
+            (a, b) => favoriteTitle(
+              a,
+            ).toLowerCase().compareTo(favoriteTitle(b).toLowerCase()),
+          ))
+        : const <Protocol>[];
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -225,6 +233,20 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                       ),
                     ),
                   ),
+                if (favorites.isNotEmpty) ...[
+                  const SectionLabel('Favorites', key: ValueKey('favorites')),
+                  CardList(
+                    children: [
+                      for (final protocol in favorites)
+                        ProtocolRow(
+                          key: ValueKey('favorite-${protocol.id}'),
+                          protocol: protocol,
+                          check: checkProtocol(protocol, products),
+                          withCondition: true,
+                        ),
+                    ],
+                  ),
+                ],
                 for (final (condition, list) in groups) ...[
                   SectionLabel(condition),
                   CardList(
@@ -293,8 +315,18 @@ List<(String, List<Protocol>)> groupByCondition(List<Protocol> protocols) {
 }
 
 /// What a protocol's row is called under its condition: its name, else
-/// "Protocol".
-String protocolTitle(Protocol p) => p.name ?? 'Protocol';
+/// its source, else its first remedies ("Belladonna, Aconite…"), so
+/// several for one condition can be told apart.
+String protocolTitle(Protocol p) {
+  if (p.name ?? p.source case final title?) return title;
+  final names = [for (final r in p.remedies) r.name ?? r.writtenName];
+  if (names.isEmpty) return 'Protocol';
+  return names.length > 2 ? '${names.take(2).join(', ')}…' : names.join(', ');
+}
+
+/// A favorite's row says what it is for too: "Fever · Banerji".
+String favoriteTitle(Protocol p) =>
+    [p.conditions.join(', '), ?(p.name ?? p.source)].join(' · ');
 
 /// "3 lines · 6 remedies", or "2 remedies" for one line.
 String protocolShape(Protocol p) {
@@ -310,16 +342,24 @@ String protocolShape(Protocol p) {
 /// A protocol in a list: what it is for, its shape and tags, and how much
 /// of it is on hand.
 class ProtocolRow extends StatelessWidget {
-  const ProtocolRow({required this.protocol, required this.check, super.key});
+  const ProtocolRow({
+    required this.protocol,
+    required this.check,
+    this.withCondition = false,
+    super.key,
+  });
 
   final Protocol protocol;
   final ProtocolCheck check;
+
+  /// Titled with what it is for, where no condition heads the list.
+  final bool withCondition;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     return InkWell(
-      key: ValueKey('protocol-${protocol.id}'),
+      key: withCondition ? null : ValueKey('protocol-${protocol.id}'),
       onTap: () => context.push('/protocol/${protocol.id}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -333,7 +373,9 @@ class ProtocolRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    protocolTitle(protocol),
+                    withCondition
+                        ? favoriteTitle(protocol)
+                        : protocolTitle(protocol),
                     style: PasTypography.bodyLarge.copyWith(
                       color: colors.evidenceText,
                       fontWeight: FontWeight.w600,

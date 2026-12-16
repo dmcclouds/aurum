@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -14,6 +15,7 @@ import '../../domain/protocol_import.dart';
 import '../../domain/protocol_reimport.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
+import 'protocol_preview.dart';
 import 'protocol_widgets.dart';
 import 'protocols_screen.dart';
 
@@ -30,7 +32,11 @@ enum _Stage { file, paste, columns, preview, names }
 /// column is, see what was found and pick which protocols to import, then
 /// settle the names Aurum is not sure of (or leave them for later).
 class ProtocolImportScreen extends ConsumerStatefulWidget {
-  const ProtocolImportScreen({super.key});
+  const ProtocolImportScreen({this.shared, super.key});
+
+  /// Protocols someone sent, from an Aurum file opened in Aurum: shown
+  /// straight away to choose from, with no file to pick or columns to set.
+  final List<Protocol>? shared;
 
   @override
   ConsumerState<ProtocolImportScreen> createState() =>
@@ -48,8 +54,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   var _chooseOne = false;
   ProtocolImportPreview? _preview;
 
-  /// The preview's protocols matched with those already kept by title: a
-  /// match replaces the kept one, once the user confirms.
+  /// The preview's protocols matched with the user's for the same
+  /// condition: each is added beside them, never replacing one.
   List<MatchedProtocol> _matches = const [];
 
   /// Indexes into the preview's protocols; all to begin with.
@@ -72,6 +78,34 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     // A message from the last import would cover this screen's buttons.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    });
+    if (widget.shared case final shared?) {
+      _stage = _Stage.preview;
+      unawaited(_readShared(shared));
+    }
+  }
+
+  bool get _fromShare => widget.shared != null;
+
+  /// Protocols someone sent: matched with the user's, then the preview.
+  Future<void> _readShared(List<Protocol> shared) async {
+    final kept = await ref.read(repositoryProvider).protocols();
+    final matches = matchExisting(shared, kept);
+    if (!mounted) return;
+    setState(() {
+      _preview = ProtocolImportPreview(
+        protocols: shared,
+        names: const [],
+        potenciesToConfirm: 0,
+        numbersOnly: 0,
+        rowsAsText: 0,
+        skippedEmpty: 0,
+      );
+      _matches = matches;
+      _selected
+        ..clear()
+        ..addAll(_offered)
+        ..removeWhere((i) => matches[i].kind == ImportKind.same);
     });
   }
 
@@ -170,18 +204,13 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           ..clear()
           ..addAll(_offered);
       }
+      _selected.removeWhere((i) => matches[i].kind == ImportKind.same);
       _stage = _Stage.preview;
     });
   }
 
   /// Indexes of every protocol in the file.
   List<int> get _offered => [for (var i = 0; i < _matches.length; i++) i];
-
-  /// The user's protocols the chosen ones would replace.
-  List<Protocol> get _toReplace => [
-    for (final (i, m) in _matches.indexed)
-      if (_selected.contains(i) && m.kind == ImportKind.replace) m.existing!,
-  ];
 
   List<Protocol> get _chosen => [
     for (final (i, m) in _matches.indexed)
@@ -212,9 +241,6 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
         _chooseOne && p.lines.length > 1 ? p.copyWith(chooseOne: true) : p,
     ];
     if (protocols.isEmpty) return;
-    final replacing = _toReplace;
-    if (replacing.isNotEmpty && !await _confirmReplace(replacing)) return;
-    if (!mounted) return;
     setState(() => _busy = true);
     try {
       final service = ref.read(protocolServiceProvider);
@@ -248,17 +274,12 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       }
       if (!mounted) return;
       final left = protocols.length - added.length;
-      final replacedIds = {for (final p in replacing) p.id};
-      final updated = added.where((p) => replacedIds.contains(p.id)).length;
-      final newOnes = added.length - updated;
       showMessage(
         context,
         [
-          if (newOnes > 0 || updated == 0)
-            newOnes == 1
-                ? 'Imported 1 protocol.'
-                : 'Imported $newOnes protocols.',
-          if (updated > 0) 'Replaced $updated.',
+          added.length == 1
+              ? 'Imported 1 protocol.'
+              : 'Imported ${added.length} protocols.',
           if (left > 0) 'Unlock Pro to import the other $left.',
         ].join(' '),
       );
@@ -284,86 +305,11 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           '${(_columns[i] ?? ProtocolField.text).label}',
   ].join(' · ');
 
-  /// Asks before the file replaces any of the user's protocols, listing
-  /// each one on a line of its own.
-  Future<bool> _confirmReplace(List<Protocol> replacing) async {
-    final colors = context.pasColors;
-    final n = replacing.length;
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog.adaptive(
-        title: Text(
-          n == 1
-              ? 'Replace 1 of your protocols?'
-              : 'Replace $n of your protocols?',
-        ),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 280),
-          child: SingleChildScrollView(
-            child: Column(
-              key: const ValueKey('replace-list'),
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 8),
-                for (final p in replacing)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '•  ',
-                          style: PasTypography.bodyStandard.copyWith(
-                            color: colors.conclusionText,
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            _titleOf(p),
-                            style: PasTypography.bodyStandard.copyWith(
-                              color: colors.evidenceText,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                Text(
-                  'The file’s version replaces yours, including changes made '
-                  'in Aurum. Your tags are kept.',
-                  style: PasTypography.bodySmall.copyWith(
-                    color: colors.conclusionText,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            key: const ValueKey('replace-back'),
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Go back'),
-          ),
-          TextButton(
-            key: const ValueKey('replace-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(
-              foregroundColor: context.pasColors.destructiveAction,
-            ),
-            child: const Text('Replace'),
-          ),
-        ],
-      ),
-    );
-    return result ?? false;
-  }
-
-  static String _titleOf(Protocol p) =>
-      [p.conditions.join(', '), ?p.name].join(' · ');
+  static String? _matchNote(MatchedProtocol m) => switch (m.kind) {
+    ImportKind.add => null,
+    ImportKind.addsTo => 'Adds to your ${m.heading}',
+    ImportKind.same => 'Already in your ${m.heading}',
+  };
 
   void _back() {
     setState(() {
@@ -388,7 +334,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           _Stage.preview => 'Import',
           _Stage.names => 'Check names',
         }),
-        leading: _stage == _Stage.file
+        leading:
+            _stage == _Stage.file || (_fromShare && _stage == _Stage.preview)
             ? CloseButton(onPressed: () => Navigator.of(context).pop())
             : BackButton(onPressed: _back),
       ),
@@ -397,7 +344,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           _Stage.file => _file(context),
           _Stage.paste => _pasteView(context),
           _Stage.columns => _columnsView(context),
-          _Stage.preview => _previewView(context),
+          _Stage.preview =>
+            _preview == null ? const SizedBox.shrink() : _previewView(context),
           _Stage.names => _namesView(context),
         },
       ),
@@ -593,10 +541,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     final remedies = chosen.fold(0, (sum, p) => sum + p.remedies.length);
     final offered = _offered;
     final all = _selected.length == offered.length;
-    final replaces = [
-      for (final i in _selected)
-        if (_matches[i].kind == ImportKind.replace) i,
-    ].length;
+    final same = _matches.where((m) => m.kind == ImportKind.same).length;
 
     Widget count(String number, String text, [String? sub]) => Padding(
       padding: const EdgeInsets.symmetric(
@@ -651,14 +596,17 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   0,
                 ),
                 child: Text(
-                  'Your text is kept exactly as written. Aurum only finds '
-                  'the remedies in it.',
+                  _fromShare
+                      ? 'Sent to you as a file. Tap the eye to see one in '
+                            'full.'
+                      : 'Your text is kept exactly as written. Aurum only '
+                            'finds the remedies in it.',
                   style: PasTypography.bodySmall.copyWith(
                     color: colors.conclusionText,
                   ),
                 ),
               ),
-              if (!_pasted)
+              if (!_pasted && !_fromShare)
                 SectionLabel(
                   'Columns',
                   trailing: TextButton(
@@ -667,7 +615,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                     child: const Text('Change'),
                   ),
                 ),
-              if (!_pasted)
+              if (!_pasted && !_fromShare)
                 CardList(
                   children: [
                     Padding(
@@ -703,11 +651,11 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                           : 'names settled as before',
                       'As you chose last time. Tap a remedy to change it.',
                     ),
-                  if (replaces > 0)
+                  if (same > 0)
                     count(
-                      '$replaces',
-                      'to replace yours',
-                      'Same name as one in Aurum. Untick any to keep yours.',
+                      '$same',
+                      'already in Aurum',
+                      'Word for word, so left unticked',
                     ),
                   if (preview.rowsAsText > 0)
                     count(
@@ -774,7 +722,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   ],
                 ),
               ],
-              if (preview.protocols.any((p) => p.lines.length > 1)) ...[
+              if (!_fromShare &&
+                  preview.protocols.any((p) => p.lines.length > 1)) ...[
                 const SectionLabel('Lines'),
                 CardList(
                   children: [
@@ -834,10 +783,16 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                             ),
                             subtitle: Text(
                               [
-                                if (_matches[i].kind == ImportKind.replace)
-                                  'Replaces yours',
+                                ?_matchNote(_matches[i]),
                                 protocolShape(p),
                               ].join(' · '),
+                            ),
+                            secondary: IconButton(
+                              key: ValueKey('preview-protocol-$i'),
+                              tooltip: 'Preview',
+                              icon: const Icon(Icons.visibility_outlined),
+                              onPressed: () =>
+                                  showImportPreview(context, _matches[i]),
                             ),
                             onChanged: (on) => setState(() {
                               if (on ?? false) {

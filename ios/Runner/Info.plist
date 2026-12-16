@@ -53,6 +53,48 @@
 	<string>Aurum uses the camera to scan barcodes and read remedy labels. Photos stay on your device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Aurum can read a remedy label from a photo you choose. Photos stay on your device.</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Aurum protocols</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.xaleth.aurum.protocols</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.xaleth.aurum.protocols</string>
+			<key>UTTypeDescription</key>
+			<string>Aurum protocols</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>aurum</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-aurum-protocols</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

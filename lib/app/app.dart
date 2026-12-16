@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../application/sharing.dart';
+import '../domain/protocol_share.dart';
 import '../features/common/widgets.dart';
 import '../features/settings/join_shared.dart';
 import 'providers.dart';
@@ -22,6 +23,7 @@ class _AurumAppState extends ConsumerState<AurumApp>
     with WidgetsBindingObserver {
   late final GoRouter _router = buildRouter();
   StreamSubscription<SharingEvent>? _sharing;
+  StreamSubscription<void>? _files;
 
   @override
   void initState() {
@@ -31,10 +33,14 @@ class _AurumAppState extends ConsumerState<AurumApp>
     _sharing = sync.sharingEvents.listen((event) {
       if (event == SharingEvent.accepted) unawaited(_takeInvitation());
     });
-    // An invitation that launched Aurum was accepted before this listened.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(_takeInvitation()),
-    );
+    final files = ref.read(appServicesProvider).openedFiles;
+    _files = files.opened.listen((_) => unawaited(_takeFiles()));
+    // An invitation that launched Aurum was accepted before this listened,
+    // and a file that launched it is waiting.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_takeInvitation());
+      unawaited(_takeFiles());
+    });
   }
 
   /// Asks whether to join the shared inventory of an invitation the user
@@ -57,8 +63,38 @@ class _AurumAppState extends ConsumerState<AurumApp>
     if (share != null) await askToJoin(context, ref, share);
   }
 
+  /// Opens the import for each Aurum file the user opened: protocols
+  /// someone sent them, to look through and choose from.
+  Future<void> _takeFiles() async {
+    final files = ref.read(appServicesProvider).openedFiles;
+    while (true) {
+      final text = await files.take();
+      if (text == null || !mounted) return;
+      var n = 0;
+      final stamp = DateTime.now().microsecondsSinceEpoch;
+      final protocols = decodeSharedProtocols(
+        text,
+        newId: () => 'shared-$stamp-${n++}',
+        now: ref.read(clockProvider)().toUtc(),
+      );
+      final context = _router.routerDelegate.navigatorKey.currentContext;
+      if (context == null || !context.mounted) return;
+      if (protocols == null || protocols.isEmpty) {
+        showMessage(context, 'That file has no protocols Aurum can read.');
+      } else if (ref.read(viewOnlyProvider)) {
+        showMessage(
+          context,
+          'This inventory is view only, so protocols can’t be added.',
+        );
+      } else {
+        await _router.push('/protocols-import', extra: protocols);
+      }
+    }
+  }
+
   @override
   void dispose() {
+    unawaited(_files?.cancel());
     unawaited(_sharing?.cancel());
     WidgetsBinding.instance.removeObserver(this);
     _router.dispose();

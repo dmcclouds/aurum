@@ -205,6 +205,13 @@ const helpSections = <HelpSection>[
         'condition, and the list groups them.',
     'Everything is editable in Edit. Tap a remedy there to change the '
         'remedy (search every remedy), change its potency, or remove it.',
+    'Tap the star on a protocol to keep it under Favorites, at the top '
+        'of the Protocols tab.',
+    'To send a protocol to someone with Aurum, open it and choose ⋯ › '
+        'Share. It goes as a file (Fever.aurum) by Messages, Mail or '
+        'AirDrop, with its notes but not your tags. Opening the file on '
+        'their iPhone opens Aurum’s import, where they see each protocol '
+        'and choose.',
     'Protocols take tags like products, from the same list. Filter on the '
         'Protocols tab shows the ones with a tag.',
     'Search on the Protocols tab looks through everything in your '
@@ -238,9 +245,13 @@ const helpSections = <HelpSection>[
         'starts with what it is for, and a name after a dash if you like '
         '(Fever – Banerji). Lines starting 1st line, 2nd line or Option 1, '
         'Option 2 start each line; Notes: starts the notes.',
-    'A protocol in the file with the same name as one of yours shows '
-        'Replaces yours. Untick any to keep yours; Import asks before '
-        'replacing. Your tags are kept.',
+    'Importing only ever adds. A protocol for a condition you already '
+        'have shows Adds to your Fever and goes beside yours, never in '
+        'place of one; untick it if you did not mean to. One that is word '
+        'for word the same as one of yours shows Already in your Fever and '
+        'is left unticked, so importing a file again makes no copies.',
+    'Tap the eye on a protocol to see it in full before importing, beside '
+        'your own for the same condition.',
     'Imported text is kept exactly as written, shorthand and all. Aurum '
         'only finds the remedies in it and lists them at the end of each '
         'line. A Notes column becomes the protocol’s Notes.',

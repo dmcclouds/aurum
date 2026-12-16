@@ -13,6 +13,7 @@ import '../domain/location.dart';
 import '../infrastructure/app_group_summary.dart';
 import '../infrastructure/meaning.dart';
 import '../infrastructure/open_fda_client.dart';
+import '../infrastructure/opened_files.dart';
 import '../infrastructure/purchases.dart';
 import '../infrastructure/text_recognition.dart';
 
@@ -29,6 +30,7 @@ class AppServices {
     required this.summaryWriter,
     this.sharing,
     this.meaning = const AppleMeaningRanker(),
+    this.openedFiles = const AppleOpenedFiles(),
   }) : inventory = InventoryService(repository, isPro: () => purchases.isPro),
        protocols = ProtocolService(repository, unlocked: () => purchases.isPro),
        sync = SyncEngine(transport, repository, sharing: sharing);
@@ -45,6 +47,9 @@ class AppServices {
 
   /// Compares meaning on the device, for Protocols search.
   final MeaningRanker meaning;
+
+  /// Aurum files the user opens in Aurum: protocols someone sent them.
+  final OpenedFiles openedFiles;
   final SummaryWriter summaryWriter;
   final InventoryService inventory;
   final ProtocolService protocols;

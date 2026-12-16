@@ -20,6 +20,7 @@
 		AA00000000000000000005 /* CloudKitChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000004 /* CloudKitChannel.swift */; };
 		AA00000000000000000007 /* TextRecognitionChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000006 /* TextRecognitionChannel.swift */; };
 		AA00000000000000000009 /* MeaningChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000008 /* MeaningChannel.swift */; };
+		AA0000000000000000000B /* OpenedFilesChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000A /* OpenedFilesChannel.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -68,6 +69,7 @@
 		AA00000000000000000004 /* CloudKitChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitChannel.swift; sourceTree = "<group>"; };
 		AA00000000000000000006 /* TextRecognitionChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextRecognitionChannel.swift; sourceTree = "<group>"; };
 		AA00000000000000000008 /* MeaningChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeaningChannel.swift; sourceTree = "<group>"; };
+		AA0000000000000000000A /* OpenedFilesChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenedFilesChannel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -134,6 +136,7 @@
 				AA00000000000000000004 /* CloudKitChannel.swift */,
 				AA00000000000000000006 /* TextRecognitionChannel.swift */,
 				AA00000000000000000008 /* MeaningChannel.swift */,
+				AA0000000000000000000A /* OpenedFilesChannel.swift */,
 				AA00000000000000000001 /* PrivacyInfo.xcprivacy */,
 				AA00000000000000000003 /* Runner.entitlements */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
@@ -300,6 +303,7 @@
 				AA00000000000000000005 /* CloudKitChannel.swift in Sources */,
 				AA00000000000000000007 /* TextRecognitionChannel.swift in Sources */,
 				AA00000000000000000009 /* MeaningChannel.swift in Sources */,
+				AA0000000000000000000B /* OpenedFilesChannel.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 			);

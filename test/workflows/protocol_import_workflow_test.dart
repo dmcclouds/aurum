@@ -259,14 +259,14 @@ void main() {
     variant: ios,
   );
 
-  testWidgets('importing again: a protocol with the same name says it '
-      'replaces yours; untick to keep yours, or confirm to replace (tags '
-      'kept)', (tester) async {
+  testWidgets('importing again: word-for-word copies are left unticked; a '
+      'changed one adds to your Fever beside the old one, never replacing '
+      'it', (tester) async {
     const file =
         'Condition,1st Line,2nd Line,Notes\n'
         'Fever,Belladonna 30C 3D,Aconite 30C,\n'
         'Cough,Bryonia 30C,,\n';
-    final app = await launchWithProtocols(tester);
+    final app = await launchWithProtocols(tester, pro: true);
     await _open(tester, file);
     expect(
       find.text('Match your columns'),
@@ -279,74 +279,44 @@ void main() {
       find.byKey(const ValueKey('import-protocols-go')),
     );
     expect(await app.repo.protocolCount(), 2);
-    // Edited in Aurum: a tag, and new text for Cough.
+    // Edited in Aurum: a tag. Tags never make it a different protocol.
     final fever = await _byCondition(app, 'Fever');
     await app.repo.saveProtocol(fever.copyWith(tags: const ['kids']));
 
     await _open(tester, file.replaceFirst('3D', '4D'));
-    expect(find.text('2 OF 2 PROTOCOLS'), findsOneWidget);
-    expect(find.textContaining('Replaces yours'), findsNWidgets(2));
-    expect(find.text('to replace yours'), findsOneWidget);
+    expect(find.text('1 OF 2 PROTOCOLS'), findsOneWidget);
+    expect(find.text('already in Aurum'), findsOneWidget);
+    expect(find.textContaining('Already in your Cough'), findsOneWidget);
+    expect(find.textContaining('Adds to your Fever'), findsOneWidget);
 
-    // Keep Cough as it is; replace Fever.
-    await tapAndSettle(tester, find.byKey(const ValueKey('pick-protocol-1')));
+    // The preview shows the new one beside yours.
     await tapAndSettle(
       tester,
-      find.byKey(const ValueKey('import-protocols-go')),
+      find.byKey(const ValueKey('preview-protocol-0')),
     );
-    expect(find.text('Replace 1 of your protocols?'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('replace-list')),
-        matching: find.text('Fever'),
-      ),
-      findsOneWidget,
-    );
-    // Go back changes nothing.
-    await tapAndSettle(tester, find.byKey(const ValueKey('replace-back')));
-    expect(
-      (await _byCondition(app, 'Fever')).lines.first.steps.first.text,
-      'Belladonna 30C 3D',
-    );
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('import-protocols-go')),
-    );
-    await tapAndSettle(tester, find.byKey(const ValueKey('replace-confirm')));
-    expect(find.text('Replaced 1.'), findsOneWidget);
-    expect(await app.repo.protocolCount(), 2);
-    final replaced = await _byCondition(app, 'Fever');
-    expect(replaced.id, fever.id);
-    expect(replaced.lines.first.steps.first.text, 'Belladonna 30C 4D');
-    expect(replaced.tags, ['kids']);
-    await app.close(tester);
-  }, variant: ios);
+    expect(find.byKey(const ValueKey('import-preview')), findsOneWidget);
+    expect(find.byKey(const ValueKey('preview-badge-New')), findsOneWidget);
+    expect(find.text('Yours for Fever'), findsOneWidget);
+    expect(find.textContaining('Belladonna 30C 4D'), findsOneWidget);
+    expect(find.textContaining('Belladonna 30C 3D'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
 
-  testWidgets('replacing several lists each on its own line', (tester) async {
-    const file =
-        'Condition,1st Line\nFever,Belladonna 30C\nCough,Bryonia 30C\n';
-    final app = await launchWithProtocols(tester);
-    await _open(tester, file);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('import-protocols-go')),
     );
-    await _open(tester, file.replaceAll('30C', '200C'));
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('import-protocols-go')),
+    expect(find.text('Imported 1 protocol.'), findsOneWidget);
+    final all = await app.repo.protocols();
+    expect(all, hasLength(3));
+    final fevers = all.where((p) => p.condition == 'Fever').toList();
+    expect(
+      fevers.map((p) => p.lines.first.steps.first.text),
+      unorderedEquals(['Belladonna 30C 3D', 'Belladonna 30C 4D']),
     );
-    expect(find.text('Replace 2 of your protocols?'), findsOneWidget);
-    final list = find.byKey(const ValueKey('replace-list'));
-    for (final name in ['Fever', 'Cough']) {
-      expect(
-        find.descendant(of: list, matching: find.text(name)),
-        findsOneWidget,
-      );
-    }
-    await tapAndSettle(tester, find.byKey(const ValueKey('replace-confirm')));
-    expect(find.text('Replaced 2.'), findsOneWidget);
-    expect(await app.repo.protocolCount(), 2);
+    expect(fevers.firstWhere((p) => p.id == fever.id).tags, [
+      'kids',
+    ], reason: 'yours is untouched');
     await app.close(tester);
   }, variant: ios);
 

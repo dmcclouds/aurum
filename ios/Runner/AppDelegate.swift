@@ -9,6 +9,7 @@ import UIKit
   var cloudKitChannel: CloudKitChannel?
   private var textRecognitionChannel: TextRecognitionChannel?
   private var meaningChannel: MeaningChannel?
+  private var openedFilesChannel: OpenedFilesChannel?
 
   override func application(
     _ application: UIApplication,
@@ -33,6 +34,12 @@ import UIKit
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MeaningChannel") {
       meaningChannel = MeaningChannel(messenger: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OpenedFilesChannel") {
+      let channel = OpenedFilesChannel(messenger: registrar.messenger())
+      openedFilesChannel = channel
+      // Receives files opened in Aurum, at launch and while running.
+      registrar.addSceneDelegate(channel)
     }
   }
 }

@@ -24,6 +24,7 @@ class Protocol {
     this.tags = const [],
     this.notes,
     this.chooseOne = false,
+    this.favorite = false,
   });
 
   final String id;
@@ -46,6 +47,9 @@ class Protocol {
   /// Whether the lines are options to choose between (Option 1, Option 2…)
   /// rather than tried in order (1st line, 2nd line…), the default.
   final bool chooseOne;
+
+  /// Starred by the user: listed first, under Favorites.
+  final bool favorite;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -80,6 +84,7 @@ class Protocol {
     String? Function()? notes,
     List<ProtocolLine>? lines,
     bool? chooseOne,
+    bool? favorite,
     DateTime? updatedAt,
   }) => Protocol(
     id: id,
@@ -90,6 +95,7 @@ class Protocol {
     notes: notes == null ? this.notes : notes(),
     lines: lines ?? this.lines,
     chooseOne: chooseOne ?? this.chooseOne,
+    favorite: favorite ?? this.favorite,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -128,6 +134,7 @@ class Protocol {
     'notes': notes,
     'lines': [for (final line in lines) line.toJson()],
     if (chooseOne) 'chooseOne': true,
+    if (favorite) 'favorite': true,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
@@ -149,6 +156,7 @@ class Protocol {
       notes: _text(json['notes']),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
       chooseOne: json['chooseOne'] == true,
+      favorite: json['favorite'] == true,
       createdAt: created,
       updatedAt: _date(json['updatedAt']) ?? created,
     );

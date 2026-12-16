@@ -271,9 +271,14 @@ of its own.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
 - [ ] In order / Choose one shows only once a protocol has two lines. Choose one reads Option 1,
       Option 2 with a count per option; the list says "1 of 3 options on hand", gold when any is.
-- [ ] Import a file, then import it again: each protocol with the same name shows "Replaces yours".
-      Import asks "Replace N of your protocols?" with each name on its own line, readable with
-      10+ names (the list scrolls). Go back changes nothing; Replace keeps your tags.
+- [ ] Import a file, then import it again unchanged: every row shows "Already in your …", unticked.
+      Change one cell and import again: that row shows "Adds to your …", ticked; Import puts it
+      beside the old one. The eye opens a readable preview with yours below it.
+- [ ] Star a protocol: it shows under Favorites at the top of the Protocols tab.
+- [ ] Share a protocol by Messages to another iPhone with this build. Tapping the attachment there
+      offers Aurum (it may open a preview first: use the share button › Aurum); Aurum opens straight
+      to the import with the protocol listed. Also try Mail, AirDrop and the Files app, with Aurum
+      closed and with it open. A .aurum file shows Aurum's name, not a blank icon.
 - [ ] Paste protocols copied from Apple Notes and from an email: blank lines separate them, and the
       text keeps its line breaks.
 - [ ] Import an .xlsx saved by Excel and one exported by Numbers (File › Export To › Excel).
