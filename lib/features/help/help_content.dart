@@ -240,6 +240,8 @@ const helpSections = <HelpSection>[
         'be several remedies, or a list of potencies ("30C, 200C") shows ? '
         'until you tap it and choose. "30C or 200C" means either will do: '
         'having one counts as on hand.',
+    'A remedy you have shows where it is under its name (Case B · Slot '
+        '14), and +1 when it is in more than one place.',
     'Tap a remedy you have to open it. Tap one you do not have to put it on '
         'To Buy or add it to your inventory. Add to To Buy… lets you tick '
         'several at once.',

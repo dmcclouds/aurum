@@ -381,6 +381,55 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a remedy on hand says where it is; one in two places shows '
+      '+1; none set shows nothing', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('i', 'Injury', [
+          ['Arnica 30C', 'Hypericum 30C', 'Ledum 30C'],
+        ]),
+      ],
+    );
+    final caseB = await app.services.inventory.createLocation(
+      name: 'Case B',
+      slotCount: 20,
+    );
+    final kitchen = await app.services.inventory.createLocation(
+      name: 'Kitchen',
+    );
+    await app.repo.saveProducts([
+      testProduct(
+        'a',
+        'Arnica montana',
+        potency: '30C',
+        locationId: caseB.id,
+        slot: 14,
+      ),
+      testProduct(
+        'a2',
+        'Arnica montana',
+        potency: '30C',
+        locationId: kitchen.id,
+      ),
+      testProduct(
+        'h',
+        'Hypericum perforatum',
+        potency: '30C',
+        locationId: kitchen.id,
+      ),
+      testProduct('l', 'Ledum palustre', potency: '30C'),
+    ]);
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-i')));
+    expect(find.text('Case B · Slot 14 +1'), findsOneWidget);
+    expect(find.text('Kitchen'), findsOneWidget);
+    expect(find.text('Ledum palustre 30C'), findsOneWidget);
+    expect(find.text('No location'), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('"30C or 200C": either counts as on hand, nothing to confirm', (
     tester,
   ) async {

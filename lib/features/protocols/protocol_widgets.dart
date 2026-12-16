@@ -4,28 +4,48 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../domain/location.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../../domain/remedy_catalog.dart';
 import '../common/widgets.dart';
+import '../places/place_rows.dart';
 
 /// "You have 30C, 200C".
 String youHave(List<Potency> held) =>
     'You have ${held.map((p) => p.label).join(', ')}';
 
+/// Where a remedy on hand is, short enough for under its name: "Case B ·
+/// Slot 14", "Kitchen +1" when it is in more than one place. Null when no
+/// place is set, so nothing shows.
+String? whereShort(LocationTree tree, List<Product> products) {
+  final places = <String>[];
+  for (final product in products) {
+    for (final stock in product.places) {
+      if (stock.count <= 0 || stock.locationId == null) continue;
+      final (main, _) = placeLines(tree, stock);
+      if (!places.contains(main)) places.add(main);
+    }
+  }
+  if (places.isEmpty) return null;
+  return places.length == 1
+      ? places.single
+      : '${places.first} +${places.length - 1}';
+}
+
 /// A protocol's remedy, showing whether the user has it with a symbol as
 /// well as colour: ✓ on hand, ≈ another potency, + not on hand, ? a name to
-/// confirm.
-class RemedyChip extends StatelessWidget {
+/// confirm. One on hand says where it is, so it can be found at once.
+class RemedyChip extends ConsumerWidget {
   const RemedyChip({required this.check, this.onTap, super.key});
 
   final RemedyCheck check;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
     final aurum = context.aurum;
     final (icon, fill, border, state) = switch (check.holding) {
@@ -49,9 +69,14 @@ class RemedyChip extends StatelessWidget {
         'tap to choose which remedy',
       ),
     };
-    final under = check.holding == Holding.otherPotency
-        ? youHave(check.held)
-        : null;
+    final under = switch (check.holding) {
+      Holding.otherPotency => youHave(check.held),
+      Holding.onHand => whereShort(
+        ref.watch(locationTreeProvider),
+        check.products,
+      ),
+      _ => null,
+    };
     return Semantics(
       button: onTap != null,
       label: '${check.remedy.label}, $state${under == null ? '' : ', $under'}',
