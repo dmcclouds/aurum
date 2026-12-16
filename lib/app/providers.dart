@@ -107,15 +107,25 @@ final protocolsTipSeenProvider = StreamProvider<bool>(
 
 /// Whether the Protocols tab shows. Off until the user turns it on (or adds
 /// protocols by import or sharing); turning it off only hides them. Kept on
-/// this device only.
+/// this device only: 'true', 'false' (turned off), or unset.
 const protocolsOnKey = 'protocols.on';
 
-final protocolsOnProvider = StreamProvider<bool>(
-  (ref) => ref
-      .watch(repositoryProvider)
-      .watchSetting(protocolsOnKey)
-      .map((value) => value == 'true'),
+final _protocolsSettingProvider = StreamProvider<String?>(
+  (ref) => ref.watch(repositoryProvider).watchSetting(protocolsOnKey),
 );
+
+/// On when turned on; and, unless turned off, in a shared inventory that
+/// has protocols or guides, so a family member sees them at once.
+final protocolsOnProvider = Provider<AsyncValue<bool>>((ref) {
+  return ref.watch(_protocolsSettingProvider).whenData((value) {
+    if (value == 'true') return true;
+    if (value == 'false') return false;
+    if (ref.watch(membershipProvider).value == null) return false;
+    final protocols = ref.watch(protocolsProvider).value ?? const [];
+    final guides = ref.watch(guidesProvider).value ?? const [];
+    return protocols.isNotEmpty || guides.isNotEmpty;
+  });
+});
 
 final protocolsProvider = StreamProvider<List<Protocol>>(
   (ref) => ref.watch(repositoryProvider).watchProtocols(),

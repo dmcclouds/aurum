@@ -188,8 +188,9 @@ const helpSections = <HelpSection>[
   HelpSection('Protocols', [
     'Protocols are off until you turn them on in Settings › Protocols, or '
         'with Turn on in the tip Inventory shows once. Importing or opening '
-        'a shared protocol turns them on too. Turning them off only hides '
-        'them; your protocols are kept.',
+        'a shared protocol turns them on too, and so does joining a family '
+        'member’s inventory that has protocols or guides. Turning them off '
+        'only hides them; your protocols are kept.',
     'A protocol is your own record of remedies for a condition. Aurum keeps '
         'what you enter and checks it against your inventory. It never '
         'suggests one.',

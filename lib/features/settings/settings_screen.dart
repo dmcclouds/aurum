@@ -476,7 +476,7 @@ class _ProtocolsSection extends ConsumerWidget {
     final on = ref.watch(protocolsOnProvider).value ?? false;
     final repo = ref.read(repositoryProvider);
     Future<void> set(bool value) =>
-        repo.setSetting(protocolsOnKey, value ? 'true' : null);
+        repo.setSetting(protocolsOnKey, value ? 'true' : 'false');
 
     return PasListSection(
       backgroundColor: context.pasColors.pageGround,

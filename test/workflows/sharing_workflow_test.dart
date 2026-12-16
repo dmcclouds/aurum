@@ -4,8 +4,10 @@ import 'package:aurum/data/inventory_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../domain/guide_test.dart' show coughGuide;
 import '../support/fakes.dart';
 import '../support/harness.dart';
+import 'protocols_workflow_test.dart' show protocol;
 
 /// Alex's iPhone, which owns an inventory with Arnica in it, sharing one
 /// iCloud with the app under test (Sam's iPhone, which has Sepia).
@@ -16,7 +18,10 @@ class _Family {
   final SyncEngine ownerSync;
   final TestApp app;
 
-  static Future<_Family> create(WidgetTester tester) async {
+  static Future<_Family> create(
+    WidgetTester tester, {
+    bool withGuide = false,
+  }) async {
     final world = FakeICloud();
     final owner = FakeCloud(world: world, accountId: 'alex');
     final app = TestApp.create(
@@ -27,6 +32,14 @@ class _Family {
       final (InventoryRepository repo, _) = memoryRepository(app.clock);
       ownerSync = SyncEngine(owner, repo, sharing: owner);
       await repo.saveProduct(testProduct('a', 'Arnica montana'));
+      if (withGuide) {
+        await repo.saveProtocol(
+          protocol('f', 'Fever', [
+            ['Belladonna 30C'],
+          ]),
+        );
+        await repo.saveGuide(coughGuide());
+      }
       await ownerSync.syncNow();
       await app.repo.saveProduct(testProduct('s', 'Sepia'));
     });
@@ -179,6 +192,38 @@ void main() {
     await showProducts(tester);
     expect(find.text('Sepia'), findsOneWidget);
     expect(find.text('Arnica montana'), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('joining an inventory with protocols and guides shows them at '
+      'once, view only; turned off, they stay off', (tester) async {
+    final family = await _Family.create(tester, withGuide: true);
+    final app = family.app;
+    await app.launch(tester);
+    // Sam never turned Protocols on.
+    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
+
+    await family.invite(tester, SharePermission.readOnly);
+    await tapAndSettle(tester, find.byKey(const ValueKey('join')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.text('FEVER'), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocols-add-menu')), findsNothing);
+
+    // The guide runs; nothing changes it.
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    expect(find.text('What is the cough like?'), findsOneWidget);
+    expect(find.byKey(const ValueKey('guide-edit')), findsNothing);
+    expect(find.byKey(const ValueKey('guide-favorite')), findsNothing);
+    await tapAndSettle(tester, find.text('Loose and rattling'));
+    expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-back')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-close')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
+    await goBack(tester);
+    expect(find.byKey(const ValueKey('tab-protocols')), findsNothing);
     await app.close(tester);
   }, variant: ios);
 }

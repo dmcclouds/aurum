@@ -295,6 +295,8 @@ of its own.
 ## Guides
 - [ ] Guide (record type) is deployed to CloudKit Production. Make a guide on one device: it
       appears on the other, and on a Family sharing member's phone (view only: it runs, no Edit).
+      The member never turned Protocols on: joining shows the Protocols tab at once. Turning it
+      off in their Settings keeps it off.
 - [ ] Run a guide one-handed: the answer buttons are easy to hit, the question is large, and the
       trail at the top takes you back. Check in Dark mode and at the largest Dynamic Type size.
 - [ ] A remedies ending shows where each remedy you have is kept; tapping one you lack offers To
