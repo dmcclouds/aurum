@@ -159,6 +159,65 @@ class ProtocolLine {
   final String? note;
   final List<ProtocolStep> steps;
 
+  /// Whether it holds the user's own text (imported): shown as that text,
+  /// with its remedies together at the end.
+  bool get isWritten => steps.any((step) => step.asWritten);
+
+  /// Every remedy in it, in order, each once.
+  List<StepRemedy> get remedies {
+    final seen = <String>{};
+    return [
+      for (final step in steps)
+        for (final remedy in step.remedies)
+          if (seen.add(remedy.key)) remedy,
+    ];
+  }
+
+  /// This line with [remedy] added by hand: kept apart from the written
+  /// text, so finding remedies in the text again never drops it.
+  ProtocolLine withRemedy(StepRemedy remedy) {
+    final last = steps.isEmpty ? null : steps.last;
+    final handAdded =
+        last != null &&
+        !last.asWritten &&
+        last.note == null &&
+        last.frequency == null &&
+        last.dose == null &&
+        last.onlyIf == null;
+    return copyWith(
+      steps: handAdded
+          ? [
+              ...steps.take(steps.length - 1),
+              last.copyWith(remedies: [...last.remedies, remedy]),
+            ]
+          : [
+              ...steps,
+              ProtocolStep(remedies: [remedy]),
+            ],
+    );
+  }
+
+  /// This line without [remedy] (same remedy and potency): "Not a remedy".
+  /// Its text is unchanged.
+  ProtocolLine withoutRemedy(StepRemedy remedy) => copyWith(
+    steps: [
+      for (final step in steps)
+        if (!(step.remedies.length == 1 &&
+            step.remedies.single.key == remedy.key &&
+            !step.asWritten &&
+            step.note == null &&
+            step.frequency == null &&
+            step.dose == null &&
+            step.onlyIf == null))
+          step.copyWith(
+            remedies: [
+              for (final r in step.remedies)
+                if (r.key != remedy.key) r,
+            ],
+          ),
+    ],
+  );
+
   ProtocolLine copyWith({
     String? Function()? label,
     String? Function()? note,
@@ -200,9 +259,28 @@ class ProtocolStep {
     this.dose,
     this.onlyIf,
     this.note,
+    this.asWritten = false,
   });
 
+  /// A step of the user's own text, exactly as written (imported), kept in
+  /// [note], with the remedies found in it. Shown as text, never split into
+  /// fields. An older version reads it as a step with a note, so nothing
+  /// is lost either way.
+  const ProtocolStep.written(String text, {this.remedies = const []})
+    : note = text,
+      asWritten = true,
+      taken = Taken.together,
+      frequency = null,
+      dose = null,
+      onlyIf = null;
+
   final List<StepRemedy> remedies;
+
+  /// Whether [note] is the user's text as written: see [ProtocolStep.written].
+  final bool asWritten;
+
+  /// The text as written, for a written step.
+  String? get text => asWritten ? note : null;
 
   /// Only matters with two remedies or more.
   final Taken taken;
@@ -231,6 +309,7 @@ class ProtocolStep {
     dose: dose == null ? this.dose : dose(),
     onlyIf: onlyIf == null ? this.onlyIf : onlyIf(),
     note: note == null ? this.note : note(),
+    asWritten: asWritten,
   );
 
   Map<String, Object?> toJson() => {
@@ -240,6 +319,7 @@ class ProtocolStep {
     'dose': dose,
     'onlyIf': onlyIf,
     'note': note,
+    if (asWritten) 'asWritten': true,
   };
 
   static ProtocolStep fromJson(Map<String, Object?> json) => ProtocolStep(
@@ -255,6 +335,7 @@ class ProtocolStep {
     dose: _text(json['dose']),
     onlyIf: _text(json['onlyIf']),
     note: _text(json['note']),
+    asWritten: json['asWritten'] == true && _text(json['note']) != null,
   );
 }
 
@@ -287,10 +368,18 @@ class StepRemedy {
   factory StepRemedy.read(
     String text, {
     Iterable<String> owned = const [],
-    PotencyScale numbersAs = PotencyScale.centesimal,
+    PotencyScale? numbersAs = PotencyScale.centesimal,
   }) {
     final written = tidy(text);
-    final potencies = potenciesIn(written, numbersAs: numbersAs);
+    final potencies = potenciesIn(
+      written,
+      numbersAs: numbersAs ?? PotencyScale.centesimal,
+    );
+    // Asked to: a number alone ("200") is not read as any scale.
+    final askScale =
+        numbersAs == null &&
+        potencies.length == 1 &&
+        written.split(RegExp(r'[\s,;/]+')).any(_isNumber);
     final typedName = _nameIn(written);
     String? name;
     if (typedName.isNotEmpty) {
@@ -301,8 +390,8 @@ class StepRemedy {
     return StepRemedy(
       written: written,
       name: name,
-      potency: potencies.length == 1 ? potencies.single : null,
-      potencyToConfirm: potencies.length > 1,
+      potency: potencies.length == 1 && !askScale ? potencies.single : null,
+      potencyToConfirm: potencies.length > 1 || askScale,
     );
   }
 
@@ -337,7 +426,19 @@ class StepRemedy {
   }
 
   /// The potencies written, in order: the choices when [potencyToConfirm].
-  List<Potency> get potencyChoices => potenciesIn(written);
+  List<Potency> get potencyChoices {
+    final written = potenciesIn(this.written);
+    // A number alone left to confirm: C or X.
+    if (written.length == 1 &&
+        this.written.split(RegExp(r'[\s,;/]+')).any(_isNumber)) {
+      final n = written.single.value;
+      return [
+        Potency(PotencyScale.centesimal, n),
+        Potency(PotencyScale.decimal, n),
+      ];
+    }
+    return written;
+  }
 
   /// "Arsenicum album 30C"; "Arnica montana 30C / 200C" while the potency is
   /// to confirm; what was written while the name is unsettled.
@@ -353,6 +454,12 @@ class StepRemedy {
   String get key => potencyToConfirm
       ? '${(name ?? writtenName).toLowerCase()}|?${written.toLowerCase()}'
       : '${(name ?? writtenName).toLowerCase()}|${potency?.label}';
+
+  /// Whether a potency was written as a number alone ("200"), read as C or
+  /// left to confirm.
+  bool get writtenWithNumberAlone =>
+      written.split(RegExp(r'[\s,;/]+')).any(_isNumber) &&
+      (potency != null || potencyToConfirm);
 
   /// Whether the potency was written as a number alone ("200"), which is
   /// read as C. Shown so the user can change it when the protocol meant

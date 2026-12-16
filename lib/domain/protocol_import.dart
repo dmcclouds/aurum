@@ -4,6 +4,7 @@ import 'package:meta/meta.dart';
 import 'csv_codec.dart' show csvDelimiterOf;
 import 'potency.dart';
 import 'protocol.dart';
+import 'remedy_finder.dart';
 import 'text_normalize.dart';
 
 /// What a spreadsheet column can be imported as.
@@ -13,11 +14,8 @@ enum ProtocolField {
   line('Line'),
   remedies('Remedies'),
   potency('Potency'),
-  frequency('How often'),
-  dose('Dose'),
-  onlyIf('Only if'),
-  stepNote('Step note'),
-  notes('Protocol notes'),
+  text('Text'),
+  notes('Notes'),
   tags('Tags'),
   source('Source'),
   ignore('Not used');
@@ -57,19 +55,6 @@ const _aliases = <ProtocolField, List<String>>{
     'remedyandpotency',
   ],
   ProtocolField.potency: ['potency', 'potencies', 'strength', 'dilution'],
-  ProtocolField.frequency: [
-    'frequency',
-    'howoften',
-    'dosing',
-    'repetition',
-    'schedule',
-    'when',
-    'timing',
-    'freq',
-  ],
-  ProtocolField.dose: ['dose', 'dosage', 'amount', 'quantity', 'method'],
-  ProtocolField.onlyIf: ['onlyif', 'if', 'condition if'],
-  ProtocolField.stepNote: ['stepnote', 'remedynote'],
   ProtocolField.notes: ['notes', 'note', 'comments', 'comment', 'details'],
   ProtocolField.tags: ['tags', 'tag', 'category', 'categories', 'group'],
   ProtocolField.source: ['source', 'reference', 'book', 'from', 'author'],
@@ -134,6 +119,8 @@ Map<int, ProtocolField> guessColumns(List<String> header) {
         break;
       }
     }
+    // Anything else is kept as text, never dropped unless the user says.
+    result.putIfAbsent(index, () => ProtocolField.text);
   }
   return result;
 }
@@ -160,7 +147,6 @@ class ProtocolImportPreview {
     required this.potenciesToConfirm,
     required this.numbersOnly,
     required this.rowsAsText,
-    required this.columnsAsNotes,
     required this.skippedEmpty,
   });
 
@@ -169,64 +155,73 @@ class ProtocolImportPreview {
   /// Remedy names Aurum is not sure of, each once.
   final List<NameToConfirm> names;
 
-  /// Remedies written with more than one potency.
+  /// Remedies whose potency waits for the user (two written, or a number
+  /// alone when the user asked to choose each).
   final int potenciesToConfirm;
 
-  /// Potencies written as a number alone ("200"), read on the scale the
-  /// user chose.
+  /// Potencies written as a number alone ("200").
   final int numbersOnly;
 
-  /// Rows with no remedy Aurum could find, kept as text-only steps.
+  /// Rows with no remedy found: kept as text alone.
   final int rowsAsText;
-
-  /// Columns not used for a field, kept in each step's note.
-  final List<String> columnsAsNotes;
 
   /// Rows with nothing in them.
   final int skippedEmpty;
 
   int get remedyCount => protocols.fold(0, (sum, p) => sum + p.remedies.length);
-}
 
-/// Words that say two remedies are taken in turn.
-final _alternately = RegExp(
-  r'\b(alternately|alternate|alternating|alternated|alt\.?|in turn)\b|⇄|<->',
-  caseSensitive: false,
-);
+  /// A row to show as an example: the first with a remedy to confirm, else
+  /// the first with any remedy.
+  ProtocolStep? get example {
+    final steps = [
+      for (final p in protocols)
+        for (final line in p.lines)
+          for (final step in line.steps)
+            if (step.asWritten && step.remedies.isNotEmpty) step,
+    ];
+    return steps
+            .where((s) => s.remedies.any((r) => r.needsConfirming))
+            .firstOrNull ??
+        steps.firstOrNull;
+  }
+}
 
 /// Reads [table] as protocols, with [columns] as the user confirmed them.
 ///
-/// Never fails and never drops text: a cell that is not a remedy, potency
-/// or other field ends up in a note, and a row with no remedy becomes a
-/// step of text alone. Only remedy names and potencies are made structured,
-/// and those Aurum is not sure of are left to confirm.
+/// Never fails and never changes or drops what was written: each row
+/// becomes a step of its own text, exactly as written (a Remedy and a
+/// Potency cell side by side, other columns as "Column: value"), and the
+/// remedies found in it go with it as chips. Only remedy names and
+/// potencies are read, strictly: those Aurum is not sure of are left to
+/// confirm. A column not in [columns] is kept as text.
 ///
 /// Rows belong to the protocol named by their For and Name cells; a row
 /// with both empty continues the protocol above (how a sheet with merged
 /// or blank cells reads). [numbersAs] is the scale a number alone is read
-/// on. [owned] are remedy names the user has, which count as clear.
+/// on; null leaves each to confirm. [owned] are remedy names the user has.
 ProtocolImportPreview readProtocols(
   SheetTable table, {
   required Map<int, ProtocolField> columns,
   required String Function() newId,
   required DateTime now,
-  PotencyScale numbersAs = PotencyScale.centesimal,
+  PotencyScale? numbersAs = PotencyScale.centesimal,
   Iterable<String> owned = const [],
   String fallbackCondition = 'Imported',
 }) {
+  ProtocolField fieldOf(int index) => columns[index] ?? ProtocolField.text;
+  final width = table.rows.fold(
+    table.header.length,
+    (w, row) => row.length > w ? row.length : w,
+  );
   int? columnOf(ProtocolField field) {
-    for (final entry in columns.entries) {
-      if (entry.value == field) return entry.key;
+    for (var i = 0; i < width; i++) {
+      if (fieldOf(i) == field) return i;
     }
     return null;
   }
 
   final conditionCol = columnOf(ProtocolField.condition);
   final nameCol = columnOf(ProtocolField.name);
-  final notesAsColumns = [
-    for (var i = 0; i < table.header.length; i++)
-      if (!columns.containsKey(i)) i,
-  ];
 
   final builders = <String, _ProtocolBuilder>{};
   _ProtocolBuilder? current;
@@ -240,9 +235,8 @@ ProtocolImportPreview readProtocols(
       index == null || index >= row.length ? '' : row[index].trim();
 
   List<String> cellsOf(List<String> row, ProtocolField field) => [
-    for (final entry in columns.entries)
-      if (entry.value == field && cellAt(row, entry.key).isNotEmpty)
-        cellAt(row, entry.key),
+    for (var i = 0; i < width; i++)
+      if (fieldOf(i) == field && cellAt(row, i).isNotEmpty) cellAt(row, i),
   ];
 
   for (final row in table.rows) {
@@ -267,105 +261,62 @@ ProtocolImportPreview readProtocols(
     for (final tag in cellsOf(row, ProtocolField.tags)) {
       protocol.tags.addAll(_splitList(tag));
     }
-    for (final source in cellsOf(row, ProtocolField.source)) {
-      protocol.sources.add(source);
-    }
-    for (final note in cellsOf(row, ProtocolField.notes)) {
-      protocol.notes.add(note);
-    }
+    protocol.sources.addAll(cellsOf(row, ProtocolField.source));
+    protocol.notes.addAll(cellsOf(row, ProtocolField.notes));
 
-    // The line: a number or ordinal orders it ("2", "2nd", "Second line");
-    // other words name it ("For fever").
-    final lineText = cellsOf(row, ProtocolField.line).join(' ');
-    final line = protocol.lineFor(lineText);
+    final line = protocol.lineFor(cellsOf(row, ProtocolField.line).join(' '));
 
-    final frequency = cellsOf(row, ProtocolField.frequency).join('; ');
-    final dose = cellsOf(row, ProtocolField.dose).join('; ');
-    final onlyIf = cellsOf(row, ProtocolField.onlyIf).join('; ');
-    final stepNotes = [
-      ...cellsOf(row, ProtocolField.stepNote),
-      for (final i in notesAsColumns)
-        if (cellAt(row, i).isNotEmpty)
+    // The row's text, as written.
+    final potencyCell = cellsOf(row, ProtocolField.potency).join(' ');
+    final remedyCells = cellsOf(row, ProtocolField.remedies);
+    final textCells = [
+      for (var i = 0; i < width; i++)
+        if (fieldOf(i) == ProtocolField.text && cellAt(row, i).isNotEmpty)
           i < table.header.length && table.header[i].trim().isNotEmpty
               ? '${table.header[i].trim()}: ${cellAt(row, i)}'
               : cellAt(row, i),
     ];
+    final written = [
+      for (final cell in remedyCells)
+        potencyCell.isEmpty ? cell : '$cell $potencyCell',
+      if (remedyCells.isEmpty && potencyCell.isNotEmpty) potencyCell,
+      ...textCells,
+    ];
+    if (written.isEmpty) continue; // Only protocol-level cells.
 
-    final remedyCells = cellsOf(row, ProtocolField.remedies);
-    final potencyCell = cellsOf(row, ProtocolField.potency).join(' ');
     final remedies = <StepRemedy>[];
+    final keys = <String>{};
+    void take(Iterable<StepRemedy> found) {
+      for (final r in found) {
+        if (keys.add(r.key)) remedies.add(r);
+      }
+    }
+
     for (final cell in remedyCells) {
-      var keepCell = RegExp(
-        r'\b(and|then|with|or)\b',
-        caseSensitive: false,
-      ).hasMatch(_withoutPotencyOr(cell));
-      for (final piece in _splitRemedies(cell)) {
-        final text = potencyCell.isEmpty || potenciesIn(piece).isNotEmpty
-            ? piece
-            : '$piece $potencyCell';
-        final remedy = StepRemedy.read(
-          text,
+      take(
+        findRemedies(
+          cell,
           owned: owned,
           numbersAs: numbersAs,
-        );
-        final looksLikeRemedy =
-            remedy.isSettled ||
-            remedy.potency != null ||
-            remedy.potencyToConfirm ||
-            remedy.choices(owned: owned).isNotEmpty;
-        if (!looksLikeRemedy) {
-          // Not a remedy Aurum can see: the cell is kept as written.
-          keepCell = true;
-          continue;
-        }
-        remedies.add(remedy);
-        if (remedy.potencyFromNumber) numbersOnly++;
-        if (remedy.potencyToConfirm) potenciesToConfirm++;
-        if (!remedy.isSettled) {
-          final key = remedy.writtenName;
-          unsure[key] = (unsure[key] ?? 0) + 1;
-        }
-      }
-      // Words the split would lose ("then", "stop when better") stay.
-      if (keepCell) stepNotes.insert(0, cell);
+          potency: potencyCell.isEmpty ? null : potencyCell,
+          loose: true,
+        ),
+      );
+    }
+    for (final cell in textCells) {
+      take(findRemedies(cell, owned: owned, numbersAs: numbersAs));
     }
 
-    final joined = remedyCells.join(' ');
-    final taken = remedies.length < 2
-        ? Taken.together
-        : _alternately.hasMatch('$joined $frequency')
-        ? Taken.alternately
-        : joined.contains('+') && !joined.contains(RegExp(r'[,;]'))
-        ? Taken.together
-        : Taken.unstated;
-
-    if (remedies.isEmpty) {
-      final texts = [
-        for (final cell in remedyCells)
-          if (!stepNotes.contains(cell)) cell,
-        if (potencyCell.isNotEmpty) potencyCell,
-      ];
-      if (texts.isEmpty &&
-          frequency.isEmpty &&
-          dose.isEmpty &&
-          onlyIf.isEmpty &&
-          stepNotes.isEmpty) {
-        // Only protocol-level cells (For, Name, tags, notes) on this row.
-        continue;
+    for (final remedy in remedies) {
+      if (remedy.writtenWithNumberAlone) numbersOnly++;
+      if (remedy.potencyToConfirm) potenciesToConfirm++;
+      if (!remedy.isSettled) {
+        unsure[remedy.writtenName] = (unsure[remedy.writtenName] ?? 0) + 1;
       }
-      rowsAsText++;
-      stepNotes.insertAll(0, texts);
     }
-
+    if (remedies.isEmpty) rowsAsText++;
     line.steps.add(
-      ProtocolStep(
-        remedies: remedies,
-        taken: taken,
-        frequency: _orNull(frequency),
-        dose: _orNull(dose),
-        onlyIf: _orNull(onlyIf),
-        note: _orNull(stepNotes.join('\n')),
-      ),
+      ProtocolStep.written(written.join('\n'), remedies: remedies),
     );
   }
 
@@ -380,10 +331,6 @@ ProtocolImportPreview readProtocols(
     potenciesToConfirm: potenciesToConfirm,
     numbersOnly: numbersOnly,
     rowsAsText: rowsAsText,
-    columnsAsNotes: [
-      for (final i in notesAsColumns)
-        if (table.header[i].trim().isNotEmpty) table.header[i].trim(),
-    ],
     skippedEmpty: skippedEmpty,
   );
 }
@@ -448,63 +395,9 @@ String protocolText(Protocol protocol) => [
   ],
 ].join('\n');
 
-String? _orNull(String text) {
-  final t = text.trim();
-  return t.isEmpty ? null : t;
-}
-
 List<String> _splitList(String text) => [
   for (final part in text.split(RegExp(r'[,;]')))
     if (tidy(part).isNotEmpty) tidy(part),
-];
-
-/// Splits a cell into the remedies it names: on "+", ";", new lines, and
-/// on words that join remedies ("and", "alternately with"). A comma splits
-/// only where a name follows it, so "Arnica 30C, 200C" stays one remedy.
-List<String> _splitRemedies(String cell) {
-  final rough = cell
-      .split(
-        RegExp(
-          r'\s*(?:\+|;|\n|\band\b|\bthen\b|\bwith\b|⇄|<->|'
-          r'\balternately\b|\balternating\b|\balternate\b|\balt\.?(?=\s))\s*',
-          caseSensitive: false,
-        ),
-      )
-      .map(tidy)
-      .where((p) => p.isNotEmpty);
-  final result = <String>[];
-  for (final part in rough) {
-    final commaParts = part.split(',').map(tidy).where((p) => p.isNotEmpty);
-    for (final piece in commaParts) {
-      final isPotencyOnly = _nameWords(piece).isEmpty;
-      if (isPotencyOnly && result.isNotEmpty) {
-        result[result.length - 1] = '${result.last}, $piece';
-      } else {
-        result.add(piece);
-      }
-    }
-  }
-  return result;
-}
-
-/// [text] without the "or" between two potencies ("30C or 200C"), so it
-/// is not mistaken for a word joining remedies.
-String _withoutPotencyOr(String text) {
-  final words = text.split(RegExp(r'\s+'));
-  return [
-    for (var i = 0; i < words.length; i++)
-      if (!(words[i].toLowerCase() == 'or' &&
-          i > 0 &&
-          i < words.length - 1 &&
-          potenciesIn(words[i - 1]).isNotEmpty &&
-          potenciesIn(words[i + 1]).isNotEmpty))
-        words[i],
-  ].join(' ');
-}
-
-List<String> _nameWords(String text) => [
-  for (final word in text.split(RegExp(r'\s+')))
-    if (word.isNotEmpty && potenciesIn(word).isEmpty) word,
 ];
 
 class _LineBuilder {
