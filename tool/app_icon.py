@@ -1,12 +1,11 @@
 """Draws Aurum's app icon: a metallic gold homeopathic vial (a straight
-tube with a cork) with "Au", gold's chemical symbol (Latin aurum), cut
-into it, on a charcoal gradient. Gold says the name; the vial says what
-the app keeps. A band of light down the glass and a soft shadow under the
-vial give it depth; the letters have no frame, so the mark is not read as
-a two-letter tile, and they stay legible at the smallest sizes.
+tube with a cork) with a glass window onto three gold pellets, on a
+charcoal gradient. Gold says the name (Latin aurum); the vial of pellets
+says what the app keeps. A band of light down the glass and a soft
+shadow under the vial give it depth. Three large pellets, not more, so
+it still reads as pellets at Home Screen and Settings sizes.
 
-The letters and vial are drawn from geometric shapes, not typed in a
-font, so the mark carries no font licence. Run from the repository root:
+Drawn from geometric shapes, with no font. Run from the repository root:
 
     python tool/app_icon.py
 
@@ -15,7 +14,7 @@ AppIcon set listed by its Contents.json. Needs Pillow and numpy.
 
 The gold ramp matches AurumTheme's gold gradient (lib/app/theme.dart).
 """
-import json, math, os
+import json, os
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -42,44 +41,14 @@ def foil():
     return out
 
 
-def pen(d, pts, w):
-    """Stamps a round pen along a polyline: smooth caps and joins."""
-    r = w * k / 2
-    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-        n = max(1, int(math.hypot(x2 - x1, y2 - y1) * k / 3))
-        for i in range(n + 1):
-            x = (x1 + (x2 - x1) * i / n) * k; y = (y1 + (y2 - y1) * i / n) * k
-            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
-
-
-def arc(cx, cy, r, a0, a1, n=90):
-    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
-             cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
-
-
-def au(d, cx, cy, h, w):
-    """Geometric "Au" centred at (cx, cy): cap height h, stroke w."""
-    s = h / 400
-    top, base = cy - h / 2, cy + h / 2
-    A, gap, U = 330 * s, w + 30 * s, 230 * s
-    ax0 = cx - (A + gap + U) / 2; ax1 = ax0 + A; apex = (ax0 + ax1) / 2
-    pen(d, [(ax0, base), (apex, top), (ax1, base)], w)
-    y = top + (base - top) * .62
-    pen(d, [(apex - (apex - ax0) * .62, y), (apex + (ax1 - apex) * .62, y)], w)
-    xh = base - 262 * s; l = ax1 + gap; r = U / 2
-    pen(d, [(l, xh), (l, base - r)] + arc(l + r, base - r, r, 180, 0), w)
-    pen(d, [(l + U, xh), (l + U, base)], w)
-
-
 def render():
-    cx, half, top, bottom = 512, 196, 96, 936
+    cx, half, top, bottom = 512, 214, 92, 940
     vial = Image.new('L', (S, S), 0); d = ImageDraw.Draw(vial)
 
     def box(x0, y0, x1, y1, r):
         d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], radius=r * k, fill=255)
 
-    # Cork: slightly tapered, with a rounded cap; the body takes in the lip,
-    # a detail too fine to read on the Home Screen.
+    # Cork: slightly tapered, with a rounded cap; then the body.
     ck = half - 40
     d.polygon([((cx - ck) * k, (top + 24) * k), ((cx + ck) * k, (top + 24) * k),
                ((cx + ck - 12) * k, (top + 150) * k), ((cx - ck + 12) * k, (top + 150) * k)],
@@ -87,24 +56,39 @@ def render():
     box(cx - ck - 4, top, cx + ck + 4, top + 52, 24)
     box(cx - half, top + 140, cx + half, bottom, 56)
 
-    # Cut away: the letters, larger than the old framed label held.
-    cut = Image.new('L', (S, S), 0)
-    au(ImageDraw.Draw(cut), cx, (top + 140 + bottom) / 2 + 30, 150, 42)
+    # The window: a tall rounded opening onto the pellets.
+    window = Image.new('L', (S, S), 0)
+    x0, x1, y0, y1 = cx - half + 50, cx + half - 50, 360, 884
+    ImageDraw.Draw(window).rounded_rectangle(
+        [x0 * k, y0 * k, x1 * k, y1 * k], radius=(x1 - x0) / 2 * k, fill=255)
 
-    alpha = np.clip(np.asarray(vial, float) - np.asarray(cut, float), 0, 255)[..., None] / 255
+    alpha = np.clip(np.asarray(vial, float) - np.asarray(window, float), 0, 255)[..., None] / 255
+    win = np.asarray(window, float)[..., None] / 255
     y, x = np.mgrid[0:S, 0:S] / (2 * S - 2)
     t = (x + y)[..., None]
     ground = np.array(GROUND_LIGHT, float) * (1 - t) + np.array(GROUND_DARK, float) * t
     # A soft shadow under the vial, lifting it off the ground.
-    shadow = Image.fromarray((alpha[..., 0] * 255).astype(np.uint8)).filter(
+    body = np.clip(alpha + win, 0, 1)
+    shadow = Image.fromarray((body[..., 0] * 255).astype(np.uint8)).filter(
         ImageFilter.GaussianBlur(40 * k))
     shadow = np.roll(np.asarray(shadow, float)[..., None] / 255, int(24 * k), axis=0)
     ground = ground * (1 - .45 * shadow)
     # Glass: a soft band of light down the left of the body.
     xx = np.mgrid[0:S, 0:S][1] / S
     band = np.exp(-((xx - .385) / .03) ** 2)[..., None] * .35
-    gold = foil() * (1 - band) + 255 * band
-    img = ground * (1 - alpha) + gold * alpha
+    gold = foil()
+    img = ground * (1 - alpha) + (gold * (1 - band) + 255 * band) * alpha
+    img = img * (1 - win) + np.array([26, 24, 22], float) * win  # dark glass
+
+    # Three pellets, lit from the upper left, each with a glint.
+    yy, xx = np.mgrid[0:S, 0:S]
+    r = 76
+    for px, py in [(cx - 52, 790), (cx + 56, 718), (cx - 30, 594)]:
+        dx, dy = xx - px * k, yy - py * k
+        inside = (np.hypot(dx, dy) <= r * k)[..., None]
+        light = np.clip(1 - np.hypot(dx + r * k * .4, dy + r * k * .45) / (r * k * 1.7), 0, 1)
+        glint = (np.hypot(dx + r * k * .38, dy + r * k * .42) < r * k * .16)[..., None] * 90
+        img = np.where(inside, np.clip(gold * (.45 + .65 * light)[..., None] + glint, 0, 255), img)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize(
         (1024, 1024), Image.LANCZOS)
 
