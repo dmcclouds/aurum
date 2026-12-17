@@ -337,11 +337,11 @@ const helpSections = <HelpSection>[
         'write the first question. Answers start as Yes and No: rename '
         'them (Not sure is just another answer), and add up to $maxAnswers. '
         'Tags go at the bottom.',
-    'Tap › on an answer to say what follows: another question, remedies, a '
-        'condition’s protocols, or a note. Questions can go as deep as you '
+    'Tap › on an answer to say what follows: another question, remedies, '
+        'protocols, or a note. Questions can go as deep as you '
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '
         'any part to go back to it.',
-    'Remedies can be in groups, as alternatives (+ Or instead…). Taken, '
+    'Remedies can be in groups, as alternatives (+ Or…). Taken, '
         'How often, + If…, + Later… and + Notes work as in a protocol.',
     'Ending with protocols lists every protocol under its condition. Tick '
         'a condition to open all of its protocols, new ones too, or tick '

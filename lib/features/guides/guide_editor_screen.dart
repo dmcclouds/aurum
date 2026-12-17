@@ -1124,9 +1124,8 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 line: draft,
                 id: 'g$g',
                 onChanged: () => _syncGroups(e.id),
-                heading: _draftsFor(e).length > 1
-                    ? (g == 0 ? 'Remedies' : 'Or instead')
-                    : null,
+                // The "or" between them says they are alternatives.
+                heading: _draftsFor(e).length > 1 ? 'Remedies' : null,
                 onMenu: _draftsFor(e).length > 1
                     ? () => _groupMenu(e.id, g)
                     : null,
@@ -1143,7 +1142,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                   _draftsFor(e).add(LineDraft());
                   _syncGroups(e.id);
                 },
-                child: Text(hasRemedies ? '+ Or instead…' : '+ Add remedies'),
+                child: Text(hasRemedies ? '+ Or…' : '+ Add remedies'),
               ),
             ),
           ),

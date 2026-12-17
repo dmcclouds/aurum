@@ -50,7 +50,7 @@ void main() {
     for (final label in [
       'Same ending as…',
       'Copy from…',
-      '+ Or instead…',
+      '+ Or…',
       '+ If…',
       '+ Later…',
       '+ Notes',

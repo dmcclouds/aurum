@@ -353,7 +353,7 @@ of its own.
       import lists the protocols it opens. On a free install that already has a guide, the
       paywall shows first.
 - [ ] Editor: remedies endings add remedies as in a protocol (potency chips, If…, Next…,
-      + Or instead…); an If left unfinished on another ending opens that ending on Save.
+      + Or…); an If left unfinished on another ending opens that ending on Save.
 - [ ] Editor: rename answers, add Not sure, nest three questions deep, Same ending as…, Unlink,
       Copy from…, Try it from a middle question, Map (tap a step to edit it). Cancel after a
       change asks before discarding.
