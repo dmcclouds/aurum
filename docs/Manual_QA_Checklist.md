@@ -435,6 +435,8 @@ of its own.
       for anything else), the name beside it, maker · form · size, then counts. Each location
       has a teal pin. A combination lists its remedies with their potency badges; tapping one
       opens that remedy. In protocols rows have a plum edge; notes sit on a light gold card.
+- [ ] Remedy page: + at the top right opens Add with the name filled in (hidden when view
+      only); the page ends with Delete remedy, no big button.
 - [ ] Add to To Buy is a small link at the bottom, above Delete product; once added it reads
       On To Buy with Remove. Hidden when view only.
 - [ ] The Location(s) card lines up with the cards above and below it (here and in the press-

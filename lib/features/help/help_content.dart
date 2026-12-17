@@ -146,7 +146,8 @@ const helpSections = <HelpSection>[
         'and ends with how many (×2), or Out, and To Buy. Sorted A to Z, '
         'they are in a card for each letter.',
     'A remedy page groups its products under each potency, lowest first, '
-        'a card each: where each is, and how many (×2).',
+        'a card each: where each is, and how many (×2). + at the top adds '
+        'another, its name filled in.',
     'Products can be sorted A to Z or Recently added, to check an import or '
         'a kit you just added. Aurum remembers your choice.',
     'Filter narrows by To Buy or Out, type, potency, location, maker, form '

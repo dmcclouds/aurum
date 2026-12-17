@@ -89,6 +89,14 @@ void main() {
     );
     expect(find.textContaining('Arnica montana 30C'), findsNothing);
 
+    // + in the bar, not a button on the page.
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('add-to-remedy')),
+      ),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-to-remedy')));
     expect(fieldWithText('Arnica montana'), findsOneWidget);
     await app.close(tester);

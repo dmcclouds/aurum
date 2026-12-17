@@ -87,7 +87,26 @@ class RemedyScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: colors.pageGround,
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          // Add another of it, its name filled in: + as on the Inventory
+          // tab.
+          if (!ref.watch(viewOnlyProvider) && !empty)
+            IconButton(
+              key: const ValueKey('add-to-remedy'),
+              tooltip: 'Add $name',
+              icon: const Icon(Icons.add),
+              onPressed: () => context.push(
+                '/add',
+                extra: AddRequest(
+                  draft: isRemedy || products.isEmpty
+                      ? ProductDraft(name: name)
+                      : ProductDraft.copyOf(products.first),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: products.isEmpty && combinations.isEmpty
           ? const Center(child: Text('No products'))
           : ListView(
@@ -187,26 +206,6 @@ class RemedyScreen extends ConsumerWidget {
                     ],
                   ),
                 ],
-                const SizedBox(height: PasSpacing.generous),
-                if (!ref.watch(viewOnlyProvider))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PasSpacing.page,
-                    ),
-                    child: MainButton.icon(
-                      key: const ValueKey('add-to-remedy'),
-                      icon: Icons.add,
-                      label: 'Add',
-                      onPressed: () => context.push(
-                        '/add',
-                        extra: AddRequest(
-                          draft: isRemedy || products.isEmpty
-                              ? ProductDraft(name: name)
-                              : ProductDraft.copyOf(products.first),
-                        ),
-                      ),
-                    ),
-                  ),
                 // Gone from the inventory for good: every product of it.
                 // Combinations that hold it stay.
                 if (!ref.watch(viewOnlyProvider) && products.isNotEmpty) ...[
