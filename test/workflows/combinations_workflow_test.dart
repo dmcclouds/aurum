@@ -153,10 +153,53 @@ void main() {
     ]);
     await app.launch(tester);
 
-    expect(find.text('Combination · 2 remedies · Heel'), findsOneWidget);
+    // Remedies lists single remedies; the combination is under
+    // Combinations at the end, with its badge, each remedy counted once.
+    final combinations = find.byKey(const ValueKey('section-combinations'));
+    await reveal(tester, combinations);
+    expect(
+      find.descendant(of: combinations, matching: find.text('COMBO')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: combinations,
+        matching: find.text('Heel · 2 remedies'),
+      ),
+      findsOneWidget,
+    );
+    // Each remedy in it has a card: its own bottles filled, the potency
+    // only in the combination outlined with a diamond.
+    final arnica = find.byKey(const ValueKey('remedy-Arnica montana'));
+    await reveal(tester, arnica);
+    expect(
+      find.descendant(of: arnica, matching: find.text('30C')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: arnica, matching: find.text('6C ◆')),
+      findsOneWidget,
+    );
+    final belladonna0 = find.byKey(const ValueKey('remedy-Belladonna'));
+    await reveal(tester, belladonna0);
+    expect(
+      find.descendant(of: belladonna0, matching: find.text('4X ◆')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: belladonna0, matching: find.textContaining('×')),
+      findsNothing,
+      reason: 'no bottles of its own, so no count',
+    );
 
-    await tapAndSettle(tester, find.text('Arnica montana'));
-    expect(find.byKey(const ValueKey('also-in')), findsOneWidget);
+    // Its page: the combination under the potency it holds it at.
+    await tapAndSettle(tester, arnica);
+    final sixC = find.byKey(const ValueKey('potency-6C'));
+    expect(
+      find.descendant(of: sixC, matching: find.text('in a combination')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('also-in')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('also-in-c')));
 
     final belladonna = find.byKey(const ValueKey('ingredient-Belladonna'));

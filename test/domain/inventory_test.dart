@@ -212,6 +212,51 @@ void main() {
     expect(group.quantity, 6);
   });
 
+  test('Remedies: single remedies only, each with the combinations that '
+      'contain it; combinations and other products listed on their own', () {
+    final t = DateTime.utc(2026);
+    Product make(
+      String id,
+      ProductKind kind,
+      String name, [
+      List<Ingredient> ingredients = const [],
+    ]) => Product(
+      id: id,
+      kind: kind,
+      name: name,
+      ingredients: ingredients,
+      places: const [Stock()],
+      createdAt: t,
+      updatedAt: t,
+    );
+    final combo = make('c', ProductKind.combination, 'Mix', [
+      Ingredient(name: 'arnica montana', potency: Potency.tryParse('6C')),
+      Ingredient(name: 'Arnica montana', potency: Potency.tryParse('30C')),
+      const Ingredient(name: 'Hypericum'),
+    ]);
+    final index = remedyIndex([
+      make(
+        'a',
+        ProductKind.single,
+        'Arnica montana',
+      ).copyWith(potency: () => Potency.tryParse('30C')),
+      combo,
+      make('v', ProductKind.other, 'Fish oil'),
+    ]);
+    expect(index.remedies.map((g) => g.name), ['Arnica montana', 'Hypericum']);
+    expect(index.combinations, [combo]);
+    expect(index.others.map((p) => p.id), ['v']);
+    final arnica = index.remedies.first;
+    expect(arnica.quantity, 1);
+    expect(arnica.combinations, [combo]);
+    // 30C is a bottle of its own, so only 6C is in the combination alone.
+    expect(arnica.inCombinationsOnly, [Potency.tryParse('6C')]);
+    // Held only in a combination that gives no potency.
+    final hypericum = index.remedies.last;
+    expect(hypericum.quantity, 0);
+    expect(hypericum.inCombinationsOnly, [null]);
+  });
+
   test('a To Buy entry is met by a single remedy at its potency, or by '
       'a combination or other product of its name when it gives none', () {
     final t = DateTime.utc(2026);

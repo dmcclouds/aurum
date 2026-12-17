@@ -371,3 +371,9 @@ of its own.
       to Inventory; Undo puts them back, also on the other device.
 - [ ] A protocol listing "Vitamin D3" (owned as an Other product) shows it as on hand, with no
       3X potency; a To Buy entry for it comes off the list when it is received.
+- [ ] Inventory › Remedies: no combination or Other product cards among the remedies; they are
+      under Combinations and Other products at the end (A–Z index skips them). A remedy held
+      only in a combination has a card with no count. A potency only in a combination is an
+      outlined gold pill with ◆; one you also have a bottle of is the usual grey pill.
+- [ ] Its page: a combination sits under the potency it holds the remedy at ("6C ◆ in a
+      combination" when you have no bottle of 6C); one with no potency is under Also in.

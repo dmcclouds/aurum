@@ -1,21 +1,24 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
+import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
+import '../common/widgets.dart';
+import '../product/quick_actions.dart';
 
 /// One card per remedy, with a chip for each potency, lowest first; a
 /// potency with none left is marked out. Tapping a card opens the remedy's page.
 /// From [indexFrom] remedies on, an A–Z index down the right edge jumps to
 /// a letter, as in Contacts.
-class RemedyList extends StatefulWidget {
+class RemedyList extends ConsumerStatefulWidget {
   const RemedyList({required this.products, this.header, super.key});
 
   final List<Product> products;
@@ -27,10 +30,10 @@ class RemedyList extends StatefulWidget {
   static const indexFrom = 30;
 
   @override
-  State<RemedyList> createState() => _RemedyListState();
+  ConsumerState<RemedyList> createState() => _RemedyListState();
 }
 
-class _RemedyListState extends State<RemedyList> {
+class _RemedyListState extends ConsumerState<RemedyList> {
   final _scroll = ScrollController();
   final _keys = <String, GlobalKey>{};
   String? _current;
@@ -72,7 +75,14 @@ class _RemedyListState extends State<RemedyList> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = groupByRemedy(widget.products);
+    final index = remedyIndex(widget.products);
+    final groups = index.remedies;
+    // Combinations and other products after the remedies, each on its own.
+    final sections = [
+      if (index.combinations.isNotEmpty)
+        ('Combinations', 'combinations', index.combinations),
+      if (index.others.isNotEmpty) ('Other products', 'others', index.others),
+    ];
     final header = widget.header;
     final extra = header == null ? 0 : 1;
     final letters = groups.length < RemedyList.indexFrom
@@ -84,9 +94,19 @@ class _RemedyListState extends State<RemedyList> {
       key: const ValueKey('remedy-list'),
       controller: _scroll,
       padding: const EdgeInsets.only(bottom: PasSpacing.section),
-      itemCount: groups.length + extra,
+      itemCount: groups.length + extra + sections.length,
       itemBuilder: (context, index) {
         if (index < extra) return header!;
+        if (index >= groups.length + extra) {
+          final (title, key, products) =
+              sections[index - groups.length - extra];
+          return _ProductSection(
+            key: ValueKey('section-$key'),
+            title: title,
+            products: products,
+            indexed: letters.isNotEmpty,
+          );
+        }
         final group = groups[index - extra];
         return Padding(
           key: _keyFor(group.name),
@@ -207,14 +227,21 @@ class RemedyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    // Potencies of single remedies only: a combination sharing this name
-    // has its own ingredient potencies, which are not bottles of it.
-    final singles = group.products
-        .where((p) => p.kind == ProductKind.single)
-        .toList();
-    final pills = singles.isEmpty
-        ? const <MapEntry<Potency, int>>[]
-        : RemedyGroup(group.name, singles).potencyCounts.entries.toList();
+    // Bottles of the remedy, filled; potencies only inside a combination,
+    // outlined with a diamond: they are not bottles of it.
+    final held = group.potencyCounts;
+    final inCombinations = group.inCombinationsOnly;
+    final pills =
+        [
+          for (final MapEntry(key: potency, value: count) in held.entries)
+            (potency, count, false),
+          for (final potency in inCombinations) (potency, 0, true),
+        ]..sort((a, b) {
+          final (pa, pb) = (a.$1, b.$1);
+          if (pa == null) return pb == null ? 0 : 1;
+          if (pb == null) return -1;
+          return pa.compareTo(pb);
+        });
 
     // With no potency to show, say what it is instead: "Hyland's · Mother
     // tincture · 30 ml", or how many kinds when they differ.
@@ -222,21 +249,7 @@ class RemedyCard extends StatelessWidget {
       for (final p in group.products)
         if (p.detailLine.isNotEmpty) p.detailLine,
     };
-    // A combination says so, with how many remedies are in it.
-    final combination = group.products.firstWhereOrNull(
-      (p) => p.kind == ProductKind.combination,
-    );
-    final remedyCount = combination?.ingredients.map((i) => i.name).toSet();
-    final summary = combination != null
-        ? [
-            'Combination',
-            if (remedyCount!.isNotEmpty)
-              remedyCount.length == 1
-                  ? '1 remedy'
-                  : '${remedyCount.length} remedies',
-            ?combination.maker,
-          ].join(' · ')
-        : details.length == 1
+    final summary = details.length == 1
         ? details.first
         : '${group.products.length} kinds';
 
@@ -256,13 +269,15 @@ class RemedyCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                '${group.quantity}',
-                semanticsLabel: productsLabel(group.quantity),
-                style: PasTypography.bodySmall.copyWith(
-                  color: colors.conclusionText,
+              // None of its own (only in combinations): no count.
+              if (group.quantity > 0)
+                Text(
+                  '${group.quantity}',
+                  semanticsLabel: productsLabel(group.quantity),
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
+                  ),
                 ),
-              ),
               Icon(Icons.chevron_right, color: colors.conclusionText),
             ],
           ),
@@ -272,11 +287,15 @@ class RemedyCard extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: [
-                for (final MapEntry(key: potency, value: count) in pills)
-                  PotencyPill(potency: potency, count: count),
+                for (final (potency, count, inCombination) in pills)
+                  PotencyPill(
+                    potency: potency,
+                    count: count,
+                    inCombination: inCombination,
+                  ),
               ],
             ),
-          ] else if (details.isNotEmpty || combination != null) ...[
+          ] else if (details.isNotEmpty) ...[
             const SizedBox(height: PasSpacing.tight),
             Text(
               summary,
@@ -295,34 +314,54 @@ class RemedyCard extends StatelessWidget {
 String productsLabel(int count) => count == 1 ? '1 product' : '$count products';
 
 class PotencyPill extends StatelessWidget {
-  const PotencyPill({required this.potency, required this.count, super.key});
+  const PotencyPill({
+    required this.potency,
+    required this.count,
+    this.inCombination = false,
+    super.key,
+  });
 
-  /// Every potency looks the same: the label says which.
-  final Potency potency;
+  /// Every potency looks the same: the label says which. Null only for a
+  /// combination that gives none.
+  final Potency? potency;
+
+  /// Held only inside a combination: outlined in gold, with a diamond.
+  final bool inCombination;
 
   /// How many; 0 marks it out, with a dot.
   final int count;
   @override
   Widget build(BuildContext context) {
     final aurum = context.aurum;
-    final out = count == 0;
+    final out = count == 0 && !inCombination;
     // Mother tincture is written Ø, as in the materia medica.
-    final label = potency.label;
-    final isTincture = potency.scale == PotencyScale.motherTincture;
+    final label = potency?.label;
+    final isTincture = potency?.scale == PotencyScale.motherTincture;
     final shown = isTincture ? 'Ø' : label;
-    final ink = aurum.potencyInk;
-    final tint = aurum.potencyTint;
+    final ink = inCombination
+        ? context.pasColors.primaryAction
+        : aurum.potencyInk;
+    final text = inCombination
+        ? [?shown, '◆'].join(' ')
+        : count > 1
+        ? '$shown ×$count'
+        : shown!;
     return Semantics(
       label: [
-        if (isTincture) 'Mother tincture' else label,
+        if (isTincture) 'Mother tincture' else ?label,
         if (out) 'out',
         if (count > 1) '$count',
+        if (inCombination) 'in a combination',
       ].join(', '),
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: EdgeInsets.symmetric(
+          horizontal: inCombination ? 8.5 : 10,
+          vertical: inCombination ? 3.5 : 5,
+        ),
         decoration: BoxDecoration(
-          color: tint,
+          color: inCombination ? null : aurum.potencyTint,
+          border: inCombination ? Border.all(color: ink, width: 1.5) : null,
           borderRadius: PasRadius.pillRadius,
         ),
         child: Row(
@@ -341,7 +380,7 @@ class PotencyPill extends StatelessWidget {
               const SizedBox(width: 5),
             ],
             Text(
-              count > 1 ? '$shown ×$count' : shown,
+              text,
               style: PasTypography.label.copyWith(
                 color: ink,
                 fontWeight: FontWeight.w700,
@@ -350,6 +389,60 @@ class PotencyPill extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Combinations, or other products, after the remedies: a row for each,
+/// with its badge, opening the product.
+class _ProductSection extends ConsumerWidget {
+  const _ProductSection({
+    required this.title,
+    required this.products,
+    required this.indexed,
+    super.key,
+  });
+
+  final String title;
+  final List<Product> products;
+
+  /// The letters run down the right: leave them room.
+  final bool indexed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    final tree = ref.watch(locationTreeProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(title),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            PasSpacing.page,
+            0,
+            indexed ? PasSpacing.page + 14 : PasSpacing.page,
+            PasSpacing.compact,
+          ),
+          child: PasCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (i, product) in products.indexed) ...[
+                  if (i > 0) Divider(height: 1, color: colors.divider),
+                  ProductRow(
+                    key: ValueKey('product-${product.id}'),
+                    product: product,
+                    locations: tree,
+                    onTap: () => context.push('/product/${product.id}'),
+                    onLongPress: () => showProductMenu(context, ref, product),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

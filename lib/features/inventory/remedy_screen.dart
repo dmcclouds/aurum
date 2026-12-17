@@ -28,14 +28,27 @@ class RemedyScreen extends ConsumerWidget {
     final tree = ref.watch(locationTreeProvider);
     final products = all.where((p) => p.name == name).toList();
     // Combinations with this remedy among their ingredients.
-    final alsoIn = [
+    final combinations = [
       for (final p in all)
         if (p.kind == ProductKind.combination &&
             p.name != name &&
-            p.ingredients.any((i) => i.name == name))
+            p.ingredients.any((i) => sameRemedyName(i.name, name)))
           p,
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    final group = RemedyGroup(name, products);
+    final group = RemedyGroup(name, products, combinations: combinations);
+    // Each under the potency it holds this remedy at; one that gives none,
+    // under Also in.
+    final comboBy = <Potency, List<Product>>{};
+    final alsoIn = <Product>[];
+    for (final combination in combinations) {
+      final potencies = {
+        for (final i in group.ingredientsOf(combination)) ?i.potency,
+      };
+      if (potencies.isEmpty) alsoIn.add(combination);
+      for (final potency in potencies) {
+        comboBy.putIfAbsent(potency, () => []).add(combination);
+      }
+    }
     final isRemedy = products.any((p) => p.kind == ProductKind.single);
 
     // Lowest potency first; products with none last, under no heading when
@@ -44,7 +57,7 @@ class RemedyScreen extends ConsumerWidget {
     for (final product in products) {
       byPotency.putIfAbsent(product.potency, () => []).add(product);
     }
-    final keys = byPotency.keys.toList()
+    final keys = {...byPotency.keys, ...comboBy.keys}.toList()
       ..sort((a, b) {
         if (a == null) return b == null ? 0 : 1;
         if (b == null) return -1;
@@ -61,7 +74,7 @@ class RemedyScreen extends ConsumerWidget {
     // Nothing left here (its last product was deleted from the page on top):
     // back to the list as soon as this page is in front again, rather than
     // an empty page.
-    final empty = loaded.hasValue && products.isEmpty && alsoIn.isEmpty;
+    final empty = loaded.hasValue && products.isEmpty && combinations.isEmpty;
     if (empty && (ModalRoute.of(context)?.isCurrent ?? false)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted &&
@@ -75,7 +88,7 @@ class RemedyScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(),
-      body: products.isEmpty && alsoIn.isEmpty
+      body: products.isEmpty && combinations.isEmpty
           ? const Center(child: Text('No products'))
           : ListView(
               key: const ValueKey('remedy-screen'),
@@ -115,7 +128,8 @@ class RemedyScreen extends ConsumerWidget {
                     _PotencyHeading(
                       key: ValueKey('potency-${potency.label}'),
                       potency: potency,
-                      count: _count(byPotency[potency]!),
+                      count: _count(byPotency[potency] ?? const []),
+                      combinations: comboBy[potency]?.length ?? 0,
                     )
                   else if (headed)
                     const SectionLabel(
@@ -133,7 +147,8 @@ class RemedyScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           for (final (i, product)
-                              in byPotency[potency]!.indexed) ...[
+                              in (byPotency[potency] ?? const <Product>[])
+                                  .indexed) ...[
                             if (i > 0)
                               Divider(height: 1, color: colors.divider),
                             ProductRow(
@@ -141,6 +156,23 @@ class RemedyScreen extends ConsumerWidget {
                               product: product,
                               locations: tree,
                               underRemedy: true,
+                              onTap: () =>
+                                  context.push('/product/${product.id}'),
+                              onLongPress: () =>
+                                  showProductMenu(context, ref, product),
+                            ),
+                          ],
+                          // Combinations holding it at this potency, after
+                          // its own bottles, with their COMBO badge.
+                          for (final (i, product)
+                              in (comboBy[potency] ?? const <Product>[])
+                                  .indexed) ...[
+                            if (i > 0 || byPotency[potency] != null)
+                              Divider(height: 1, color: colors.divider),
+                            ProductRow(
+                              key: ValueKey('also-in-${product.id}'),
+                              product: product,
+                              locations: tree,
                               onTap: () =>
                                   context.push('/product/${product.id}'),
                               onLongPress: () =>
@@ -271,11 +303,21 @@ class _PotencyHeading extends StatelessWidget {
   const _PotencyHeading({
     required this.potency,
     required this.count,
+    this.combinations = 0,
     super.key,
   });
 
   final Potency potency;
+
+  /// Bottles of the remedy itself at this potency.
   final int count;
+
+  /// Combinations holding it at this potency.
+  final int combinations;
+
+  /// Only in combinations: "in a combination", "in 2 combinations".
+  String get _inCombinations =>
+      combinations == 1 ? 'in a combination' : 'in $combinations combinations';
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -288,14 +330,29 @@ class _PotencyHeading extends StatelessWidget {
     child: Semantics(
       header: true,
       container: true,
-      label: count > 1
-          ? '${potency.label}, ${productsLabel(count)}'
-          : potency.label,
+      label: [
+        potency.label,
+        if (count > 1) productsLabel(count),
+        if (count == 0) _inCombinations,
+      ].join(', '),
       excludeSemantics: true,
       child: Row(
         children: [
-          KindBadge(kind: ProductKind.single, potency: potency, large: true),
-          if (count > 1) ...[
+          KindBadge(
+            kind: ProductKind.single,
+            potency: potency,
+            large: true,
+            inCombination: count == 0,
+          ),
+          if (count == 0) ...[
+            const SizedBox(width: PasSpacing.compact),
+            Text(
+              _inCombinations,
+              style: PasTypography.bodyLarge.copyWith(
+                color: context.pasColors.conclusionText,
+              ),
+            ),
+          ] else if (count > 1) ...[
             const SizedBox(width: PasSpacing.compact),
             Text(
               productsLabel(count),

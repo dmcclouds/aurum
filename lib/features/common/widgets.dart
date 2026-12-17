@@ -72,11 +72,13 @@ class ProductRow extends StatelessWidget {
     final details = [
       if (product.detailLine.isNotEmpty && !leadsWithDetails)
         product.detailLine,
+      // Each remedy once, however many potencies of it.
       if (product.kind == ProductKind.combination &&
           product.ingredients.isNotEmpty)
-        product.ingredients.length == 1
-            ? '1 remedy'
-            : '${product.ingredients.length} remedies',
+        switch (product.remedyNames.toSet().length) {
+          1 => '1 remedy',
+          final n => '$n remedies',
+        },
     ].join(' · ');
 
     return InkWell(
@@ -214,6 +216,7 @@ class KindBadge extends StatelessWidget {
     required this.kind,
     this.potency,
     this.large = false,
+    this.inCombination = false,
     super.key,
   });
 
@@ -221,12 +224,20 @@ class KindBadge extends StatelessWidget {
   final Potency? potency;
   final bool large;
 
+  /// A potency held only inside a combination: outlined in gold, with a
+  /// diamond, as on the Remedies view.
+  final bool inCombination;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final aurum = context.aurum;
     final tincture = potency?.scale == PotencyScale.motherTincture;
     final (String? text, String spoken) = switch (kind) {
+      ProductKind.single when potency != null && inCombination => (
+        '${tincture ? 'Ø' : potency!.label} ◆',
+        '${tincture ? 'Mother tincture' : potency!.label}, in a combination',
+      ),
       ProductKind.single when potency != null => (
         tincture ? 'Ø' : potency!.label,
         tincture ? 'Mother tincture' : potency!.label,
@@ -235,8 +246,9 @@ class KindBadge extends StatelessWidget {
       ProductKind.combination => ('COMBO', 'Combination'),
       ProductKind.other => (null, 'Other product'),
     };
-    final outlined = kind != ProductKind.single;
+    final outlined = kind != ProductKind.single || inCombination;
     final ink = switch (kind) {
+      ProductKind.single when inCombination => colors.primaryAction,
       ProductKind.single => aurum.potencyInk,
       ProductKind.combination => colors.primaryAction,
       ProductKind.other => colors.conclusionText,

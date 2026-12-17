@@ -304,12 +304,18 @@ int byName(Product a, Product b) {
   return a.id.compareTo(b.id);
 }
 
-/// One remedy and everything held of it, for the grouped view.
+/// One remedy and everything held of it, for the grouped view: its own
+/// bottles, and the combinations that contain it.
 class RemedyGroup {
-  RemedyGroup(this.name, this.products);
+  RemedyGroup(this.name, this.products, {this.combinations = const []});
 
   final String name;
+
+  /// Bottles of the remedy itself.
   final List<Product> products;
+
+  /// Combinations with this remedy among their ingredients.
+  final List<Product> combinations;
 
   /// Each potency held, with how many bottles of it (each product's
   /// quantity), lowest potency first.
@@ -324,18 +330,94 @@ class RemedyGroup {
     return {for (final potency in ordered) potency: counts[potency]!};
   }
 
+  /// Potencies of this remedy found only inside combinations, lowest first.
+  /// A combination that gives none adds null, shown only when nothing else
+  /// is.
+  List<Potency?> get inCombinationsOnly {
+    final held = potencyCounts.keys.toSet();
+    final found = <Potency>{};
+    var unstated = false;
+    for (final combination in combinations) {
+      for (final ingredient in ingredientsOf(combination)) {
+        final potency = ingredient.potency;
+        if (potency == null) {
+          unstated = true;
+        } else if (!held.contains(potency)) {
+          found.add(potency);
+        }
+      }
+    }
+    final ordered = found.toList()..sort();
+    return [...ordered, if (unstated && ordered.isEmpty && held.isEmpty) null];
+  }
+
+  /// This remedy's ingredients in [combination].
+  Iterable<Ingredient> ingredientsOf(Product combination) =>
+      combination.ingredients.where((i) => sameRemedyName(i.name, name));
+
   /// Every bottle of this remedy.
   int get quantity => products.fold(0, (sum, p) => sum + p.quantity);
 }
 
-/// Groups single remedies by remedy name; combinations and other products
-/// each stand as their own group under their own name.
-List<RemedyGroup> groupByRemedy(List<Product> products) {
-  final groups = <String, List<Product>>{};
+/// Whether two remedy names are the same remedy, case aside.
+bool sameRemedyName(String a, String b) =>
+    a.trim().toLowerCase() == b.trim().toLowerCase();
+
+/// The Remedies view: single remedies by name, each with the combinations
+/// that contain it (a remedy held only in combinations too); then the
+/// combinations, and other products, each on their own.
+typedef RemedyIndex = ({
+  List<RemedyGroup> remedies,
+  List<Product> combinations,
+  List<Product> others,
+});
+
+RemedyIndex remedyIndex(List<Product> products) {
+  int byName(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
+  final singles = <String, List<Product>>{};
+  final names = <String, String>{};
+  final combinations = <Product>[];
+  final others = <Product>[];
   for (final product in products) {
-    groups.putIfAbsent(product.name, () => []).add(product);
+    switch (product.kind) {
+      case ProductKind.single:
+        final key = product.name.trim().toLowerCase();
+        names.putIfAbsent(key, () => product.name);
+        singles.putIfAbsent(key, () => []).add(product);
+      case ProductKind.combination:
+        combinations.add(product);
+      case ProductKind.other:
+        others.add(product);
+    }
   }
-  final names = groups.keys.toList()
-    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-  return [for (final name in names) RemedyGroup(name, groups[name]!)];
+  final inCombinations = <String, List<Product>>{};
+  for (final combination in combinations) {
+    for (final ingredient in combination.ingredients) {
+      final key = ingredient.name.trim().toLowerCase();
+      if (key.isEmpty) continue;
+      names.putIfAbsent(key, () => ingredient.name);
+      final list = inCombinations.putIfAbsent(key, () => []);
+      if (!list.contains(combination)) list.add(combination);
+    }
+  }
+  final keys = names.keys.toList()
+    ..sort((a, b) => byName(names[a]!, names[b]!));
+  return (
+    remedies: [
+      for (final key in keys)
+        RemedyGroup(
+          names[key]!,
+          singles[key] ?? const [],
+          combinations: [...?inCombinations[key]]
+            ..sort((a, b) => byName(a.name, b.name)),
+        ),
+    ],
+    combinations: combinations..sort((a, b) => byName(a.name, b.name)),
+    others: others..sort((a, b) => byName(a.name, b.name)),
+  );
 }
+
+/// The single remedies of [products], for the grouped view: see
+/// [remedyIndex].
+List<RemedyGroup> groupByRemedy(List<Product> products) =>
+    remedyIndex(products).remedies;

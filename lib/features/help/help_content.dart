@@ -60,7 +60,11 @@ const helpSections = <HelpSection>[
     'Check them against your label.',
     'Where a label gives one remedy at several potencies, type them '
         'together: 4X, 10X, 30X.',
-    'A remedy page lists the combinations it is also in, under Also in.',
+    'Remedies lists single remedies. A potency you have only in a '
+        'combination shows outlined with a diamond (6C ◆), and the '
+        'combinations themselves are at the end, under Combinations.',
+    'A remedy page lists each combination under the potency it holds the '
+        'remedy at; one that gives no potency is under Also in.',
   ]),
   HelpSection('Potencies', [
     'Remedies, at the top of the Inventory tab, shows each remedy once with '
