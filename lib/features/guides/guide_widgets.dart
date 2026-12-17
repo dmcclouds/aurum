@@ -402,11 +402,23 @@ class OrDivider extends StatelessWidget {
   }
 }
 
-/// What an ending is called: its title, else "Chest cold protocols", else
-/// its first remedies, else "A note".
-String endingName(GuideEnding e) {
+/// What an ending is called: its title, else "Chest cold protocols" (or
+/// "Croup, Chest cold" for more than one condition, with [protocols] to
+/// name those chosen one by one), else its first remedies, else "A note".
+String endingName(GuideEnding e, [List<Protocol> protocols = const []]) {
   if (e.title case final title?) return title;
-  if (e.condition case final c?) return '$c protocols';
+  if (e.leadsToProtocols) {
+    final names = [
+      for (final (c, _) in endingSections(e, protocols))
+        if (c.isNotEmpty) c,
+    ];
+    final shown = names.isNotEmpty ? names : [?e.olderCondition];
+    return switch (shown) {
+      [] => 'Protocols',
+      [final one] => '$one protocols',
+      _ => shown.join(', '),
+    };
+  }
   final names = [for (final r in e.remedies) r.label];
   if (names.isNotEmpty) {
     return names.length > 2 ? '${names.take(2).join(', ')}…' : names.join(', ');

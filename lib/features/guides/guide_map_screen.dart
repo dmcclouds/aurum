@@ -4,6 +4,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../domain/guide.dart';
+import '../../domain/protocol.dart';
 import 'guide_widgets.dart';
 
 /// A whole guide at a glance, to check it: each question with its answers
@@ -34,6 +35,7 @@ class GuideMapScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(title: const Text('Map')));
     }
     final shown = <String>{};
+    final protocols = ref.watch(protocolsProvider).value ?? const <Protocol>[];
     Widget tree(String? id) {
       if (id == null) {
         return const _Box(
@@ -94,12 +96,12 @@ class GuideMapScreen extends ConsumerWidget {
           ],
         ),
         final GuideEnding e => _Box(
-          text: e.condition != null
-              ? 'Protocols: ${e.condition}'
+          text: e.leadsToProtocols
+              ? 'Protocols: ${endingName(e.copyWith(title: () => null), protocols)}'
               : e.remedies.isEmpty
               ? (e.note ?? 'A note')
               : e.remedies.map((r) => r.label).join(' · '),
-          kind: e.condition != null
+          kind: e.leadsToProtocols
               ? MapKind.protocols
               : e.remedies.isEmpty
               ? MapKind.note

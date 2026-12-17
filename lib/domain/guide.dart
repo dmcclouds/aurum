@@ -125,14 +125,20 @@ class Guide {
     return 1 + most;
   }
 
+  /// The conditions its endings open whole, each once.
   List<String> get linkedConditions {
     final seen = <String>{};
     return [
       for (final ending in endings)
-        if (ending.condition case final String c)
+        for (final c in ending.conditions)
           if (seen.add(c.toLowerCase())) c,
     ];
   }
+
+  /// The protocols its endings open one by one, each once.
+  Set<String> get linkedProtocolIds => {
+    for (final ending in endings) ...ending.protocolIds,
+  };
 
   /// Where [nodeId] is reached from: each (question, answer index) whose
   /// answer leads to it. One for a question; one or more for an ending.
@@ -440,8 +446,9 @@ class GuideEnding extends GuideNode {
   const GuideEnding({
     required String id,
     this.title,
-    this.condition,
+    this.conditions = const [],
     this.protocolIds = const [],
+    this.olderCondition,
     this.groups = const [],
     this.note,
   }) : super(id);
@@ -449,19 +456,23 @@ class GuideEnding extends GuideNode {
   /// "Croupy cough".
   final String? title;
 
-  /// The condition whose protocols it opens ("Chest cold"): all of them,
-  /// kept current, so the protocols stay the one place they are written.
-  final String? condition;
+  /// Conditions whose protocols it opens, all of them, kept current: one
+  /// added later is opened too. "Chest cold".
+  final List<String> conditions;
 
-  /// The protocols of [condition] it opens, by id, in order: only these.
-  /// Empty opens all of them, kept current, as before there was a choice.
+  /// Protocols it opens by id, chosen one by one, from any condition.
   final List<String> protocolIds;
+
+  /// The one condition the previous version (which knew only one, and
+  /// opened all of its protocols) opens: the first of [conditions], else
+  /// that of the first protocol chosen. Kept only for writing.
+  final String? olderCondition;
   final List<ProtocolLine> groups;
 
   /// For the whole ending: "Steam in the bathroom helps either way."
   final String? note;
 
-  bool get leadsToProtocols => condition != null;
+  bool get leadsToProtocols => conditions.isNotEmpty || protocolIds.isNotEmpty;
 
   /// Every remedy, each once.
   List<StepRemedy> get remedies {
@@ -477,15 +488,19 @@ class GuideEnding extends GuideNode {
   GuideEnding copyWith({
     String? id,
     String? Function()? title,
-    String? Function()? condition,
+    List<String>? conditions,
     List<String>? protocolIds,
+    String? Function()? olderCondition,
     List<ProtocolLine>? groups,
     String? Function()? note,
   }) => GuideEnding(
     id: id ?? this.id,
     title: title == null ? this.title : title(),
-    condition: condition == null ? this.condition : condition(),
+    conditions: conditions ?? this.conditions,
     protocolIds: protocolIds ?? this.protocolIds,
+    olderCondition: olderCondition == null
+        ? this.olderCondition
+        : olderCondition(),
     groups: groups ?? this.groups,
     note: note == null ? this.note : note(),
   );
@@ -495,22 +510,32 @@ class GuideEnding extends GuideNode {
     'type': 'ending',
     'id': id,
     'title': title,
-    'condition': condition,
-    // Only when some are chosen: an older version reads none, and opens
-    // all of the condition's, as it always did.
-    if (condition != null && protocolIds.isNotEmpty) 'protocols': protocolIds,
+    // What the previous version reads: one condition, all its protocols.
+    'condition': leadsToProtocols
+        ? (conditions.firstOrNull ?? olderCondition)
+        : null,
+    if (leadsToProtocols) ...{
+      'conditions': conditions,
+      'protocols': protocolIds,
+    },
     'groups': [for (final g in groups) g.toJson()],
     'note': note,
   };
 
   static GuideEnding fromJson(String id, Map<String, Object?> json) {
     final condition = _text(json['condition']);
+    // Written before more than one condition: that one, all of it.
+    final newer = json['conditions'] is List;
+    final conditions = newer ? _strings(json['conditions']) : [?condition];
+    final protocolIds = newer ? _strings(json['protocols']) : const <String>[];
+    final protocols = conditions.isNotEmpty || protocolIds.isNotEmpty;
     return GuideEnding(
       id: id,
       title: _text(json['title']),
-      condition: condition,
-      protocolIds: condition == null ? const [] : _strings(json['protocols']),
-      groups: condition != null
+      conditions: conditions,
+      protocolIds: protocolIds,
+      olderCondition: newer && protocols ? condition : null,
+      groups: protocols
           ? const []
           : [for (final g in _maps(json['groups'])) ProtocolLine.fromJson(g)],
       note: _text(json['note']),
@@ -531,16 +556,41 @@ List<Protocol> protocolsForCondition(
   ];
 }
 
-/// The protocols [ending] opens: the ones chosen, in their order; all of
-/// its condition's when none are chosen, or when none chosen are here (a
-/// guide shared without them, or each deleted since).
-List<Protocol> endingProtocols(GuideEnding ending, Iterable<Protocol> all) {
-  final condition = ending.condition;
-  if (condition == null) return const [];
-  final byId = {for (final p in all) p.id: p};
-  final chosen = [for (final id in ending.protocolIds) ?byId[id]];
-  return chosen.isNotEmpty ? chosen : protocolsForCondition(condition, all);
+/// Whether [ending] opens [p]: chosen, or of a condition it opens whole.
+bool endingOpens(GuideEnding ending, Protocol p) {
+  if (ending.protocolIds.contains(p.id)) return true;
+  final whole = {for (final c in ending.conditions) c.trim().toLowerCase()};
+  return p.conditions.any((c) => whole.contains(c.trim().toLowerCase()));
 }
+
+/// The protocols [ending] opens, from [all], under their conditions: each
+/// condition once, A to Z, its protocols in the order of [all], each
+/// protocol once (under the first of its conditions the ending opens
+/// whole, else its first). A condition opened whole with none yet is
+/// there, empty.
+List<(String condition, List<Protocol> protocols)> endingSections(
+  GuideEnding ending,
+  Iterable<Protocol> all,
+) {
+  final whole = {for (final c in ending.conditions) c.trim().toLowerCase(): c};
+  final named = <String, String>{...whole};
+  final under = <String, List<Protocol>>{for (final k in whole.keys) k: []};
+  for (final p in all) {
+    if (!endingOpens(ending, p)) continue;
+    final keys = [for (final c in p.conditions) c.trim().toLowerCase()];
+    final key =
+        keys.where(whole.containsKey).firstOrNull ?? keys.firstOrNull ?? '';
+    named.putIfAbsent(key, () => key.isEmpty ? '' : p.conditions.first);
+    (under[key] ??= []).add(p);
+  }
+  final keys = under.keys.toList()..sort();
+  return [for (final k in keys) (named[k]!, under[k]!)];
+}
+
+/// The protocols [ending] opens, in [endingSections] order.
+List<Protocol> endingProtocols(GuideEnding ending, Iterable<Protocol> all) => [
+  for (final (_, protocols) in endingSections(ending, all)) ...protocols,
+];
 
 String? _text(Object? value) {
   if (value is! String) return null;

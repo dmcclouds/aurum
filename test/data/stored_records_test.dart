@@ -160,8 +160,9 @@ void main() {
     expect(one.toJson().containsKey('multiLine'), isFalse);
   });
 
-  test('a guide ending stored before protocols could be chosen opens all of '
-      "its condition's; one with some chosen writes them only then", () {
+  test('a guide ending stored with one condition opens all of its '
+      'protocols; one with several conditions and single protocols writes '
+      'a condition the previous version opens', () {
     final t = DateTime.utc(2026, 12, 17);
     Protocol p(String id, String condition) => Protocol(
       id: id,
@@ -171,7 +172,7 @@ void main() {
       updatedAt: t,
     );
     final all = [p('a', 'Croup'), p('b', 'Croup'), p('c', 'Fever')];
-    // As an earlier version stored it: no 'protocols'.
+    // As an earlier version stored it: one condition, nothing more.
     final old =
         GuideNode.fromJson({
               'type': 'ending',
@@ -180,24 +181,31 @@ void main() {
               'groups': <Object>[],
             })!
             as GuideEnding;
+    expect(old.conditions, ['Croup']);
     expect(old.protocolIds, isEmpty);
     expect(endingProtocols(old, all).map((x) => x.id), ['a', 'b']);
-    expect(old.toJson().containsKey('protocols'), isFalse);
+    // Saved again, the previous version still reads it the same.
+    expect(old.toJson()['condition'], 'Croup');
 
-    final chosen = old.copyWith(protocolIds: ['b']);
-    expect(chosen.toJson()['protocols'], ['b']);
-    final read = GuideNode.fromJson(chosen.toJson())! as GuideEnding;
-    expect(read.protocolIds, ['b']);
-    expect(endingProtocols(read, all).map((x) => x.id), ['b']);
-    // Chosen ones not here (shared without them, or deleted): all of the
-    // condition's, rather than nothing.
-    expect(
-      endingProtocols(
-        old.copyWith(protocolIds: ['gone']),
-        all,
-      ).map((x) => x.id),
-      ['a', 'b'],
+    final mixed = old.copyWith(
+      conditions: const [],
+      protocolIds: ['c', 'a'],
+      olderCondition: () => 'Fever',
     );
+    final json = mixed.toJson();
+    expect(json['condition'], 'Fever');
+    final read = GuideNode.fromJson(json)! as GuideEnding;
+    expect(read.conditions, isEmpty);
+    expect(read.protocolIds, ['c', 'a']);
+    expect(read.olderCondition, 'Fever');
+    expect(endingSections(read, all).map((s) => s.$1), ['Croup', 'Fever']);
+
+    // A remedies ending stays one.
+    final remedies =
+        GuideNode.fromJson({'type': 'ending', 'id': 'r', 'groups': <Object>[]})!
+            as GuideEnding;
+    expect(remedies.leadsToProtocols, isFalse);
+    expect(remedies.toJson().containsKey('conditions'), isFalse);
   });
 
   test('a potency the new version writes reads in the way the older one '

@@ -343,10 +343,10 @@ const helpSections = <HelpSection>[
         'any part to go back to it.',
     'Remedies can be in groups, as alternatives (+ Or instead…). Taken, '
         'How often, + If…, + Later… and + Notes work as in a protocol.',
-    'Ending with protocols opens every protocol for that condition, so '
-        'changing a protocol changes what the guide leads to. To open only '
-        'some, turn off All protocols and tap the ones to keep. Use the note '
-        'to say which to start with.',
+    'Ending with protocols lists every protocol under its condition. Tick '
+        'a condition to open all of its protocols, new ones too, or tick '
+        'single protocols, from any condition. Changing a protocol changes '
+        'what the guide leads to. Use the note to say which to start with.',
     'Two answers can share an ending: ⋯ › Same ending as… Changing it '
         'changes it for both. Unlink gives one its own copy. Copy from… '
         'starts from a copy of a question (with all that follows it) or an '

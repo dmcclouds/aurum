@@ -135,7 +135,8 @@ String sharedFileName(
 }
 
 /// What to send for a choice of [protocols] and [guides]: each guide
-/// brings, from [all], the protocols of each condition it opens, so it
+/// brings, from [all], the protocols it opens (those chosen, and all of
+/// each condition it opens whole), so it
 /// leads somewhere on the other phone too. Each protocol once.
 SharedItems sharedSelection({
   required List<Protocol> protocols,
@@ -146,7 +147,10 @@ SharedItems sharedSelection({
     for (final g in guides)
       for (final c in g.linkedConditions) c.toLowerCase(),
   };
-  final chosen = {for (final p in protocols) p.id};
+  final chosen = {
+    for (final p in protocols) p.id,
+    for (final g in guides) ...g.linkedProtocolIds,
+  };
   return (
     protocols: [
       for (final p in all)

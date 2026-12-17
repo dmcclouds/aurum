@@ -163,7 +163,7 @@ void main() {
       g = g.addAfter(
         'night',
         1,
-        const GuideEnding(id: 'cold', condition: 'Chest cold', note: 'Lee'),
+        const GuideEnding(id: 'cold', conditions: ['Chest cold'], note: 'Lee'),
       );
       expect(g.linkedConditions, ['Chest cold']);
       expect((g.node('cold')! as GuideEnding).leadsToProtocols, isTrue);
@@ -243,7 +243,7 @@ void main() {
         .addAfter(
           'night',
           1,
-          const GuideEnding(id: 'cold', condition: 'Chest cold'),
+          const GuideEnding(id: 'cold', conditions: ['Chest cold']),
         )
         .copyWith(tags: ['winter'], favorite: true);
     final p = protocol('p', 'Chest cold', [
@@ -276,5 +276,50 @@ void main() {
     expect(canAddGuide(currentCount: 0, unlocked: false), isTrue);
     expect(canAddGuide(currentCount: 1, unlocked: false), isFalse);
     expect(canAddGuide(currentCount: 9, unlocked: true), isTrue);
+  });
+
+  test('an ending shows each protocol once, under a condition it opens '
+      'whole; sharing the guide sends what it opens', () {
+    final t = DateTime.utc(2026, 12, 17);
+    Protocol p(String id, List<String> conditions) => Protocol(
+      id: id,
+      conditions: conditions,
+      lines: const [],
+      createdAt: t,
+      updatedAt: t,
+    );
+    final all = [
+      p('both', ['Croup', 'Chest cold']),
+      p('cold', ['Chest cold']),
+      p('fever', ['Fever']),
+      p('other', ['Earache']),
+    ];
+    const ending = GuideEnding(
+      id: 'e',
+      conditions: ['Chest cold'],
+      protocolIds: ['fever', 'both'],
+    );
+    final sections = endingSections(ending, all);
+    expect(sections.map((s) => s.$1), ['Chest cold', 'Fever']);
+    expect(sections.first.$2.map((x) => x.id), ['both', 'cold']);
+    expect(endingProtocols(ending, all).map((x) => x.id), [
+      'both',
+      'cold',
+      'fever',
+    ]);
+
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Cough',
+      newId: () => 'q',
+      now: t,
+      question: 'Barking?',
+    ).addAfter('q', 0, ending);
+    final sent = sharedSelection(
+      protocols: const [],
+      guides: [guide],
+      all: all,
+    );
+    expect(sent.protocols.map((x) => x.id), ['both', 'cold', 'fever']);
   });
 }

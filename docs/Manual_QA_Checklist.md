@@ -404,12 +404,18 @@ of its own.
 - [ ] An ending with protocols shows each as a card (plum header with its source and shape, its
       first remedies with ✓ ⇄ +, "+ If … · Later …", Open protocol ›); tapping opens it. A
       multi-line one says "1st line shown".
-- [ ] Editor: Protocols | Remedies is the iOS segmented control. With 2+ protocols for the
-      condition, All protocols for X is on; turning it off ticks every one; untick some; the
-      last cannot be unticked. Save; running shows only those. A new protocol for the condition
-      shows only while All is on.
-- [ ] A guide with chosen protocols, shared to a phone that already had an identical protocol
-      (so it was not imported), shows all of the condition's protocols there.
+- [ ] Editor: Protocols | Remedies is the iOS segmented control. Protocols opens the picker:
+      every condition as a card (plum header). Tick a condition: "All · new ones too". Open
+      another (tap its name) and tick one protocol: "1 of 3" with –. Unused conditions stay
+      folded. Search narrows to matching conditions and protocols. Another condition… adds one
+      with no protocols yet. Done is off until something is chosen.
+- [ ] Back in the editor and when running: the chosen protocols as cards, under a heading for
+      each condition when there is more than one; the ending is named "Croup, Chest cold"
+      unless it has a title. A protocol added later to a condition ticked whole shows too.
+- [ ] Share a guide that opens single protocols from two conditions: the other phone gets
+      those protocols and shows the same cards.
+- [ ] With a phone on the previous version syncing: the ending opens all of one condition
+      (the first ticked whole, else that of the first protocol chosen).
 
 ## iOS controls
 

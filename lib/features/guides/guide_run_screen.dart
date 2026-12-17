@@ -9,9 +9,9 @@ import '../../domain/guide.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../common/widgets.dart';
-import '../protocols/protocol_preview_card.dart';
 import '../protocols/protocol_sharing.dart';
 import 'guide_widgets.dart';
+import 'protocol_picker.dart';
 
 /// Runs a guide: one question at a time, the author's answers as big
 /// buttons, the answers so far above (tap one to go back to it), and where
@@ -270,10 +270,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
   Widget _ending(Guide guide, GuideEnding e) {
     final colors = context.pasColors;
     final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final protocols = endingProtocols(
-      e,
-      ref.watch(protocolsProvider).value ?? const <Protocol>[],
-    );
+    final all = ref.watch(protocolsProvider).value ?? const <Protocol>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -301,7 +298,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             PasSpacing.standard,
           ),
           child: Text(
-            endingName(e),
+            endingName(e, all),
             key: const ValueKey('guide-ending-title'),
             style: PasTypography.title.copyWith(
               color: colors.evidenceText,
@@ -309,22 +306,6 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             ),
           ),
         ),
-        if (e.condition case final condition? when protocols.isEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PasSpacing.page,
-              0,
-              PasSpacing.page,
-              PasSpacing.standard,
-            ),
-            child: Text(
-              'No protocols for $condition yet',
-              style: PasTypography.bodyStandard.copyWith(
-                color: colors.conclusionText,
-              ),
-            ),
-          ),
-        ],
         for (final (i, group) in e.groups.indexed) ...[
           if (i > 0) const OrDivider(),
           GuideGroupView(groupKey: ValueKey('guide-group-$i'), group: group),
@@ -346,29 +327,16 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             ],
           ),
         ],
-        // Each protocol as a card of its own: what it holds and whether
-        // you have it, before opening it.
-        if (protocols.isNotEmpty)
-          Column(
+        // Each protocol as a card of its own, under its condition: what
+        // it holds and whether you have it, before opening it.
+        if (e.leadsToProtocols)
+          EndingProtocolCards(
             key: const ValueKey('guide-protocols'),
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final p in protocols)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PasSpacing.page,
-                    PasSpacing.standard,
-                    PasSpacing.page,
-                    0,
-                  ),
-                  child: ProtocolPreviewCard(
-                    key: ValueKey('guide-protocol-${p.id}'),
-                    protocol: p,
-                    products: products,
-                    onTap: () => context.push('/protocol/${p.id}'),
-                  ),
-                ),
-            ],
+            ending: e,
+            protocols: all,
+            products: products,
+            keyPrefix: 'guide-protocol',
+            onOpen: (p) => context.push('/protocol/${p.id}'),
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -455,10 +423,6 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
     }
   }
 }
-
-/// The protocols for [condition] (one of their conditions, any case).
-List<Protocol> protocolsFor(String condition, Iterable<Protocol> protocols) =>
-    protocolsForCondition(condition, protocols);
 
 class _AnswerButton extends StatelessWidget {
   const _AnswerButton({

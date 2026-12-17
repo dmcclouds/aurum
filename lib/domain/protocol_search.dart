@@ -86,7 +86,7 @@ List<String> guideWords(Guide g) => wordsOf(
     ],
     for (final e in g.endings) ...[
       ?e.title,
-      ?e.condition,
+      ...e.conditions,
       ?e.note,
       for (final line in e.groups) ...[
         ?line.note,

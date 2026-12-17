@@ -3,6 +3,7 @@ import 'package:aurum/application/guide_service.dart';
 import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/protocol_share.dart';
 import 'package:aurum/features/guides/guide_widgets.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -128,7 +129,7 @@ void main() {
     // The guide's chesty ending opens the protocols for Croup.
     await app.repo.saveGuide(
       coughGuide().withNode(
-        const GuideEnding(id: 'chesty', condition: 'Croup'),
+        const GuideEnding(id: 'chesty', conditions: ['Croup']),
       ),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
@@ -298,7 +299,7 @@ void main() {
           0,
           const GuideEnding(
             id: 'e',
-            condition: 'Chest cold',
+            conditions: ['Chest cold'],
             note: 'Start with Banerji.',
           ),
         );
@@ -328,15 +329,116 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('an ending can open only the protocols chosen; in the editor, '
-      'All protocols off ticks which', (tester) async {
+  testWidgets('an ending opens protocols chosen from any condition: a '
+      'condition whole, or single ones, each under its condition', (
+    tester,
+  ) async {
     final app = await launchWithProtocols(
       tester,
       pro: true,
       protocols: [
-        protocol('a', 'Chest cold', [
-          ['Ant tart 30C'],
+        protocol('a', 'Croup', [
+          ['Aconite 30C'],
         ], name: 'Banerji'),
+        protocol('b', 'Chest cold', [
+          ['Bryonia 30C'],
+        ], name: 'Kent'),
+        protocol('c', 'Chest cold', [
+          ['Phosphorus 30C'],
+        ], name: 'Boericke'),
+        protocol('d', 'Fever', [
+          ['Belladonna 30C'],
+        ], name: 'Clarke'),
+      ],
+    );
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Cough',
+      newId: () => 'q',
+      now: DateTime.utc(2026, 12, 17),
+      question: 'Barking?',
+    );
+    await app.repo.saveGuide(guide);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('follow-protocols')));
+
+    // Nothing chosen yet: Done waits.
+    TextButton done() =>
+        tester.widget<TextButton>(find.byKey(const ValueKey('picker-done')));
+    expect(done().onPressed, isNull);
+    // Croup whole; from Chest cold, Boericke alone.
+    await tapAndSettle(tester, find.byKey(const ValueKey('picker-tick-Croup')));
+    expect(find.text('All · new ones too'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('picker-open-Chest cold')),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('picker-protocol-c')));
+    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.text('2 chosen, from 2 conditions'), findsOneWidget);
+    // Search narrows to what matches.
+    await tester.enterText(find.byType(CupertinoSearchTextField), 'clarke');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('picker-protocol-d')), findsOneWidget);
+    expect(find.byKey(const ValueKey('picker-condition-Croup')), findsNothing);
+    await tester.enterText(find.byType(CupertinoSearchTextField), '');
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byKey(const ValueKey('picker-done')));
+
+    // The editor shows the cards under their conditions.
+    expect(find.text('Chest cold, Croup'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ending-protocol-a')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+
+    final saved = (await app.repo.guide('g'))!.endings.single;
+    expect(saved.conditions, ['Croup']);
+    expect(saved.protocolIds, ['c']);
+    // The previous version opens all of Croup.
+    expect(saved.toJson()['condition'], 'Croup');
+
+    await tapAndSettle(tester, find.text('Yes'));
+    expect(
+      find.byKey(const ValueKey('guide-protocol-heading-Chest cold')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('guide-protocol-heading-Croup')),
+      findsOneWidget,
+    );
+    for (final id in ['a', 'c']) {
+      await reveal(tester, find.byKey(ValueKey('guide-protocol-$id')));
+      expect(find.byKey(ValueKey('guide-protocol-$id')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('guide-protocol-b')), findsNothing);
+    expect(find.byKey(const ValueKey('guide-protocol-d')), findsNothing);
+
+    // A new Croup protocol is opened too; a new Chest cold one is not.
+    await app.repo.saveProtocol(
+      protocol('e', 'Croup', [
+        ['Spongia 30C'],
+      ], name: 'Hering'),
+    );
+    await app.repo.saveProtocol(
+      protocol('f', 'Chest cold', [
+        ['Hepar sulph 30C'],
+      ], name: 'Allen'),
+    );
+    await tester.pumpAndSettle();
+    await reveal(tester, find.byKey(const ValueKey('guide-protocol-e')));
+    expect(find.byKey(const ValueKey('guide-protocol-e')), findsOneWidget);
+    expect(find.byKey(const ValueKey('guide-protocol-f')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('in the picker, unticking one protocol of a condition chosen '
+      'whole keeps the others', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      pro: true,
+      protocols: [
         protocol('b', 'Chest cold', [
           ['Bryonia 30C'],
         ], name: 'Kent'),
@@ -349,42 +451,24 @@ void main() {
       id: 'g',
       title: 'Cold',
       newId: () => 'q',
-      now: DateTime.utc(2026, 12, 16),
+      now: DateTime.utc(2026, 12, 17),
       question: 'On the chest?',
-    ).addAfter('q', 0, const GuideEnding(id: 'e', condition: 'Chest cold'));
+    ).addAfter('q', 0, const GuideEnding(id: 'e', conditions: ['Chest cold']));
     await app.repo.saveGuide(guide);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
-    // A progress bar while a question shows.
-    expect(find.byKey(const ValueKey('guide-progress')), findsOneWidget);
-    await tapAndSettle(tester, find.text('Yes'));
-    expect(find.byKey(const ValueKey('guide-progress')), findsNothing);
-    // None chosen: all three.
-    for (final id in ['a', 'b', 'c']) {
-      await reveal(tester, find.byKey(ValueKey('guide-protocol-$id')));
-      expect(find.byKey(ValueKey('guide-protocol-$id')), findsOneWidget);
-    }
-
-    // In the editor: turn All off (every one ticked), untick Kent.
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
     await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
-    final allSwitch = find.byKey(const ValueKey('ending-all-protocols'));
-    await reveal(tester, allSwitch);
-    await tapAndSettle(tester, allSwitch);
-    await reveal(tester, find.byKey(const ValueKey('ending-protocol-b')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('ending-protocol-b')));
-    // The last one stays: unticking it says so.
-    await tapAndSettle(tester, find.byKey(const ValueKey('ending-protocol-a')));
-    await reveal(tester, find.byKey(const ValueKey('ending-protocol-c')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('ending-protocol-c')));
-    expect(find.text('Keep one, or turn on All.'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('ending-protocols')));
+    expect(find.text('All · new ones too'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('picker-protocol-b')));
+    expect(find.text('1 of 2'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('picker-done')));
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
-
-    final saved = (await app.repo.guide('g'))!.node('e')! as GuideEnding;
+    final saved = (await app.repo.guide('g'))!.endings.single;
+    expect(saved.conditions, isEmpty);
     expect(saved.protocolIds, ['c']);
-    expect(find.byKey(const ValueKey('guide-protocol-c')), findsOneWidget);
-    expect(find.byKey(const ValueKey('guide-protocol-a')), findsNothing);
-    expect(find.byKey(const ValueKey('guide-protocol-b')), findsNothing);
+    expect(saved.toJson()['condition'], 'Chest cold');
     await app.close(tester);
   }, variant: ios);
 
@@ -549,7 +633,7 @@ void main() {
       newId: () => 'q',
       now: DateTime.utc(2026, 12, 16),
       question: 'On the chest?',
-    ).addAfter('q', 0, const GuideEnding(id: 'e', condition: 'Chest cold'));
+    ).addAfter('q', 0, const GuideEnding(id: 'e', conditions: ['Chest cold']));
     final app = TestApp.create();
     await app.repo.setSetting(protocolsOnKey, 'true');
     (app.services.openedFiles as FakeOpenedFiles).waitAtLaunch(

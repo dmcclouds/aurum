@@ -11,10 +11,10 @@ import '../../domain/protocol.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../protocols/line_editor.dart';
-import '../protocols/protocol_preview_card.dart';
 import 'guide_map_screen.dart';
 import 'guide_run_screen.dart';
 import 'guide_widgets.dart';
+import 'protocol_picker.dart';
 
 /// Makes or changes a guide, as an outline: one question at a time, each
 /// answer saying what follows; tapping an answer goes into it. Nothing is
@@ -589,7 +589,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     final next = a.next == null ? null : draft.node(a.next!);
     final (kindIcon, kindFill) = switch (next) {
       GuideQuestion() => (Icons.help_outline, MapKind.question.fill),
-      final GuideEnding e when e.condition != null => (
+      final GuideEnding e when e.leadsToProtocols => (
         Icons.menu_book_outlined,
         MapKind.protocols.fill,
       ),
@@ -874,9 +874,13 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         _update((g) => g.addAfter(q.id, i, node));
         _goInto(node.id);
       case 'follow-protocols':
-        final condition = await pickCondition(context, ref);
-        if (condition == null || !mounted) return;
-        final node = GuideEnding(id: _newId(), condition: condition);
+        final choice = await pickProtocols(context, protocols: _protocols);
+        if (choice == null || !mounted) return;
+        final node = withProtocols(
+          GuideEnding(id: _newId()),
+          choice,
+          _protocols,
+        );
         _update((g) => g.addAfter(q.id, i, node));
         _goInto(node.id);
       case 'follow-note':
@@ -997,7 +1001,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         if (came == null || !(q.id == came.$1.id && i == came.$2))
           q.answers[i].label,
     ];
-    final protocols = ref.watch(protocolsProvider).value ?? const <Protocol>[];
     final hasRemedies = e.groups.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1056,22 +1059,15 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
             onValueChanged: (value) async {
               if (value == null || value == e.leadsToProtocols) return;
               if (value) {
-                final condition = await pickCondition(context, ref);
-                if (condition == null || !mounted) return;
-                _setGroups(e.id, []);
-                _setEnding(
-                  (n) => n.copyWith(
-                    condition: () => condition,
-                    protocolIds: const [],
-                    groups: const [],
-                    title: () => null,
-                  ),
-                );
+                await _chooseProtocols(e);
               } else {
                 _setGroups(e.id, [LineDraft()]);
                 _setEnding(
-                  (n) =>
-                      n.copyWith(condition: () => null, protocolIds: const []),
+                  (n) => n.copyWith(
+                    conditions: const [],
+                    protocolIds: const [],
+                    olderCondition: () => null,
+                  ),
                 );
                 _syncGroups(e.id);
               }
@@ -1079,47 +1075,46 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
           ),
         ),
         const SizedBox(height: PasSpacing.standard),
-        if (e.condition case final condition?) ...[
+        _field(
+          key: ValueKey('ending-title-${e.id}'),
+          label: 'Title (optional)',
+          initial: e.title ?? '',
+          hint: 'e.g. Croupy cough',
+          onChanged: (v) =>
+              _setEnding((n) => n.copyWith(title: () => _orNull(v))),
+        ),
+        if (e.leadsToProtocols) ...[
+          const SizedBox(height: PasSpacing.standard),
           CardList(
             children: [
               Material(
                 type: MaterialType.transparency,
                 child: ListTile(
-                  key: const ValueKey('ending-condition'),
-                  title: Text(condition),
+                  key: const ValueKey('ending-protocols'),
+                  title: Text(
+                    endingName(e.copyWith(title: () => null), _protocols),
+                  ),
                   subtitle: Text(() {
-                    final n = protocolsFor(condition, protocols).length;
+                    final n = endingProtocols(e, _protocols).length;
                     return n == 0
-                        ? 'No protocols for it yet'
+                        ? 'None yet'
                         : n == 1
                         ? '1 protocol'
                         : '$n protocols';
                   }()),
                   trailing: const Text('Change ›'),
-                  onTap: () async {
-                    final picked = await pickCondition(context, ref);
-                    if (picked == null || !mounted) return;
-                    _setEnding(
-                      (n) => n.copyWith(
-                        condition: () => picked,
-                        protocolIds: const [],
-                      ),
-                    );
-                  },
+                  onTap: () => _chooseProtocols(e),
                 ),
               ),
             ],
           ),
-          ..._protocolChoice(e, condition, protocols),
-        ] else ...[
-          _field(
-            key: ValueKey('ending-title-${e.id}'),
-            label: 'Title (optional)',
-            initial: e.title ?? '',
-            hint: 'e.g. Croupy cough',
-            onChanged: (v) =>
-                _setEnding((n) => n.copyWith(title: () => _orNull(v))),
+          EndingProtocolCards(
+            ending: e,
+            protocols: _protocols,
+            products: ref.watch(productsProvider).value ?? const <Product>[],
+            keyPrefix: 'ending-protocol',
           ),
+        ] else ...[
           for (final (g, draft) in _draftsFor(e).indexed) ...[
             if (g > 0) const OrDivider(),
             Padding(
@@ -1190,95 +1185,20 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     _syncGroups(endingId);
   }
 
-  /// Which of [condition]'s protocols the ending opens: all of them (kept
-  /// current), or the ones ticked. Each as the card the guide shows.
-  List<Widget> _protocolChoice(
-    GuideEnding e,
-    String condition,
-    List<Protocol> protocols,
-  ) {
-    final of = protocolsFor(condition, protocols);
-    if (of.isEmpty) return const [];
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final all = e.protocolIds.isEmpty;
-    final colors = context.pasColors;
-    void toggle(Protocol p) {
-      final ids = [...e.protocolIds];
-      if (ids.contains(p.id)) {
-        if (ids.length == 1) {
-          showMessage(context, 'Keep one, or turn on All.');
-          return;
-        }
-        ids.remove(p.id);
-      } else {
-        // In the condition's order.
-        ids
-          ..add(p.id)
-          ..sort(
-            (a, b) => of
-                .indexWhere((x) => x.id == a)
-                .compareTo(of.indexWhere((x) => x.id == b)),
-          );
-      }
-      _setEnding((n) => n.copyWith(protocolIds: ids));
-    }
+  List<Protocol> get _protocols =>
+      ref.watch(protocolsProvider).value ?? const <Protocol>[];
 
-    return [
-      if (of.length > 1) ...[
-        const SizedBox(height: PasSpacing.standard),
-        CardList(
-          children: [
-            Material(
-              type: MaterialType.transparency,
-              child: SwitchListTile.adaptive(
-                key: const ValueKey('ending-all-protocols'),
-                title: Text('All protocols for $condition'),
-                subtitle: Text(
-                  all
-                      ? 'New ones are included too'
-                      : 'Only the ones ticked below',
-                ),
-                value: all,
-                onChanged: (on) => _setEnding(
-                  (n) => n.copyWith(
-                    protocolIds: on ? const [] : [for (final p in of) p.id],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          PasSpacing.page,
-          PasSpacing.standard,
-          PasSpacing.page,
-          0,
-        ),
-        child: Text(
-          all ? 'The guide shows' : 'Tap to choose',
-          style: PasTypography.bodySmall.copyWith(color: colors.conclusionText),
-        ),
-      ),
-      for (final p in of)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.page,
-            PasSpacing.compact,
-            PasSpacing.page,
-            0,
-          ),
-          child: ProtocolPreviewCard(
-            key: ValueKey('ending-protocol-${p.id}'),
-            protocol: p,
-            products: products,
-            openLabel: null,
-            selected: all ? null : e.protocolIds.contains(p.id),
-            onTap: all ? null : () => toggle(p),
-          ),
-        ),
-    ];
+  /// Asks which protocols [e] opens, and makes it a protocols ending.
+  Future<void> _chooseProtocols(GuideEnding e) async {
+    final choice = await pickProtocols(
+      context,
+      protocols: _protocols,
+      conditions: e.conditions,
+      protocolIds: e.protocolIds,
+    );
+    if (choice == null || !mounted) return;
+    _setGroups(e.id, []);
+    _setEnding((n) => withProtocols(n, choice, _protocols));
   }
 
   Widget _field({
@@ -1306,66 +1226,3 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
 }
 
 String? _orNull(String v) => v.trim().isEmpty ? null : v.trim();
-
-/// Asks which condition's protocols an ending opens: one the user has
-/// protocols for, or another typed.
-Future<String?> pickCondition(BuildContext context, WidgetRef ref) {
-  final protocols = ref.read(protocolsProvider).value ?? const <Protocol>[];
-  final counts = <String, int>{};
-  final shown = <String, String>{};
-  for (final p in protocols) {
-    for (final c in p.conditions) {
-      final key = c.toLowerCase();
-      shown.putIfAbsent(key, () => c);
-      counts[key] = (counts[key] ?? 0) + 1;
-    }
-  }
-  final keys = counts.keys.toList()..sort();
-  return showPasModalSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(PasSpacing.comfortable),
-              child: Text(
-                'Protocols for',
-                style: PasTypography.title.copyWith(
-                  color: context.pasColors.evidenceText,
-                ),
-              ),
-            ),
-            for (final key in keys)
-              ListTile(
-                key: ValueKey('condition-${shown[key]}'),
-                title: Text(shown[key]!),
-                subtitle: Text(
-                  counts[key] == 1 ? '1 protocol' : '${counts[key]} protocols',
-                ),
-                onTap: () => Navigator.pop(context, shown[key]),
-              ),
-            ListTile(
-              key: const ValueKey('condition-other'),
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Another condition…'),
-              onTap: () async {
-                final typed = await askText(
-                  context,
-                  title: 'Protocols for',
-                  hint: 'e.g. Chest cold',
-                  action: 'Done',
-                );
-                if (!context.mounted) return;
-                Navigator.pop(context, _orNull(typed ?? ''));
-              },
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
