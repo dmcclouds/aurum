@@ -187,10 +187,17 @@ of its own.
 - [ ] A remedy page lists the combinations it is in, under Also in.
 - [ ] Korsakovian potencies show as CK (Joette Calabrese kit: 200CK).
 
-## Potency chip colours
+## Colour and layout (light and dark)
 
-- [ ] Chips are coloured by range (Ø, X, below 30C, 30C, 200C, 1M and up, LM) and read clearly in
-      light and dark mode. The out dot stands out on every colour.
+- [ ] Potency chips are all one neutral colour and read clearly in light and dark mode. The out dot
+      stands out on them.
+- [ ] Light mode: white cells on a warm grey ground. Dark mode: dark grey cells on black. Every
+      button, link and the selected tab is gold; nothing else is.
+- [ ] Each tab's title is large, on its own line, and never cut short ("Inventory" in full on the
+      smallest iPhone and with the largest text size).
+- [ ] Section headings are bold, in sentence case.
+- [ ] The tab bar stays on a product, remedy, protocol, guide, tag and Settings page. Tapping the
+      tab you are on goes back to its list. Edit, Add and New open full screen over the tabs.
 
 ## Locations outline
 

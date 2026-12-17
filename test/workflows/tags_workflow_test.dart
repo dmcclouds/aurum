@@ -109,7 +109,7 @@ void main() {
       find.byKey(const ValueKey('protocol-search')),
       'muscle aches',
     );
-    expect(find.text('CLOSE MATCHES'), findsOneWidget);
+    expect(sectionHeading('Close matches'), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-s')), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-f')), findsNothing);
 
@@ -141,7 +141,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.text('CLOSE MATCHES'), findsOneWidget);
+    expect(sectionHeading('Close matches'), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-h')), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-f')), findsNothing);
     await app.close(tester);

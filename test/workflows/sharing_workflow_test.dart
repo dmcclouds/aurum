@@ -203,7 +203,7 @@ void main() {
     await family.invite(tester, SharePermission.readOnly);
     await tapAndSettle(tester, find.byKey(const ValueKey('join')));
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    expect(find.text('FEVER'), findsOneWidget);
+    expect(sectionHeading('Fever'), findsOneWidget);
     expect(find.byKey(const ValueKey('protocols-add-menu')), findsNothing);
 
     // The guide runs; nothing changes it.
@@ -215,7 +215,7 @@ void main() {
     expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-back')));
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-close')));
-    expect(find.text('FEVER'), findsOneWidget);
+    expect(sectionHeading('Fever'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

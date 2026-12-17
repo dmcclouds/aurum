@@ -1,5 +1,4 @@
 import 'package:aurum/app/theme.dart';
-import 'package:aurum/domain/potency.dart';
 import 'package:aurum/features/inventory/remedy_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,7 +15,8 @@ BoxDecoration _decorationOf(WidgetTester tester, Finder pill) =>
         as BoxDecoration;
 
 void main() {
-  testWidgets('potency chips: mother tincture is Ø, a held potency is gold, '
+  testWidgets('potency chips: mother tincture is Ø, every potency is the same '
+      'neutral chip, '
       'and ×N counts every bottle', (tester) async {
     final app = TestApp.create();
     await app.repo.saveProduct(
@@ -39,16 +39,13 @@ void main() {
       of: find.text('Ø'),
       matching: find.byType(PotencyPill),
     );
-    expect(
-      _decorationOf(tester, pill).color,
-      AurumColors.light.bandTint(PotencyBand.tincture),
-    );
+    expect(_decorationOf(tester, pill).color, AurumColors.light.potencyTint);
     expect(tester.getSemantics(pill).label, contains('Mother tincture'));
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('each chip takes its band colour; only one that is out adds a '
-      'dot', (tester) async {
+  testWidgets('chips look alike whatever the potency; only one that is out '
+      'adds a dot', (tester) async {
     final app = TestApp.create();
     await app.repo.saveProduct(
       testProduct('a', 'Sepia', potency: '200C', count: 0),
@@ -59,14 +56,10 @@ void main() {
 
     Finder pill(String label) =>
         find.ancestor(of: find.text(label), matching: find.byType(PotencyPill));
-    for (final (label, band) in [
-      ('200C', PotencyBand.c200),
-      ('30C', PotencyBand.c30),
-      ('1M', PotencyBand.high),
-    ]) {
+    for (final label in ['200C', '30C', '1M']) {
       expect(
         _decorationOf(tester, pill(label)).color,
-        AurumColors.light.bandTint(band),
+        AurumColors.light.potencyTint,
         reason: label,
       );
     }

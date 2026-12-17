@@ -1,52 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
-import '../domain/potency.dart';
-
 /// Aurum's palette, applied through VeraLume's shared theme builder so every
 /// shared widget picks it up.
 ///
-/// The icon's two colours, gold and charcoal. In light mode the accent for
-/// text and buttons is a deep gold-brown: bright gold does not read on
-/// ivory.
+/// The icon's two colours, gold and charcoal. Gold is the one tint for
+/// everything you can tap (buttons, links, the selected tab); in light mode
+/// it is a deep gold-brown, as bright gold does not read on a light ground.
+/// Grouped like iOS: white cells on a warm grey ground (light), dark grey
+/// cells on black (dark), so every field and row reads as tappable.
 /// Real gold, a metallic gradient matching the icon, fills the add button.
-/// Light mode: ivory ground, white cards, near-black ink. Dark mode:
-/// charcoal ground, like the icon's, with gold as the accent. Contrast is checked in
+/// Each tab also has a quiet accent of its own ([AurumColors.protocols],
+/// [AurumColors.guides]…) for small marks, never for controls. Contrast is checked in
 /// test/app/theme_contrast_test.dart.
 ///
 /// The token names are VeraLume's (aiAccent, confidence…); Aurum maps its
 /// own roles onto them. Renaming the shared roles to neutral names is a
 /// recorded follow-up in VeraLume, not done here.
 abstract final class AurumTheme {
-  static const _goldInk = Color(0xFF6A5210);
-  static const _goldDark = Color(0xFFE6C46A);
+  static const _goldInk = Color(0xFF8A6512);
+  static const _goldDark = Color(0xFFE3B65B);
 
   static final PasColorTokens lightTokens = PasColorTokens.light().copyWith(
-    pageGround: const Color(0xFFF6F3EC),
+    pageGround: const Color(0xFFF2F1EE),
     primarySurface: const Color(0xFFFFFFFF),
-    secondarySurface: const Color(0xFFEFEBE1),
+    secondarySurface: const Color(0xFFE9E7E2),
     elevatedSurface: const Color(0xFFFFFFFF),
-    divider: const Color(0xFFE4DED0),
-    evidenceText: const Color(0xFF1E1B16),
-    conclusionText: const Color(0xFF6A6458),
+    divider: const Color(0xFFDDD9D2),
+    evidenceText: const Color(0xFF1C1B19),
+    conclusionText: const Color(0xFF6B675F),
     systemAccent: _goldInk,
-    systemTint: const Color(0xFFF4E8C6),
+    systemTint: const Color(0xFFF6ECD6),
     aiAccent: _goldInk,
-    aiTint: const Color(0xFFF4E8C6),
+    aiTint: const Color(0xFFF6ECD6),
     userAccent: const Color(0xFF6B4A8A),
     userTint: const Color(0xFFEDE5F4),
     primaryAction: _goldInk,
-    secondaryAction: const Color(0xFF6A6458),
+    secondaryAction: const Color(0xFF6B675F),
   );
 
   static final PasColorTokens darkTokens = PasColorTokens.dark().copyWith(
-    pageGround: const Color(0xFF1E1E20),
-    primarySurface: const Color(0xFF1E1E20),
-    secondarySurface: const Color(0xFF2C2C2F),
-    elevatedSurface: const Color(0xFF262628),
-    divider: const Color(0xFF3A3A3D),
-    evidenceText: const Color(0xFFF1ECE2),
-    conclusionText: const Color(0xFFAAA393),
+    pageGround: const Color(0xFF000000),
+    primarySurface: const Color(0xFF1C1C1E),
+    secondarySurface: const Color(0xFF2C2C2E),
+    elevatedSurface: const Color(0xFF1C1C1E),
+    divider: const Color(0xFF38383A),
+    evidenceText: const Color(0xFFF2F1EE),
+    conclusionText: const Color(0xFFA19D95),
     systemAccent: _goldDark,
     systemTint: const Color(0xFF2C2817),
     aiAccent: _goldDark,
@@ -54,7 +54,7 @@ abstract final class AurumTheme {
     userAccent: const Color(0xFFC6A8E0),
     userTint: const Color(0xFF2C2236),
     primaryAction: _goldDark,
-    secondaryAction: const Color(0xFFAAA393),
+    secondaryAction: const Color(0xFFA19D95),
   );
 
   static ThemeData get light => _withAurum(
@@ -88,8 +88,14 @@ class AurumColors extends ThemeExtension<AurumColors> {
     required this.held,
     required this.heldTint,
     required this.onAccent,
-    required this.bandInks,
-    required this.bandTints,
+    required this.potencyInk,
+    required this.potencyTint,
+    required this.places,
+    required this.protocols,
+    required this.guides,
+    required this.toBuy,
+    required this.other,
+    required this.otherTint,
   });
 
   static const light = AurumColors(
@@ -101,28 +107,17 @@ class AurumColors extends ThemeExtension<AurumColors> {
     halfTint: Color(0xFFE2ECF3),
     lowTint: Color(0xFFFAEBD7),
     emptyTint: Color(0xFFF8E1DE),
-    held: Color(0xFF6A5210),
-    heldTint: Color(0xFFF3E6BC),
+    held: Color(0xFF1E5A35),
+    heldTint: Color(0xFFE3F1E7),
     onAccent: Color(0xFFFFFFFF),
-    // Ø, X, low C, 30C, 200C, M+, LM.
-    bandInks: [
-      Color(0xFF2F6B3A),
-      Color(0xFF1F6A6A),
-      Color(0xFF2F5E8E),
-      Color(0xFF6A5210),
-      Color(0xFF6A4A8E),
-      Color(0xFF8E3B2E),
-      Color(0xFF4E5868),
-    ],
-    bandTints: [
-      Color(0xFFE1EEDC),
-      Color(0xFFDCEEEC),
-      Color(0xFFE0E9F4),
-      Color(0xFFF3E6BC),
-      Color(0xFFEDE5F5),
-      Color(0xFFF5E2DC),
-      Color(0xFFE5E8EE),
-    ],
+    potencyInk: Color(0xFF1C1B19),
+    potencyTint: Color(0xFFECEAE5),
+    places: Color(0xFF2E6E74),
+    protocols: Color(0xFF7B3A66),
+    guides: Color(0xFF4B4FA6),
+    toBuy: Color(0xFFB0502A),
+    other: Color(0xFF6E4C00),
+    otherTint: Color(0xFFFFF3D6),
   );
 
   static const dark = AurumColors(
@@ -134,27 +129,17 @@ class AurumColors extends ThemeExtension<AurumColors> {
     halfTint: Color(0xFF172430),
     lowTint: Color(0xFF33240F),
     emptyTint: Color(0xFF361917),
-    held: Color(0xFFE6C46A),
-    heldTint: Color(0xFF2E2914),
+    held: Color(0xFF7AD69A),
+    heldTint: Color(0xFF16301E),
     onAccent: Color(0xFF1E1E20),
-    bandInks: [
-      Color(0xFF8FCB98),
-      Color(0xFF7CCFC8),
-      Color(0xFF94B8E6),
-      Color(0xFFE6C46A),
-      Color(0xFFC4A8E8),
-      Color(0xFFEFA28F),
-      Color(0xFFB3BCCB),
-    ],
-    bandTints: [
-      Color(0xFF1C2B1F),
-      Color(0xFF162B2A),
-      Color(0xFF1A2433),
-      Color(0xFF2E2914),
-      Color(0xFF2A2236),
-      Color(0xFF35201B),
-      Color(0xFF262A31),
-    ],
+    potencyInk: Color(0xFFF2F1EE),
+    potencyTint: Color(0xFF2C2C2E),
+    places: Color(0xFF5EC4CB),
+    protocols: Color(0xFFE596CB),
+    guides: Color(0xFFA5A9FF),
+    toBuy: Color(0xFFF28B5E),
+    other: Color(0xFFF2C14E),
+    otherTint: Color(0xFF3A2E12),
   );
 
   final Color full;
@@ -166,21 +151,29 @@ class AurumColors extends ThemeExtension<AurumColors> {
   final Color lowTint;
   final Color emptyTint;
 
-  /// Held, with no level set: gold, so a potency you have never looks
-  /// empty or unselected.
+  /// A remedy on hand, in the potency asked for: green, always with ✓.
   final Color held;
   final Color heldTint;
 
   /// Text and icons drawn on the accent colour.
   final Color onAccent;
 
-  /// Potency chip colours, one ink and one tint per [PotencyBand], in its
-  /// order. The 30C band is the gold [held] and [heldTint].
-  final List<Color> bandInks;
-  final List<Color> bandTints;
+  /// Potency chips: one neutral colour for every potency. Colour means a
+  /// tab or a status, never a scale; the label says 200C.
+  final Color potencyInk;
+  final Color potencyTint;
 
-  Color bandInk(PotencyBand band) => bandInks[band.index];
-  Color bandTint(PotencyBand band) => bandTints[band.index];
+  /// Each tab's own accent, for small marks (an icon, a dot, a guide
+  /// card), never for buttons: those all use the gold tint.
+  final Color places;
+  final Color protocols;
+  final Color guides;
+  final Color toBuy;
+
+  /// Another potency of a remedy is held, not the one asked for: amber,
+  /// always with ⇄ and the potency held in words.
+  final Color other;
+  final Color otherTint;
 
   /// Metallic gold, the ramp the app icon uses (tool/app_icon.py), for the
   /// add button. The same in both modes: gold is gold.
@@ -221,14 +214,14 @@ class AurumColors extends ThemeExtension<AurumColors> {
       held: mix(held, other.held),
       heldTint: mix(heldTint, other.heldTint),
       onAccent: mix(onAccent, other.onAccent),
-      bandInks: [
-        for (var i = 0; i < bandInks.length; i++)
-          mix(bandInks[i], other.bandInks[i]),
-      ],
-      bandTints: [
-        for (var i = 0; i < bandTints.length; i++)
-          mix(bandTints[i], other.bandTints[i]),
-      ],
+      potencyInk: mix(potencyInk, other.potencyInk),
+      potencyTint: mix(potencyTint, other.potencyTint),
+      places: mix(places, other.places),
+      protocols: mix(protocols, other.protocols),
+      guides: mix(guides, other.guides),
+      toBuy: mix(toBuy, other.toBuy),
+      other: mix(this.other, other.other),
+      otherTint: mix(otherTint, other.otherTint),
     );
   }
 }

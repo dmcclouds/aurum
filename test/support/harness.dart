@@ -6,6 +6,7 @@ import 'package:aurum/app/providers.dart';
 import 'package:aurum/app/services.dart';
 import 'package:aurum/data/inventory_repository.dart';
 import 'package:aurum/features/capture/capture.dart';
+import 'package:aurum/features/common/widgets.dart';
 import 'package:aurum/infrastructure/app_group_summary.dart';
 import 'package:aurum/infrastructure/meaning.dart';
 import 'package:aurum/infrastructure/open_fda_client.dart';
@@ -231,4 +232,10 @@ Future<void> answerNoLocation(WidgetTester tester) async {
 /// its label, then whether it is on hand ("Belladonna 30C, on hand").
 Finder remedyChip(String label, String state) => find.bySemanticsLabel(
   RegExp('^${RegExp.escape(label)}, ${RegExp.escape(state)}'),
+);
+
+/// A section heading on a page, such as a condition on the Protocols tab.
+Finder sectionHeading(String text) => find.descendant(
+  of: find.byType(SectionLabel),
+  matching: find.text(text),
 );

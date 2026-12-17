@@ -145,7 +145,7 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        title: const Text('Locations'),
+        bottom: largeTitle(context, 'Locations'),
         actions: [
           if (!viewOnly) ...[
             TextButton(

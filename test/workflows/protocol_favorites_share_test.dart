@@ -104,7 +104,7 @@ void main() {
 
     expect(find.textContaining('Sent to you as a file'), findsOneWidget);
     expect(find.text('Match your columns'), findsNothing);
-    expect(find.text('1 OF 2 PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('1 of 2 protocols'), findsOneWidget);
     expect(find.textContaining('Already in your Fever'), findsOneWidget);
     expect(find.textContaining('Adds to your Fever'), findsOneWidget);
     await tapAndSettle(
@@ -135,7 +135,7 @@ void main() {
       ]),
     );
     await tester.pumpAndSettle();
-    expect(find.text('1 OF 1 PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('1 of 1 protocols'), findsOneWidget);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('import-protocols-go')),

@@ -61,7 +61,7 @@ void main() {
     expect(await app.repo.setting(protocolsOnKey), isNull);
     expect(find.byKey(const ValueKey('tab-protocols')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    expect(find.text('FEVER'), findsOneWidget);
+    expect(sectionHeading('Fever'), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));

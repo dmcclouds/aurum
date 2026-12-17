@@ -185,7 +185,8 @@ class ProductRow extends StatelessWidget {
   }
 }
 
-/// A plain section heading inside a scrolling page.
+/// A section heading inside a scrolling page: bold and in sentence case,
+/// as in iOS's own apps, so sections stand apart.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key, this.trailing});
 
@@ -203,12 +204,14 @@ class SectionLabel extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Text(
-            text.toUpperCase(),
-            style: PasTypography.caption.copyWith(
-              color: context.pasColors.conclusionText,
-              letterSpacing: 0.8,
-              fontWeight: FontWeight.w600,
+          child: Semantics(
+            header: true,
+            child: Text(
+              text,
+              style: PasTypography.title.copyWith(
+                fontSize: 20,
+                color: context.pasColors.evidenceText,
+              ),
             ),
           ),
         ),
@@ -217,6 +220,35 @@ class SectionLabel extends StatelessWidget {
     ),
   );
 }
+
+/// A tab's large title, on its own line under the bar's buttons, so it is
+/// never cut short (iOS's large title).
+PreferredSizeWidget largeTitle(BuildContext context, String text) =>
+    PreferredSize(
+      preferredSize: const Size.fromHeight(46),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PasSpacing.page,
+            0,
+            PasSpacing.page,
+            PasSpacing.tight,
+          ),
+          child: Semantics(
+            header: true,
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: PasTypography.display.copyWith(
+                color: context.pasColors.evidenceText,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
 
 /// Shows a short message at the bottom of the screen, optionally with Undo.
 /// How long a message stays. Long enough to reach Undo.

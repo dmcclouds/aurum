@@ -30,7 +30,7 @@ class ReorderScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        title: const Text('To Buy'),
+        bottom: largeTitle(context, 'To Buy'),
         actions: [
           if (!empty)
             IconButton(

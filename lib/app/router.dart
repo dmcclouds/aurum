@@ -24,10 +24,124 @@ import '../features/settings/settings_screen.dart';
 import '../features/tags/tag_screen.dart';
 import 'providers.dart';
 
+/// The tab roots, in branch order.
+const _roots = ['/inventory', '/places', '/protocols', '/reorder'];
+
+/// Pages that open inside whichever tab is showing, so the tab bar stays.
+const _details = {'product', 'remedy', 'protocol', 'guide', 'tag', 'settings'};
+
+/// The tab whose stack [state] is in.
+String _root(GoRouterState state) {
+  final first = state.uri.pathSegments.firstOrNull;
+  return _roots.contains('/$first') ? '/$first' : _currentRoot;
+}
+
+/// The tab showing now, kept by the tab bar.
+String _currentRoot = _roots.first;
+
+/// A page's own screens, under each tab: product, remedy, protocol, guide,
+/// tag, settings. A link such as /product/x lands in the current tab.
+/// Editors open on [rootKey], above the tabs, full screen.
+List<RouteBase> _detailRoutes(GlobalKey<NavigatorState> rootKey) => [
+  GoRoute(
+    path: 'protocol/:id',
+    builder: (context, state) =>
+        ProtocolScreen(protocolId: state.pathParameters['id']!),
+    routes: [
+      GoRoute(
+        path: 'edit',
+        redirect: (context, state) => _notViewOnly(
+          '${_root(state)}/protocol/${state.pathParameters['id']}',
+        )(context, state),
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          fullscreenDialog: true,
+          child: ProtocolEditorScreen(protocolId: state.pathParameters['id']),
+        ),
+      ),
+    ],
+  ),
+  GoRoute(
+    path: 'guide/:id',
+    builder: (context, state) =>
+        GuideRunScreen(guideId: state.pathParameters['id']!),
+    routes: [
+      GoRoute(
+        path: 'edit',
+        redirect: (context, state) => _notViewOnly(
+          '${_root(state)}/guide/${state.pathParameters['id']}',
+        )(context, state),
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          fullscreenDialog: true,
+          child: GuideEditorScreen(guideId: state.pathParameters['id']),
+        ),
+      ),
+      GoRoute(
+        path: 'map',
+        builder: (context, state) =>
+            GuideMapScreen(guideId: state.pathParameters['id']),
+      ),
+    ],
+  ),
+  GoRoute(
+    path: 'tag/:tag',
+    builder: (context, state) => TagScreen(tag: state.pathParameters['tag']!),
+  ),
+  GoRoute(
+    path: 'remedy/:name',
+    builder: (context, state) =>
+        RemedyScreen(name: state.pathParameters['name']!),
+  ),
+  GoRoute(
+    path: 'product/:id',
+    builder: (context, state) =>
+        ProductDetailScreen(productId: state.pathParameters['id']!),
+    routes: [
+      GoRoute(
+        path: 'edit',
+        redirect: (context, state) => _notViewOnly(
+          '${_root(state)}/product/${state.pathParameters['id']}',
+        )(context, state),
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => MaterialPage(
+          fullscreenDialog: true,
+          child: ProductFormScreen(productId: state.pathParameters['id']),
+        ),
+      ),
+    ],
+  ),
+  GoRoute(
+    path: 'settings',
+    builder: (context, state) => const SettingsScreen(),
+    routes: [
+      GoRoute(
+        path: 'import',
+        redirect: (context, state) =>
+            _notViewOnly('${_root(state)}/settings')(context, state),
+        builder: (context, state) => const ImportScreen(),
+      ),
+      GoRoute(path: 'help', builder: (context, state) => const HelpScreen()),
+    ],
+  ),
+];
+
 /// Every screen's address. `aurum://app/find?q=Arnica` (VeraLume's "find
 /// this remedy" link) arrives as /find and opens the inventory searched.
-GoRouter buildRouter() => GoRouter(
+GoRouter buildRouter() {
+  final rootKey = GlobalKey<NavigatorState>();
+  _currentRoot = _roots.first;
+  return _buildRouter(rootKey);
+}
+
+GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
+  navigatorKey: rootKey,
   initialLocation: '/inventory',
+  redirect: (context, state) {
+    final segments = state.uri.pathSegments;
+    if (segments.isEmpty || !_details.contains(segments.first)) return null;
+    return '$_currentRoot${state.uri}';
+  },
   routes: [
     GoRoute(
       path: '/find',
@@ -48,6 +162,7 @@ GoRouter buildRouter() => GoRouter(
               path: '/inventory',
               builder: (context, state) =>
                   InventoryScreen(initialQuery: state.uri.queryParameters['q']),
+              routes: _detailRoutes(rootKey),
             ),
           ],
         ),
@@ -57,6 +172,7 @@ GoRouter buildRouter() => GoRouter(
               path: '/places',
               builder: (context, state) => const PlacesScreen(),
               routes: [
+                ..._detailRoutes(rootKey),
                 GoRoute(
                   path: ':id',
                   builder: (context, state) =>
@@ -71,6 +187,7 @@ GoRouter buildRouter() => GoRouter(
             GoRoute(
               path: '/protocols',
               builder: (context, state) => const ProtocolsScreen(),
+              routes: _detailRoutes(rootKey),
             ),
           ],
         ),
@@ -79,6 +196,7 @@ GoRouter buildRouter() => GoRouter(
             GoRoute(
               path: '/reorder',
               builder: (context, state) => const ReorderScreen(),
+              routes: _detailRoutes(rootKey),
             ),
           ],
         ),
@@ -120,89 +238,12 @@ GoRouter buildRouter() => GoRouter(
       ),
     ),
     GoRoute(
-      path: '/protocol/:id',
-      builder: (context, state) =>
-          ProtocolScreen(protocolId: state.pathParameters['id']!),
-      routes: [
-        GoRoute(
-          path: 'edit',
-          redirect: (context, state) => _notViewOnly(
-            '/protocol/${state.pathParameters['id']}',
-          )(context, state),
-          pageBuilder: (context, state) => MaterialPage(
-            fullscreenDialog: true,
-            child: ProtocolEditorScreen(protocolId: state.pathParameters['id']),
-          ),
-        ),
-      ],
-    ),
-    GoRoute(
       path: '/guide-new',
       redirect: _notViewOnly('/protocols'),
       pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
         child: GuideEditorScreen(newTitle: state.uri.queryParameters['title']),
       ),
-    ),
-    GoRoute(
-      path: '/guide/:id',
-      builder: (context, state) =>
-          GuideRunScreen(guideId: state.pathParameters['id']!),
-      routes: [
-        GoRoute(
-          path: 'edit',
-          redirect: (context, state) => _notViewOnly(
-            '/guide/${state.pathParameters['id']}',
-          )(context, state),
-          pageBuilder: (context, state) => MaterialPage(
-            fullscreenDialog: true,
-            child: GuideEditorScreen(guideId: state.pathParameters['id']),
-          ),
-        ),
-        GoRoute(
-          path: 'map',
-          builder: (context, state) =>
-              GuideMapScreen(guideId: state.pathParameters['id']),
-        ),
-      ],
-    ),
-    GoRoute(
-      path: '/tag/:tag',
-      builder: (context, state) => TagScreen(tag: state.pathParameters['tag']!),
-    ),
-    GoRoute(
-      path: '/remedy/:name',
-      builder: (context, state) =>
-          RemedyScreen(name: state.pathParameters['name']!),
-    ),
-    GoRoute(
-      path: '/product/:id',
-      builder: (context, state) =>
-          ProductDetailScreen(productId: state.pathParameters['id']!),
-      routes: [
-        GoRoute(
-          path: 'edit',
-          redirect: (context, state) => _notViewOnly(
-            '/product/${state.pathParameters['id']}',
-          )(context, state),
-          pageBuilder: (context, state) => MaterialPage(
-            fullscreenDialog: true,
-            child: ProductFormScreen(productId: state.pathParameters['id']),
-          ),
-        ),
-      ],
-    ),
-    GoRoute(
-      path: '/settings',
-      builder: (context, state) => const SettingsScreen(),
-      routes: [
-        GoRoute(
-          path: 'import',
-          redirect: _notViewOnly('/settings'),
-          builder: (context, state) => const ImportScreen(),
-        ),
-        GoRoute(path: 'help', builder: (context, state) => const HelpScreen()),
-      ],
     ),
   ],
 );
@@ -233,6 +274,7 @@ class _TabShell extends ConsumerWidget {
     final protocolsOn = ref.watch(protocolsOnProvider).value ?? false;
     final shown = [0, 1, if (protocolsOn) 2, 3];
     final selected = shown.indexOf(shell.currentIndex);
+    _currentRoot = _roots[shell.currentIndex];
     final destinations = {
       0: const NavigationDestination(
         key: ValueKey('tab-inventory'),
@@ -274,19 +316,57 @@ class _TabShell extends ConsumerWidget {
       // shows, so they covered it. An empty space of the same size here
       // makes a message float above the button instead of over it.
       floatingActionButton: shell.currentIndex >= 2 ? null : const _FabSpace(),
-      bottomNavigationBar: NavigationBar(
-        // A tab that was turned off while open shows Inventory selected.
-        selectedIndex: selected < 0 ? 0 : selected,
-        backgroundColor: colors.elevatedSurface,
-        indicatorColor: colors.systemTint,
-        onDestinationSelected: (index) {
-          final branch = shown[index];
-          shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
-        },
-        destinations: [for (final branch in shown) destinations[branch]!],
+      // iOS's tab bar: a hairline above, labels always shown, and the
+      // selected tab in the gold tint with no pill behind it.
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.divider, width: 0.5)),
+        ),
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            height: 60,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            iconTheme: WidgetStateProperty.resolveWith(
+              (states) => IconThemeData(
+                size: 26,
+                color: states.contains(WidgetState.selected)
+                    ? colors.primaryAction
+                    : colors.conclusionText,
+              ),
+            ),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (states) => PasTypography.caption.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: states.contains(WidgetState.selected)
+                    ? colors.primaryAction
+                    : colors.conclusionText,
+              ),
+            ),
+          ),
+          child: _bar(colors, selected, shown, destinations),
+        ),
       ),
     );
   }
+
+  Widget _bar(
+    PasColorTokens colors,
+    int selected,
+    List<int> shown,
+    Map<int, NavigationDestination> destinations,
+  ) => NavigationBar(
+    // A tab that was turned off while open shows Inventory selected.
+    selectedIndex: selected < 0 ? 0 : selected,
+    backgroundColor: colors.elevatedSurface,
+    indicatorColor: Colors.transparent,
+    elevation: 0,
+    onDestinationSelected: (index) {
+      final branch = shown[index];
+      shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+    },
+    destinations: [for (final branch in shown) destinations[branch]!],
+  );
 }
 
 /// Takes up the + button's place without drawing or catching taps.

@@ -221,7 +221,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        title: const Text('Protocols'),
+        bottom: largeTitle(context, 'Protocols'),
         actions: [
           if (!viewOnly)
             IconButton(

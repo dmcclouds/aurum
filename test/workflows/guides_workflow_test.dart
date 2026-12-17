@@ -72,7 +72,7 @@ void main() {
       testProduct('s', 'Spongia tosta', potency: '30C'),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    expect(find.text('GUIDES'), findsOneWidget);
+    expect(sectionHeading('Guides'), findsOneWidget);
     expect(find.text('Cough'), findsOneWidget);
     expect(find.text('2 questions'), findsOneWidget);
 
@@ -294,11 +294,11 @@ void main() {
       'croupy',
     );
     expect(find.byKey(const ValueKey('guide-g')), findsOneWidget);
-    expect(find.text('FEVER'), findsNothing);
+    expect(sectionHeading('Fever'), findsNothing);
     await enter(tester, find.byKey(const ValueKey('protocol-search')), 'bell');
     // Belladonna is in both.
     expect(find.byKey(const ValueKey('guide-g')), findsOneWidget);
-    expect(find.text('FEVER'), findsOneWidget);
+    expect(sectionHeading('Fever'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -323,7 +323,7 @@ void main() {
     expect(find.text('Add the guide Cold?'), findsOneWidget);
     await tapAndSettle(tester, find.text('Add'));
     expect((await app.repo.guides()).single.title, 'Cold');
-    expect(find.text('1 OF 1 PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('1 of 1 protocols'), findsOneWidget);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('import-protocols-go')),

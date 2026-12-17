@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:aurum/app/theme.dart';
-import 'package:aurum/domain/potency.dart';
 import 'package:aurum/features/common/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,49 +91,56 @@ void main() {
         );
       });
 
-      test('a potency held with no level reads on its gold tint, and the '
-          'tint is not the page or a plain surface', () {
+      test('a remedy on hand reads on its green tint, and another potency '
+          'on its amber one; neither tint is the page or a plain surface', () {
         expect(contrast(aurum.held, aurum.heldTint), greaterThanOrEqualTo(aa));
-        expect(aurum.heldTint, isNot(tokens.pageGround));
-        expect(aurum.heldTint, isNot(tokens.secondarySurface));
-        expect(aurum.heldTint, isNot(tokens.primarySurface));
+        expect(
+          contrast(aurum.other, aurum.otherTint),
+          greaterThanOrEqualTo(aa),
+        );
+        expect(
+          contrast(aurum.other, tokens.elevatedSurface),
+          greaterThanOrEqualTo(aa),
+        );
+        for (final tint in [aurum.heldTint, aurum.otherTint]) {
+          expect(tint, isNot(tokens.pageGround));
+          expect(tint, isNot(tokens.secondarySurface));
+          expect(tint, isNot(tokens.primarySurface));
+        }
       });
 
-      test('each potency band reads on its own tint, the 30C band is the '
-          'gold, and no tint is the page or a plain surface', () {
-        expect(aurum.bandInks, hasLength(PotencyBand.values.length));
-        expect(aurum.bandTints, hasLength(PotencyBand.values.length));
-        expect(aurum.bandInk(PotencyBand.c30), aurum.held);
-        expect(aurum.bandTint(PotencyBand.c30), aurum.heldTint);
-        for (final band in PotencyBand.values) {
-          final tint = aurum.bandTint(band);
+      test('potency chips read on their tint, which is not the page or a '
+          'cell, so a chip never looks empty', () {
+        expect(
+          contrast(aurum.potencyInk, aurum.potencyTint),
+          greaterThanOrEqualTo(aa),
+        );
+        expect(aurum.potencyTint, isNot(tokens.pageGround));
+        expect(aurum.potencyTint, isNot(tokens.primarySurface));
+      });
+
+      test('each tab accent reads as text on a cell and on the page', () {
+        for (final accent in [
+          aurum.places,
+          aurum.protocols,
+          aurum.guides,
+          aurum.toBuy,
+        ]) {
           expect(
-            contrast(aurum.bandInk(band), tint),
+            contrast(accent, tokens.elevatedSurface),
             greaterThanOrEqualTo(aa),
-            reason: band.name,
           );
-          expect(tint, isNot(tokens.pageGround), reason: band.name);
-          expect(tint, isNot(tokens.primarySurface), reason: band.name);
-          expect(tint, isNot(tokens.secondarySurface), reason: band.name);
+          expect(contrast(accent, tokens.pageGround), greaterThanOrEqualTo(aa));
         }
-        expect(aurum.bandTints.toSet(), hasLength(PotencyBand.values.length));
       });
 
       test('the Low and Empty dots stand out on every chip', () {
         // Non-text shapes need 3:1 (WCAG 1.4.11).
-        for (final band in PotencyBand.values) {
-          final tint = aurum.bandTint(band);
-          expect(
-            contrast(aurum.low, tint),
-            greaterThanOrEqualTo(3),
-            reason: band.name,
-          );
-          expect(
-            contrast(aurum.empty, tint),
-            greaterThanOrEqualTo(3),
-            reason: band.name,
-          );
-        }
+        expect(contrast(aurum.low, aurum.potencyTint), greaterThanOrEqualTo(3));
+        expect(
+          contrast(aurum.empty, aurum.potencyTint),
+          greaterThanOrEqualTo(3),
+        );
       });
     });
   }

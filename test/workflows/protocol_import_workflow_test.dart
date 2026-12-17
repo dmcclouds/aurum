@@ -46,17 +46,18 @@ void main() {
     final app = await launchWithProtocols(tester);
     await _open(tester, _sheet);
 
-    expect(find.text('3 OF 3 PROTOCOLS'), findsOneWidget);
+    await reveal(tester, sectionHeading('3 of 3 protocols'));
+    expect(sectionHeading('3 of 3 protocols'), findsOneWidget);
     expect(
       find.text('2 potencies are a number alone ("30", "200").'),
       findsOneWidget,
     );
     // Untick Cough.
     await tapAndSettle(tester, find.byKey(const ValueKey('pick-protocol-1')));
-    expect(find.text('2 OF 3 PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('2 of 3 protocols'), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('check-names')));
-    expect(find.text('"BRIONIA" · 1 TIME'), findsOneWidget);
+    expect(sectionHeading('"Brionia" · 1 time'), findsOneWidget);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('name-Brionia-Bryonia alba')),
@@ -97,11 +98,11 @@ void main() {
       'For,Remedy\nFever,Belladonna 30C\nCough,Bryonia 30C\n',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('select-none')));
-    expect(find.text('0 OF 2 PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('0 of 2 protocols'), findsOneWidget);
     final go = find.byKey(const ValueKey('import-protocols-go'));
     expect(tester.widget<MainButton>(go).onPressed, isNull);
     await tapAndSettle(tester, find.byKey(const ValueKey('select-all')));
-    expect(find.text('2 OF 2 PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('2 of 2 protocols'), findsOneWidget);
     await tapAndSettle(tester, go);
     expect(await app.repo.protocols(), hasLength(2));
     await app.close(tester);
@@ -293,7 +294,7 @@ void main() {
     await app.repo.saveProtocol(fever.copyWith(tags: const ['kids']));
 
     await _open(tester, file.replaceFirst('3D', '4D'));
-    expect(find.text('1 OF 2 PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('1 of 2 protocols'), findsOneWidget);
     expect(find.text('already in Aurum'), findsOneWidget);
     expect(find.textContaining('Already in your Cough'), findsOneWidget);
     expect(find.textContaining('Adds to your Fever'), findsOneWidget);
@@ -354,7 +355,7 @@ void main() {
       'Bruises: Arnica 200C 1D',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('paste-next')));
-    expect(find.text('2 OF 2 PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('2 of 2 protocols'), findsOneWidget);
     expect(find.byKey(const ValueKey('columns-summary')), findsNothing);
     await tapAndSettle(
       tester,

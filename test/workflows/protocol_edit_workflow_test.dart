@@ -159,8 +159,8 @@ void main() {
     expect(find.text('Also called Grippe, Influenza'), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton).first);
 
-    expect(find.text('GRIPPE'), findsNothing, reason: 'not a heading');
-    expect(find.text('FLU'), findsOneWidget);
+    expect(sectionHeading('Grippe'), findsNothing, reason: 'not a heading');
+    expect(sectionHeading('Flu'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('protocol-search')),
       'grippe',
@@ -205,7 +205,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('product-p')));
     }
     await reveal(tester, find.byKey(const ValueKey('in-protocol-a')));
-    expect(find.text('IN PROTOCOLS'), findsOneWidget);
+    expect(sectionHeading('In protocols'), findsOneWidget);
     expect(find.byKey(const ValueKey('in-protocol-a')), findsOneWidget);
     expect(find.byKey(const ValueKey('in-protocol-b')), findsOneWidget);
     expect(find.text('Any potency'), findsOneWidget);

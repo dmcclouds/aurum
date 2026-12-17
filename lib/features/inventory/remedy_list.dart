@@ -297,8 +297,7 @@ String productsLabel(int count) => count == 1 ? '1 product' : '$count products';
 class PotencyPill extends StatelessWidget {
   const PotencyPill({required this.potency, required this.count, super.key});
 
-  /// Its colour comes from the potency's band: Ø, X, low C, 30C, 200C,
-  /// M and higher, LM.
+  /// Every potency looks the same: the label says which.
   final Potency potency;
 
   /// How many; 0 marks it out, with a dot.
@@ -311,8 +310,8 @@ class PotencyPill extends StatelessWidget {
     final label = potency.label;
     final isTincture = potency.scale == PotencyScale.motherTincture;
     final shown = isTincture ? 'Ø' : label;
-    final ink = aurum.bandInk(potency.band);
-    final tint = aurum.bandTint(potency.band);
+    final ink = aurum.potencyInk;
+    final tint = aurum.potencyTint;
     return Semantics(
       label: [
         if (isTincture) 'Mother tincture' else label,
@@ -325,7 +324,6 @@ class PotencyPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: tint,
           borderRadius: PasRadius.pillRadius,
-          border: Border.all(color: ink.withValues(alpha: 0.5)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

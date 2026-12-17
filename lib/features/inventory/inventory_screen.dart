@@ -124,7 +124,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ],
             )
           : AppBar(
-              title: const Text('Inventory'),
+              bottom: largeTitle(context, 'Inventory'),
               // Settings at the leading edge and Add at the trailing one,
               // as iOS apps do, in place of a floating button.
               leading: IconButton(

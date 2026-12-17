@@ -101,6 +101,27 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a product page keeps the tab bar; tapping the tab goes back; '
+      'Edit opens over the tabs', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('a', 'Sepia', potency: '30C'));
+    await app.launch(tester);
+    await showProducts(tester);
+
+    await tapAndSettle(tester, find.text('Sepia 30C'));
+    expect(find.byKey(const ValueKey('delete')), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit')));
+    expect(find.byType(NavigationBar).hitTestable(), findsNothing);
+    await tapAndSettle(tester, find.text('Cancel'));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
+    expect(find.byKey(const ValueKey('delete')), findsNothing);
+    expect(find.text('Sepia 30C'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a VeraLume "find" link opens the inventory searched', (
     tester,
   ) async {
