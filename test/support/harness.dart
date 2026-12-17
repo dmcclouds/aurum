@@ -9,6 +9,7 @@ import 'package:aurum/domain/protocol_share.dart';
 import 'package:aurum/features/capture/capture.dart';
 import 'package:aurum/features/common/widgets.dart';
 import 'package:aurum/features/protocols/protocol_sharing.dart';
+import 'package:aurum/features/protocols/step_cards.dart';
 import 'package:aurum/infrastructure/app_group_summary.dart';
 import 'package:aurum/infrastructure/meaning.dart';
 import 'package:aurum/infrastructure/open_fda_client.dart';
@@ -260,3 +261,15 @@ Finder productRow(String title) => find.byWidgetPredicate(
 /// A potency's heading on a remedy's page ("30C"), with its badge.
 Finder potencyHeading(String potency) =>
     find.byKey(ValueKey('potency-$potency'));
+
+/// A remedy's row on the protocol page, by its label ("Belladonna 30C").
+Finder remedyOnPage(String label) => find.byWidgetPredicate(
+  (w) => w is StepRemedyLine && w.check.remedy.label == label,
+  description: 'remedy row "$label"',
+);
+
+/// A step's card header on the protocol page: "Remedies", "If pain".
+Finder stepTitle(String text) => find.byWidgetPredicate(
+  (w) => w is Text && w.key == const ValueKey('step-title') && w.data == text,
+  description: 'step title "$text"',
+);

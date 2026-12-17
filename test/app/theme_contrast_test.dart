@@ -126,6 +126,36 @@ void main() {
         }
       });
 
+      test('protocol page cards: each header reads on its band, each status '
+          'on a card', () {
+        for (final (ink, band) in [
+          (aurum.protocols, aurum.protocolsTint),
+          (aurum.other, aurum.otherTint),
+          (aurum.half, aurum.halfTint),
+        ]) {
+          expect(contrast(ink, band), greaterThanOrEqualTo(aa));
+        }
+        for (final ink in [
+          aurum.held,
+          aurum.other,
+          tokens.conclusionText,
+          aurum.half,
+        ]) {
+          expect(
+            contrast(ink, tokens.primarySurface),
+            greaterThanOrEqualTo(aa),
+          );
+        }
+        // Each band stands apart from the card under it.
+        for (final band in [
+          aurum.protocolsTint,
+          aurum.otherTint,
+          aurum.halfTint,
+        ]) {
+          expect(band, isNot(tokens.primarySurface));
+        }
+      });
+
       test('potency chips read on their tint, which is not the page or a '
           'cell, so a chip never looks empty', () {
         expect(

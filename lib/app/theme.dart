@@ -92,6 +92,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
     required this.potencyTint,
     required this.places,
     required this.protocols,
+    required this.protocolsTint,
     required this.guides,
     required this.toBuy,
     required this.other,
@@ -114,6 +115,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
     potencyTint: Color(0xFFECEAE5),
     places: Color(0xFF2E6E74),
     protocols: Color(0xFF7B3A66),
+    protocolsTint: Color(0xFFF4E9F0),
     guides: Color(0xFF4B4FA6),
     toBuy: Color(0xFFB0502A),
     other: Color(0xFF6E4C00),
@@ -136,6 +138,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
     potencyTint: Color(0xFF2C2C2E),
     places: Color(0xFF5EC4CB),
     protocols: Color(0xFFE596CB),
+    protocolsTint: Color(0xFF331F2C),
     guides: Color(0xFFA5A9FF),
     toBuy: Color(0xFFF28B5E),
     other: Color(0xFFF2C14E),
@@ -167,6 +170,9 @@ class AurumColors extends ThemeExtension<AurumColors> {
   /// card), never for buttons: those all use the gold tint.
   final Color places;
   final Color protocols;
+
+  /// Behind a protocol's Remedies header: a wash of [protocols].
+  final Color protocolsTint;
   final Color guides;
   final Color toBuy;
 
@@ -218,6 +224,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
       potencyTint: mix(potencyTint, other.potencyTint),
       places: mix(places, other.places),
       protocols: mix(protocols, other.protocols),
+      protocolsTint: mix(protocolsTint, other.protocolsTint),
       guides: mix(guides, other.guides),
       toBuy: mix(toBuy, other.toBuy),
       other: mix(this.other, other.other),

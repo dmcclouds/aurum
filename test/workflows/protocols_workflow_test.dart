@@ -1,4 +1,5 @@
 import 'package:aurum/app/providers.dart';
+import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/protocol.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -133,7 +134,7 @@ void main() {
     expect(find.text('1st line'), findsNothing);
     expect(find.text('Every hour'), findsOneWidget);
     // Headed Remedies, as in the editor.
-    expect(sectionHeading('Remedies'), findsOneWidget);
+    expect(stepTitle('Remedies'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -310,8 +311,8 @@ void main() {
       'Bryonia alba 30C',
       'Rhus toxicodendron 30C',
     ]);
-    expect(find.text('alternate'), findsOneWidget);
-    expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
+    expect(find.text('ALTERNATE'), findsOneWidget);
+    expect(find.byKey(const ValueKey('join-alternate')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -433,7 +434,106 @@ void main() {
       (await app.repo.protocols()).single.lines.single.steps.single.taken,
       Taken.either,
     );
-    expect(find.text('or'), findsOneWidget);
+    expect(find.text('OR'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the protocol page: a card for Remedies, each If and each '
+      'Later; How often in the header when it is for all, under each remedy '
+      'when each has its own; where it is, another potency, or Missing', (
+    tester,
+  ) async {
+    final t = DateTime.utc(2026, 12, 17);
+    final fever = Protocol(
+      id: 'f',
+      conditions: const ['Fever'],
+      lines: [
+        ProtocolLine(
+          steps: [
+            ProtocolStep(
+              taken: Taken.alternately,
+              frequency: 'Every 2 hours',
+              remedies: [
+                StepRemedy.read('Belladonna 30C'),
+                StepRemedy.read('Aconitum napellus 30C'),
+              ],
+            ),
+            ProtocolStep(
+              onlyIf: 'sweating',
+              remedies: [
+                StepRemedy.read(
+                  'Ferrum phos 6X',
+                ).withFrequency('3 times daily'),
+                StepRemedy.read('Gelsemium 30C').withFrequency('Every 4H'),
+              ],
+            ),
+            ProtocolStep(
+              after: 'After 3 days',
+              frequency: '1D',
+              remedies: [StepRemedy.read('China 6C')],
+            ),
+          ],
+          note: 'Stop once the fever breaks.',
+        ),
+      ],
+      createdAt: t,
+      updatedAt: t,
+    );
+    final app = await launchWithProtocols(tester, protocols: [fever]);
+    await app.repo.saveLocation(
+      Location(id: 'k', name: 'Kitchen', createdAt: t, updatedAt: t),
+    );
+    await app.repo.saveProducts([
+      testProduct('b', 'Belladonna', potency: '30C', locationId: 'k'),
+      testProduct('a', 'Aconitum napellus', potency: '200C', locationId: 'k'),
+    ]);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+
+    Finder inCard(int s, Finder f) =>
+        find.descendant(of: find.byKey(ValueKey('step-card-$s')), matching: f);
+    // Remedies: one How often for all, in its header.
+    expect(stepTitle('Remedies'), findsOneWidget);
+    expect(inCard(0, find.text('Every 2 hours')), findsOneWidget);
+    expect(inCard(0, find.text('ALTERNATE')), findsOneWidget);
+    // Where it is; another potency says which, and where.
+    expect(
+      find.descendant(
+        of: remedyOnPage('Belladonna 30C'),
+        matching: find.text('Kitchen', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: remedyOnPage('Aconitum napellus 30C'),
+        matching: find.textContaining('Have 200C', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    // The If: each its own How often, under each remedy; none in the header.
+    await reveal(tester, find.byKey(const ValueKey('step-card-1')));
+    expect(stepTitle('If sweating'), findsOneWidget);
+    expect(
+      inCard(1, find.byKey(const ValueKey('step-frequency'))),
+      findsNothing,
+    );
+    expect(inCard(1, find.text('3 times daily')), findsOneWidget);
+    expect(inCard(1, find.text('Every 4H')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: remedyOnPage('Ferrum phosphoricum 6X'),
+        matching: find.text('Missing', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    // Later, with when, and the line's note last.
+    await reveal(tester, find.byKey(const ValueKey('line-instructions')));
+    expect(stepTitle('Later · After 3 days'), findsOneWidget);
+    expect(inCard(2, find.text('1D')), findsOneWidget);
+    expect(find.text('Stop once the fever breaks.'), findsOneWidget);
+    // No count of what is on hand: the rows say it.
+    expect(find.textContaining(' of 5'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 
@@ -558,9 +658,8 @@ void main() {
     ]);
     expect(line.steps.last.frequency, '3 times daily');
     // The protocol page shows them as written: If pain, Later, notes.
-    expect(find.text('If pain'), findsOneWidget);
-    expect(find.text('Later'), findsOneWidget);
-    expect(find.text('After 3 days'), findsOneWidget);
+    expect(stepTitle('If pain'), findsOneWidget);
+    expect(stepTitle('Later · After 3 days'), findsOneWidget);
     expect(find.text('Steam helps.'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
@@ -662,7 +761,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
     expect(remedyChip('Calc 6X', 'tap to choose which remedy'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Calc 6X'));
+    await tapAndSettle(tester, remedyOnPage('Calc 6X'));
     expect(find.text('"Calc" could be'), findsOneWidget);
     expect(find.text('You have 6X'), findsOneWidget);
     await tapAndSettle(
@@ -699,8 +798,8 @@ void main() {
       remedyChip('Aconitum napellus 200C', 'other potency'),
       findsOneWidget,
     );
-    expect(find.text('You have 30C'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Aconitum napellus 200C'));
+    expect(find.textContaining('Have 30C', findRichText: true), findsOneWidget);
+    await tapAndSettle(tester, remedyOnPage('Aconitum napellus 200C'));
     expect(find.text('You have 30C.'), findsOneWidget);
     await tapAndSettle(
       tester,
@@ -774,8 +873,15 @@ void main() {
     await tester.tapAt(const Offset(20, 20));
     await settle(tester);
 
-    // Once on the list, the chip says so.
-    await tapAndSettle(tester, find.text('Rhus toxicodendron 30C'));
+    // Once on the list, the row and its sheet say so.
+    expect(
+      find.descendant(
+        of: remedyOnPage('Rhus toxicodendron 30C'),
+        matching: find.text('Missing · On To Buy', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, remedyOnPage('Rhus toxicodendron 30C'));
     expect(find.text('On To Buy'), findsOneWidget);
     await tester.tapAt(const Offset(20, 20));
     await settle(tester);
@@ -810,7 +916,7 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
-    await tapAndSettle(tester, find.text('Arnica montana 200C'));
+    await tapAndSettle(tester, remedyOnPage('Arnica montana 200C'));
     expect(
       find.text(
         'Not in your inventory. Written as a number alone, read as 200C.',
@@ -824,7 +930,7 @@ void main() {
       's',
     ))!.lines.single.steps.single.remedies.single;
     expect(remedy.label, 'Arnica montana 200X');
-    expect(find.text('Arnica montana 200X'), findsOneWidget);
+    expect(remedyOnPage('Arnica montana 200X'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -870,9 +976,12 @@ void main() {
     await settle(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-i')));
-    expect(find.text('Case B · Slot 14 +1'), findsOneWidget);
-    expect(find.text('Kitchen'), findsOneWidget);
-    expect(find.text('Ledum palustre 30C'), findsOneWidget);
+    expect(
+      find.text('Case B · Slot 14 +1', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Kitchen', findRichText: true), findsOneWidget);
+    expect(remedyOnPage('Ledum palustre 30C'), findsOneWidget);
     expect(find.text('No location'), findsNothing);
     await app.close(tester);
   }, variant: ios);
@@ -919,7 +1028,7 @@ void main() {
       remedyChip('Arnica montana 30C / 200C', 'tap to choose'),
       findsOneWidget,
     );
-    await tapAndSettle(tester, find.text('Arnica montana 30C / 200C'));
+    await tapAndSettle(tester, remedyOnPage('Arnica montana 30C / 200C'));
     expect(find.text('Which potency of Arnica montana?'), findsOneWidget);
     expect(find.text('You have it'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('potency-200C')));
@@ -945,7 +1054,7 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-c')));
-    await tapAndSettle(tester, find.text('Brionia 30C'));
+    await tapAndSettle(tester, remedyOnPage('Brionia 30C'));
     expect(find.text('Did "Brionia" mean'), findsOneWidget);
     await tapAndSettle(
       tester,

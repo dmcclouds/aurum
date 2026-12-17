@@ -270,16 +270,20 @@ const helpSections = <HelpSection>[
         'line that opens that page.',
     'With Protocols on, a product’s page lists the protocols that use '
         'its remedy at its potency, or at any potency. Tap one to open it.',
-    'Each remedy shows whether you have it: a green tick for on hand, '
-        'amber arrows for another potency (with the one you have, which you '
-        'may use until you get the right one), + for not on hand, and ? for '
-        'something to confirm. '
+    'A protocol page shows Remedies, each If and each Later in a card of '
+        'its own. How often is in the card's header when it is for all, and '
+        'under each remedy when each has its own.',
+    'Each remedy shows whether you have it: a green tick and where it is, '
+        'amber arrows for another potency (Have 200C, which you may use '
+        'until you get the right one), Missing with + when you have none, '
+        'and ? for something to confirm. Tap a missing one for Add to To '
+        'Buy. '
         'Aurum never guesses: a name it would have to correct, one that could '
         'be several remedies, or a list of potencies ("30C, 200C") shows ? '
         'until you tap it and choose. "30C or 200C" means either will do: '
         'having one counts as on hand.',
-    'A remedy you have shows where it is under its name (Case B · Slot '
-        '14), and +1 when it is in more than one place.',
+    'Where it is shows under its name (Case B · Slot 14), and +1 when it '
+        'is in more than one place.',
     'Tap a remedy you have to open it. Tap one you do not have to put it on '
         'To Buy or add it to your inventory. ⋯ › Add missing to To Buy… '
         'lets you tick several at once.',

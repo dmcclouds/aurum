@@ -377,3 +377,13 @@ of its own.
       outlined gold pill with ◆; one you also have a bottle of is the usual grey pill.
 - [ ] Its page: a combination sits under the potency it holds the remedy at ("6C ◆ in a
       combination" when you have no bottle of 6C); one with no potency is under Also in.
+
+## Protocol page cards
+
+- [ ] A protocol page: Remedies, each If and each Later in its own card (plum, amber with a rail,
+      slate with a rail), light and dark mode, at large text sizes; no "X of Y on hand" line.
+- [ ] How often for all sits in the card's header (long text wraps, never clips); each its own
+      shows a clock line under each remedy and nothing in the header.
+- [ ] Rows: potency badge, name, then 📍 where it is; Have 200C · 📍 where; Missing, or
+      Missing · On To Buy; ? to choose. Tapping a missing remedy offers Add to To Buy.
+- [ ] VoiceOver reads each card's title as a heading, and each row with its state and where.

@@ -19,6 +19,7 @@ import 'protocol_editor.dart';
 import 'protocol_sharing.dart';
 import 'protocol_widgets.dart';
 import 'protocols_screen.dart';
+import 'step_cards.dart';
 
 /// One protocol: its lines and steps, each remedy checked against the
 /// inventory.
@@ -176,6 +177,49 @@ class ProtocolScreen extends ConsumerWidget {
             protocol: protocol,
             lineCard: (index) {
               final line = protocol.lines[index];
+              // Steps as cards: Remedies, each If and each Later.
+              if (!line.isWritten) {
+                final heading = protocol.lineHeading(index);
+                return Padding(
+                  key: ValueKey('protocol-line-$index'),
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.page,
+                    PasSpacing.standard,
+                    PasSpacing.page,
+                    0,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (heading != null)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: PasSpacing.compact,
+                          ),
+                          child: Text(
+                            heading,
+                            style: PasTypography.bodyLarge.copyWith(
+                              color: colors.evidenceText,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      StepCards(
+                        line: line,
+                        checkOf: checkOf,
+                        onToBuy: (remedy) => _onToBuy(ref, remedy),
+                        onTapRemedy: (check) => _tapRemedy(
+                          context,
+                          ref,
+                          protocol,
+                          check,
+                          viewOnly: viewOnly,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
               final card = Padding(
                 // Under the Remedies heading, no gap of its own.
                 padding: EdgeInsets.only(
