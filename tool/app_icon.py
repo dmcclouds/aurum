@@ -1,7 +1,9 @@
 """Draws Aurum's app icon: a metallic gold homeopathic vial (a straight
-tube with a rolled lip and a cork) whose framed paper label reads "Au",
-gold's chemical symbol (Latin aurum), on a charcoal gradient. Gold says
-the name; the vial says what the app keeps.
+tube with a cork) with "Au", gold's chemical symbol (Latin aurum), cut
+into it, on a charcoal gradient. Gold says the name; the vial says what
+the app keeps. A band of light down the glass and a soft shadow under the
+vial give it depth; the letters have no frame, so the mark is not read as
+a two-letter tile, and they stay legible at the smallest sizes.
 
 The letters and vial are drawn from geometric shapes, not typed in a
 font, so the mark carries no font licence. Run from the repository root:
@@ -16,7 +18,7 @@ The gold ramp matches AurumTheme's gold gradient (lib/app/theme.dart).
 import json, math, os
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 S = 2048; k = S / 1024
 # Charcoal, lit from the upper left like the foil.
@@ -70,36 +72,41 @@ def au(d, cx, cy, h, w):
 
 
 def render():
-    cx, half, top, bottom = 512, 170, 120, 910
+    cx, half, top, bottom = 512, 196, 96, 936
     vial = Image.new('L', (S, S), 0); d = ImageDraw.Draw(vial)
 
     def box(x0, y0, x1, y1, r):
         d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], radius=r * k, fill=255)
 
-    # Cork: slightly tapered, with a rounded cap.
-    ck = half - 34
-    d.polygon([((cx - ck) * k, (top + 20) * k), ((cx + ck) * k, (top + 20) * k),
-               ((cx + ck - 10) * k, (top + 150) * k), ((cx - ck + 10) * k, (top + 150) * k)],
+    # Cork: slightly tapered, with a rounded cap; the body takes in the lip,
+    # a detail too fine to read on the Home Screen.
+    ck = half - 40
+    d.polygon([((cx - ck) * k, (top + 24) * k), ((cx + ck) * k, (top + 24) * k),
+               ((cx + ck - 12) * k, (top + 150) * k), ((cx - ck + 12) * k, (top + 150) * k)],
               fill=255)
-    box(cx - ck - 4, top, cx + ck + 4, top + 48, 20)
-    box(cx - half - 16, top + 138, cx + half + 16, top + 190, 22)  # rolled lip
-    box(cx - half, top + 170, cx + half, bottom, 40)  # tube
+    box(cx - ck - 4, top, cx + ck + 4, top + 52, 24)
+    box(cx - half, top + 140, cx + half, bottom, 56)
 
-    # Cut away: the framed label and the letters inside it.
-    cut = Image.new('L', (S, S), 0); c = ImageDraw.Draw(cut)
-    mid, rule = (top + 190 + bottom) / 2 + 10, 11
-    x0, x1, y0, y1 = cx - half + 30, cx + half - 30, mid - 150, mid + 150
-    c.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], radius=26 * k, fill=255)
-    c.rounded_rectangle([(x0 + rule) * k, (y0 + rule) * k, (x1 - rule) * k, (y1 - rule) * k],
-                        radius=(26 - rule / 2) * k, fill=0)
-    au(c, cx, mid, 108, 32)
+    # Cut away: the letters, larger than the old framed label held.
+    cut = Image.new('L', (S, S), 0)
+    au(ImageDraw.Draw(cut), cx, (top + 140 + bottom) / 2 + 30, 150, 42)
 
     alpha = np.clip(np.asarray(vial, float) - np.asarray(cut, float), 0, 255)[..., None] / 255
     y, x = np.mgrid[0:S, 0:S] / (2 * S - 2)
     t = (x + y)[..., None]
     ground = np.array(GROUND_LIGHT, float) * (1 - t) + np.array(GROUND_DARK, float) * t
-    img = ground * (1 - alpha) + foil() * alpha
-    return Image.fromarray(img.astype(np.uint8)).resize((1024, 1024), Image.LANCZOS)
+    # A soft shadow under the vial, lifting it off the ground.
+    shadow = Image.fromarray((alpha[..., 0] * 255).astype(np.uint8)).filter(
+        ImageFilter.GaussianBlur(40 * k))
+    shadow = np.roll(np.asarray(shadow, float)[..., None] / 255, int(24 * k), axis=0)
+    ground = ground * (1 - .45 * shadow)
+    # Glass: a soft band of light down the left of the body.
+    xx = np.mgrid[0:S, 0:S][1] / S
+    band = np.exp(-((xx - .385) / .03) ** 2)[..., None] * .35
+    gold = foil() * (1 - band) + 255 * band
+    img = ground * (1 - alpha) + gold * alpha
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize(
+        (1024, 1024), Image.LANCZOS)
 
 
 if __name__ == '__main__':
