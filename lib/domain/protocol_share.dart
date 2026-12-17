@@ -133,3 +133,27 @@ String sharedFileName(
   final safe = name.replaceAll(RegExp(r'[^\w\- ]+'), '').trim();
   return '${safe.isEmpty ? 'Protocols' : safe}.$sharedFileExtension';
 }
+
+/// What to send for a choice of [protocols] and [guides]: each guide
+/// brings, from [all], the protocols of each condition it opens, so it
+/// leads somewhere on the other phone too. Each protocol once.
+SharedItems sharedSelection({
+  required List<Protocol> protocols,
+  required List<Guide> guides,
+  required List<Protocol> all,
+}) {
+  final linked = {
+    for (final g in guides)
+      for (final c in g.linkedConditions) c.toLowerCase(),
+  };
+  final chosen = {for (final p in protocols) p.id};
+  return (
+    protocols: [
+      for (final p in all)
+        if (chosen.contains(p.id) ||
+            p.conditions.any((c) => linked.contains(c.toLowerCase())))
+          p,
+    ],
+    guides: guides,
+  );
+}

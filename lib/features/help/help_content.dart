@@ -238,6 +238,10 @@ const helpSections = <HelpSection>[
         'AirDrop, with its notes but not your tags. Opening the file on '
         'their iPhone opens Aurum’s import, where they see each protocol '
         'and choose.',
+    'To send several at once, tap Share several at the top of the '
+        'Protocols tab, tick protocols and guides (or Select all), then '
+        'Share: one file holds them all. A guide brings the protocols it '
+        'opens, ticked as Comes with the guide.',
     'Protocols take tags like products, from the same list. Filter on the '
         'Protocols tab shows the ones with a tag.',
     'Search on the Protocols tab looks through everything in your '

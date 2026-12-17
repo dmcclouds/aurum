@@ -5,8 +5,10 @@ import 'package:aurum/app/app.dart';
 import 'package:aurum/app/providers.dart';
 import 'package:aurum/app/services.dart';
 import 'package:aurum/data/inventory_repository.dart';
+import 'package:aurum/domain/protocol_share.dart';
 import 'package:aurum/features/capture/capture.dart';
 import 'package:aurum/features/common/widgets.dart';
+import 'package:aurum/features/protocols/protocol_sharing.dart';
 import 'package:aurum/infrastructure/app_group_summary.dart';
 import 'package:aurum/infrastructure/meaning.dart';
 import 'package:aurum/infrastructure/open_fda_client.dart';
@@ -84,6 +86,9 @@ class TestApp {
   /// What the barcode scanner reads next; null is a cancelled scan.
   String? scannedCode;
 
+  /// Each file the share sheet was given, in place of the sheet.
+  final shared = <SharedItems>[];
+
   InventoryRepository get repo => services.repository;
 
   static TestApp create({
@@ -136,6 +141,9 @@ class TestApp {
           appServicesProvider.overrideWithValue(services),
           clockProvider.overrideWithValue(clock.call),
           barcodeScannerProvider.overrideWithValue((_) async => scannedCode),
+          shareItemsProvider.overrideWithValue((items) async {
+            shared.add(items);
+          }),
         ],
         child: const AurumApp(),
       ),

@@ -136,6 +136,18 @@ void main() {
         expect(aurum.potencyTint, isNot(tokens.primarySurface));
       });
 
+      test('Share several: a tick reads on the accent, and one that comes '
+          'with a guide on its tint', () {
+        expect(
+          contrast(aurum.onAccent, tokens.primaryAction),
+          greaterThanOrEqualTo(3),
+        );
+        expect(
+          contrast(tokens.primaryAction, tokens.systemTint),
+          greaterThanOrEqualTo(3),
+        );
+      });
+
       test('each tab accent reads as text on a cell and on the page', () {
         for (final accent in [
           aurum.places,

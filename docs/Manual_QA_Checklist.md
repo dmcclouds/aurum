@@ -187,6 +187,12 @@ of its own.
 - [ ] A remedy page lists the combinations it is in, under Also in.
 - [ ] Korsakovian potencies show as CK (Joette Calabrese kit: 200CK).
 
+## Share several
+
+- [ ] Protocols tab › Share several: tick two protocols and a guide; the bar says what the file
+      holds; Share opens the share sheet with one .aurum file. AirDrop it to another iPhone: import
+      lists every protocol and the guide.
+
 ## To Buy notes
 
 - [ ] Swipe a To Buy row left: Note (grey) and Remove (red). A note shows under the name and syncs to

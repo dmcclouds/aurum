@@ -14,6 +14,7 @@ import '../../domain/protocol_search.dart';
 import '../common/widgets.dart';
 import '../guides/guide_widgets.dart';
 import 'protocol_editor.dart';
+import 'share_several_screen.dart';
 
 /// The user's protocols, grouped by condition, each checked against the
 /// inventory.
@@ -226,6 +227,13 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
       appBar: AppBar(
         bottom: largeTitle(context, 'Protocols'),
         actions: [
+          if (protocols.length + guides.length > 1)
+            IconButton(
+              key: const ValueKey('protocols-share'),
+              tooltip: 'Share several',
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => openShareSeveral(context),
+            ),
           if (!viewOnly)
             IconButton(
               key: const ValueKey('protocols-add-menu'),

@@ -105,6 +105,67 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Share several: tick protocols and guides, share them in one '
+      'file; a guide brings the protocols it opens', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('c', 'Croup', [
+          ['Spongia 30C'],
+        ]),
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+        protocol('e', 'Eczema', [
+          ['Sulphur 30C'],
+        ]),
+      ],
+    );
+    // The guide's chesty ending opens the protocols for Croup.
+    await app.repo.saveGuide(
+      coughGuide().withNode(
+        const GuideEnding(id: 'chesty', condition: 'Croup'),
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-share')));
+    expect(find.text('Select'), findsOneWidget);
+    expect(find.text('Tap to choose'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('pick-guide-g')));
+    expect(find.text('1 selected'), findsOneWidget);
+    // Croup comes with the guide, ticked but not chosen.
+    expect(find.text('Comes with the guide'), findsOneWidget);
+    expect(find.text('1 guide, 1 protocol'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('pick-fever-f')));
+    expect(find.text('2 selected'), findsOneWidget);
+    expect(find.text('1 guide, 2 protocols'), findsOneWidget);
+
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('share-several-send')),
+    );
+    final sent = app.shared.single;
+    expect(sent.guides.map((g) => g.id), ['g']);
+    expect(sent.protocols.map((p) => p.id).toSet(), {'c', 'f'});
+    // Back on Protocols.
+    expect(find.byKey(const ValueKey('share-several-list')), findsNothing);
+
+    // Select all, then none.
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-share')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('share-several-all')));
+    expect(find.text('4 selected'), findsOneWidget);
+    expect(find.text('1 guide, 3 protocols'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Select none'));
+    expect(find.text('Select'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('share-several-cancel')),
+    );
+    expect(app.shared, hasLength(1));
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('the map: questions square, ends round and ringed by kind, '
       'and an answer not filled in says so', (tester) async {
     final app = await launchWithProtocols(tester);
