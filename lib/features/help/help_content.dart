@@ -69,8 +69,7 @@ const helpSections = <HelpSection>[
   HelpSection('Potencies', [
     'Remedies, at the top of the Inventory tab, shows each remedy once with '
         'a chip for each potency you have. ×3 means three bottles in all.',
-    'Chips are coloured by range: Ø (mother tincture), X, below 30C, 30C, '
-        '200C, 1M and up, and LM. A dot marks one that is out.',
+    'Ø is a mother tincture. A red dot marks a potency that is out.',
     'CK is Korsakovian, as Boiron prints it: 200CK. Typing 200K works too.',
   ]),
   HelpSection('How many, and where', [
