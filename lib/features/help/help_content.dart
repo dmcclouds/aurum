@@ -271,7 +271,7 @@ const helpSections = <HelpSection>[
     'With Protocols on, a product’s page lists the protocols that use '
         'its remedy at its potency, or at any potency. Tap one to open it.',
     'A protocol page shows Remedies, each If and each Later in a card of '
-        'its own. How often is in the card's header when it is for all, and '
+        'its own. How often is in the card’s header when it is for all, and '
         'under each remedy when each has its own.',
     'Each remedy shows whether you have it: a green tick and where it is, '
         'amber arrows for another potency (Have 200C, which you may use '
