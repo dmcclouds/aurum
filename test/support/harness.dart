@@ -249,3 +249,14 @@ Finder sectionHeading(String text) =>
 /// A remedy in the protocol editor, by its label ("Belladonna 30C").
 Finder remedyRow(String label) =>
     find.bySemanticsLabel(RegExp('^${RegExp.escape(label)}, '));
+
+/// A product's row in a list, by its full title ("Arnica montana 30C"):
+/// the row shows the potency in its badge and the name beside it.
+Finder productRow(String title) => find.byWidgetPredicate(
+  (w) => w is ProductRow && w.product.title == title,
+  description: 'product row "$title"',
+);
+
+/// A potency's heading on a remedy's page ("30C"), with its badge.
+Finder potencyHeading(String potency) =>
+    find.byKey(ValueKey('potency-$potency'));

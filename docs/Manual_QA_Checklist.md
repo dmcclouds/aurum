@@ -354,3 +354,17 @@ of its own.
 - [ ] Editor: rename answers, add Not sure, nest three questions deep, Same ending as…, Unlink,
       Copy from…, Try it from a middle question, Map (tap a step to edit it). Cancel after a
       change asks before discarding.
+
+## Product badges and Delete remedy
+
+- [ ] Inventory › Products: every row starts with a badge of one width (30C, 6X, Ø, LM12
+      shrunk to fit), COMBO outlined in gold for a combination, an outlined bottle for an
+      Other product; names line up in one column, light and dark mode, at large text sizes.
+- [ ] VoiceOver on a badge reads "30C", "Mother tincture", "Combination" or "Other product".
+- [ ] A remedy page: each potency heading is the badge, with "2 products" beside it when more
+      than one; Also in rows show COMBO.
+- [ ] Delete remedy (or Delete product, with one) at the bottom of a remedy page asks first,
+      deletes every product of it on all devices, leaves combinations that contain it, returns
+      to Inventory; Undo puts them back, also on the other device.
+- [ ] A protocol listing "Vitamin D3" (owned as an Other product) shows it as on hand, with no
+      3X potency; a To Buy entry for it comes off the list when it is received.

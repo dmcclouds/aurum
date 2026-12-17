@@ -409,6 +409,49 @@ void main() {
       expect(of('Arsenicum 30C'), Holding.unclear);
     });
 
+    test('a combination or other product named by itself counts', () {
+      final t = DateTime.utc(2026);
+      final vitamin = Product(
+        id: 'vit',
+        kind: ProductKind.other,
+        name: 'Fish oil',
+        places: const [Stock()],
+        createdAt: t,
+        updatedAt: t,
+      );
+      final combo = shelf
+          .firstWhere((p) => p.id == 'combo')
+          .copyWith(places: const [Stock()]);
+      final both = [...shelf.where((p) => p.id != 'combo'), combo, vitamin];
+      // The app reads names against what the user owns (ownNamesProvider).
+      const owned = ['ColdCalm', 'Fish oil'];
+      RemedyCheck of(String text) =>
+          checkRemedy(StepRemedy.read(text, owned: owned), both);
+      expect(of('ColdCalm').holding, Holding.onHand);
+      expect(of('ColdCalm').products, [combo]);
+      expect(of('Fish oil').holding, Holding.onHand);
+      // A name that looks like it ends in a potency is read whole when it is
+      // exactly something the user owns.
+      final d3 = StepRemedy.read('vitamin d3', owned: ['Vitamin D3']);
+      expect((d3.name, d3.potency), ('Vitamin D3', null));
+      expect(
+        StepRemedy.read('Sepia 30C', owned: ['Sepia']).potency,
+        Potency.tryParse('30C'),
+      );
+      expect(
+        of('Fish oil 30C').holding,
+        isNot(Holding.onHand),
+        reason: 'a potency means the remedy, not the product',
+      );
+      expect(
+        checkRemedy(StepRemedy.read('Fish oil', owned: owned), [
+          vitamin.copyWith(places: const []),
+        ]).holding,
+        Holding.notOnHand,
+        reason: 'out counts as none',
+      );
+    });
+
     test('a protocol counts each remedy once, and says how many you have, '
         'never that one is missing', () {
       final check = checkProtocol(fever(), shelf);

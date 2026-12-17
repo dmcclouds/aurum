@@ -345,7 +345,13 @@ void main() {
     expect(find.text('200C ×3'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('Arnica montana'));
-    expect(find.text('200C · 3'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: potencyHeading('200C'),
+        matching: find.text('3 products'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Boiron · Pellets · 80 pieces'), findsOneWidget);
     expect(
       find.text('Helios · Pellets · 270 pieces, 2 of them'),

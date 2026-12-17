@@ -43,8 +43,11 @@ class RemedyCheck {
   final List<Product> products;
 }
 
-/// Checks [remedy] against [products]. Only single remedies with at least
-/// one bottle count: a combination that contains it is a different product.
+/// Checks [remedy] against [products]. Single remedies with at least one
+/// bottle count; a combination that merely contains it is a different
+/// product. A protocol may also name a product by itself, with no potency:
+/// a combination by its brand ("Arnicare") or anything else ("Vitamin D3"),
+/// and then that product counts too.
 RemedyCheck checkRemedy(StepRemedy remedy, Iterable<Product> products) {
   final name = remedy.name;
   if (name == null) return RemedyCheck(remedy, Holding.unclear);
@@ -58,6 +61,25 @@ RemedyCheck checkRemedy(StepRemedy remedy, Iterable<Product> products) {
   ];
   final held = {for (final product in ofRemedy) ?product.potency}.toList()
     ..sort();
+  if (remedy.potency == null &&
+      !remedy.potencyToConfirm &&
+      !remedy.eitherPotency) {
+    final named = [
+      for (final product in products)
+        if (product.kind != ProductKind.single &&
+            !product.isOut &&
+            product.name.toLowerCase() == lower)
+          product,
+    ];
+    if (named.isNotEmpty) {
+      return RemedyCheck(
+        remedy,
+        Holding.onHand,
+        held: held,
+        products: [...ofRemedy, ...named],
+      );
+    }
+  }
   if (remedy.potencyToConfirm) {
     return RemedyCheck(remedy, Holding.unclear, held: held);
   }

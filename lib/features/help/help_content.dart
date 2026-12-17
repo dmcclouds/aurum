@@ -43,7 +43,9 @@ const helpSections = <HelpSection>[
         'Until you set up locations, there is nothing to ask.',
     'Save and add another keeps the maker, form, size and location, and '
         'suggests the next free slot, so a shelf or a case goes in quickly.',
-    'Choose Other at the top for supplements, flower essences and oils.',
+    'Choose Other at the top for supplements, flower essences and oils. '
+        'A protocol can list one by its name, such as Vitamin D3, and Aurum '
+        'checks it against your inventory too.',
   ]),
   HelpSection('Combinations', [
     'For a product with several remedies, choose Combination at the top, or '
@@ -133,6 +135,9 @@ const helpSections = <HelpSection>[
         'name (Brionia) shows what it is close to under Close matches.',
     'With many remedies, the letters down the right of Remedies jump to '
         'that letter: tap one, or drag along them.',
+    'In Products, each row starts with its potency (30C, Ø for a mother '
+        'tincture), COMBO for a combination, or a bottle for anything else.',
+    'A remedy page groups its products under each potency, lowest first.',
     'Products can be sorted A to Z or Recently added, to check an import or '
         'a kit you just added. Aurum remembers your choice.',
     'Filter narrows by To Buy or Out, type, potency, location, maker, form '
@@ -152,6 +157,9 @@ const helpSections = <HelpSection>[
     'To move or delete several at once, tap Select on the Inventory tab, '
         'tap each one, then choose Move, To Buy or Delete. Move moves every '
         'one of each product.',
+    'Delete remedy, at the bottom of a remedy page, deletes every product '
+        'of it. Combinations that contain it stay. It asks first, and Undo '
+        'puts them back.',
     'Delete product is at the bottom of its page. It asks first, and Undo '
         'puts it back.',
     'To start over, Settings › Delete all data deletes every product, '

@@ -1,5 +1,6 @@
 import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/features/common/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -22,9 +23,9 @@ void main() {
     await showProducts(tester);
 
     await enter(tester, find.byType(EditableText).first, 'arn 1m');
-    expect(find.text('Arnica montana 1M'), findsOneWidget);
-    expect(find.text('Arnica montana 30C'), findsNothing);
-    expect(find.text('Sepia 30C'), findsNothing);
+    expect(productRow('Arnica montana 1M'), findsOneWidget);
+    expect(productRow('Arnica montana 30C'), findsNothing);
+    expect(productRow('Sepia 30C'), findsNothing);
     expect(find.text('1 of 3 products'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
@@ -66,7 +67,14 @@ void main() {
     await tapAndSettle(tester, find.text('Arnica montana'));
     expect(find.byKey(const ValueKey('remedy-screen')), findsOneWidget);
     expect(find.text('6 products · 2 locations'), findsOneWidget);
-    expect(find.text('30C · 5'), findsOneWidget);
+    expect(potencyHeading('30C'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: potencyHeading('30C'),
+        matching: find.text('5 products'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('200C'), findsOneWidget);
     // Each product of the remedy, each in its own place.
     expect(find.byKey(const ValueKey('product-a')), findsOneWidget);
@@ -91,13 +99,139 @@ void main() {
     await app.launch(tester);
     await showProducts(tester);
 
-    await tapAndSettle(tester, find.text('Sepia 30C'));
+    await tapAndSettle(tester, productRow('Sepia 30C'));
     await tapAndSettle(tester, find.byKey(const ValueKey('delete')));
     await tapAndSettle(tester, find.text('Delete').last);
     expect(await app.repo.productCount(), 0);
 
     await tapAndSettle(tester, find.text('Undo'));
     expect(await app.repo.productCount(), 1);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Products view: each row leads with its potency badge, '
+      'COMBO for a combination, a bottle for anything else', (tester) async {
+    final app = TestApp.create();
+    final t = DateTime.utc(2026);
+    await app.repo.saveProducts([
+      testProduct('a', 'Sepia', potency: '30C'),
+      testProduct('t', 'Calendula officinalis', potency: 'Q'),
+      Product(
+        id: 'c',
+        kind: ProductKind.combination,
+        name: 'ColdCalm',
+        places: const [Stock()],
+        createdAt: t,
+        updatedAt: t,
+      ),
+      Product(
+        id: 'v',
+        kind: ProductKind.other,
+        name: 'Fish oil',
+        places: const [Stock()],
+        createdAt: t,
+        updatedAt: t,
+      ),
+    ]);
+    await app.launch(tester);
+    await showProducts(tester);
+
+    Finder badgeIn(String id) => find.descendant(
+      of: find.byKey(ValueKey('product-$id')),
+      matching: find.byType(KindBadge),
+    );
+    // The potency in the badge, the name beside it without it.
+    expect(
+      find.descendant(of: badgeIn('a'), matching: find.text('30C')),
+      findsOneWidget,
+    );
+    expect(find.text('Sepia', findRichText: true), findsOneWidget);
+    expect(
+      find.descendant(of: badgeIn('t'), matching: find.text('Ø')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: badgeIn('c'), matching: find.text('COMBO')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: badgeIn('v'),
+        matching: find.byIcon(Icons.medication_liquid_outlined),
+      ),
+      findsOneWidget,
+    );
+    // VoiceOver hears what the badge means.
+    final semantics = tester.ensureSemantics();
+    await tester.pump();
+    for (final spoken in ['Combination', 'Other product', 'Mother tincture']) {
+      expect(find.bySemanticsLabel(RegExp(spoken)), findsOneWidget);
+    }
+    semantics.dispose();
+    // Every name starts in the same column.
+    final lefts = {
+      for (final id in ['a', 't', 'c', 'v']) tester.getTopRight(badgeIn(id)).dx,
+    };
+    expect(lefts, hasLength(1));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Delete remedy at the bottom of its page deletes every product '
+      'of it, after asking; combinations stay; Undo puts them back', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    final t = DateTime.utc(2026);
+    await app.repo.saveProducts([
+      testProduct('a', 'Sepia', potency: '30C'),
+      testProduct('b', 'Sepia', potency: '200C'),
+      testProduct('s', 'Sulphur', potency: '30C'),
+      Product(
+        id: 'c',
+        kind: ProductKind.combination,
+        name: 'ColdCalm',
+        ingredients: const [Ingredient(name: 'Sepia')],
+        places: const [Stock()],
+        createdAt: t,
+        updatedAt: t,
+      ),
+    ]);
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.text('Sepia'));
+    // The combination is listed under Also in, with its badge.
+    expect(find.text('COMBO'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('delete-remedy')));
+    expect(find.text('Delete remedy'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete-remedy')));
+    expect(find.text('Delete Sepia?'), findsOneWidget);
+    expect(
+      find.textContaining('Combinations that contain it stay'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('Delete 2'));
+
+    final left = (await app.repo.products()).map((p) => p.id).toSet();
+    expect(left, {'s', 'c'});
+    expect(find.byKey(const ValueKey('remedy-list')), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(await app.repo.productCount(), 4);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a remedy with one product offers Delete product', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(testProduct('a', 'Sepia', potency: '30C'));
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Sepia'));
+    await reveal(tester, find.byKey(const ValueKey('delete-remedy')));
+    expect(find.text('Delete product'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete-remedy')));
+    await tapAndSettle(tester, find.text('Delete').last);
+    expect(await app.repo.productCount(), 0);
     await app.close(tester);
   }, variant: ios);
 
@@ -108,7 +242,7 @@ void main() {
     await app.launch(tester);
     await showProducts(tester);
 
-    await tapAndSettle(tester, find.text('Sepia 30C'));
+    await tapAndSettle(tester, productRow('Sepia 30C'));
     expect(find.byKey(const ValueKey('delete')), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
 
@@ -118,7 +252,7 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
     expect(find.byKey(const ValueKey('delete')), findsNothing);
-    expect(find.text('Sepia 30C'), findsOneWidget);
+    expect(productRow('Sepia 30C'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -138,8 +272,8 @@ void main() {
     await settle(tester);
     await showProducts(tester);
 
-    expect(find.text('Arnica montana 30C'), findsOneWidget);
-    expect(find.text('Sepia 30C'), findsNothing);
+    expect(productRow('Arnica montana 30C'), findsOneWidget);
+    expect(productRow('Sepia 30C'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 
@@ -282,13 +416,13 @@ void main() {
     await showProducts(tester);
     await enter(tester, find.byType(PasSearchField), 'arnica');
 
-    await tapAndSettle(tester, find.text('Arnica montana 30C'));
+    await tapAndSettle(tester, productRow('Arnica montana 30C'));
     await reveal(tester, find.byKey(const ValueKey('tag-travel')));
     await tapAndSettle(tester, find.byKey(const ValueKey('tag-travel')));
 
-    expect(find.text('Arnica montana 30C'), findsOneWidget);
-    expect(find.text('Sepia 30C'), findsOneWidget);
-    expect(find.text('Sulphur 30C'), findsNothing);
+    expect(productRow('Arnica montana 30C'), findsOneWidget);
+    expect(productRow('Sepia 30C'), findsOneWidget);
+    expect(productRow('Sulphur 30C'), findsNothing);
     expect(find.text('Filter · 1'), findsOneWidget);
     // The search gives way to the tag.
     expect(find.text('arnica'), findsNothing);

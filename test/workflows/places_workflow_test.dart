@@ -223,14 +223,14 @@ void main() {
     expect(find.textContaining('+1 more'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('case-as-list')));
     expect(find.byKey(const ValueKey('slot-1')), findsNothing);
-    expect(find.text('Natrum muriaticum 30C'), findsOneWidget);
+    expect(productRow('Natrum muriaticum 30C'), findsOneWidget);
     // Two in one slot: both listed.
-    expect(find.text('Arnica montana 200C'), findsOneWidget);
-    expect(find.text('Bellis perennis 30C'), findsOneWidget);
+    expect(productRow('Arnica montana 200C'), findsOneWidget);
+    expect(productRow('Bellis perennis 30C'), findsOneWidget);
     expect(await app.repo.setting(caseAsListKey), 'true');
 
     // Press and hold works in List too, on each product of a shared slot.
-    await tester.longPress(find.text('Bellis perennis 30C'));
+    await tester.longPress(productRow('Bellis perennis 30C'));
     await settle(tester);
     expect(find.byKey(const ValueKey('slot-move')), findsOneWidget);
     expect(find.text('Bellis perennis 30C · Slot 2'), findsOneWidget);

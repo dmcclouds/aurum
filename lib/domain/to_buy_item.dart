@@ -44,11 +44,13 @@ class ToBuyItem {
   String get key => toBuyKey(name, potency);
 
   /// Whether [product] is what this entry is for: the same single remedy,
-  /// at its potency (any, when it names none).
+  /// at its potency (any, when it names none); or, with no potency, any
+  /// product of that name (a combination by its brand, a vitamin).
   bool isMetBy(Product product) =>
-      product.kind == ProductKind.single &&
       compactKey(product.name) == compactKey(name) &&
-      (potency == null || product.potency == potency);
+      (product.kind == ProductKind.single
+          ? potency == null || product.potency == potency
+          : potency == null);
 
   Map<String, Object?> toJson() => {
     'id': id,

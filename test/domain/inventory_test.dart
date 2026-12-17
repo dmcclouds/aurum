@@ -5,6 +5,7 @@ import 'package:aurum/domain/inventory_summary.dart';
 import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/domain/to_buy_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _t = DateTime.utc(2026, 1, 1);
@@ -209,6 +210,38 @@ void main() {
     expect(group.potencyCounts.keys.map((p) => p.label), ['30C', '1M']);
     expect(group.potencyCounts[Potency.tryParse('30C')], 5);
     expect(group.quantity, 6);
+  });
+
+  test('a To Buy entry is met by a single remedy at its potency, or by '
+      'a combination or other product of its name when it gives none', () {
+    final t = DateTime.utc(2026);
+    ToBuyItem item(String name, [String? potency]) => ToBuyItem(
+      id: name,
+      name: name,
+      potency: potency == null ? null : Potency.tryParse(potency),
+      createdAt: t,
+      updatedAt: t,
+    );
+    Product of(ProductKind kind, String name, [String? potency]) => Product(
+      id: name,
+      kind: kind,
+      name: name,
+      potency: potency == null ? null : Potency.tryParse(potency),
+      createdAt: t,
+      updatedAt: t,
+    );
+    final sepia = of(ProductKind.single, 'Sepia', '30C');
+    expect(item('Sepia', '30C').isMetBy(sepia), isTrue);
+    expect(item('Sepia', '200C').isMetBy(sepia), isFalse);
+    expect(item('Sepia').isMetBy(sepia), isTrue);
+    final fishOil = of(ProductKind.other, 'Fish oil');
+    expect(item('Fish oil').isMetBy(fishOil), isTrue);
+    expect(item('Fish oil', '30C').isMetBy(fishOil), isFalse);
+    expect(
+      item('ColdCalm').isMetBy(of(ProductKind.combination, 'ColdCalm')),
+      isTrue,
+    );
+    expect(item('Sepia').isMetBy(of(ProductKind.other, 'Fish oil')), isFalse);
   });
 
   group('free limit', () {

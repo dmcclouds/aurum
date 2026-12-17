@@ -111,10 +111,16 @@ class RemedyScreen extends ConsumerWidget {
                   ),
                 ),
                 for (final potency in keys) ...[
-                  if (headed)
-                    SectionLabel(
-                      _heading(potency, byPotency[potency]!),
-                      key: ValueKey('potency-${potency?.label ?? 'none'}'),
+                  if (headed && potency != null)
+                    _PotencyHeading(
+                      key: ValueKey('potency-${potency.label}'),
+                      potency: potency,
+                      count: _count(byPotency[potency]!),
+                    )
+                  else if (headed)
+                    const SectionLabel(
+                      'No potency',
+                      key: ValueKey('potency-none'),
                     )
                   else
                     const SizedBox(height: PasSpacing.comfortable),
@@ -194,15 +200,112 @@ class RemedyScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                // Gone from the inventory for good: every product of it.
+                // Combinations that hold it stay.
+                if (!ref.watch(viewOnlyProvider) && products.isNotEmpty) ...[
+                  const SizedBox(height: PasSpacing.generous),
+                  Center(
+                    child: TextButton(
+                      key: const ValueKey('delete-remedy'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: colors.destructiveAction,
+                      ),
+                      onPressed: () => _delete(context, ref, products),
+                      child: Text(
+                        products.length == 1
+                            ? 'Delete product'
+                            : 'Delete remedy',
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
     );
   }
 
   /// "30C · 3", or "No potency".
-  static String _heading(Potency? potency, List<Product> products) {
-    final count = products.fold(0, (sum, p) => sum + p.quantity);
-    final label = potency?.label ?? 'No potency';
-    return count > 1 ? '$label · $count' : label;
+  /// Deletes every product of this remedy, after asking, with Undo.
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    List<Product> products,
+  ) async {
+    final n = products.length;
+    final ok = await confirm(
+      context,
+      title: 'Delete $name?',
+      message: n == 1
+          ? 'Removes it and where it is, on all devices.'
+          : 'Removes all $n of its products and where they are, on all '
+                'devices. Combinations that contain it stay.',
+      action: n == 1 ? 'Delete' : 'Delete $n',
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    final service = ref.read(inventoryServiceProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    await service.deleteProducts(products.map((p) => p.id));
+    if (context.mounted) context.pop();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Deleted $name'),
+        behavior: SnackBarBehavior.floating,
+        duration: messageDuration,
+        persist: false,
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () => service.restoreProducts(products),
+        ),
+      ),
+    );
   }
+
+  static int _count(List<Product> products) =>
+      products.fold(0, (sum, p) => sum + p.quantity);
+}
+
+/// A potency's heading on its remedy's page: the potency in the same badge
+/// as the Products view, and how many when more than one.
+class _PotencyHeading extends StatelessWidget {
+  const _PotencyHeading({
+    required this.potency,
+    required this.count,
+    super.key,
+  });
+
+  final Potency potency;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      PasSpacing.page,
+      PasSpacing.generous,
+      PasSpacing.page,
+      PasSpacing.compact,
+    ),
+    child: Semantics(
+      header: true,
+      container: true,
+      label: count > 1
+          ? '${potency.label}, ${productsLabel(count)}'
+          : potency.label,
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          KindBadge(kind: ProductKind.single, potency: potency, large: true),
+          if (count > 1) ...[
+            const SizedBox(width: PasSpacing.compact),
+            Text(
+              productsLabel(count),
+              style: PasTypography.bodyLarge.copyWith(
+                color: context.pasColors.conclusionText,
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 }

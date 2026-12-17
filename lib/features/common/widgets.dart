@@ -5,6 +5,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/theme.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
+import '../../domain/potency.dart';
 import '../../domain/product.dart';
 
 /// Where [product] is, in a few words: its biggest place and how many
@@ -58,10 +59,15 @@ class ProductRow extends StatelessWidget {
     // no maker, form or size, where it is tells two 30Cs apart.
     final leadsWithPlace =
         underRemedy && !leadsWithDetails && showLocation && where.isNotEmpty;
+    // Elsewhere a badge leads: the potency, COMBO or a bottle, so the
+    // name follows without the potency.
+    final badged = !underRemedy;
     final headline = leadsWithDetails
         ? product.detailLine
         : leadsWithPlace
         ? where
+        : badged && product.kind == ProductKind.single
+        ? product.name
         : product.title;
     final details = [
       if (product.detailLine.isNotEmpty && !leadsWithDetails)
@@ -88,6 +94,10 @@ class ProductRow extends StatelessWidget {
                 selected! ? Icons.check_circle : Icons.radio_button_unchecked,
                 color: selected! ? colors.primaryAction : colors.divider,
               ),
+              const SizedBox(width: PasSpacing.standard),
+            ],
+            if (badged) ...[
+              ProductBadge(product: product),
               const SizedBox(width: PasSpacing.standard),
             ],
             Expanded(
@@ -180,6 +190,94 @@ class ProductRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// What leads a product's row: its potency in a grey badge ("30C", "Ø"),
+/// COMBO outlined in gold for a combination, or a bottle outlined in grey
+/// for anything else (a vitamin). One width, so names line up.
+class ProductBadge extends StatelessWidget {
+  const ProductBadge({required this.product, super.key});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) =>
+      KindBadge(kind: product.kind, potency: product.potency);
+}
+
+/// The badge itself, for a kind and potency; [large] for a heading.
+class KindBadge extends StatelessWidget {
+  const KindBadge({
+    required this.kind,
+    this.potency,
+    this.large = false,
+    super.key,
+  });
+
+  final ProductKind kind;
+  final Potency? potency;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final aurum = context.aurum;
+    final tincture = potency?.scale == PotencyScale.motherTincture;
+    final (String? text, String spoken) = switch (kind) {
+      ProductKind.single when potency != null => (
+        tincture ? 'Ø' : potency!.label,
+        tincture ? 'Mother tincture' : potency!.label,
+      ),
+      ProductKind.single => ('–', 'No potency'),
+      ProductKind.combination => ('COMBO', 'Combination'),
+      ProductKind.other => (null, 'Other product'),
+    };
+    final outlined = kind != ProductKind.single;
+    final ink = switch (kind) {
+      ProductKind.single => aurum.potencyInk,
+      ProductKind.combination => colors.primaryAction,
+      ProductKind.other => colors.conclusionText,
+    };
+    return Semantics(
+      label: spoken,
+      excludeSemantics: true,
+      child: Container(
+        // In a row, one width, so the names beside line up; a long potency
+        // ("LM12") shrinks to fit. A heading grows with its potency.
+        width: large ? null : 56,
+        constraints: BoxConstraints(
+          minWidth: large ? 58 : 0,
+          minHeight: large ? 32 : 30,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: outlined ? null : aurum.potencyTint,
+          border: outlined ? Border.all(color: ink, width: 1.5) : null,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: text == null
+            ? Icon(Icons.medication_liquid_outlined, size: 17, color: ink)
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  style: PasTypography.label.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: kind == ProductKind.combination
+                        ? 11
+                        : large
+                        ? 15
+                        : 13,
+                    letterSpacing: kind == ProductKind.combination ? 0.2 : 0,
+                  ),
+                ),
+              ),
       ),
     );
   }

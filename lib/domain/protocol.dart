@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 
 import 'potency.dart';
@@ -445,6 +446,11 @@ class StepRemedy {
     PotencyScale? numbersAs = PotencyScale.centesimal,
   }) {
     final written = tidy(text);
+    // Exactly the name of something the user owns ("Vitamin D3", a
+    // combination's brand): that, whole, with no potency read out of it.
+    final lower = written.toLowerCase();
+    final ownedName = owned.firstWhereOrNull((n) => n.toLowerCase() == lower);
+    if (ownedName != null) return StepRemedy(written: written, name: ownedName);
     final potencies = potenciesIn(
       written,
       numbersAs: numbersAs ?? PotencyScale.centesimal,
