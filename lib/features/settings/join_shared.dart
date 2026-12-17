@@ -35,7 +35,7 @@ Future<void> askToJoin(
 
   final choice = await showDialog<_Join>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => AlertDialog.adaptive(
       key: const ValueKey('join-shared'),
       title: Text('Join $whose?'),
       content: Text(

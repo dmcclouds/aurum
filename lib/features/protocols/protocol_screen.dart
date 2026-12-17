@@ -410,7 +410,7 @@ class ProtocolScreen extends ConsumerWidget {
                     ),
                   ),
                   for (final remedy in remedies)
-                    CheckboxListTile(
+                    CheckboxListTile.adaptive(
                       key: ValueKey('buy-pick-${remedy.key}'),
                       value: chosen.contains(remedy.key),
                       title: Text(remedy.label),
@@ -938,36 +938,20 @@ class _LineTabsState extends State<_LineTabs> {
                       child: Material(
                         color: colors.primarySurface,
                         borderRadius: BorderRadius.circular(10),
-                        child: PopupMenuButton<int>(
+                        child: InkWell(
                           key: const ValueKey('line-menu-button'),
-                          tooltip: 'Choose a line',
-                          initialValue: selected,
-                          onSelected: show,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          itemBuilder: (context) => [
-                            for (final i in shown)
-                              PopupMenuItem(
-                                key: ValueKey('line-pick-$i'),
-                                value: i,
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 24,
-                                      child: i == selected
-                                          ? Icon(
-                                              Icons.check,
-                                              size: 18,
-                                              color: colors.primaryAction,
-                                            )
-                                          : null,
-                                    ),
-                                    Flexible(child: Text(label(i))),
-                                  ],
-                                ),
-                              ),
-                          ],
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () async {
+                            final i = await pickOne(
+                              context,
+                              title: 'Choose a line',
+                              options: shown,
+                              selected: selected,
+                              label: label,
+                              keyOf: (i) => ValueKey('line-pick-$i'),
+                            );
+                            if (i != null) show(i);
+                          },
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,

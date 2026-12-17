@@ -396,3 +396,24 @@ of its own.
 - [ ] A guide's ⋯ › Duplicate opens the editor titled "… (copy)"; Save adds it; the original is
       unchanged. With the free version full, the paywall comes first. Both sync to a second
       device.
+
+## Guides: running and endings
+
+- [ ] Running: a thin progress bar under the title on each question; answers so far as chips with
+      a pencil; tapping one goes back to that question.
+- [ ] An ending with protocols shows each as a card (plum header with its source and shape, its
+      first remedies with ✓ ⇄ +, "+ If … · Later …", Open protocol ›); tapping opens it. A
+      multi-line one says "1st line shown".
+- [ ] Editor: Protocols | Remedies is the iOS segmented control. With 2+ protocols for the
+      condition, All protocols for X is on; turning it off ticks every one; untick some; the
+      last cannot be unticked. Save; running shows only those. A new protocol for the condition
+      shows only while All is on.
+- [ ] A guide with chosen protocols, shared to a phone that already had an identical protocol
+      (so it was not imported), shows all of the condition's protocols there.
+
+## iOS controls
+
+- [ ] Size unit (Add product), a column's field (Import protocols) and the line menu (protocol
+      with 5+ lines) open an iOS action sheet with the current one ticked.
+- [ ] Join a shared inventory and Delete all data show iOS alerts; Delete all data's text field
+      types normally. Import's Read as C / X / Ask each is the iOS segmented control.

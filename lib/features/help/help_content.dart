@@ -344,7 +344,8 @@ const helpSections = <HelpSection>[
     'Remedies can be in groups, as alternatives (+ Or instead…). Taken, '
         'How often, + If…, + Later… and + Notes work as in a protocol.',
     'Ending with protocols opens every protocol for that condition, so '
-        'changing a protocol changes what the guide leads to. Use the note '
+        'changing a protocol changes what the guide leads to. To open only '
+        'some, turn off All protocols and tap the ones to keep. Use the note '
         'to say which to start with.',
     'Two answers can share an ending: ⋯ › Same ending as… Changing it '
         'changes it for both. Unlink gives one its own copy. Copy from… '
@@ -356,9 +357,10 @@ const helpSections = <HelpSection>[
         'questions are square, endings round and ringed (nothing follows '
         'them), coloured by kind. Tap a step to edit it. The first '
         'question says how many answers are still to fill in.',
-    'Tap a guide to run it: tap the answers, and it shows what your guide '
-        'recommends, with each remedy checked against your inventory and '
-        'where it is kept. Tap an earlier answer at the top to change it.',
+    'Tap a guide to run it: tap the answers, and it shows where your guide '
+        'leads, each protocol as a card with its remedies checked against '
+        'your inventory. The bar at the top shows how far along you are. '
+        'Tap an earlier answer (with the pencil) to change it.',
     'Guides take tags and Favorites like protocols, and search finds '
         'them by any word in them. ⋯ › Share sends a guide as a file with '
         'the protocols it opens. Family sharing includes your guides.',

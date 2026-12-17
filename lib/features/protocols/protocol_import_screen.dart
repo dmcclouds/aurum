@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
@@ -521,20 +522,20 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                             ),
                           ),
                           const SizedBox(width: PasSpacing.compact),
-                          DropdownButton<ProtocolField>(
+                          PickButton(
                             key: ValueKey('column-$i'),
-                            value: _columns[i] ?? ProtocolField.text,
-                            underline: const SizedBox.shrink(),
-                            items: [
-                              for (final field in ProtocolField.values)
-                                DropdownMenuItem(
-                                  value: field,
-                                  child: Text(field.label),
-                                ),
-                            ],
-                            onChanged: (field) => setState(
-                              () => _columns[i] = field ?? ProtocolField.text,
-                            ),
+                            label: (_columns[i] ?? ProtocolField.text).label,
+                            onTap: () async {
+                              final field = await pickOne(
+                                context,
+                                title: table.header[i],
+                                options: ProtocolField.values,
+                                selected: _columns[i] ?? ProtocolField.text,
+                                label: (f) => f.label,
+                              );
+                              if (field == null || !mounted) return;
+                              setState(() => _columns[i] = field);
+                            },
                           ),
                         ],
                       ),
@@ -729,28 +730,31 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                             ),
                           ),
                           const SizedBox(height: PasSpacing.compact),
-                          SegmentedButton<NumbersAs>(
-                            key: const ValueKey('numbers-as'),
-                            showSelectedIcon: false,
-                            segments: const [
-                              ButtonSegment(
-                                value: NumbersAs.c,
-                                label: Text('Read as C'),
-                              ),
-                              ButtonSegment(
-                                value: NumbersAs.x,
-                                label: Text('Read as X'),
-                              ),
-                              ButtonSegment(
-                                value: NumbersAs.ask,
-                                label: Text('Ask each'),
-                              ),
-                            ],
-                            selected: {_numbers},
-                            onSelectionChanged: (value) {
-                              _numbers = value.single;
-                              _read();
-                            },
+                          SizedBox(
+                            width: double.infinity,
+                            child: CupertinoSlidingSegmentedControl<NumbersAs>(
+                              key: const ValueKey('numbers-as'),
+                              groupValue: _numbers,
+                              children: const {
+                                NumbersAs.c: Text(
+                                  'Read as C',
+                                  key: ValueKey('numbers-as-c'),
+                                ),
+                                NumbersAs.x: Text(
+                                  'Read as X',
+                                  key: ValueKey('numbers-as-x'),
+                                ),
+                                NumbersAs.ask: Text(
+                                  'Ask each',
+                                  key: ValueKey('numbers-as-ask'),
+                                ),
+                              },
+                              onValueChanged: (value) {
+                                if (value == null) return;
+                                _numbers = value;
+                                _read();
+                              },
+                            ),
                           ),
                           const SizedBox(height: PasSpacing.compact),
                           Text(
@@ -786,7 +790,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                     for (final i in offered)
                       if (_matches[i].protocol case final p)
                         _Tiles(
-                          child: CheckboxListTile(
+                          child: CheckboxListTile.adaptive(
                             key: ValueKey('pick-protocol-$i'),
                             value: _selected.contains(i),
                             controlAffinity: ListTileControlAffinity.leading,

@@ -334,7 +334,6 @@ class StepRemedyLine extends ConsumerWidget {
       Holding.otherPotency => aurum.other,
       _ => colors.conclusionText,
     };
-    final potency = remedy.potencyToConfirm ? '?' : remedy.potencyText;
     final statusStyle = PasTypography.bodySmall.copyWith(color: ink);
     return Semantics(
       container: true,
@@ -350,27 +349,7 @@ class StepRemedyLine extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 56,
-                height: 32,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(
-                  color: aurum.potencyTint,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    potency ?? 'Any',
-                    maxLines: 1,
-                    style: PasTypography.label.copyWith(
-                      color: aurum.potencyInk,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
+              RemedyPotencyBadge(remedy),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -447,7 +426,7 @@ class StepRemedyLine extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: PasSpacing.compact),
-              _Mark(holding: check.holding, ink: ink),
+              HoldingMark(holding: check.holding, ink: ink),
             ],
           ),
         ),
@@ -458,8 +437,8 @@ class StepRemedyLine extends ConsumerWidget {
 
 /// The mark at the end of a remedy's row: ✓ have it, ⇄ another potency,
 /// + missing (dashed), ? to choose. A symbol as well as colour.
-class _Mark extends StatelessWidget {
-  const _Mark({required this.holding, required this.ink});
+class HoldingMark extends StatelessWidget {
+  const HoldingMark({required this.holding, required this.ink, super.key});
 
   final Holding holding;
   final Color ink;
@@ -485,6 +464,42 @@ class _Mark extends StatelessWidget {
             : null,
       ),
       child: Icon(icon, size: 16, color: ink),
+    );
+  }
+}
+
+/// A protocol remedy's potency in the grey badge: "30C", "?" while one is
+/// to confirm, "Any" when it names none.
+class RemedyPotencyBadge extends StatelessWidget {
+  const RemedyPotencyBadge(this.remedy, {this.small = false, super.key});
+
+  final StepRemedy remedy;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final aurum = context.aurum;
+    final potency = remedy.potencyToConfirm ? '?' : remedy.potencyText;
+    return Container(
+      width: small ? 50 : 56,
+      height: small ? 28 : 32,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: aurum.potencyTint,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          potency ?? 'Any',
+          maxLines: 1,
+          style: PasTypography.label.copyWith(
+            color: aurum.potencyInk,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
     );
   }
 }

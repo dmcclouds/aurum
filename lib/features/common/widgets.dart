@@ -915,3 +915,85 @@ class MainButton extends StatelessWidget {
     );
   }
 }
+
+/// Picks one of [options] from an iOS action sheet, the current one
+/// ticked; null when cancelled. In place of a drop-down menu.
+Future<T?> pickOne<T>(
+  BuildContext context, {
+  required List<T> options,
+  required String Function(T) label,
+  T? selected,
+  String? title,
+  Key Function(T)? keyOf,
+}) => showCupertinoModalPopup<T>(
+  context: context,
+  builder: (context) => CupertinoActionSheet(
+    title: title == null ? null : Text(title),
+    actions: [
+      for (final option in options)
+        CupertinoActionSheetAction(
+          key: keyOf?.call(option),
+          isDefaultAction: option == selected,
+          onPressed: () => Navigator.pop(context, option),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (option == selected) ...[
+                const Icon(CupertinoIcons.check_mark, size: 18),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(label(option), overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ),
+        ),
+    ],
+    cancelButton: CupertinoActionSheetAction(
+      onPressed: () => Navigator.pop(context),
+      child: const Text('Cancel'),
+    ),
+  ),
+);
+
+/// A value that opens [pickOne] when tapped: its label and ⌃⌄, as iOS
+/// shows a pop-up button.
+class PickButton extends StatelessWidget {
+  const PickButton({required this.label, required this.onTap, super.key});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: PasTypography.bodyStandard.copyWith(
+                      color: colors.primaryAction,
+                    ),
+                  ),
+                ),
+                Icon(Icons.unfold_more, size: 18, color: colors.primaryAction),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

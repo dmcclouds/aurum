@@ -286,34 +286,38 @@ class _EraseDialogState extends State<_EraseDialog> {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    return AlertDialog(
+    return AlertDialog.adaptive(
       title: const Text('Delete everything?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            [
-              'Every product, location and template, on all your devices.',
-              if (widget.sharedWith == 1)
-                'Also for the person you share it with.',
-              if (widget.sharedWith > 1)
-                'Also for the ${widget.sharedWith} people you share it with.',
-              "This can't be undone. Export first to keep a copy.",
-            ].join(' '),
-          ),
-          const SizedBox(height: PasSpacing.comfortable),
-          TextField(
-            key: const ValueKey('erase-phrase'),
-            controller: _typed,
-            autocorrect: false,
-            textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(
-              labelText: 'Type ${_EraseDialog.phrase} to confirm',
+      // A text field needs Material under it in the iOS dialog.
+      content: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [
+                'Every product, location and template, on all your devices.',
+                if (widget.sharedWith == 1)
+                  'Also for the person you share it with.',
+                if (widget.sharedWith > 1)
+                  'Also for the ${widget.sharedWith} people you share it with.',
+                "This can't be undone. Export first to keep a copy.",
+              ].join(' '),
             ),
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
+            const SizedBox(height: PasSpacing.comfortable),
+            TextField(
+              key: const ValueKey('erase-phrase'),
+              controller: _typed,
+              autocorrect: false,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                labelText: 'Type ${_EraseDialog.phrase} to confirm',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(

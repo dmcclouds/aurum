@@ -4,13 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/guide.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
-import '../../domain/protocol_check.dart';
 import '../common/widgets.dart';
+import '../protocols/protocol_preview_card.dart';
 import '../protocols/protocol_sharing.dart';
-import '../protocols/protocols_screen.dart';
 import 'guide_widgets.dart';
 
 /// Runs a guide: one question at a time, the author's answers as big
@@ -137,6 +137,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
           key: const ValueKey('guide-run'),
           padding: const EdgeInsets.only(bottom: PasSpacing.section),
           children: [
+            if (at is GuideQuestion) _progress(guide, at),
             if (_trail.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -153,6 +154,12 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
                       if (guide.node(qid) case final GuideQuestion q)
                         ActionChip(
                           key: ValueKey('trail-$i'),
+                          // A pencil: tap to change this answer.
+                          avatar: Icon(
+                            Icons.edit_outlined,
+                            size: 15,
+                            color: context.aurum.guides,
+                          ),
                           label: Text(_trailLabel(q, a)),
                           tooltip: 'Change this answer',
                           onPressed: () => _backTo(i),
@@ -165,6 +172,43 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
               final GuideEnding e => _ending(guide, e),
               null => const SizedBox.shrink(),
             },
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// How far along: a segment for each question of the longest path from
+  /// here, those answered and this one filled.
+  Widget _progress(Guide guide, GuideQuestion at) {
+    final done = _trail.length + 1;
+    final total = _trail.length + guide.depthFrom(at.id);
+    final colors = context.pasColors;
+    final ink = context.aurum.guides;
+    return Semantics(
+      key: const ValueKey('guide-progress'),
+      label: 'Question $done of up to $total',
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          PasSpacing.page,
+          PasSpacing.tight,
+          PasSpacing.page,
+          0,
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < total; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Expanded(
+                child: Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: i < done ? ink : colors.divider,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -226,12 +270,10 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
   Widget _ending(Guide guide, GuideEnding e) {
     final colors = context.pasColors;
     final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final protocols = e.condition == null
-        ? const <Protocol>[]
-        : protocolsFor(
-            e.condition!,
-            ref.watch(protocolsProvider).value ?? const <Protocol>[],
-          );
+    final protocols = endingProtocols(
+      e,
+      ref.watch(protocolsProvider).value ?? const <Protocol>[],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -267,7 +309,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             ),
           ),
         ),
-        if (e.condition case final condition?) ...[
+        if (e.condition case final condition? when protocols.isEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(
               PasSpacing.page,
@@ -276,11 +318,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
               PasSpacing.standard,
             ),
             child: Text(
-              protocols.isEmpty
-                  ? 'No protocols for $condition yet'
-                  : protocols.length == 1
-                  ? '1 protocol'
-                  : '${protocols.length} protocols',
+              'No protocols for $condition yet',
               style: PasTypography.bodyStandard.copyWith(
                 color: colors.conclusionText,
               ),
@@ -308,20 +346,30 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             ],
           ),
         ],
-        if (protocols.isNotEmpty) ...[
-          const SizedBox(height: PasSpacing.standard),
-          CardList(
+        // Each protocol as a card of its own: what it holds and whether
+        // you have it, before opening it.
+        if (protocols.isNotEmpty)
+          Column(
             key: const ValueKey('guide-protocols'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final p in protocols)
-                ProtocolRow(
-                  key: ValueKey('guide-protocol-${p.id}'),
-                  protocol: p,
-                  check: checkProtocol(p, products),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.page,
+                    PasSpacing.standard,
+                    PasSpacing.page,
+                    0,
+                  ),
+                  child: ProtocolPreviewCard(
+                    key: ValueKey('guide-protocol-${p.id}'),
+                    protocol: p,
+                    products: products,
+                    onTap: () => context.push('/protocol/${p.id}'),
+                  ),
                 ),
             ],
           ),
-        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(
             PasSpacing.page,
@@ -409,13 +457,8 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
 }
 
 /// The protocols for [condition] (one of their conditions, any case).
-List<Protocol> protocolsFor(String condition, Iterable<Protocol> protocols) {
-  final key = condition.trim().toLowerCase();
-  return [
-    for (final p in protocols)
-      if (p.conditions.any((c) => c.trim().toLowerCase() == key)) p,
-  ];
-}
+List<Protocol> protocolsFor(String condition, Iterable<Protocol> protocols) =>
+    protocolsForCondition(condition, protocols);
 
 class _AnswerButton extends StatelessWidget {
   const _AnswerButton({

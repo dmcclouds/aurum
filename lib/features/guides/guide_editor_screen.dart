@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
@@ -5,10 +6,12 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../application/guide_service.dart';
 import '../../domain/guide.dart';
+import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../protocols/line_editor.dart';
+import '../protocols/protocol_preview_card.dart';
 import 'guide_map_screen.dart';
 import 'guide_run_screen.dart';
 import 'guide_widgets.dart';
@@ -203,7 +206,9 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     final colors = context.pasColors;
     final draft = _draft;
     if (draft == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator.adaptive()),
+      );
     }
     // A node removed by a change further up: back to what still exists.
     while (_stack.length > 1 && draft.node(_stack.last) == null) {
@@ -272,18 +277,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     );
   }
 
-  /// How many questions deep the guide goes from [id]: 0 at an ending.
-  int _deepest(Guide draft, String? id, [int guard = 0]) {
-    final node = id == null ? null : draft.node(id);
-    if (node is! GuideQuestion || guard > 64) return 0;
-    var most = 0;
-    for (final a in node.answers) {
-      final d = _deepest(draft, a.next, guard + 1);
-      if (d > most) most = d;
-    }
-    return 1 + most;
-  }
-
   /// A bar of segments, one per question of the deepest path, filled to
   /// the question shown: how deep this is, at a glance.
   Widget _depthBar(Guide draft) {
@@ -292,7 +285,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         if (draft.node(id) is GuideQuestion) id,
     ].length;
     final total = [
-      _deepest(draft, draft.rootId),
+      draft.depthFrom(draft.rootId),
       level,
       1,
     ].reduce((a, b) => a > b ? a : b);
@@ -1053,59 +1046,72 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         const SectionLabel('Leads to'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-          child: SegmentedButton<bool>(
+          child: CupertinoSlidingSegmentedControl<bool>(
             key: const ValueKey('ending-kind'),
-            segments: const [
-              ButtonSegment(value: true, label: Text('Protocols')),
-              ButtonSegment(value: false, label: Text('Remedies')),
-            ],
-            selected: {e.leadsToProtocols},
-            showSelectedIcon: false,
-            onSelectionChanged: (value) async {
-              if (value.single) {
+            children: const {
+              true: Text('Protocols', key: ValueKey('ending-kind-protocols')),
+              false: Text('Remedies', key: ValueKey('ending-kind-remedies')),
+            },
+            groupValue: e.leadsToProtocols,
+            onValueChanged: (value) async {
+              if (value == null || value == e.leadsToProtocols) return;
+              if (value) {
                 final condition = await pickCondition(context, ref);
                 if (condition == null || !mounted) return;
                 _setGroups(e.id, []);
                 _setEnding(
                   (n) => n.copyWith(
                     condition: () => condition,
+                    protocolIds: const [],
                     groups: const [],
                     title: () => null,
                   ),
                 );
               } else {
                 _setGroups(e.id, [LineDraft()]);
-                _setEnding((n) => n.copyWith(condition: () => null));
+                _setEnding(
+                  (n) =>
+                      n.copyWith(condition: () => null, protocolIds: const []),
+                );
                 _syncGroups(e.id);
               }
             },
           ),
         ),
         const SizedBox(height: PasSpacing.standard),
-        if (e.condition case final condition?)
+        if (e.condition case final condition?) ...[
           CardList(
             children: [
-              ListTile(
-                key: const ValueKey('ending-condition'),
-                title: Text(condition),
-                subtitle: Text(() {
-                  final n = protocolsFor(condition, protocols).length;
-                  return n == 0
-                      ? 'No protocols for it yet'
-                      : n == 1
-                      ? '1 protocol'
-                      : '$n protocols';
-                }()),
-                trailing: const Text('Change ›'),
-                onTap: () async {
-                  final picked = await pickCondition(context, ref);
-                  if (picked == null || !mounted) return;
-                  _setEnding((n) => n.copyWith(condition: () => picked));
-                },
+              Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  key: const ValueKey('ending-condition'),
+                  title: Text(condition),
+                  subtitle: Text(() {
+                    final n = protocolsFor(condition, protocols).length;
+                    return n == 0
+                        ? 'No protocols for it yet'
+                        : n == 1
+                        ? '1 protocol'
+                        : '$n protocols';
+                  }()),
+                  trailing: const Text('Change ›'),
+                  onTap: () async {
+                    final picked = await pickCondition(context, ref);
+                    if (picked == null || !mounted) return;
+                    _setEnding(
+                      (n) => n.copyWith(
+                        condition: () => picked,
+                        protocolIds: const [],
+                      ),
+                    );
+                  },
+                ),
               ),
             ],
-          )
-        else ...[
+          ),
+          ..._protocolChoice(e, condition, protocols),
+        ] else ...[
           _field(
             key: ValueKey('ending-title-${e.id}'),
             label: 'Title (optional)',
@@ -1182,6 +1188,97 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     if (remove != true || !mounted) return;
     _groups[endingId]!.removeAt(g).dispose();
     _syncGroups(endingId);
+  }
+
+  /// Which of [condition]'s protocols the ending opens: all of them (kept
+  /// current), or the ones ticked. Each as the card the guide shows.
+  List<Widget> _protocolChoice(
+    GuideEnding e,
+    String condition,
+    List<Protocol> protocols,
+  ) {
+    final of = protocolsFor(condition, protocols);
+    if (of.isEmpty) return const [];
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final all = e.protocolIds.isEmpty;
+    final colors = context.pasColors;
+    void toggle(Protocol p) {
+      final ids = [...e.protocolIds];
+      if (ids.contains(p.id)) {
+        if (ids.length == 1) {
+          showMessage(context, 'Keep one, or turn on All.');
+          return;
+        }
+        ids.remove(p.id);
+      } else {
+        // In the condition's order.
+        ids
+          ..add(p.id)
+          ..sort(
+            (a, b) => of
+                .indexWhere((x) => x.id == a)
+                .compareTo(of.indexWhere((x) => x.id == b)),
+          );
+      }
+      _setEnding((n) => n.copyWith(protocolIds: ids));
+    }
+
+    return [
+      if (of.length > 1) ...[
+        const SizedBox(height: PasSpacing.standard),
+        CardList(
+          children: [
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile.adaptive(
+                key: const ValueKey('ending-all-protocols'),
+                title: Text('All protocols for $condition'),
+                subtitle: Text(
+                  all
+                      ? 'New ones are included too'
+                      : 'Only the ones ticked below',
+                ),
+                value: all,
+                onChanged: (on) => _setEnding(
+                  (n) => n.copyWith(
+                    protocolIds: on ? const [] : [for (final p in of) p.id],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          PasSpacing.page,
+          PasSpacing.standard,
+          PasSpacing.page,
+          0,
+        ),
+        child: Text(
+          all ? 'The guide shows' : 'Tap to choose',
+          style: PasTypography.bodySmall.copyWith(color: colors.conclusionText),
+        ),
+      ),
+      for (final p in of)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PasSpacing.page,
+            PasSpacing.compact,
+            PasSpacing.page,
+            0,
+          ),
+          child: ProtocolPreviewCard(
+            key: ValueKey('ending-protocol-${p.id}'),
+            protocol: p,
+            products: products,
+            openLabel: null,
+            selected: all ? null : e.protocolIds.contains(p.id),
+            onTap: all ? null : () => toggle(p),
+          ),
+        ),
+    ];
   }
 
   Widget _field({

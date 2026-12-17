@@ -112,6 +112,19 @@ class Guide {
   }
 
   /// The conditions whose protocols its endings open ("Chest cold").
+  /// How many questions deep the guide goes from [id], counting it: 0 at
+  /// an ending or nothing.
+  int depthFrom(String? id, [int guard = 0]) {
+    final node = id == null ? null : this.node(id);
+    if (node is! GuideQuestion || guard > 64) return 0;
+    var most = 0;
+    for (final a in node.answers) {
+      final d = depthFrom(a.next, guard + 1);
+      if (d > most) most = d;
+    }
+    return 1 + most;
+  }
+
   List<String> get linkedConditions {
     final seen = <String>{};
     return [
@@ -428,6 +441,7 @@ class GuideEnding extends GuideNode {
     required String id,
     this.title,
     this.condition,
+    this.protocolIds = const [],
     this.groups = const [],
     this.note,
   }) : super(id);
@@ -438,6 +452,10 @@ class GuideEnding extends GuideNode {
   /// The condition whose protocols it opens ("Chest cold"): all of them,
   /// kept current, so the protocols stay the one place they are written.
   final String? condition;
+
+  /// The protocols of [condition] it opens, by id, in order: only these.
+  /// Empty opens all of them, kept current, as before there was a choice.
+  final List<String> protocolIds;
   final List<ProtocolLine> groups;
 
   /// For the whole ending: "Steam in the bathroom helps either way."
@@ -460,12 +478,14 @@ class GuideEnding extends GuideNode {
     String? id,
     String? Function()? title,
     String? Function()? condition,
+    List<String>? protocolIds,
     List<ProtocolLine>? groups,
     String? Function()? note,
   }) => GuideEnding(
     id: id ?? this.id,
     title: title == null ? this.title : title(),
     condition: condition == null ? this.condition : condition(),
+    protocolIds: protocolIds ?? this.protocolIds,
     groups: groups ?? this.groups,
     note: note == null ? this.note : note(),
   );
@@ -476,6 +496,9 @@ class GuideEnding extends GuideNode {
     'id': id,
     'title': title,
     'condition': condition,
+    // Only when some are chosen: an older version reads none, and opens
+    // all of the condition's, as it always did.
+    if (condition != null && protocolIds.isNotEmpty) 'protocols': protocolIds,
     'groups': [for (final g in groups) g.toJson()],
     'note': note,
   };
@@ -486,12 +509,37 @@ class GuideEnding extends GuideNode {
       id: id,
       title: _text(json['title']),
       condition: condition,
+      protocolIds: condition == null ? const [] : _strings(json['protocols']),
       groups: condition != null
           ? const []
           : [for (final g in _maps(json['groups'])) ProtocolLine.fromJson(g)],
       note: _text(json['note']),
     );
   }
+}
+
+/// The protocols for [condition]: those with it among their conditions,
+/// any case.
+List<Protocol> protocolsForCondition(
+  String condition,
+  Iterable<Protocol> protocols,
+) {
+  final key = condition.trim().toLowerCase();
+  return [
+    for (final p in protocols)
+      if (p.conditions.any((c) => c.trim().toLowerCase() == key)) p,
+  ];
+}
+
+/// The protocols [ending] opens: the ones chosen, in their order; all of
+/// its condition's when none are chosen, or when none chosen are here (a
+/// guide shared without them, or each deleted since).
+List<Protocol> endingProtocols(GuideEnding ending, Iterable<Protocol> all) {
+  final condition = ending.condition;
+  if (condition == null) return const [];
+  final byId = {for (final p in all) p.id: p};
+  final chosen = [for (final id in ending.protocolIds) ?byId[id]];
+  return chosen.isNotEmpty ? chosen : protocolsForCondition(condition, all);
 }
 
 String? _text(Object? value) {

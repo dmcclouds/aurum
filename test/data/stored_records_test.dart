@@ -1,3 +1,4 @@
+import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/inventory_rules.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
@@ -157,6 +158,46 @@ void main() {
       'lines': [(json['lines']! as List).first],
     });
     expect(one.toJson().containsKey('multiLine'), isFalse);
+  });
+
+  test('a guide ending stored before protocols could be chosen opens all of '
+      "its condition's; one with some chosen writes them only then", () {
+    final t = DateTime.utc(2026, 12, 17);
+    Protocol p(String id, String condition) => Protocol(
+      id: id,
+      conditions: [condition],
+      lines: const [],
+      createdAt: t,
+      updatedAt: t,
+    );
+    final all = [p('a', 'Croup'), p('b', 'Croup'), p('c', 'Fever')];
+    // As an earlier version stored it: no 'protocols'.
+    final old =
+        GuideNode.fromJson({
+              'type': 'ending',
+              'id': 'e',
+              'condition': 'Croup',
+              'groups': <Object>[],
+            })!
+            as GuideEnding;
+    expect(old.protocolIds, isEmpty);
+    expect(endingProtocols(old, all).map((x) => x.id), ['a', 'b']);
+    expect(old.toJson().containsKey('protocols'), isFalse);
+
+    final chosen = old.copyWith(protocolIds: ['b']);
+    expect(chosen.toJson()['protocols'], ['b']);
+    final read = GuideNode.fromJson(chosen.toJson())! as GuideEnding;
+    expect(read.protocolIds, ['b']);
+    expect(endingProtocols(read, all).map((x) => x.id), ['b']);
+    // Chosen ones not here (shared without them, or deleted): all of the
+    // condition's, rather than nothing.
+    expect(
+      endingProtocols(
+        old.copyWith(protocolIds: ['gone']),
+        all,
+      ).map((x) => x.id),
+      ['a', 'b'],
+    );
   });
 
   test('a potency the new version writes reads in the way the older one '

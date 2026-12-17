@@ -1015,19 +1015,22 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   Widget _unitPicker() {
     final choices = ref.watch(unitChoicesProvider);
     final current = _sizeUnit ?? 'g';
-    return DropdownButton<String>(
+    final options = [
+      ...choices,
+      if (!choices.contains(current)) current,
+      _otherUnit,
+    ];
+    return PickButton(
       key: const ValueKey('size-unit'),
-      value: current,
-      underline: const SizedBox.shrink(),
-      items: [
-        for (final unit in [
-          ...choices,
-          if (!choices.contains(current)) current,
-        ])
-          DropdownMenuItem(value: unit, child: Text(unitLabel(unit))),
-        const DropdownMenuItem(value: _otherUnit, child: Text('Other…')),
-      ],
-      onChanged: (unit) async {
+      label: unitLabel(current),
+      onTap: () async {
+        final unit = await pickOne(
+          context,
+          options: options,
+          selected: current,
+          label: (u) => u == _otherUnit ? 'Other…' : unitLabel(u),
+        );
+        if (unit == null || !mounted) return;
         if (unit != _otherUnit) {
           setState(() => _sizeUnit = unit);
           return;

@@ -307,11 +307,84 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
     await tapAndSettle(tester, find.text('Yes'));
     expect(find.text('Chest cold protocols'), findsOneWidget);
-    expect(find.text('1 protocol'), findsOneWidget);
+    // Each protocol as a card: its source, its remedies, Open protocol.
+    final card = find.byKey(const ValueKey('guide-protocol-c'));
+    expect(
+      find.descendant(of: card, matching: find.text('Banerji')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Antimonium tartaricum')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.text('Open protocol')),
+      findsOneWidget,
+    );
     expect(find.text('Start with Banerji.'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-protocol-c')));
     expect(find.textContaining('Banerji'), findsWidgets);
     expect(find.byKey(const ValueKey('guide-run')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('an ending can open only the protocols chosen; in the editor, '
+      'All protocols off ticks which', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      pro: true,
+      protocols: [
+        protocol('a', 'Chest cold', [
+          ['Ant tart 30C'],
+        ], name: 'Banerji'),
+        protocol('b', 'Chest cold', [
+          ['Bryonia 30C'],
+        ], name: 'Kent'),
+        protocol('c', 'Chest cold', [
+          ['Phosphorus 30C'],
+        ], name: 'Boericke'),
+      ],
+    );
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Cold',
+      newId: () => 'q',
+      now: DateTime.utc(2026, 12, 16),
+      question: 'On the chest?',
+    ).addAfter('q', 0, const GuideEnding(id: 'e', condition: 'Chest cold'));
+    await app.repo.saveGuide(guide);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    // A progress bar while a question shows.
+    expect(find.byKey(const ValueKey('guide-progress')), findsOneWidget);
+    await tapAndSettle(tester, find.text('Yes'));
+    expect(find.byKey(const ValueKey('guide-progress')), findsNothing);
+    // None chosen: all three.
+    for (final id in ['a', 'b', 'c']) {
+      await reveal(tester, find.byKey(ValueKey('guide-protocol-$id')));
+      expect(find.byKey(ValueKey('guide-protocol-$id')), findsOneWidget);
+    }
+
+    // In the editor: turn All off (every one ticked), untick Kent.
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    final allSwitch = find.byKey(const ValueKey('ending-all-protocols'));
+    await reveal(tester, allSwitch);
+    await tapAndSettle(tester, allSwitch);
+    await reveal(tester, find.byKey(const ValueKey('ending-protocol-b')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('ending-protocol-b')));
+    // The last one stays: unticking it says so.
+    await tapAndSettle(tester, find.byKey(const ValueKey('ending-protocol-a')));
+    await reveal(tester, find.byKey(const ValueKey('ending-protocol-c')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('ending-protocol-c')));
+    expect(find.text('Keep one, or turn on All.'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+
+    final saved = (await app.repo.guide('g'))!.node('e')! as GuideEnding;
+    expect(saved.protocolIds, ['c']);
+    expect(find.byKey(const ValueKey('guide-protocol-c')), findsOneWidget);
+    expect(find.byKey(const ValueKey('guide-protocol-a')), findsNothing);
+    expect(find.byKey(const ValueKey('guide-protocol-b')), findsNothing);
     await app.close(tester);
   }, variant: ios);
 
