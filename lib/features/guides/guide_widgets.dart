@@ -15,7 +15,7 @@ import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../product/product_form_screen.dart';
-import '../protocols/protocol_widgets.dart';
+import '../protocols/step_cards.dart';
 
 /// The mark a guide carries in lists: a route between two points.
 const guideIcon = Icons.alt_route;
@@ -327,29 +327,28 @@ Future<void> tapGuideRemedy(
 /// One group of an ending's remedies, as run: the remedies with how they
 /// go together, those taken If something applies, and how to take them.
 class GuideGroupView extends ConsumerWidget {
-  const GuideGroupView({
-    required this.group,
-    required this.chipFor,
-    this.groupKey,
-    super.key,
-  });
+  const GuideGroupView({required this.group, this.groupKey, super.key});
 
   final ProtocolLine group;
-  final Widget Function(StepRemedy) chipFor;
   final Key? groupKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.pasColors;
-    return Container(
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final toBuy = ref.watch(toBuyItemsProvider).value ?? const <ToBuyItem>[];
+    // The same cards as a protocol's page: Remedies, each If and Later.
+    return Padding(
       key: groupKey,
-      margin: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.elevatedSurface,
-        borderRadius: BorderRadius.circular(14),
+      padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+      child: StepCards(
+        line: group,
+        checkOf: (r) => checkRemedy(r, products),
+        onTapRemedy: (check) => tapGuideRemedy(context, ref, check),
+        onToBuy: (r) {
+          final key = toBuyKey(r.name ?? r.writtenName, r.potency);
+          return toBuy.any((item) => item.key == key);
+        },
       ),
-      child: LineStepsView(line: group, chipFor: chipFor),
     );
   }
 }

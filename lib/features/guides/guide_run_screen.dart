@@ -10,7 +10,6 @@ import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../common/widgets.dart';
 import '../protocols/protocol_sharing.dart';
-import '../protocols/protocol_widgets.dart';
 import '../protocols/protocols_screen.dart';
 import 'guide_widgets.dart';
 
@@ -227,15 +226,6 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
   Widget _ending(Guide guide, GuideEnding e) {
     final colors = context.pasColors;
     final products = ref.watch(productsProvider).value ?? const <Product>[];
-    Widget chipFor(StepRemedy r) {
-      final check = checkRemedy(r, products);
-      return RemedyChip(
-        key: ValueKey('guide-chip-${r.key}'),
-        check: check,
-        onTap: () => tapGuideRemedy(context, ref, check),
-      );
-    }
-
     final protocols = e.condition == null
         ? const <Protocol>[]
         : protocolsFor(
@@ -299,11 +289,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
         ],
         for (final (i, group) in e.groups.indexed) ...[
           if (i > 0) const OrDivider(),
-          GuideGroupView(
-            groupKey: ValueKey('guide-group-$i'),
-            group: group,
-            chipFor: chipFor,
-          ),
+          GuideGroupView(groupKey: ValueKey('guide-group-$i'), group: group),
         ],
         if (e.note case final note?) ...[
           const SizedBox(height: PasSpacing.standard),

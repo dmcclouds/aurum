@@ -279,61 +279,31 @@ class ProtocolScreen extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                          if (line.isWritten)
-                            _WrittenLine(
-                              index: index,
-                              oneOfSeveral: protocol.lines.length > 1,
-                              line: line,
-                              checkOf: checkOf,
-                              onTapRemedy: (c) => _tapRemedy(
-                                context,
-                                ref,
-                                protocol,
-                                c,
-                                viewOnly: viewOnly,
-                              ),
-                              onAdd: viewOnly
-                                  ? null
-                                  : () => _addRemedy(
-                                      context,
-                                      ref,
-                                      protocol,
-                                      index,
-                                    ),
-                            )
-                          else
-                            LineStepsView(
-                              line: line,
-                              chipFor: (remedy) {
-                                final check = checkOf(remedy);
-                                return RemedyChip(
-                                  key: ValueKey('chip-${remedy.key}'),
-                                  check: check,
-                                  onTap: () => _tapRemedy(
-                                    context,
-                                    ref,
-                                    protocol,
-                                    check,
-                                    viewOnly: viewOnly,
-                                  ),
-                                );
-                              },
+                          _WrittenLine(
+                            index: index,
+                            oneOfSeveral: protocol.lines.length > 1,
+                            line: line,
+                            checkOf: checkOf,
+                            onTapRemedy: (c) => _tapRemedy(
+                              context,
+                              ref,
+                              protocol,
+                              c,
+                              viewOnly: viewOnly,
                             ),
+                            onAdd: viewOnly
+                                ? null
+                                : () =>
+                                      _addRemedy(context, ref, protocol, index),
+                          ),
                         ],
                       ),
                     ),
                   ],
                 ),
               );
-              // One set of steps: headed like the editor. Multi-line ones
-              // are headed by their lines; text as written has its own
-              // Remedies under the text.
-              return protocol.isMultiLine || line.isWritten
-                  ? card
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [const SectionLabel('Remedies'), card],
-                    );
+              // Text as written has its own Remedies under the text.
+              return card;
             },
           ),
           if (_others(protocol, protocols) case final others
