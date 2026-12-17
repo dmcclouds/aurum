@@ -270,11 +270,12 @@ class ProtocolLine {
 }
 
 /// How the remedies of one step are taken: both ([together], shown "and"),
-/// combined in one dose ([mixed]), or one then the other ([alternately]).
+/// combined in one dose ([mixed]), one then the other ([alternately]), or
+/// any one of them will do ([either], shown "or": "Apis 6 or Urtica 30").
 /// [unstated] when a source lists several without saying ("Bry 30, Rhus
-/// tox 30"): Aurum does not guess. An older version reads [mixed] as
-/// [together].
-enum Taken { together, mixed, alternately, unstated }
+/// tox 30"): Aurum does not guess. An older version reads [mixed] and
+/// [either] as [together].
+enum Taken { together, mixed, alternately, either, unstated }
 
 /// What shows between two remedies of a step: "and", "mixed",
 /// "alternate", or a dot when the source did not say.
@@ -282,6 +283,7 @@ String takenJoin(Taken taken) => switch (taken) {
   Taken.together => 'and',
   Taken.mixed => 'mixed',
   Taken.alternately => '⇄ alternate',
+  Taken.either => 'or',
   Taken.unstated => '·',
 };
 
@@ -296,6 +298,7 @@ class ProtocolStep {
     this.frequency,
     this.dose,
     this.onlyIf,
+    this.after,
     this.note,
     this.asWritten = false,
   });
@@ -310,7 +313,8 @@ class ProtocolStep {
       taken = Taken.together,
       frequency = null,
       dose = null,
-      onlyIf = null;
+      onlyIf = null,
+      after = null;
 
   final List<StepRemedy> remedies;
 
@@ -331,7 +335,18 @@ class ProtocolStep {
 
   /// "If restless and anxious".
   final String? onlyIf;
+
+  /// When a later step starts: "After 6–8 weeks", "Once it eases". Only for
+  /// a step after the first that is not an If. An older version drops it on
+  /// saving; the step itself stays.
+  final String? after;
   final String? note;
+
+  /// [frequency] for [remedy]: its own, else the step's.
+  String? frequencyOf(StepRemedy remedy) => remedy.frequency ?? frequency;
+
+  /// Whether any remedy has a How often of its own.
+  bool get hasOwnFrequencies => remedies.any((r) => r.frequency != null);
 
   ProtocolStep copyWith({
     List<StepRemedy>? remedies,
@@ -339,6 +354,7 @@ class ProtocolStep {
     String? Function()? frequency,
     String? Function()? dose,
     String? Function()? onlyIf,
+    String? Function()? after,
     String? Function()? note,
   }) => ProtocolStep(
     remedies: remedies ?? this.remedies,
@@ -346,6 +362,7 @@ class ProtocolStep {
     frequency: frequency == null ? this.frequency : frequency(),
     dose: dose == null ? this.dose : dose(),
     onlyIf: onlyIf == null ? this.onlyIf : onlyIf(),
+    after: after == null ? this.after : after(),
     note: note == null ? this.note : note(),
     asWritten: asWritten,
   );
@@ -356,6 +373,7 @@ class ProtocolStep {
     'frequency': frequency,
     'dose': dose,
     'onlyIf': onlyIf,
+    if (after != null) 'after': after,
     'note': note,
     if (asWritten) 'asWritten': true,
   };
@@ -367,12 +385,14 @@ class ProtocolStep {
     taken: switch (json['taken']) {
       'alternately' => Taken.alternately,
       'mixed' => Taken.mixed,
+      'either' => Taken.either,
       'unstated' => Taken.unstated,
       _ => Taken.together,
     },
     frequency: _text(json['frequency']),
     dose: _text(json['dose']),
     onlyIf: _text(json['onlyIf']),
+    after: _text(json['after']),
     note: _text(json['note']),
     asWritten: json['asWritten'] == true && _text(json['note']) != null,
   );
@@ -391,6 +411,7 @@ class StepRemedy {
     this.potencyToConfirm = false,
     this.eitherPotency = false,
     this.note,
+    this.frequency,
   });
 
   /// Reads what the user typed or a sheet held ("Ars 30", "Rhus tox 30C").
@@ -417,11 +438,13 @@ class StepRemedy {
       written,
       numbersAs: numbersAs ?? PotencyScale.centesimal,
     );
-    // Asked to: a number alone ("200") is not read as any scale.
+    // A number alone ("200") is not read as any scale when asked not to,
+    // nor ever when it is 3, 6 or 12: those are as often X as C.
+    final numbers = written.split(RegExp(r'[\s,;/]+')).where(_isNumber);
     final askScale =
-        numbersAs == null &&
         potencies.length == 1 &&
-        written.split(RegExp(r'[\s,;/]+')).any(_isNumber);
+        numbers.isNotEmpty &&
+        (numbersAs == null || numbers.any(_eitherScale.contains));
     final typedName = _nameIn(written);
     String? name;
     if (typedName.isNotEmpty) {
@@ -463,6 +486,22 @@ class StepRemedy {
 
   /// "drop dose".
   final String? note;
+
+  /// Its own How often, when it differs from the rest of its step ("e3D"
+  /// beside "2D"); null takes the step's. An older version drops it on
+  /// saving.
+  final String? frequency;
+
+  /// The same remedy with its own How often, or the step's when null.
+  StepRemedy withFrequency(String? value) => StepRemedy(
+    written: written,
+    name: name,
+    potency: potency,
+    potencyToConfirm: potencyToConfirm,
+    eitherPotency: eitherPotency,
+    note: note,
+    frequency: value,
+  );
 
   /// Its name is known.
   bool get isSettled => name != null;
@@ -536,8 +575,13 @@ class StepRemedy {
 
   /// The same remedy at [newPotency] (none when null), confirmed; what was
   /// written is kept.
-  StepRemedy withPotency(Potency? newPotency) =>
-      StepRemedy(written: written, name: name, potency: newPotency, note: note);
+  StepRemedy withPotency(Potency? newPotency) => StepRemedy(
+    written: written,
+    name: name,
+    potency: newPotency,
+    note: note,
+    frequency: frequency,
+  );
 
   /// Settles the name: a remedy chosen from [choices], or the name exactly
   /// as written.
@@ -548,6 +592,7 @@ class StepRemedy {
     potencyToConfirm: potencyToConfirm,
     eitherPotency: eitherPotency,
     note: note,
+    frequency: frequency,
   );
 
   Map<String, Object?> toJson() => {
@@ -557,6 +602,7 @@ class StepRemedy {
     if (potencyToConfirm) 'potencyToConfirm': true,
     if (eitherPotency) 'eitherPotency': true,
     'note': note,
+    if (frequency != null) 'frequency': frequency,
   };
 
   static StepRemedy fromJson(Map<String, Object?> json) {
@@ -572,11 +618,16 @@ class StepRemedy {
       potencyToConfirm: json['potencyToConfirm'] == true,
       eitherPotency: json['eitherPotency'] == true,
       note: _text(json['note']),
+      frequency: _text(json['frequency']),
     );
   }
 }
 
 bool _isNumber(String word) => RegExp(r'^\d{1,6}$').hasMatch(word);
+
+/// Potencies written as a number alone that are as often X as C: always
+/// asked, never read as C.
+const _eitherScale = {'3', '6', '12'};
 
 /// Whether every gap between the potencies written is "or" or a slash:
 /// "30C or 200C", "30/200"; not "6C, 30C or 200C" (a list).

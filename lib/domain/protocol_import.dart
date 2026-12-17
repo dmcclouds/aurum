@@ -691,9 +691,10 @@ class _ProtocolBuilder {
     return Protocol(
       id: id,
       conditions: conditions,
-      name: name,
+      // One Source: a Source column tells protocols apart, as a name does.
+      name: name ?? (sources.isEmpty ? null : sources.join('; ')),
       alsoCalled: alsoCalled.toList(),
-      source: sources.isEmpty ? null : sources.join('; '),
+      source: name == null || sources.isEmpty ? null : sources.join('; '),
       tags: tags.toList(),
       notes: notesText.isEmpty ? null : notesText.join('\n'),
       lines: ordered.isEmpty

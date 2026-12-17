@@ -235,7 +235,9 @@ Finder remedyChip(String label, String state) => find.bySemanticsLabel(
 );
 
 /// A section heading on a page, such as a condition on the Protocols tab.
-Finder sectionHeading(String text) => find.descendant(
-  of: find.byType(SectionLabel),
-  matching: find.text(text),
-);
+Finder sectionHeading(String text) =>
+    find.descendant(of: find.byType(SectionLabel), matching: find.text(text));
+
+/// A remedy in the protocol editor, by its label ("Belladonna 30C").
+Finder remedyRow(String label) =>
+    find.bySemanticsLabel(RegExp('^${RegExp.escape(label)}, '));

@@ -12,10 +12,25 @@ void main() {
     expect(_labels('nux vomica at bedtime'), ['Nux vomica']);
   });
 
+  test('"#" between remedies parts them, as "+" does', () {
+    expect(
+      [
+        for (final r in findRemedies('Thuja 30C # Arsenicum album 200C'))
+          r.label,
+      ],
+      ['Thuja occidentalis 30C', 'Arsenicum album 200C'],
+    );
+  });
+
   test('2D after the potency is twice a day, never a second potency', () {
     List<String> found(String t) => [for (final r in findRemedies(t)) r.label];
     expect(found('Thuja 30, 2D.'), ['Thuja occidentalis 30C']);
-    expect(found('Antimonium crud 6, 2D'), ['Antimonium crudum 6C']);
+    // 6 alone is as often X as C: asked, never read as C.
+    expect(found('Antimonium crud 6, 2D'), ['Antimonium crudum 6C / 6X']);
+    expect(
+      findRemedies('Antimonium crud 6, 2D').single.potencyToConfirm,
+      isTrue,
+    );
     expect(found('Arnica 30 or 200, 3D'), ['Arnica montana 30C or 200C']);
     expect(findRemedies('Thuja 30, 2D.').single.potencyToConfirm, isFalse);
     // Ending the sentence before, or a list number: not part of the name.

@@ -138,12 +138,16 @@ class _Card extends StatelessWidget {
 String stepText(ProtocolStep step) {
   if (step.text case final text?) return text;
   return [
-    step.remedies.map((r) => r.label).join(switch (step.taken) {
-      Taken.alternately => ' ⇄ ',
-      Taken.mixed => ' mixed with ',
-      Taken.together => ' and ',
-      Taken.unstated => ', ',
-    }),
+    ?step.after,
+    step.remedies.map((r) => [r.label, ?r.frequency].join(' ')).join(
+      switch (step.taken) {
+        Taken.alternately => ' ⇄ ',
+        Taken.mixed => ' mixed with ',
+        Taken.together => ' and ',
+        Taken.either => ' or ',
+        Taken.unstated => ', ',
+      },
+    ),
     ?step.frequency,
     ?step.dose,
     if (step.onlyIf case final onlyIf?) 'if $onlyIf',

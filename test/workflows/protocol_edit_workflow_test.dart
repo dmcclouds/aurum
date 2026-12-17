@@ -49,7 +49,15 @@ void main() {
     );
     expect(find.text('Rhus toxicodendron 30C'), findsOneWidget);
 
-    // Instructions for the line.
+    // One line has no name and no ⋯; a second line brings both.
+    expect(find.byKey(const ValueKey('line-menu-0')), findsNothing);
+    await reveal(tester, find.byKey(const ValueKey('add-line')));
+    // One line: no notes of its own (the protocol's Notes cover it).
+    expect(find.byKey(const ValueKey('add-instructions-0')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
+    expect(find.text('1st line'), findsOneWidget);
+
+    // With two lines, a line has notes of its own.
     await reveal(tester, find.byKey(const ValueKey('add-instructions-0')));
     await tapAndSettle(
       tester,
@@ -60,12 +68,6 @@ void main() {
       fieldIn(const ValueKey('line-note-0')),
       'Next line if no change in 2 days',
     );
-
-    // One line has no name and no ⋯; a second line brings both.
-    expect(find.byKey(const ValueKey('line-menu-0')), findsNothing);
-    await reveal(tester, find.byKey(const ValueKey('add-line')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
-    expect(find.text('1st line'), findsOneWidget);
     await reveal(tester, find.byKey(const ValueKey('line-menu-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('line-rename')));
@@ -169,9 +171,14 @@ void main() {
     expect(find.byKey(const ValueKey('protocol-w')), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-o')), findsOneWidget);
 
-    // The name joins the title; the source sits at the bottom, labelled.
+    // The source sits small above the title; a second source an older
+    // version kept sits at the bottom, labelled.
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-o')));
-    expect(find.text('Flu · Dr Lee'), findsOneWidget);
+    expect(find.text('Protocol · Dr Lee'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('protocol-title'))).data,
+      'Flu',
+    );
     await reveal(tester, find.byKey(const ValueKey('protocol-source-view')));
     expect(find.text('The Flu Book'), findsOneWidget);
     await app.close(tester);

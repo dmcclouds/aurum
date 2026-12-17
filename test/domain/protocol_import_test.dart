@@ -111,7 +111,9 @@ void main() {
       newId: () => 'p${n++}',
       now: DateTime(2026),
     ).protocols;
-    expect(ps.map((p) => p.source), ['Book A', 'Book B']);
+    // One Source: with no Name column it is what tells them apart.
+    expect(ps.map((p) => p.name), ['Book A', 'Book B']);
+    expect(ps.map((p) => p.source), [null, null]);
     expect(ps[1].lines.single.steps, hasLength(2));
   });
 
@@ -285,7 +287,7 @@ void main() {
       'Arnica montana 200C',
     ]);
     expect(sprains.lines[1].remedies.map((r) => r.label), [
-      'Ruta graveolens 6C',
+      'Ruta graveolens 6C / 6X',
       'Rhus toxicodendron 30C',
     ]);
     expect(sprains.notes, 'Ice first');

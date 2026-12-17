@@ -192,6 +192,24 @@ void main() {
     });
   });
 
+  test('3, 6 and 12 alone are asked, X or C; 30 and 200 read as C; M is '
+      'its own scale', () {
+    for (final text in ['Apis 6', 'Kali sulph 3', 'Nat mur 12']) {
+      final r = StepRemedy.read(text);
+      expect(r.potencyToConfirm, isTrue, reason: text);
+      expect(r.potency, isNull, reason: text);
+      expect(r.potencyChoices.map((p) => p.label), hasLength(2), reason: text);
+    }
+    expect(StepRemedy.read('Apis 6').potencyChoices.map((p) => p.label), [
+      '6C',
+      '6X',
+    ]);
+    expect(StepRemedy.read('Arnica 30').label, 'Arnica montana 30C');
+    expect(StepRemedy.read('Arnica 200').label, 'Arnica montana 200C');
+    expect(StepRemedy.read('Arnica 1M').label, 'Arnica montana 1M');
+    expect(StepRemedy.read('Apis 6X').potencyToConfirm, isFalse);
+  });
+
   test('a number alone reads as C, is marked, and its potency can change', () {
     final bare = StepRemedy.read('Arnica 200');
     expect(bare.label, 'Arnica montana 200C');
@@ -243,6 +261,52 @@ void main() {
       final read = Protocol.fromJson(older);
       expect(read.favorite, isFalse);
       expect(read.toJson(), older);
+    });
+
+    test('a remedy’s own How often, Or, and when a Later starts survive '
+        'JSON; one stored before them writes back unchanged', () {
+      final graphites = StepRemedy.read('Graphites 200C');
+      final ars = StepRemedy.read('Arsenicum album 200C').withFrequency('e3D');
+      final p = fever(
+        lines: [
+          ProtocolLine(
+            steps: [
+              ProtocolStep(remedies: [graphites, ars], frequency: '2D'),
+              ProtocolStep(
+                remedies: [
+                  StepRemedy.read('Apis 30C'),
+                  StepRemedy.read('Urtica urens 30C'),
+                ],
+                taken: Taken.either,
+                after: 'After 6 weeks',
+              ),
+            ],
+          ),
+        ],
+      );
+      final back = Protocol.fromJson(p.toJson());
+      final steps = back.lines.single.steps;
+      expect(steps[0].frequencyOf(steps[0].remedies[0]), '2D');
+      expect(steps[0].frequencyOf(steps[0].remedies[1]), 'e3D');
+      expect(steps[0].hasOwnFrequencies, isTrue);
+      expect(steps[1].taken, Taken.either);
+      expect(steps[1].after, 'After 6 weeks');
+      expect(back.toJson(), p.toJson());
+      // Changing the potency keeps its own How often.
+      expect(ars.withPotency(Potency.tryParse('30C')).frequency, 'e3D');
+
+      // Stored before these: no new keys appear, so it writes back as it was.
+      final older = fever().toJson();
+      final again = Protocol.fromJson(older).toJson();
+      expect(again, older);
+      for (final step in [
+        for (final line in again['lines']! as List) ...(line as Map)['steps'],
+      ]) {
+        expect((step as Map).containsKey('after'), isFalse);
+        for (final r in step['remedies'] as List) {
+          expect((r as Map).containsKey('frequency'), isFalse);
+        }
+      }
     });
 
     test('reads leniently: unknown fields ignored, missing ones defaulted', () {

@@ -111,7 +111,7 @@ void main() {
     // it, as in Add.
     await enter(tester, fieldIn(const ValueKey('remedy-entry-0-0')), 'bell 30');
     await tapAndSettle(tester, find.text('Belladonna 30C'));
-    expect(find.text('Belladonna 30C'), findsOneWidget);
+    expect(remedyRow('Belladonna 30C'), findsOneWidget);
     // How often suggests as the field is tapped; a suggestion fills it.
     await tapAndSettle(tester, fieldIn(const ValueKey('frequency-0-0')));
     await tapAndSettle(
@@ -155,7 +155,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
     expect(find.text('1st line'), findsOneWidget);
     expect(find.text('2nd line'), findsOneWidget);
-    await enter(tester, fieldIn(const ValueKey('remedy-entry-1-0')), 'ruta 6');
+    await enter(tester, fieldIn(const ValueKey('remedy-entry-1-0')), 'ruta 6C');
     await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-1-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
@@ -165,13 +165,19 @@ void main() {
       saved.lines.first.steps.single.frequency,
       'Every 15 minutes for 4 doses, then hourly as it eases',
     );
-    expect(find.text('1st line'), findsOneWidget);
-    expect(find.text('2nd line'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(', not on hand')), findsNWidgets(2));
+    // Two lines: one at a time, 1st line first; the other a tap away.
+    expect(find.byKey(const ValueKey('line-tab-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('line-tab-1')), findsOneWidget);
+    expect(find.text('Tried in order: the next if no change.'), findsOneWidget);
+    expect(remedyChip('Arnica montana 200C', 'not on hand'), findsOneWidget);
+    expect(remedyChip('Ruta graveolens 6C', 'not on hand'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-tab-1')));
+    expect(remedyChip('Ruta graveolens 6C', 'not on hand'), findsOneWidget);
+    expect(remedyChip('Arnica montana 200C', 'not on hand'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('two remedies in a step: And, Mixed or Alternate', (
+  testWidgets('two remedies in a step: And, Alternate, Mixed or Or', (
     tester,
   ) async {
     final app = await launchWithProtocols(tester);
@@ -196,13 +202,14 @@ void main() {
       'rhus tox 30',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
-    // The word between them is "and" until tapped.
-    expect(find.text('and'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('join-0-0-1')));
-    expect(find.text('And'), findsOneWidget);
-    expect(find.text('Mixed'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Alternate'));
-    expect(find.text('alternate'), findsOneWidget);
+    // Two remedies: Taken says how, And until changed; How often is for
+    // them all.
+    expect(find.byKey(const ValueKey('taken-0-0')), findsOneWidget);
+    for (final word in ['And', 'Alternate', 'Mixed', 'Or']) {
+      expect(find.text(word), findsOneWidget, reason: word);
+    }
+    expect(find.text('How often, for all'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('join-alternately')));
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     final step = (await app.repo.protocols()).single.lines.single.steps.single;
@@ -213,6 +220,94 @@ void main() {
     ]);
     expect(find.text('alternate'), findsOneWidget);
     expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('How often for all, and one remedy with its own; the page '
+      'shows each; Or means either will do', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
+    await enter(tester, fieldIn(const ValueKey('protocol-for')), 'Eczema');
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-entry-0-0')),
+      'Graphites 200C',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('add-remedy-open-0-0')),
+    );
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-entry-0-0')),
+      'Arsenicum album 200C',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
+    await enter(tester, fieldIn(const ValueKey('frequency-0-0')), '2D');
+
+    // Tap a remedy: its How often shows the one for all, in grey, until
+    // typed over.
+    await tapAndSettle(tester, remedyRow('Arsenicum album 200C'));
+    final own = fieldIn(const ValueKey('remedy-frequency'));
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('remedy-frequency')))
+          .decoration!
+          .hintText,
+      '2D',
+    );
+    expect(find.text('All'), findsOneWidget);
+    await enter(tester, own, 'e3D');
+    expect(find.text('All'), findsNothing);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(remedyRow('Arsenicum album 200C'), findsOneWidget);
+    expect(find.text('e3D'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final step = (await app.repo.protocols()).single.lines.single.steps.single;
+    expect(step.frequency, '2D');
+    expect(step.remedies.map((r) => r.frequency), [null, 'e3D']);
+    // The page: each remedy with its own How often under it.
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('frequency-of-0')),
+              matching: find.byType(Text),
+            ),
+          )
+          .data,
+      '2D',
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('frequency-of-1')),
+              matching: find.byType(Text),
+            ),
+          )
+          .data,
+      'e3D',
+    );
+
+    // Or: either one will do.
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await reveal(tester, find.byKey(const ValueKey('join-either')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('join-either')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(
+      (await app.repo.protocols()).single.lines.single.steps.single.taken,
+      Taken.either,
+    );
+    expect(find.text('or'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -251,9 +346,12 @@ void main() {
     );
     // 200C, once: not offered again among the common ones.
     expect(owned, findsOneWidget);
+    // Marked as yours, but not chosen until tapped.
+    expect(find.text('Potency · green: you have it'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNothing);
     await tapAndSettle(tester, owned);
     expect(picker, findsNothing);
-    expect(find.text('Belladonna 200C'), findsOneWidget);
+    expect(remedyRow('Belladonna 200C'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     final step = (await app.repo.protocols()).single.lines.single.steps.single;
     expect(step.remedies.single.label, 'Belladonna 200C');
@@ -261,8 +359,8 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('If needs a when and a remedy before it saves; Next adds what '
-      'comes after; both show on the protocol', (tester) async {
+  testWidgets('If needs a when and a remedy before it saves; Later adds what '
+      'comes after, with when; both show on the protocol', (tester) async {
     final app = await launchWithProtocols(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(
@@ -310,17 +408,22 @@ void main() {
       fieldIn(const ValueKey('frequency-0-2')),
       '3 times daily',
     );
+    await enter(tester, fieldIn(const ValueKey('after-0-2')), 'After 3 days');
 
-    await reveal(tester, find.byKey(const ValueKey('add-instructions-0')));
-    await tapAndSettle(
+    // One line: no notes of its own; the protocol's Notes cover it.
+    expect(find.byKey(const ValueKey('add-instructions-0')), findsNothing);
+    await enter(
       tester,
-      find.byKey(const ValueKey('add-instructions-0')),
+      fieldIn(const ValueKey('protocol-notes')),
+      'Steam helps.',
     );
-    await enter(tester, fieldIn(const ValueKey('line-note-0')), 'Steam helps.');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
-    final line = (await app.repo.protocols()).single.lines.single;
-    expect(line.note, 'Steam helps.');
+    final saved = (await app.repo.protocols()).single;
+    expect(saved.notes, 'Steam helps.');
+    final line = saved.lines.single;
+    expect(line.note, isNull);
+    expect(line.steps.last.after, 'After 3 days');
     expect(line.steps.map((s) => s.onlyIf), [null, 'pain', null]);
     expect(line.steps.map((s) => s.remedies.single.label), [
       'Spongia tosta 30C',
@@ -328,9 +431,10 @@ void main() {
       'Hepar sulphuris calcareum 30C',
     ]);
     expect(line.steps.last.frequency, '3 times daily');
-    // The protocol page shows them as written: If pain, Next, instructions.
+    // The protocol page shows them as written: If pain, Later, notes.
     expect(find.text('If pain'), findsOneWidget);
-    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('Later'), findsOneWidget);
+    expect(find.text('After 3 days'), findsOneWidget);
     expect(find.text('Steam helps.'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
@@ -362,9 +466,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('tapping outside a field puts the keyboard away', (
-    tester,
-  ) async {
+  testWidgets('tapping outside a field puts the keyboard away', (tester) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [

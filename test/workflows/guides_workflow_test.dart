@@ -190,7 +190,7 @@ void main() {
       'Belladonna 30C',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-g0-0')));
-    expect(find.text('Belladonna 30C'), findsOneWidget);
+    expect(remedyRow('Belladonna 30C'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));
     // No: a note.
     await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-1')));

@@ -1,8 +1,10 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
@@ -14,6 +16,7 @@ import '../product/remedy_name_field.dart';
 import 'protocol_widgets.dart';
 
 /// Suggestions for How often: they fill the field, which takes anything.
+/// An amount, for a liquid, goes in it too: "2D, 10 drops".
 const frequencySuggestions = [
   'Every 15 minutes',
   'Every hour',
@@ -29,7 +32,7 @@ String? orNull(String text) {
 
 /// One step of a line while it is edited: its remedies and how they are
 /// taken. After the first, a step is an If (remedies for when something
-/// applies) or a Next (what comes after).
+/// applies) or a Later (what comes after, with when it starts).
 class StepDraft {
   StepDraft([ProtocolStep? step, bool written = false, bool isIf = false])
     : asWritten = step?.asWritten ?? written,
@@ -39,6 +42,7 @@ class StepDraft {
       frequency = TextEditingController(text: step?.frequency ?? ''),
       dose = TextEditingController(text: step?.dose ?? ''),
       onlyIf = TextEditingController(text: step?.onlyIf ?? ''),
+      after = TextEditingController(text: step?.after ?? ''),
       note = TextEditingController(text: step?.note ?? ''),
       showDose = step?.dose != null,
       isIf = step?.onlyIf != null || isIf;
@@ -52,6 +56,9 @@ class StepDraft {
   final TextEditingController dose;
   final TextEditingController onlyIf;
 
+  /// When a Later starts: "After 3 days".
+  final TextEditingController after;
+
   /// A note on the step, from earlier versions: kept and shown, not offered.
   final TextEditingController note;
   final entry = TextEditingController();
@@ -62,7 +69,14 @@ class StepDraft {
 
   bool get isEmpty =>
       remedies.isEmpty &&
-      [text, frequency, dose, onlyIf, note].every((c) => c.text.trim().isEmpty);
+      [
+        text,
+        frequency,
+        dose,
+        onlyIf,
+        after,
+        note,
+      ].every((c) => c.text.trim().isEmpty);
 
   /// Finds the remedies in the edited text again. Choices the user made
   /// stay (matched by what was written), remedies they added by hand stay,
@@ -91,16 +105,23 @@ class StepDraft {
   ProtocolStep build() => asWritten && text.text.trim().isNotEmpty
       ? ProtocolStep.written(text.text.trim(), remedies: remedies)
       : ProtocolStep(
-          remedies: remedies,
           taken: taken,
-          frequency: orNull(frequency.text),
+          // A remedy left on its own keeps its How often, as the step's.
+          frequency:
+              orNull(frequency.text) ??
+              (remedies.length == 1 ? remedies.single.frequency : null),
           dose: orNull(dose.text),
           onlyIf: isIf ? tidy(onlyIf.text) : null,
+          after: isIf ? null : orNull(after.text),
+          // One remedy: its How often is the step's.
+          remedies: remedies.length == 1
+              ? [remedies.single.withFrequency(null)]
+              : remedies,
           note: orNull(note.text),
         );
 
   void dispose() {
-    for (final c in [text, frequency, dose, onlyIf, note, entry]) {
+    for (final c in [text, frequency, dose, onlyIf, after, note, entry]) {
       c.dispose();
     }
   }
@@ -163,11 +184,12 @@ class LineDraft {
   }
 }
 
-/// Edits one line: its remedies (tap the word between two to say how they
-/// go together), how often, and below, in one row, what can be added to it:
-/// If… (remedies for when something applies), Next… (what comes after) and
-/// Instructions. [heading] names the line where there are several; [onMenu]
-/// opens its ⋯.
+/// Edits one line: its remedies as rows (tap one for its own How often,
+/// or to change it), how they are taken when there are several, How often
+/// for them all, and below, what can be added to it: If… (remedies for when
+/// something applies), Later… (what comes after) and, with [allowNote],
+/// Notes for the line. [heading] names the line where there are several;
+/// [onMenu] opens its ⋯.
 class LineEditor extends ConsumerStatefulWidget {
   const LineEditor({
     required this.line,
@@ -175,10 +197,15 @@ class LineEditor extends ConsumerStatefulWidget {
     required this.onChanged,
     this.heading,
     this.onMenu,
+    this.allowNote = true,
     super.key,
   });
 
   final LineDraft line;
+
+  /// Whether the line may have notes of its own: a protocol with one line
+  /// has only the protocol's Notes. A note already there always shows.
+  final bool allowNote;
 
   /// Makes its fields' keys unique: "0" for the first line.
   final String id;
@@ -264,47 +291,78 @@ class _LineEditorState extends ConsumerState<LineEditor> {
                 maxLines: 6,
                 onChanged: (_) => widget.onChanged(),
                 decoration: const InputDecoration(
-                  labelText: 'Instructions',
-                  hintText: 'e.g. Up to 3 doses each, then stop',
+                  labelText: 'Notes',
+                  hintText: 'e.g. Next line if no change in 2 days',
                 ),
               ),
             ),
           const SizedBox(height: PasSpacing.compact),
-          Divider(height: 1, color: colors.divider),
-          Wrap(
-            spacing: PasSpacing.standard,
-            children: [
-              // The user's own text: more text, not structured steps.
-              if (line.isWritten)
-                _add('add-text-$id', '+ Add text', () {
-                  line.steps.add(StepDraft(null, true));
-                })
-              else ...[
-                _add('add-if-$id', '+ If…', () {
-                  line.steps.add(StepDraft(null, false, true));
-                }),
-                _add('add-next-$id', '+ Next…', () {
-                  line.steps.add(StepDraft());
-                }),
-              ],
-              if (!line.showNote)
-                _add('add-instructions-$id', '+ Instructions', () {
-                  line.showNote = true;
-                }),
-            ],
-          ),
+          // The user's own text: more text, not structured steps.
+          if (line.isWritten)
+            _add('add-text-$id', '+ Add text', null, () {
+              line.steps.add(StepDraft(null, true));
+            })
+          else ...[
+            _add('add-if-$id', '+ If…', 'e.g. if pain', () {
+              line.steps.add(StepDraft(null, false, true));
+            }),
+            _add('add-next-$id', '+ Later…', 'e.g. after 3 days', () {
+              line.steps.add(StepDraft());
+            }),
+          ],
+          if (!line.showNote && widget.allowNote)
+            _add('add-instructions-$id', '+ Notes', null, () {
+              line.showNote = true;
+            }),
+          const SizedBox(height: 4),
         ],
       ),
     );
   }
 
-  Widget _add(String key, String label, VoidCallback f) => TextButton(
-    key: ValueKey(key),
-    onPressed: () => _change(f),
-    child: Text(label),
-  );
+  /// A row that adds something, with a grey hint saying what for.
+  Widget _add(String key, String label, String? hint, VoidCallback f) {
+    final colors = context.pasColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(height: 1, color: colors.divider),
+        InkWell(
+          key: ValueKey(key),
+          onTap: () => _change(f),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 46),
+            child: Row(
+              children: [
+                Text(
+                  label,
+                  style: PasTypography.bodyLarge.copyWith(
+                    color: colors.primaryAction,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: PasSpacing.standard),
+                if (hint != null)
+                  Expanded(
+                    child: Text(
+                      hint,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PasTypography.bodyStandard.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
-  /// An If or a Next: its own remedies, in a tinted box.
+  /// An If or a Later: its own remedies, in a tinted box.
   Widget _box(String id, StepDraft step, List<Product> products) {
     final colors = context.pasColors;
     return Container(
@@ -320,7 +378,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
         children: [
           Row(
             children: [
-              BoxTag(step.isIf ? 'If' : 'Next'),
+              BoxTag(step.isIf ? 'If' : 'Later'),
               const SizedBox(width: PasSpacing.compact),
               if (step.isIf)
                 Expanded(
@@ -338,10 +396,20 @@ class _LineEditorState extends ConsumerState<LineEditor> {
                   ),
                 )
               else
-                const Spacer(),
+                Expanded(
+                  child: TextField(
+                    key: ValueKey('after-$id'),
+                    controller: step.after,
+                    onChanged: (_) => widget.onChanged(),
+                    decoration: const InputDecoration(
+                      hintText: 'When? e.g. after 3 days',
+                      isDense: true,
+                    ),
+                  ),
+                ),
               IconButton(
                 key: ValueKey('remove-step-$id'),
-                tooltip: step.isIf ? 'Remove this If' : 'Remove this step',
+                tooltip: step.isIf ? 'Remove this If' : 'Remove this Later',
                 icon: Icon(Icons.close, size: 20, color: colors.conclusionText),
                 onPressed: () => _change(() {
                   line.steps.remove(step);
@@ -400,45 +468,36 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             : null,
       );
     }
+    final colors = context.pasColors;
+    final several = step.remedies.length > 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (step.remedies.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: PasSpacing.compact),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final (r, remedy) in step.remedies.indexed) ...[
-                  if (joins && r > 0)
-                    JoinLabel(
-                      step.taken == Taken.unstated
-                          ? Taken.together
-                          : step.taken,
-                      key: ValueKey('join-$id-$r'),
-                      onTap: () => _chooseJoin(step),
-                    ),
-                  RemedyChip(
-                    key: ValueKey('remedy-$id-$r'),
-                    check: checkRemedy(remedy, products),
-                    onTap: () async {
-                      final changed = await editRemedy(context, ref, remedy);
-                      if (changed == null) return;
-                      _change(() {
-                        if (identical(changed, notARemedy)) {
-                          step.remedies.removeAt(r);
-                        } else {
-                          step.remedies[r] = changed;
-                        }
-                      });
-                    },
-                  ),
-                ],
-              ],
-            ),
+        for (final (r, remedy) in step.remedies.indexed) ...[
+          if (r > 0) Divider(height: 1, indent: 64, color: colors.divider),
+          RemedyRow(
+            key: ValueKey('remedy-$id-$r'),
+            check: checkRemedy(remedy, products),
+            frequency: several ? remedy.frequency : null,
+            onTap: () async {
+              final changed = await editRemedy(
+                context,
+                ref,
+                remedy,
+                ownFrequency: several,
+                groupFrequency: orNull(step.frequency.text),
+              );
+              if (changed == null) return;
+              _change(() {
+                if (identical(changed, notARemedy)) {
+                  step.remedies.removeAt(r);
+                } else {
+                  step.remedies[r] = changed;
+                }
+              });
+            },
           ),
+        ],
         Padding(
           padding: const EdgeInsets.only(top: PasSpacing.compact),
           child: RemedyAdder(
@@ -455,12 +514,53 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             }),
           ),
         ),
-        const SizedBox(height: PasSpacing.compact),
+        if (joins && several)
+          Padding(
+            padding: const EdgeInsets.only(top: PasSpacing.standard),
+            child: Row(
+              children: [
+                Text(
+                  'Taken',
+                  style: PasTypography.bodyLarge.copyWith(
+                    color: colors.evidenceText,
+                  ),
+                ),
+                const SizedBox(width: PasSpacing.standard),
+                Expanded(
+                  // None chosen while the source did not say how.
+                  child: CupertinoSlidingSegmentedControl<Taken>(
+                    key: ValueKey('taken-$id'),
+                    groupValue: step.taken == Taken.unstated
+                        ? null
+                        : step.taken,
+                    children: const {
+                      Taken.together: Text(
+                        'And',
+                        key: ValueKey('join-together'),
+                      ),
+                      Taken.alternately: Text(
+                        'Alternate',
+                        key: ValueKey('join-alternately'),
+                      ),
+                      Taken.mixed: Text('Mixed', key: ValueKey('join-mixed')),
+                      Taken.either: Text('Or', key: ValueKey('join-either')),
+                    },
+                    onValueChanged: (taken) {
+                      if (taken != null) _change(() => step.taken = taken);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: PasSpacing.standard),
         FrequencyField(
           key: ValueKey('frequency-$id'),
           controller: step.frequency,
           onChanged: widget.onChanged,
+          label: several ? 'How often, for all' : 'How often',
         ),
+        // Amounts go in How often now; one saved before still shows.
         if (step.showDose)
           Padding(
             padding: const EdgeInsets.only(top: PasSpacing.compact),
@@ -470,22 +570,8 @@ class _LineEditorState extends ConsumerState<LineEditor> {
               onChanged: (_) => widget.onChanged(),
               decoration: const InputDecoration(
                 labelText: 'Amount',
-                hintText: 'e.g. 3 pellets',
                 isDense: true,
               ),
-            ),
-          )
-        else
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: ValueKey('show-dose-$id'),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                visualDensity: VisualDensity.compact,
-              ),
-              onPressed: () => _change(() => step.showDose = true),
-              child: const Text('+ Amount'),
             ),
           ),
         if (step.note.text.isNotEmpty)
@@ -501,38 +587,13 @@ class _LineEditorState extends ConsumerState<LineEditor> {
               ),
             ),
           ),
+        const SizedBox(height: PasSpacing.compact),
       ],
     );
   }
-
-  Future<void> _chooseJoin(StepDraft step) async {
-    final choice = await showPasModalSheet<Taken>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (taken, title, sub) in [
-              (Taken.together, 'And', 'Take each'),
-              (Taken.mixed, 'Mixed', 'Mixed together, taken as one'),
-              (Taken.alternately, 'Alternate', 'One, then the other, in turn'),
-            ])
-              ListTile(
-                key: ValueKey('join-${taken.name}'),
-                title: Text(title),
-                subtitle: Text(sub),
-                trailing: step.taken == taken ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.pop(context, taken),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (choice != null) _change(() => step.taken = choice);
-  }
 }
 
-/// "If" or "Next": what a box in a line is.
+/// "If" or "Later": what a box in a line is.
 class BoxTag extends StatelessWidget {
   const BoxTag(this.text, {super.key});
 
@@ -718,7 +779,7 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
             ],
           ),
           Text(
-            'Potency',
+            have.isEmpty ? 'Potency' : 'Potency · green: you have it',
             style: PasTypography.caption.copyWith(
               color: colors.conclusionText,
               fontWeight: FontWeight.w600,
@@ -729,18 +790,26 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              // Yours stand out: tinted, with a check, and said in words.
+              // Yours stand out, green with a dot and said in words, but
+              // none is chosen until tapped: a tap adds that one.
               for (final p in have)
                 ActionChip(
                   key: ValueKey('potency-${widget.id}-${p.label}'),
                   tooltip: 'You have ${p.label}',
-                  backgroundColor: colors.systemTint,
-                  avatar: Icon(
-                    Icons.check,
-                    size: 16,
-                    color: colors.evidenceText,
+                  backgroundColor: context.aurum.heldTint,
+                  side: BorderSide.none,
+                  avatar: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: context.aurum.held,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                  label: Text(p.label),
+                  label: Text(
+                    p.label,
+                    style: TextStyle(color: context.aurum.held),
+                  ),
                   onPressed: () => _add(at(p)),
                 ),
               for (final label in potencyChips)
@@ -900,11 +969,13 @@ class FrequencyField extends StatefulWidget {
   const FrequencyField({
     required this.controller,
     required this.onChanged,
+    this.label = 'How often',
     super.key,
   });
 
   final TextEditingController controller;
   final VoidCallback onChanged;
+  final String label;
 
   @override
   State<FrequencyField> createState() => _FrequencyFieldState();
@@ -937,9 +1008,9 @@ class _FrequencyFieldState extends State<FrequencyField> {
         controller: c,
         focusNode: focus,
         onChanged: (_) => onChanged(),
-        decoration: const InputDecoration(
-          labelText: 'How often',
-          hintText: 'e.g. Every 15 minutes',
+        decoration: InputDecoration(
+          labelText: widget.label,
+          hintText: 'e.g. 2D, or 3 times daily, 10 drops',
           isDense: true,
         ),
       ),

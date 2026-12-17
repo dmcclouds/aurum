@@ -256,6 +256,18 @@ of its own.
       location a product is in, and imports back with no changes.
 
 ## Protocols
+
+- [ ] Editor: remedies are rows (potency, name, whether you have it). With two or more, Taken shows
+      And · Alternate · Mixed · Or, and How often reads "How often, for all". Tapping a remedy shows
+      the How often for all in grey with "All"; typing gives it its own, shown on its row.
+- [ ] + If… and + Later… are rows with grey hints; a Later takes an optional when (after 3 days).
+      No + Amount. A one-line protocol has no line notes, only Notes.
+- [ ] One Source field (no separate Name) suggests sources already used; the protocol shows
+      "Protocol · Source" small above a large condition.
+- [ ] Owned potencies in the picker are green with a dot, none pre-chosen; one tap adds.
+- [ ] Protocol page: a remedy with another potency is amber, ⇄, "You have 30C"; on hand is green ✓.
+      Two or more lines show as tabs, one at a time. Also for lists other protocols for the condition.
+- [ ] Import: "Apis 6", "Kali sulph 3" ask X or C; "Thuja 30C # Ars 200C" finds both remedies.
 - [ ] A new install shows the Protocols tab, between Locations and To Buy. Settings › Protocols
       turns it off: the tab hides while it is open (Inventory is selected) and every protocol is
       kept.

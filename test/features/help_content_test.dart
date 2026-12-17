@@ -52,8 +52,8 @@ void main() {
       'Copy from…',
       '+ Or instead…',
       '+ If…',
-      '+ Next…',
-      '+ Instructions',
+      '+ Later…',
+      '+ Notes',
       'Try it',
       'Unlink',
     ]) {

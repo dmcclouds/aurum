@@ -116,7 +116,7 @@ List<StepRemedy> findRemedies(
 /// ("Phosphoricum") are left out, as are abbreviations.
 List<String> namesWrittenIn(String text) {
   final words = [
-    for (final w in text.split(RegExp(r'[\s,;:+()/]+')))
+    for (final w in text.split(RegExp(r'[\s,;:+#()/]+')))
       if (_clean(w).isNotEmpty) _clean(w).toLowerCase(),
   ];
   final result = <String>[];
@@ -200,15 +200,16 @@ final Map<String, String> _writtenNames = () {
   };
 }();
 
-/// Splits text into the pieces that may each name one remedy: at "+", ";",
-/// new lines, and words that join remedies ("and", "then", "alternately").
+/// Splits text into the pieces that may each name one remedy: at "+", "#"
+/// (alternate, in many sources), ";", new lines, and words that join
+/// remedies ("and", "then", "alternately").
 /// A comma splits only where a name follows it, so "Arnica 30C, 200C" stays
 /// one piece.
 List<String> splitRemedyPieces(String text) {
   final rough = text
       .split(
         RegExp(
-          r'\s*(?:\+|;|\n|\band\b|\bthen\b|\bwith\b|⇄|<->|'
+          r'\s*(?:\+|#|;|\n|\band\b|\bthen\b|\bwith\b|⇄|<->|'
           r'\balternately\b|\balternating\b|\balternate\b|\balt\.?(?=\s))\s*',
           caseSensitive: false,
         ),

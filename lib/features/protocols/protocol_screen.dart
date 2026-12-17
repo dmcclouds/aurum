@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/protocol.dart';
@@ -16,6 +17,7 @@ import '../product/product_form_screen.dart';
 import 'protocol_editor.dart';
 import 'protocol_sharing.dart';
 import 'protocol_widgets.dart';
+import 'protocols_screen.dart';
 
 /// One protocol: its lines and steps, each remedy checked against the
 /// inventory.
@@ -101,11 +103,39 @@ class ProtocolScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  [protocol.conditions.join(', '), ?protocol.name].join(' · '),
-                  key: const ValueKey('protocol-title'),
-                  style: PasTypography.headline.copyWith(
-                    color: colors.evidenceText,
+                // Small, above: what it is and where it came from.
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: context.aurum.protocols,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        ['Protocol', ?protocol.name].join(' · '),
+                        key: const ValueKey('protocol-kicker'),
+                        style: PasTypography.label.copyWith(
+                          color: context.aurum.protocols,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    protocol.conditions.join(', '),
+                    key: const ValueKey('protocol-title'),
+                    style: PasTypography.display.copyWith(
+                      color: colors.evidenceText,
+                    ),
                   ),
                 ),
                 if (alsoCalled.isNotEmpty)
@@ -141,9 +171,11 @@ class ProtocolScreen extends ConsumerWidget {
               ],
             ),
           ),
-          for (final (index, line) in protocol.lines.indexed)
-            if (line.steps.isNotEmpty)
-              Padding(
+          _LineTabs(
+            protocol: protocol,
+            lineCard: (index) {
+              final line = protocol.lines[index];
+              return Padding(
                 padding: const EdgeInsets.only(top: PasSpacing.standard),
                 child: CardList(
                   children: [
@@ -253,7 +285,24 @@ class ProtocolScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-              ),
+              );
+            },
+          ),
+          if (_others(protocol, protocols) case final others
+              when others.isNotEmpty) ...[
+            SectionLabel('Also for ${protocol.condition}'),
+            CardList(
+              children: [
+                for (final other in others)
+                  CardRow(
+                    key: ValueKey('also-for-${other.id}'),
+                    title: protocolTitle(other),
+                    icon: Icons.menu_book_outlined,
+                    onTap: () => context.push('/protocol/${other.id}'),
+                  ),
+              ],
+            ),
+          ],
           if (protocol.notes != null) ...[
             const SectionLabel('Notes'),
             CardList(
@@ -292,6 +341,12 @@ class ProtocolScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// The user's other protocols for the same condition.
+  static List<Protocol> _others(Protocol protocol, List<Protocol> all) => [
+    for (final p in all)
+      if (p.id != protocol.id && sameCondition(p, protocol)) p,
+  ];
 
   static bool _onToBuy(WidgetRef ref, StepRemedy remedy) {
     final key = toBuyKey(remedy.name ?? remedy.writtenName, remedy.potency);
@@ -777,5 +832,85 @@ class _WrittenLine extends StatelessWidget {
     }
     if (at < text.length) result.add(TextSpan(text: text.substring(at)));
     return result;
+  }
+}
+
+/// A protocol's lines. With two or more, a switch on top shows one at a
+/// time (1st line, 2nd line… or Option 1, 2…), so none is a long scroll
+/// away; with one, just that line.
+class _LineTabs extends StatefulWidget {
+  const _LineTabs({required this.protocol, required this.lineCard});
+
+  final Protocol protocol;
+  final Widget Function(int index) lineCard;
+
+  @override
+  State<_LineTabs> createState() => _LineTabsState();
+}
+
+class _LineTabsState extends State<_LineTabs> {
+  int _shown = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final protocol = widget.protocol;
+    final shown = [
+      for (final (i, line) in protocol.lines.indexed)
+        if (line.steps.isNotEmpty) i,
+    ];
+    if (shown.length < 2) {
+      return Column(children: [for (final i in shown) widget.lineCard(i)]);
+    }
+    final selected = shown.contains(_shown) ? _shown : shown.first;
+    final colors = context.pasColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PasSpacing.page,
+            0,
+            PasSpacing.page,
+            0,
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final i in shown)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      key: ValueKey('line-tab-$i'),
+                      label: Text(
+                        protocol.lineHeading(i) ??
+                            lineName(i, chooseOne: protocol.chooseOne),
+                      ),
+                      selected: i == selected,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _shown = i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PasSpacing.page,
+            PasSpacing.compact,
+            PasSpacing.page,
+            0,
+          ),
+          child: Text(
+            protocol.chooseOne
+                ? 'Options: any one will do.'
+                : 'Tried in order: the next if no change.',
+            style: PasTypography.caption.copyWith(color: colors.conclusionText),
+          ),
+        ),
+        widget.lineCard(selected),
+      ],
+    );
   }
 }

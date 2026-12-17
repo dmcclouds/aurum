@@ -35,9 +35,60 @@ String? whereShort(LocationTree tree, List<Product> products) {
       : '${places.first} +${places.length - 1}';
 }
 
+/// How a remedy's holding looks: its symbol, fill, outline and ink, and
+/// the words for it. Never colour alone: ✓ on hand (green), ⇄ another
+/// potency (amber, with the one held in words), + not on hand, ? a name to
+/// confirm.
+({IconData icon, Color fill, Color border, Color ink, String state})
+holdingLook(BuildContext context, Holding holding) {
+  final colors = context.pasColors;
+  final aurum = context.aurum;
+  return switch (holding) {
+    Holding.onHand => (
+      icon: Icons.check,
+      fill: aurum.heldTint,
+      border: aurum.held,
+      ink: aurum.held,
+      state: 'on hand',
+    ),
+    Holding.otherPotency => (
+      icon: Icons.swap_horiz,
+      fill: aurum.otherTint,
+      border: aurum.other,
+      ink: aurum.other,
+      state: 'other potency',
+    ),
+    Holding.notOnHand => (
+      icon: Icons.add,
+      fill: colors.elevatedSurface,
+      border: colors.divider,
+      ink: colors.conclusionText,
+      state: 'not on hand',
+    ),
+    Holding.unclear => (
+      icon: Icons.help_outline,
+      fill: colors.elevatedSurface,
+      border: colors.conclusionText,
+      ink: colors.conclusionText,
+      state: 'tap to choose which remedy',
+    ),
+  };
+}
+
+/// What shows under a remedy: where it is, or the potency you have.
+String? holdingUnder(WidgetRef ref, RemedyCheck check) =>
+    switch (check.holding) {
+      Holding.otherPotency => youHave(check.held),
+      Holding.onHand => whereShort(
+        ref.watch(locationTreeProvider),
+        check.products,
+      ),
+      _ => null,
+    };
+
 /// A protocol's remedy, showing whether the user has it with a symbol as
-/// well as colour: ✓ on hand, ≈ another potency, + not on hand, ? a name to
-/// confirm. One on hand says where it is, so it can be found at once.
+/// well as colour (see [holdingLook]). One on hand says where it is, so it
+/// can be found at once; another potency says which you have.
 class RemedyChip extends ConsumerWidget {
   const RemedyChip({required this.check, this.onTap, super.key});
 
@@ -47,37 +98,16 @@ class RemedyChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
-    final aurum = context.aurum;
-    final (icon, fill, border, state) = switch (check.holding) {
-      Holding.onHand => (Icons.check, aurum.heldTint, aurum.held, 'on hand'),
-      Holding.otherPotency => (
-        Icons.swap_horiz,
-        colors.elevatedSurface,
-        aurum.held,
-        'other potency',
-      ),
-      Holding.notOnHand => (
-        Icons.add,
-        colors.elevatedSurface,
-        colors.divider,
-        'not on hand',
-      ),
-      Holding.unclear => (
-        Icons.help_outline,
-        colors.elevatedSurface,
-        colors.conclusionText,
-        'tap to choose which remedy',
-      ),
-    };
-    final under = switch (check.holding) {
-      Holding.otherPotency => youHave(check.held),
-      Holding.onHand => whereShort(
-        ref.watch(locationTreeProvider),
-        check.products,
-      ),
-      _ => null,
-    };
+    final look = holdingLook(context, check.holding);
+    final (icon, fill, border, state) = (
+      look.icon,
+      look.fill,
+      look.border,
+      look.state,
+    );
+    final under = holdingUnder(ref, check);
     return Semantics(
+      container: true,
       button: onTap != null,
       label: '${check.remedy.label}, $state${under == null ? '' : ', $under'}',
       excludeSemantics: true,
@@ -94,7 +124,7 @@ class RemedyChip extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 16, color: colors.evidenceText),
+                  Icon(icon, size: 16, color: look.ink),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Column(
@@ -112,7 +142,12 @@ class RemedyChip extends ConsumerWidget {
                           Text(
                             under,
                             style: PasTypography.caption.copyWith(
-                              color: colors.conclusionText,
+                              color: check.holding == Holding.otherPotency
+                                  ? look.ink
+                                  : colors.conclusionText,
+                              fontWeight: check.holding == Holding.otherPotency
+                                  ? FontWeight.w600
+                                  : null,
                             ),
                           ),
                       ],
@@ -120,6 +155,123 @@ class RemedyChip extends ConsumerWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A remedy in the editor, as a row: its potency, its name, whether you
+/// have it, and its own How often when it has one. Tap to change it.
+class RemedyRow extends ConsumerWidget {
+  const RemedyRow({
+    required this.check,
+    required this.onTap,
+    this.frequency,
+    super.key,
+  });
+
+  final RemedyCheck check;
+  final VoidCallback onTap;
+
+  /// Its own How often, shown at the end.
+  final String? frequency;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    final aurum = context.aurum;
+    final look = holdingLook(context, check.holding);
+    final remedy = check.remedy;
+    final under = holdingUnder(ref, check);
+    final status = switch (check.holding) {
+      Holding.onHand => under ?? 'In your inventory',
+      Holding.otherPotency => under!,
+      Holding.notOnHand => 'Not in your inventory',
+      Holding.unclear => 'Tap to choose which remedy',
+    };
+    final potency = remedy.potencyToConfirm ? '?' : remedy.potencyText;
+    return Semantics(
+      container: true,
+      button: true,
+      label:
+          '${remedy.label}, ${look.state}${under == null ? '' : ', $under'}'
+          '${frequency == null ? '' : ', $frequency'}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Container(
+                  constraints: const BoxConstraints(minWidth: 52),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: aurum.potencyTint,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    potency ?? 'Any',
+                    textAlign: TextAlign.center,
+                    style: PasTypography.label.copyWith(
+                      color: aurum.potencyInk,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        remedy.name ?? remedy.writtenName,
+                        style: PasTypography.bodyLarge.copyWith(
+                          color: colors.evidenceText,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Icon(look.icon, size: 14, color: look.ink),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              status,
+                              style: PasTypography.caption.copyWith(
+                                color:
+                                    check.holding == Holding.onHand ||
+                                        check.holding == Holding.otherPotency
+                                    ? look.ink
+                                    : colors.conclusionText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (frequency != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text(
+                      frequency!,
+                      style: PasTypography.bodyStandard.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ),
+                Icon(Icons.chevron_right, color: colors.conclusionText),
+              ],
             ),
           ),
         ),
@@ -529,67 +681,180 @@ Future<StepRemedy?> _choosePotency(
 }
 
 /// What tapping a remedy in Edit offers: settle it if Aurum is unsure;
-/// otherwise change the remedy (search every remedy; the potency stays),
-/// change the potency, or remove it. Returns the remedy changed,
-/// [notARemedy] to remove it, or null.
+/// otherwise its own How often (with [ownFrequency], when its step has
+/// others: [groupFrequency] shows in grey until the user types), change the
+/// remedy (search every remedy; the potency stays), change the potency, or
+/// remove it. Returns the remedy changed, [notARemedy] to remove it, or
+/// null.
 Future<StepRemedy?> editRemedy(
   BuildContext context,
   WidgetRef ref,
-  StepRemedy remedy,
-) async {
+  StepRemedy remedy, {
+  bool ownFrequency = false,
+  String? groupFrequency,
+}) async {
   if (remedy.needsConfirming) {
     return confirmRemedy(context, ref, remedy, canRemove: true);
   }
+  // What is typed, kept as the sheet closes however it closes.
+  final typedFrequency = [remedy.frequency ?? ''];
   final action = await showPasModalSheet<String>(
     context: context,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(PasSpacing.comfortable),
-            child: Text(
-              remedy.label,
-              textAlign: TextAlign.center,
-              style: PasTypography.title.copyWith(
-                color: context.pasColors.evidenceText,
-              ),
-            ),
-          ),
-          ListTile(
-            key: const ValueKey('change-remedy'),
-            leading: const Icon(Icons.search),
-            title: const Text('Change remedy…'),
-            onTap: () => Navigator.pop(context, 'remedy'),
-          ),
-          ListTile(
-            key: const ValueKey('change-potency'),
-            leading: const Icon(Icons.tune),
-            title: const Text('Change potency…'),
-            onTap: () => Navigator.pop(context, 'potency'),
-          ),
-          ListTile(
-            key: const ValueKey('remove-remedy'),
-            leading: Icon(Icons.close, color: context.pasColors.error),
-            title: Text(
-              'Remove',
-              style: TextStyle(color: context.pasColors.error),
-            ),
-            onTap: () => Navigator.pop(context, 'remove'),
-          ),
-        ],
-      ),
+    builder: (context) => _RemedySheet(
+      remedy: remedy,
+      ownFrequency: ownFrequency,
+      groupFrequency: groupFrequency,
+      typed: typedFrequency,
     ),
   );
-  if (action == null || !context.mounted) return null;
+  final typed = typedFrequency.first.trim();
+  final own = typed.isEmpty ? null : typed;
+  final base = own == remedy.frequency ? remedy : remedy.withFrequency(own);
+  if (!context.mounted) return null;
   switch (action) {
+    case null:
+      return identical(base, remedy) ? null : base;
     case 'remedy':
       final name = await pickRemedyName(context, ref, written: remedy.written);
-      return name == null ? null : remedy.settle(name);
+      return name == null
+          ? (identical(base, remedy) ? null : base)
+          : base.settle(name);
     case 'potency':
-      return askPotency(context, remedy);
+      return await askPotency(context, base) ??
+          (identical(base, remedy) ? null : base);
     default:
       return notARemedy;
+  }
+}
+
+/// The sheet [editRemedy] shows: its own How often, then what can be done.
+/// What is typed goes into [typed] as it is typed.
+class _RemedySheet extends StatefulWidget {
+  const _RemedySheet({
+    required this.remedy,
+    required this.ownFrequency,
+    required this.groupFrequency,
+    required this.typed,
+  });
+
+  final StepRemedy remedy;
+  final bool ownFrequency;
+  final String? groupFrequency;
+  final List<String> typed;
+
+  @override
+  State<_RemedySheet> createState() => _RemedySheetState();
+}
+
+class _RemedySheetState extends State<_RemedySheet> {
+  late final _frequency = TextEditingController(text: widget.typed.first);
+
+  @override
+  void dispose() {
+    _frequency.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final group = widget.groupFrequency;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(PasSpacing.comfortable),
+                child: Text(
+                  widget.remedy.label,
+                  textAlign: TextAlign.center,
+                  style: PasTypography.title.copyWith(
+                    color: colors.evidenceText,
+                  ),
+                ),
+              ),
+              if (widget.ownFrequency)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.page,
+                    0,
+                    PasSpacing.page,
+                    PasSpacing.standard,
+                  ),
+                  child: TextField(
+                    key: const ValueKey('remedy-frequency'),
+                    controller: _frequency,
+                    textInputAction: TextInputAction.done,
+                    onChanged: (text) => setState(() => widget.typed[0] = text),
+                    onSubmitted: (_) => Navigator.pop(context),
+                    decoration: InputDecoration(
+                      labelText: 'How often',
+                      hintText: group ?? 'e.g. 2D',
+                      helperText: group == null
+                          ? 'For this remedy only'
+                          : 'Type to give this remedy its own',
+                      suffixIcon: _frequency.text.isEmpty && group != null
+                          ? const _AllTag()
+                          : null,
+                      suffixIconConstraints: const BoxConstraints(),
+                    ),
+                  ),
+                ),
+              ListTile(
+                key: const ValueKey('change-remedy'),
+                leading: const Icon(Icons.search),
+                title: const Text('Change remedy…'),
+                onTap: () => Navigator.pop(context, 'remedy'),
+              ),
+              ListTile(
+                key: const ValueKey('change-potency'),
+                leading: const Icon(Icons.tune),
+                title: const Text('Change potency…'),
+                onTap: () => Navigator.pop(context, 'potency'),
+              ),
+              ListTile(
+                key: const ValueKey('remove-remedy'),
+                leading: Icon(Icons.close, color: colors.error),
+                title: Text('Remove', style: TextStyle(color: colors.error)),
+                onTap: () => Navigator.pop(context, 'remove'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "All": the How often shown is the step's, for all its remedies.
+class _AllTag extends StatelessWidget {
+  const _AllTag();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: colors.secondarySurface,
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: Text(
+          'All',
+          style: PasTypography.caption.copyWith(
+            color: colors.conclusionText,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -609,6 +874,7 @@ class JoinLabel extends StatelessWidget {
       Taken.together || Taken.unstated => 'and',
       Taken.mixed => 'mixed',
       Taken.alternately => 'alternate',
+      Taken.either => 'or',
     };
     final label = Row(
       mainAxisSize: MainAxisSize.min,
@@ -687,7 +953,7 @@ class IfTag extends StatelessWidget {
 }
 
 /// A line's steps, read-only: the first step's remedies and how often;
-/// each If and Next in a tinted box of its own; the line's instructions
+/// each If and Later in a tinted box of its own; the line's instructions
 /// last. The same shape the editor gives them.
 class LineStepsView extends StatelessWidget {
   const LineStepsView({
@@ -722,7 +988,7 @@ class LineStepsView extends StatelessWidget {
               child: StepView(
                 step: step,
                 chipFor: chipFor,
-                tag: step.onlyIf != null ? 'If ${step.onlyIf}' : 'Next',
+                tag: step.onlyIf != null ? 'If ${step.onlyIf}' : 'Later',
               ),
             ),
         if (showNote && line.note != null)
@@ -745,8 +1011,9 @@ class LineStepsView extends StatelessWidget {
   }
 }
 
-/// One step, read-only: its tag (If pain, Next) and remedies with how they
-/// go together, then how often and how much.
+/// One step, read-only: its tag (If pain, Later) and when a later step
+/// starts, its remedies with how they go together, and how often: under
+/// each remedy when they differ, else once for all.
 class StepView extends StatelessWidget {
   const StepView({
     required this.step,
@@ -762,40 +1029,87 @@ class StepView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final when = [?step.frequency, ?step.dose].join(' · ');
+    final each = step.hasOwnFrequencies;
+    final several = step.remedies.length > 1;
+    final all = switch (step.taken) {
+      _ when !several => null,
+      // Not when the source did not say how, or when either one will do.
+      Taken.unstated || Taken.either => null,
+      Taken.together => step.remedies.length == 2 ? 'both' : 'all',
+      Taken.mixed => 'mixed',
+      Taken.alternately => 'in turn',
+    };
+    final when = [
+      if (step.frequency case final f?) all == null || each ? f : '$f, $all',
+      ?step.dose,
+    ].join(' · ');
+    Widget clock(String text, {Key? key}) => Padding(
+      key: key,
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(Icons.schedule, size: 16, color: colors.conclusionText),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: PasTypography.bodyStandard.copyWith(
+                color: colors.evidenceText,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (tag != null) IfTag.text(tag!),
-            for (final (i, remedy) in step.remedies.indexed) ...[
-              if (i > 0) JoinLabel(step.taken),
-              chipFor(remedy),
-            ],
-          ],
-        ),
-        if (when.isNotEmpty)
+        if (tag != null || step.after != null)
           Padding(
-            padding: const EdgeInsets.only(top: PasSpacing.compact),
-            child: Row(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Icon(Icons.schedule, size: 16, color: colors.conclusionText),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    when,
+                if (tag != null) IfTag.text(tag!),
+                if (step.after case final after?)
+                  Text(
+                    after,
+                    key: const ValueKey('step-after'),
                     style: PasTypography.bodyStandard.copyWith(
                       color: colors.evidenceText,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
               ],
             ),
           ),
+        if (each)
+          for (final (i, remedy) in step.remedies.indexed) ...[
+            if (i > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: JoinLabel(step.taken),
+              ),
+            chipFor(remedy),
+            if (step.frequencyOf(remedy) case final f?)
+              clock(f, key: ValueKey('frequency-of-$i')),
+          ]
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final (i, remedy) in step.remedies.indexed) ...[
+                if (i > 0) JoinLabel(step.taken),
+                chipFor(remedy),
+              ],
+            ],
+          ),
+        if (each && step.dose != null) clock(step.dose!),
+        if (!each && when.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 2), child: clock(when)),
         if (step.note != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),

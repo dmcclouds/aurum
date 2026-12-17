@@ -194,24 +194,34 @@ const helpSections = <HelpSection>[
         'suggests one.',
     'Tap + on the Protocols tab and choose New protocol. Add its condition, then add remedies as in '
         'Add: "bry 30" is Bryonia alba 30C, or pick the name and tap a '
-        'potency (the ones you have come first). Tap the word between two '
-        'remedies to say how they go together: and, mixed, or alternate. '
-        'How often takes any words; the suggestions only fill it in.',
+        'potency (the ones you have come first, in green). With two remedies '
+        'or more, Taken says how: And, Alternate, Mixed, or Or (either one '
+        'will do). How often takes any words, an amount too ("2D, 10 '
+        'drops"); with several remedies it is for them all.',
+    'To give one remedy its own How often, tap it and type one: the one '
+        'for all shows in grey until you do.',
     'Under the remedies: + If… adds what to take if something applies '
-        '(If pain, then take Belladonna 30C); it needs both. + Next… adds '
-        'what comes after. + Instructions says how to take it, in your own '
-        'words.',
-    'A potency written as a number alone reads as C: 200 is 200C. If it '
-        'meant another scale, tap the remedy (or tap it in Edit) and choose '
+        '(If pain, then take Belladonna 30C); it needs both. + Later… adds '
+        'what comes after, with when it starts if you like (after 3 days). '
+        'Notes are for anything else, in your words.',
+    'A potency written as a number alone reads as C: 200 is 200C. 3, 6 and '
+        '12 alone are asked, as they are as often X as C. If a number meant '
+        'another scale, tap the remedy (or tap it in Edit) and choose '
         'Change potency.',
+    'Source says where a protocol came from (Banerji, a book, My notes) '
+        'and tells protocols for one condition apart; it suggests the ones '
+        'you have used. A spreadsheet’s Source column fills it in.',
     'A protocol is one line of steps. Add another line for a 1st, 2nd and '
-        '3rd line to try in order. A line’s ⋯ renames it in your own words '
-        '(Acute), moves it, or removes it.',
+        '3rd line to try in order; then each line has its own notes too. '
+        'On the protocol, the lines show one at a time: tap 2nd line to see '
+        'it. A line’s ⋯ renames it in your own words (Acute), moves it, or '
+        'removes it.',
     'Several protocols to choose from rather than try in order? With two '
         'lines or more, choose Choose one: they become Option 1, Option 2, '
         'each showing whether you have everything for it. Or keep each as '
         'its own protocol: ⋯ › Add another starts one for the same '
-        'condition, and the list groups them.',
+        'condition, and the list groups them. Each protocol lists the '
+        'others for its condition under Also for.',
     'Everything is editable in Edit. Tap a remedy there to change the '
         'remedy (search every remedy), change its potency, or remove it.',
     'Tap the star on a protocol to keep it under Favorites, at the top '
@@ -240,8 +250,10 @@ const helpSections = <HelpSection>[
         'line that opens that page.',
     'With Protocols on, a product’s page lists the protocols that use '
         'its remedy at its potency, or at any potency. Tap one to open it.',
-    'Each remedy shows whether you have it: a tick for on hand, arrows for '
-        'another potency, + for not on hand, and ? for something to confirm. '
+    'Each remedy shows whether you have it: a green tick for on hand, '
+        'amber arrows for another potency (with the one you have, which you '
+        'may use until you get the right one), + for not on hand, and ? for '
+        'something to confirm. '
         'Aurum never guesses: a name it would have to correct, one that could '
         'be several remedies, or a list of potencies ("30C, 200C") shows ? '
         'until you tap it and choose. "30C or 200C" means either will do: '
@@ -260,7 +272,8 @@ const helpSections = <HelpSection>[
         'Line, 2nd Line and 3rd Line each become that line, and each row is '
         'a protocol: two rows for Boils (from two books, say) are two '
         'protocols under Boils. 2D after a potency is read as how often, '
-        'not another potency. Every protocol '
+        'not another potency. # between remedies is read as alternate, '
+        'like +. Every protocol '
         'in the file is ticked: untick any you do not want.',
     'No spreadsheet? Choose Paste text instead and paste from Notes, an '
         'email or a document. Leave a blank line between protocols. Each '
@@ -299,10 +312,8 @@ const helpSections = <HelpSection>[
         'condition’s protocols, or a note. Questions can go as deep as you '
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '
         'any part to go back to it.',
-    'Remedies can be in groups, as alternatives (+ Or instead…). In a '
-        'group, tap the word between two remedies to say how they go '
-        'together: and, mixed, or alternate. + If…, + Next… and '
-        '+ Instructions work as in a protocol.',
+    'Remedies can be in groups, as alternatives (+ Or instead…). Taken, '
+        'How often, + If…, + Later… and + Notes work as in a protocol.',
     'Ending with protocols opens every protocol for that condition, so '
         'changing a protocol changes what the guide leads to. Use the note '
         'to say which to start with.',

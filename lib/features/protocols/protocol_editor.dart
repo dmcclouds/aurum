@@ -50,8 +50,15 @@ class ProtocolEditorScreen extends ConsumerStatefulWidget {
 
 class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   final _condition = TextEditingController();
+
+  /// Where it came from: the protocol's [Protocol.name], which tells
+  /// protocols for one condition apart.
   final _name = TextEditingController();
+
+  /// A separate source an older version saved beside a name: kept and
+  /// shown under More details only then.
   final _source = TextEditingController();
+  bool _keepsOwnSource = false;
 
   /// Other names for the condition, shared by all its protocols.
   List<String> _alsoCalled = [];
@@ -90,8 +97,13 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       if (protocol != null) {
         _original = protocol;
         _condition.text = protocol.conditions.join(', ');
-        _name.text = protocol.name ?? '';
-        _source.text = protocol.source ?? '';
+        // One Source field: the name, or a source saved without one.
+        _name.text = protocol.name ?? protocol.source ?? '';
+        _keepsOwnSource =
+            protocol.name != null &&
+            protocol.source != null &&
+            protocol.source != protocol.name;
+        _source.text = _keepsOwnSource ? protocol.source! : '';
         _alsoCalled = alsoCalledFor(protocol, all);
         _tags = [...protocol.tags];
         _notes.text = protocol.notes ?? '';
@@ -165,7 +177,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       conditions: conditions,
       name: orNull(_name.text),
       alsoCalled: _alsoCalled,
-      source: orNull(_source.text),
+      source: _keepsOwnSource ? orNull(_source.text) : null,
       tags: _tags,
       notes: orNull(_notes.text),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
@@ -279,6 +291,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                           _conditionError = null;
                           _touch();
                         },
+                        style: PasTypography.bodyLarge.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                         decoration: InputDecoration(
                           labelText: 'Condition',
                           hintText: 'e.g. Fever',
@@ -288,16 +303,44 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     },
                   ),
                   const SizedBox(height: PasSpacing.standard),
-                  TextField(
-                    key: const ValueKey('protocol-name'),
-                    controller: _name,
-                    textCapitalization: TextCapitalization.words,
-                    onChanged: (_) => _touch(),
-                    decoration: const InputDecoration(
-                      labelText: 'Name (optional)',
-                      hintText: 'e.g. Banerji, Dr. Lee, My notes',
-                      helperText: 'Tells protocols for one condition apart',
-                    ),
+                  // Suggests the sources already used, so one is typed once.
+                  Autocomplete<String>(
+                    optionsBuilder: (value) {
+                      final typed = value.text.trim().toLowerCase();
+                      if (typed.isEmpty) return const [];
+                      final used = {
+                        for (final p in protocols) ?(p.name ?? p.source),
+                      }.toList()..sort();
+                      return used.where(
+                        (u) =>
+                            u.toLowerCase().contains(typed) &&
+                            u.toLowerCase() != typed,
+                      );
+                    },
+                    onSelected: (picked) {
+                      _name.text = picked;
+                      _touch();
+                    },
+                    fieldViewBuilder: (context, controller, focus, submit) {
+                      if (controller.text != _name.text &&
+                          controller.text.isEmpty) {
+                        controller.text = _name.text;
+                      }
+                      return TextField(
+                        key: const ValueKey('protocol-name'),
+                        controller: controller,
+                        focusNode: focus,
+                        textCapitalization: TextCapitalization.words,
+                        onChanged: (text) {
+                          _name.text = text;
+                          _touch();
+                        },
+                        decoration: const InputDecoration(
+                          labelText: 'Source (optional)',
+                          hintText: 'e.g. Banerji, a book, My notes',
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: PasSpacing.comfortable),
                   // Only once there are two: one line needs no choice.
@@ -342,6 +385,8 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                                 lineName(index, chooseOne: _chooseOne))
                           : orNull(line.label.text),
                       onMenu: _lines.length > 1 ? () => _lineMenu(index) : null,
+                      // One line: the protocol's Notes cover it.
+                      allowNote: _lines.length > 1,
                     ),
                   OutlinedButton.icon(
                     key: const ValueKey('add-line'),
@@ -365,7 +410,10 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     minLines: 2,
                     maxLines: 8,
                     onChanged: (_) => _touch(),
-                    decoration: const InputDecoration(labelText: 'Notes'),
+                    decoration: const InputDecoration(
+                      labelText: 'Notes',
+                      hintText: 'Anything else, in your words',
+                    ),
                   ),
                   const SizedBox(height: PasSpacing.standard),
                   Text(
@@ -395,9 +443,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     key: const ValueKey('more-details'),
                     tilePadding: EdgeInsets.zero,
                     initiallyExpanded:
-                        _source.text.isNotEmpty || _alsoCalled.isNotEmpty,
+                        _keepsOwnSource || _alsoCalled.isNotEmpty,
                     title: const Text('More details'),
-                    subtitle: const Text('Also called, source'),
+                    subtitle: const Text('Also called'),
                     children: [
                       Align(
                         alignment: Alignment.centerLeft,
@@ -455,16 +503,17 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                           },
                         ),
                       ),
-                      const SizedBox(height: PasSpacing.standard),
-                      TextField(
-                        key: const ValueKey('protocol-source'),
-                        controller: _source,
-                        onChanged: (_) => _touch(),
-                        decoration: const InputDecoration(
-                          labelText: 'Source',
-                          hintText: 'e.g. The Banerji Protocols, p. 60',
+                      if (_keepsOwnSource) ...[
+                        const SizedBox(height: PasSpacing.standard),
+                        TextField(
+                          key: const ValueKey('protocol-source'),
+                          controller: _source,
+                          onChanged: (_) => _touch(),
+                          decoration: const InputDecoration(
+                            labelText: 'Also from',
+                          ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: PasSpacing.standard),
                     ],
                   ),
