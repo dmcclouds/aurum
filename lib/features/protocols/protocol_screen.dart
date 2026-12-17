@@ -480,7 +480,14 @@ class ProtocolScreen extends ConsumerWidget {
               title: Text('Add another for ${protocol.condition}'),
               onTap: () => Navigator.pop(context, 'another'),
             ),
-            // Every remedy missing at once; each chip also offers its own.
+            ListTile(
+              key: const ValueKey('duplicate-protocol'),
+              leading: const Icon(Icons.copy_outlined),
+              title: const Text('Duplicate'),
+              subtitle: const Text('A copy to change, saved when you tap Save'),
+              onTap: () => Navigator.pop(context, 'duplicate'),
+            ),
+            // Every remedy missing at once; each row also offers its own.
             if (notHeld.isNotEmpty)
               ListTile(
                 key: const ValueKey('choose-to-buy'),
@@ -522,6 +529,10 @@ class ProtocolScreen extends ConsumerWidget {
     }
     if (choice == 'share') {
       await shareProtocols([protocol]);
+      return;
+    }
+    if (choice == 'duplicate') {
+      await startNewProtocol(context, ref, copyOf: protocol.id);
       return;
     }
     final sure = await confirm(

@@ -18,6 +18,7 @@ Future<void> startNewProtocol(
   BuildContext context,
   WidgetRef ref, {
   String? condition,
+  String? copyOf,
 }) async {
   final service = ref.read(protocolServiceProvider);
   if (!await service.canAddOne()) {
@@ -27,7 +28,9 @@ Future<void> startNewProtocol(
   }
   if (!context.mounted) return;
   await context.push(
-    condition == null
+    copyOf != null
+        ? '/protocol-new?copy=${Uri.encodeQueryComponent(copyOf)}'
+        : condition == null
         ? '/protocol-new'
         : '/protocol-new?for=${Uri.encodeQueryComponent(condition)}',
   );
@@ -35,13 +38,21 @@ Future<void> startNewProtocol(
 
 /// Adds a protocol, or edits [protocolId].
 class ProtocolEditorScreen extends ConsumerStatefulWidget {
-  const ProtocolEditorScreen({this.protocolId, this.initialFor, super.key});
+  const ProtocolEditorScreen({
+    this.protocolId,
+    this.initialFor,
+    this.copyOf,
+    super.key,
+  });
 
   final String? protocolId;
 
   /// What a new protocol is for, when started from another one's
   /// "Add another for…".
   final String? initialFor;
+
+  /// A new protocol starting as a copy of this one, saved only on Save.
+  final String? copyOf;
 
   @override
   ConsumerState<ProtocolEditorScreen> createState() =>
@@ -92,10 +103,12 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       _condition.text = widget.initialFor!;
       _alsoCalled = alsoCalledForConditions([widget.initialFor!], all);
     }
-    if (id != null) {
-      final protocol = await ref.read(repositoryProvider).protocol(id);
+    final from = id ?? widget.copyOf;
+    if (from != null) {
+      final protocol = await ref.read(repositoryProvider).protocol(from);
       if (protocol != null) {
-        _original = protocol;
+        // A copy keeps everything but is new: its own id, not a favourite.
+        if (id != null) _original = protocol;
         _condition.text = protocol.conditions.join(', ');
         // One Source field: the name, or a source saved without one.
         _name.text = protocol.name ?? protocol.source ?? '';

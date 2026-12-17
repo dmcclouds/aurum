@@ -198,6 +198,23 @@ class GuideGrid extends StatelessWidget {
   );
 }
 
+/// Opens the editor on a copy of [guide], saved only on Save: the paywall
+/// first if the free version holds one already.
+Future<void> startGuideCopy(
+  BuildContext context,
+  WidgetRef ref,
+  Guide guide,
+) async {
+  final service = ref.read(guideServiceProvider);
+  if (!await service.canAddOne()) {
+    if (!context.mounted) return;
+    final choice = await showPaywall(context);
+    if (choice != PaywallResult.unlocked || !context.mounted) return;
+  }
+  if (!context.mounted) return;
+  await context.push('/guide-new?copy=${Uri.encodeQueryComponent(guide.id)}');
+}
+
 /// Starts a new guide: the paywall first if the free version holds one
 /// already, then its title, then the editor.
 Future<void> startNewGuide(BuildContext context, WidgetRef ref) async {

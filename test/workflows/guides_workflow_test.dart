@@ -170,6 +170,30 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Duplicate: the editor opens on a copy, titled as one; it is '
+      'saved only on Save; the free limit applies', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(coughGuide());
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-menu')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-duplicate')));
+    // The free version holds one guide: the paywall first.
+    await tapAndSettle(tester, find.byKey(const ValueKey('paywall-buy')));
+    expect(fieldWithText('Cough (copy)'), findsOneWidget);
+    expect(await app.repo.guides(), hasLength(1), reason: 'not until Save');
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+
+    final guides = await app.repo.guides();
+    expect(guides, hasLength(2));
+    final original = guides.firstWhere((g) => g.id == 'g');
+    final copy = guides.firstWhere((g) => g.id != 'g');
+    expect(copy.title, 'Cough (copy)');
+    expect(copy.nodes.length, original.nodes.length);
+    expect(original.title, 'Cough');
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('the map: questions square, ends round and ringed by kind, '
       'and an answer not filled in says so', (tester) async {
     final app = await launchWithProtocols(tester);

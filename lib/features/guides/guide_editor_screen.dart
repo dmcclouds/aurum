@@ -17,12 +17,20 @@ import 'guide_widgets.dart';
 /// answer saying what follows; tapping an answer goes into it. Nothing is
 /// saved until Save, so trying things is free.
 class GuideEditorScreen extends ConsumerStatefulWidget {
-  const GuideEditorScreen({this.guideId, this.newTitle, super.key});
+  const GuideEditorScreen({
+    this.guideId,
+    this.newTitle,
+    this.copyOf,
+    super.key,
+  });
 
   final String? guideId;
 
   /// A new guide's title, from the New guide prompt.
   final String? newTitle;
+
+  /// A new guide starting as a copy of this one, saved only on Save.
+  final String? copyOf;
 
   @override
   ConsumerState<GuideEditorScreen> createState() => _GuideEditorScreenState();
@@ -83,6 +91,22 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     if (widget.guideId case final id?) {
       guide = await ref.read(repositoryProvider).guide(id);
       _existing = guide != null;
+    }
+    if (widget.copyOf case final from? when guide == null) {
+      final source = await ref.read(repositoryProvider).guide(from);
+      if (source != null) {
+        final now = ref.read(clockProvider)().toUtc();
+        // Everything but its id: a new guide, titled as a copy.
+        guide = Guide(
+          id: service.newId(),
+          title: '${source.title} (copy)',
+          rootId: source.rootId,
+          nodes: source.nodes,
+          tags: source.tags,
+          createdAt: now,
+          updatedAt: now,
+        );
+      }
     }
     guide ??= Guide.start(
       id: service.newId(),

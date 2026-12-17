@@ -247,6 +247,10 @@ const helpSections = <HelpSection>[
         'belong to the condition, so every protocol for it is found by them; '
         'they never become headings of their own. A spreadsheet column named '
         'Also called or Aliases fills them in.',
+    'To start a protocol or guide from one you have, open it and choose '
+        '⋯ › Duplicate. The editor opens on a copy (a guide titled as a '
+        'copy); nothing is added until you tap Save. Handy for a second '
+        'protocol that differs by one remedy.',
     'To send a protocol to someone with Aurum, open it and choose ⋯ › '
         'Share. It goes as a file (Fever.aurum) by Messages, Mail or '
         'AirDrop, with its notes but not your tags. Opening the file on '

@@ -387,3 +387,12 @@ of its own.
 - [ ] Rows: potency badge, name, then 📍 where it is; Have 200C · 📍 where; Missing, or
       Missing · On To Buy; ? to choose. Tapping a missing remedy offers Add to To Buy.
 - [ ] VoiceOver reads each card's title as a heading, and each row with its state and where.
+- [ ] Guides: a guide's ending shows its remedies in the same cards as a protocol page.
+
+## Duplicate
+
+- [ ] A protocol's ⋯ › Duplicate opens the editor filled in (condition, source, lines, notes,
+      tags); Cancel adds nothing; Save adds a second protocol for the condition, unstarred.
+- [ ] A guide's ⋯ › Duplicate opens the editor titled "… (copy)"; Save adds it; the original is
+      unchanged. With the free version full, the paywall comes first. Both sync to a second
+      device.

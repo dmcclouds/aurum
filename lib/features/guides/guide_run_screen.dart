@@ -355,6 +355,16 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
               title: const Text('Share…'),
               onTap: () => Navigator.pop(context, 'share'),
             ),
+            if (!viewOnly)
+              ListTile(
+                key: const ValueKey('guide-duplicate'),
+                leading: const Icon(Icons.copy_outlined),
+                title: const Text('Duplicate'),
+                subtitle: const Text(
+                  'A copy to change, saved when you tap Save',
+                ),
+                onTap: () => Navigator.pop(context, 'duplicate'),
+              ),
             ListTile(
               key: const ValueKey('guide-map'),
               leading: const Icon(Icons.account_tree_outlined),
@@ -379,6 +389,8 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
         await shareGuide(guide, all);
       case 'map':
         await context.push('/guide/${guide.id}/map');
+      case 'duplicate':
+        await startGuideCopy(context, ref, guide);
       case 'delete':
         final sure = await confirm(
           context,

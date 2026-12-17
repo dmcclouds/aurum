@@ -234,6 +234,7 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
         fullscreenDialog: true,
         child: ProtocolEditorScreen(
           initialFor: state.uri.queryParameters['for'],
+          copyOf: state.uri.queryParameters['copy'],
         ),
       ),
     ),
@@ -242,7 +243,10 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
       redirect: _notViewOnly('/protocols'),
       pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
-        child: GuideEditorScreen(newTitle: state.uri.queryParameters['title']),
+        child: GuideEditorScreen(
+          newTitle: state.uri.queryParameters['title'],
+          copyOf: state.uri.queryParameters['copy'],
+        ),
       ),
     ),
   ],

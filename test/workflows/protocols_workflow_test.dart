@@ -537,6 +537,53 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Duplicate: the editor opens on a copy with everything in '
+      'it, saved as a new protocol only on Save; the free limit applies', (
+    tester,
+  ) async {
+    final original = protocol('f', 'Fever', [
+      ['Belladonna 30C'],
+    ], name: 'Materia medica notes').copyWith(favorite: true);
+    final app = await launchWithProtocols(tester, protocols: [original]);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('duplicate-protocol')),
+    );
+    expect(fieldWithText('Fever'), findsOneWidget);
+    expect(fieldWithText('Materia medica notes'), findsOneWidget);
+    expect(remedyRow('Belladonna 30C'), findsOneWidget);
+    expect(await app.repo.protocols(), hasLength(1), reason: 'not until Save');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final all = await app.repo.protocols();
+    expect(all, hasLength(2));
+    final copy = all.firstWhere((p) => p.id != 'f');
+    expect(copy.conditions, ['Fever']);
+    expect(copy.name, 'Materia medica notes');
+    expect(copy.lines.single.steps.single.remedies.map((r) => r.label), [
+      'Belladonna 30C',
+    ]);
+    expect(copy.favorite, isFalse, reason: 'a copy starts unstarred');
+    expect((await app.repo.protocol('f'))!.favorite, isTrue);
+
+    // Two is the free limit: a third copy asks first.
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('duplicate-protocol')),
+    );
+    expect(
+      find.text('Unlimited products, protocols and guides.'),
+      findsOneWidget,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a remedy name, then a potency to tap: the ones you have '
       'first, marked; Other and Any too', (tester) async {
     final app = await launchWithProtocols(tester);
