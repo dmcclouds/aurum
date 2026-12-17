@@ -45,7 +45,9 @@ class StepDraft {
       after = TextEditingController(text: step?.after ?? ''),
       note = TextEditingController(text: step?.note ?? ''),
       showDose = step?.dose != null,
-      isIf = step?.onlyIf != null || isIf;
+      isIf = step?.onlyIf != null || isIf {
+    settleFrequency();
+  }
 
   /// Holds the user's own text, as written: see [ProtocolStep.written].
   final bool asWritten;
@@ -66,6 +68,38 @@ class StepDraft {
 
   /// Taken only when [onlyIf] applies.
   final bool isIf;
+
+  /// Each remedy has its own How often, so there is none for all. One or
+  /// the other, never both: see [settleFrequency].
+  bool get eachOwnFrequency =>
+      remedies.length > 1 && remedies.any((r) => r.frequency != null);
+
+  /// Keeps How often one for all, or each remedy's own. Once one remedy has
+  /// its own, the others take the one for all as theirs and it goes. A
+  /// remedy left on its own gives its How often to the step.
+  void settleFrequency() {
+    if (remedies.length == 1) {
+      final own = remedies.single.frequency;
+      if (own == null) return;
+      if (frequency.text.trim().isEmpty) frequency.text = own;
+      remedies[0] = remedies.single.withFrequency(null);
+      return;
+    }
+    final group = orNull(frequency.text);
+    if (group == null || !remedies.any((r) => r.frequency != null)) return;
+    for (final (i, r) in remedies.indexed) {
+      if (r.frequency == null) remedies[i] = r.withFrequency(group);
+    }
+    frequency.clear();
+  }
+
+  /// Back to one How often for all: [value], each remedy's own cleared.
+  void oneFrequencyForAll(String? value) {
+    for (final (i, r) in remedies.indexed) {
+      remedies[i] = r.withFrequency(null);
+    }
+    frequency.text = value ?? '';
+  }
 
   bool get isEmpty =>
       remedies.isEmpty &&
@@ -221,8 +255,29 @@ class _LineEditorState extends ConsumerState<LineEditor> {
   LineDraft get line => widget.line;
 
   void _change(VoidCallback f) {
-    setState(f);
+    setState(() {
+      f();
+      for (final step in line.steps) {
+        step.settleFrequency();
+      }
+    });
     widget.onChanged();
+  }
+
+  /// Back to one How often for all; asks first when the remedies' own
+  /// differ, and keeps the first.
+  Future<void> _oneForAll(StepDraft step) async {
+    final own = {for (final r in step.remedies) ?r.frequency}.toList();
+    if (own.length > 1) {
+      final ok = await confirm(
+        context,
+        title: 'One How often for all?',
+        message: 'Each remedy now has its own. All will take ${own.first}.',
+        action: 'Use ${own.first}',
+      );
+      if (!ok || !mounted) return;
+    }
+    _change(() => step.oneFrequencyForAll(own.firstOrNull));
   }
 
   @override
@@ -517,33 +572,42 @@ class _LineEditorState extends ConsumerState<LineEditor> {
         if (joins && several)
           Padding(
             padding: const EdgeInsets.only(top: PasSpacing.standard),
-            child: Row(
+            // The label above, so each choice has the width to stay on
+            // one line.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   'Taken',
-                  style: PasTypography.bodyLarge.copyWith(
-                    color: colors.evidenceText,
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
                   ),
                 ),
-                const SizedBox(width: PasSpacing.standard),
-                Expanded(
+                const SizedBox(height: PasSpacing.tight),
+                SizedBox(
+                  width: double.infinity,
                   // None chosen while the source did not say how.
                   child: CupertinoSlidingSegmentedControl<Taken>(
                     key: ValueKey('taken-$id'),
                     groupValue: step.taken == Taken.unstated
                         ? null
                         : step.taken,
-                    children: const {
-                      Taken.together: Text(
-                        'And',
-                        key: ValueKey('join-together'),
-                      ),
-                      Taken.alternately: Text(
-                        'Alternate',
-                        key: ValueKey('join-alternately'),
-                      ),
-                      Taken.mixed: Text('Mixed', key: ValueKey('join-mixed')),
-                      Taken.either: Text('Or', key: ValueKey('join-either')),
+                    children: {
+                      for (final (taken, label, key) in const [
+                        (Taken.together, 'And', 'join-together'),
+                        (Taken.alternately, 'Alternate', 'join-alternately'),
+                        (Taken.mixed, 'Mixed', 'join-mixed'),
+                        (Taken.either, 'Or', 'join-either'),
+                      ])
+                        taken: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            key: ValueKey(key),
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
                     },
                     onValueChanged: (taken) {
                       if (taken != null) _change(() => step.taken = taken);
@@ -554,12 +618,24 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             ),
           ),
         const SizedBox(height: PasSpacing.standard),
-        FrequencyField(
-          key: ValueKey('frequency-$id'),
-          controller: step.frequency,
-          onChanged: widget.onChanged,
-          label: several ? 'How often, for all' : 'How often',
-        ),
+        // One How often for all, or each remedy's own: never both.
+        if (step.eachOwnFrequency)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: ValueKey('frequency-one-for-all-$id'),
+              icon: const Icon(Icons.merge_type, size: 18),
+              label: const Text('One How often for all'),
+              onPressed: () => _oneForAll(step),
+            ),
+          )
+        else
+          FrequencyField(
+            key: ValueKey('frequency-$id'),
+            controller: step.frequency,
+            onChanged: widget.onChanged,
+            label: several ? 'How often, for all' : 'How often',
+          ),
         // Amounts go in How often now; one saved before still shows.
         if (step.showDose)
           Padding(

@@ -271,6 +271,9 @@ of its own.
 - [ ] Editor: remedies are rows (potency, name, whether you have it). With two or more, Taken shows
       And · Alternate · Mixed · Or, and How often reads "How often, for all". Tapping a remedy shows
       the How often for all in grey with "All"; typing gives it its own, shown on its row.
+      Then "How often, for all" is gone, every remedy row shows its own, and One How often for
+      all brings it back (asking first when they differ). Alternate stays on one line, also at
+      large text sizes.
 - [ ] + If… and + Later… are rows with grey hints; a Later takes an optional when (after 3 days).
       No + Amount. A one-line protocol has no line notes, only Notes.
 - [ ] One Source field (no separate Name) suggests sources already used; the protocol shows

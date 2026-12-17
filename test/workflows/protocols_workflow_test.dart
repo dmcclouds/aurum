@@ -1,6 +1,7 @@
 import 'package:aurum/app/providers.dart';
 import 'package:aurum/domain/protocol.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
@@ -314,8 +315,8 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('How often for all, and one remedy with its own; the page '
-      'shows each; Or means either will do', (tester) async {
+  testWidgets('How often for all, or each remedy its own, never both; the '
+      'page shows each; Or means either will do', (tester) async {
     final app = await launchWithProtocols(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(
@@ -360,11 +361,33 @@ void main() {
     await settle(tester);
     expect(remedyRow('Arsenicum album 200C'), findsOneWidget);
     expect(find.text('e3D'), findsOneWidget);
+    // One remedy has its own, so each does: the other takes the one for
+    // all, which goes.
+    expect(find.byKey(const ValueKey('frequency-0-0')), findsNothing);
+    expect(find.text('2D'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('frequency-one-for-all-0-0')),
+      findsOneWidget,
+    );
+    // Back to one for all: they differ, so it asks, keeping the first.
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('frequency-one-for-all-0-0')),
+    );
+    expect(find.text('One How often for all?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Use 2D'));
+    expect(fieldWithText('2D'), findsOneWidget);
+    expect(find.text('e3D'), findsNothing);
+    // And each its own again.
+    await tapAndSettle(tester, remedyRow('Arsenicum album 200C'));
+    await enter(tester, fieldIn(const ValueKey('remedy-frequency')), 'e3D');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     final step = (await app.repo.protocols()).single.lines.single.steps.single;
-    expect(step.frequency, '2D');
-    expect(step.remedies.map((r) => r.frequency), [null, 'e3D']);
+    expect(step.frequency, isNull);
+    expect(step.remedies.map((r) => r.frequency), ['2D', 'e3D']);
     // The page: each remedy with its own How often under it.
     expect(
       tester
@@ -392,6 +415,18 @@ void main() {
     // Or: either one will do.
     await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
     await reveal(tester, find.byKey(const ValueKey('join-either')));
+    // Each choice on one line, Alternate included.
+    final alternate = find.byKey(const ValueKey('join-alternately'));
+    expect(
+      tester.renderObject<RenderParagraph>(alternate).didExceedMaxLines,
+      isFalse,
+    );
+    expect(
+      tester.getSize(alternate).height,
+      lessThan(
+        tester.getSize(find.byKey(const ValueKey('join-mixed'))).height + 1,
+      ),
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('join-either')));
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     expect(

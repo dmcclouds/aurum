@@ -208,8 +208,9 @@ const helpSections = <HelpSection>[
         'or more, Taken says how: And, Alternate, Mixed, or Or (either one '
         'will do). How often takes any words, an amount too ("2D, 10 '
         'drops"); with several remedies it is for them all.',
-    'To give one remedy its own How often, tap it and type one: the one '
-        'for all shows in grey until you do.',
+    'How often is one for all the remedies, or each its own. Tap a remedy '
+        'and type one to give each its own: the others keep the one for all '
+        'as theirs. One How often for all goes back.',
     'Under the remedies: + If… adds what to take if something applies '
         '(If pain, then take Belladonna 30C); it needs both. + Later… adds '
         'what comes after, with when it starts if you like (after 3 days). '

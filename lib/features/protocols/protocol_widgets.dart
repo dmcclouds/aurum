@@ -759,7 +759,7 @@ class _RemedySheetState extends State<_RemedySheet> {
                       hintText: group ?? 'e.g. 2D',
                       helperText: group == null
                           ? 'For this remedy only'
-                          : 'Type to give this remedy its own',
+                          : 'Type to give each remedy its own',
                       suffixIcon: _frequency.text.isEmpty && group != null
                           ? const _AllTag()
                           : null,
