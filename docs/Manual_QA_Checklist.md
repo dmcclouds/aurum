@@ -437,5 +437,9 @@ of its own.
       opens that remedy. In protocols rows have a plum edge; notes sit on a light gold card.
 - [ ] Add to To Buy is a small link at the bottom, above Delete product; once added it reads
       On To Buy with Remove. Hidden when view only.
-- [ ] The Where it is card lines up with the cards above and below it (here and in the press-
+- [ ] The Location(s) card lines up with the cards above and below it (here and in the press-
       and-hold sheet).
+- [ ] Products view, A to Z: a card per letter under a gold letter; Recently added: one card.
+      Each row ends with a green ×N pill, or a red Out pill, and a rust To Buy pill when listed.
+      Light and dark; the cards on the remedy and product pages have the same hairline edge and
+      soft shadow as the other cards.

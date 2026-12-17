@@ -134,7 +134,7 @@ class ProductDetailScreen extends ConsumerWidget {
               ),
             ),
           ],
-          const SectionLabel('Where it is'),
+          SectionLabel(product.places.length > 1 ? 'Locations' : 'Location'),
           if (product.isOut)
             _padded(
               Text(

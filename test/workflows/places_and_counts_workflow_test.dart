@@ -109,6 +109,7 @@ void main() {
     );
     expect(headerStat('3', 'in all'), findsOneWidget);
     expect(headerStat('2', 'locations'), findsOneWidget);
+    expect(find.widgetWithText(SectionLabel, 'Locations'), findsOneWidget);
 
     // After the places: below them on the page.
     final toBuy = find.byKey(const ValueKey('detail-list'));
@@ -128,6 +129,35 @@ void main() {
     );
     expect((await app.repo.product('a'))!.reorder, ReorderState.none);
     expect(find.text('Add to To Buy'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a product row shows its state as pills: how many, Out, To '
+      'Buy; one location is headed Location', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProducts([
+      _arnica(places: const [Stock(locationId: 'k', count: 2)]),
+      testProduct(
+        'b',
+        'Belladonna',
+        potency: '30C',
+      ).copyWith(places: const [], reorder: ReorderState.needed),
+    ]);
+    await app.launch(tester);
+    await showProducts(tester);
+    Finder pill(String id, String text) => find.descendant(
+      of: find.byKey(ValueKey('product-$id')),
+      matching: find.text(text),
+    );
+    expect(pill('a', '×2'), findsOneWidget);
+    expect(pill('b', 'Out'), findsOneWidget);
+    expect(pill('b', 'To Buy'), findsOneWidget);
+    expect(pill('b', '×1'), findsNothing);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    expect(find.widgetWithText(SectionLabel, 'Location'), findsOneWidget);
+    expect(find.widgetWithText(SectionLabel, 'Locations'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 
@@ -218,7 +248,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Where it is: each location in two lines, where it sits over '
+  testWidgets('Locations: each location in two lines, where it sits over '
       'what it is in, with − and + on every row', (tester) async {
     final app = TestApp.create();
     final service = app.services.inventory;
@@ -263,7 +293,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Where it is gives a location its whole name on one line, and '
+  testWidgets('Locations gives a location its whole name on one line, and '
       'tapping it moves', (tester) async {
     final app = TestApp.create();
     final basement = await app.services.inventory.createLocation(

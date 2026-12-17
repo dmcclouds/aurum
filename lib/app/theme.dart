@@ -94,6 +94,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
     required this.protocols,
     required this.protocolsTint,
     required this.inventoryTint,
+    required this.toBuyTint,
     required this.guides,
     required this.toBuy,
     required this.other,
@@ -118,6 +119,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
     protocols: Color(0xFF7B3A66),
     protocolsTint: Color(0xFFF4E9F0),
     inventoryTint: Color(0xFFFBF3E2),
+    toBuyTint: Color(0xFFFCEFE8),
     guides: Color(0xFF4B4FA6),
     toBuy: Color(0xFFB0502A),
     other: Color(0xFF6E4C00),
@@ -142,6 +144,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
     protocols: Color(0xFFE596CB),
     protocolsTint: Color(0xFF331F2C),
     inventoryTint: Color(0xFF2E2615),
+    toBuyTint: Color(0xFF3A2017),
     guides: Color(0xFFA5A9FF),
     toBuy: Color(0xFFF28B5E),
     other: Color(0xFFF2C14E),
@@ -180,6 +183,9 @@ class AurumColors extends ThemeExtension<AurumColors> {
   /// The band of a card on the remedy and product pages, under the gold
   /// of the inventory.
   final Color inventoryTint;
+
+  /// Under a To Buy pill on a product's row.
+  final Color toBuyTint;
   final Color guides;
   final Color toBuy;
 
@@ -233,6 +239,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
       protocols: mix(protocols, other.protocols),
       protocolsTint: mix(protocolsTint, other.protocolsTint),
       inventoryTint: mix(inventoryTint, other.inventoryTint),
+      toBuyTint: mix(toBuyTint, other.toBuyTint),
       guides: mix(guides, other.guides),
       toBuy: mix(toBuy, other.toBuy),
       other: mix(this.other, other.other),

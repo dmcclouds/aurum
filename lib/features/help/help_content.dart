@@ -38,7 +38,7 @@ const helpSections = <HelpSection>[
     'If you already have it, Aurum says You have this, and saving adds to '
         'it. Tap Save as new product instead to keep it separate, such as a '
         'different batch you want to tell apart.',
-    'Choose where it goes under Where it is. If you have not, Save asks, '
+    'Choose where it goes under Location. If you have not, Save asks, '
         'with your last location highlighted and No location as a choice. '
         'Until you set up locations, there is nothing to ask.',
     'Save and add another keeps the maker, form, size and location, and '
@@ -74,7 +74,8 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('How many, and where', [
     'Each product is one entry, however many you have and wherever they '
-        'are. Where it is lists each location with how many are there: where '
+        'are. Location (Locations, for more than one) lists each with how many '
+        'are there: where '
         'it sits first (Container A · Slot 14), then what that is in '
         '(Kitchen › Desk).',
     'Use − and + beside a location as you use one up or add one. Add to '
@@ -140,7 +141,9 @@ const helpSections = <HelpSection>[
     'With many remedies, the letters down the right of Remedies jump to '
         'that letter: tap one, or drag along them.',
     'In Products, each row starts with its potency (30C, Ø for a mother '
-        'tincture), COMBO for a combination, or a bottle for anything else.',
+        'tincture), COMBO for a combination, or a bottle for anything else, '
+        'and ends with how many (×2), or Out, and To Buy. Sorted A to Z, '
+        'they are in a card for each letter.',
     'A remedy page groups its products under each potency, lowest first, '
         'a card each: where each is, and how many (×2).',
     'Products can be sorted A to Z or Recently added, to check an import or '

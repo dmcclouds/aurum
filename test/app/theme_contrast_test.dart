@@ -169,6 +169,14 @@ void main() {
           contrast(aurum.onAccent, tokens.primaryAction),
           greaterThanOrEqualTo(aa),
         );
+        // A product row's pills: how many, Out, To Buy.
+        for (final (ink, tint) in [
+          (aurum.held, aurum.heldTint),
+          (aurum.empty, aurum.emptyTint),
+          (aurum.toBuy, aurum.toBuyTint),
+        ]) {
+          expect(contrast(ink, tint), greaterThanOrEqualTo(aa));
+        }
         expect(aurum.inventoryTint, isNot(tokens.primarySurface));
         expect(aurum.inventoryTint, isNot(tokens.pageGround));
       });

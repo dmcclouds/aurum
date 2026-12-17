@@ -126,11 +126,16 @@ void main() {
     double y(String text) => tester.getTopLeft(find.text(text)).dy;
     expect(y('Arnica montana'), lessThan(y('Zincum metallicum')));
     expect(find.text('A to Z'), findsOneWidget);
+    // A to Z: a card per letter, under it.
+    expect(find.byKey(const ValueKey('letter-A')), findsOneWidget);
+    expect(find.byKey(const ValueKey('letter-Z')), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('sort')));
     await tapAndSettle(tester, find.byKey(const ValueKey('sort-newest')));
     expect(find.text('Recently added'), findsOneWidget);
     expect(y('Zincum metallicum'), lessThan(y('Arnica montana')));
+    // Newest first: one card, no letters.
+    expect(find.byKey(const ValueKey('letter-A')), findsNothing);
     expect(await app.repo.setting('ui.newestFirst'), 'true');
 
     await tapAndSettle(tester, find.byKey(const ValueKey('sort')));

@@ -1069,7 +1069,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           children: [
             if (match != null)
               _MatchBanner(onSaveAsNew: () => setState(() => _asNew = true)),
-            _label('Where it is'),
+            _label(_places.length > 1 ? 'Locations' : 'Location'),
             if (match != null)
               for (final stock in match.places)
                 Padding(

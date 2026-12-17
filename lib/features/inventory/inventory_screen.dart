@@ -247,48 +247,105 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         total: totalQuantity(all.value),
                       ),
                     )
-                  : ListView.separated(
-                      key: const ValueKey('inventory-list'),
-                      padding: const EdgeInsets.only(
-                        bottom: PasSpacing.section,
+                  : _ProductCards(
+                      products: visible,
+                      byLetter: !view.newestFirst,
+                      header: _CountLine(
+                        shown: totalQuantity(visible),
+                        total: totalQuantity(all.value),
                       ),
-                      itemCount: visible.length + 1,
-                      separatorBuilder: (_, index) => index == 0
-                          ? const SizedBox.shrink()
-                          : Divider(
-                              height: 1,
-                              indent: PasSpacing.page,
-                              color: colors.divider,
-                            ),
-                      itemBuilder: (context, index) {
-                        if (index == 0) {
-                          return _CountLine(
-                            shown: totalQuantity(visible),
-                            total: totalQuantity(all.value),
-                          );
-                        }
-                        final product = visible[index - 1];
-                        return ProductRow(
-                          key: ValueKey('product-${product.id}'),
-                          product: product,
-                          locations: tree,
-                          selected: _selecting
-                              ? _selection!.contains(product.id)
-                              : null,
-                          onTap: _selecting
-                              ? () => _toggleSelect(product)
-                              : () => context.push('/product/${product.id}'),
-                          onLongPress: _selecting
-                              ? () => _toggleSelect(product)
-                              : () => showProductMenu(context, ref, product),
-                        );
-                      },
+                      row: (product) => ProductRow(
+                        key: ValueKey('product-${product.id}'),
+                        product: product,
+                        locations: tree,
+                        selected: _selecting
+                            ? _selection!.contains(product.id)
+                            : null,
+                        onTap: _selecting
+                            ? () => _toggleSelect(product)
+                            : () => context.push('/product/${product.id}'),
+                        onLongPress: _selecting
+                            ? () => _toggleSelect(product)
+                            : () => showProductMenu(context, ref, product),
+                      ),
                     ),
             ),
           ],
         ),
         AsyncError() => const Center(child: Text("Can't open the inventory.")),
         _ => const Center(child: CircularProgressIndicator.adaptive()),
+      },
+    );
+  }
+}
+
+/// The Products view: rows in cards, a card per first letter when sorted
+/// A to Z (each under its letter), else one card in the order given.
+class _ProductCards extends StatelessWidget {
+  const _ProductCards({
+    required this.products,
+    required this.byLetter,
+    required this.header,
+    required this.row,
+  });
+
+  final List<Product> products;
+  final bool byLetter;
+  final Widget header;
+  final Widget Function(Product) row;
+
+  static String _letter(Product p) {
+    final first = p.name.trim().characters.firstOrNull?.toUpperCase() ?? '';
+    return RegExp(r'\p{L}', unicode: true).hasMatch(first) ? first : '#';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = <(String?, List<Product>)>[];
+    for (final p in products) {
+      final letter = byLetter ? _letter(p) : null;
+      if (sections.isEmpty || sections.last.$1 != letter) {
+        sections.add((letter, [p]));
+      } else {
+        sections.last.$2.add(p);
+      }
+    }
+    return ListView.builder(
+      key: const ValueKey('inventory-list'),
+      padding: const EdgeInsets.only(bottom: PasSpacing.section),
+      itemCount: sections.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) return header;
+        final (letter, list) = sections[index - 1];
+        return Padding(
+          padding: const EdgeInsets.only(bottom: PasSpacing.standard),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (letter != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.page + 4,
+                    PasSpacing.tight,
+                    PasSpacing.page,
+                    PasSpacing.tight,
+                  ),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      letter,
+                      key: ValueKey('letter-$letter'),
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: context.pasColors.primaryAction,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              CardList(children: [for (final p in list) row(p)]),
+            ],
+          ),
+        );
       },
     );
   }

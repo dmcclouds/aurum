@@ -106,18 +106,8 @@ class ProductRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text.rich(
-                    TextSpan(
-                      text: headline,
-                      children: [
-                        if (product.quantity > 1 && !underRemedy)
-                          TextSpan(
-                            text: '  ×${product.quantity}',
-                            semanticsLabel: ', ${product.quantity} of them',
-                            style: TextStyle(color: colors.conclusionText),
-                          ),
-                      ],
-                    ),
+                  Text(
+                    headline,
                     style: PasTypography.bodyLarge.copyWith(
                       color: colors.evidenceText,
                       fontWeight: FontWeight.w600,
@@ -170,31 +160,28 @@ class ProductRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: PasSpacing.compact),
+            // Its state as pills: how many, or Out; To Buy.
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (underRemedy && !product.isOut)
-                  CountPill(count: product.quantity),
                 if (product.isOut)
-                  Text(
+                  StatePill(
                     'Out',
                     key: const ValueKey('out-label'),
-                    style: PasTypography.caption.copyWith(
-                      color: context.aurum.empty,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    ink: context.aurum.empty,
+                    tint: context.aurum.emptyTint,
+                  )
+                else
+                  CountPill(count: product.quantity),
+                if (product.reorder == ReorderState.needed) ...[
+                  const SizedBox(height: 4),
+                  StatePill(
+                    'To Buy',
+                    key: const ValueKey('to-buy-label'),
+                    ink: context.aurum.toBuy,
+                    tint: context.aurum.toBuyTint,
                   ),
-                if (product.reorder == ReorderState.needed)
-                  Padding(
-                    padding: EdgeInsets.only(top: product.isOut ? 4 : 0),
-                    child: Text(
-                      'To Buy',
-                      key: const ValueKey('to-buy-label'),
-                      style: PasTypography.caption.copyWith(
-                        color: colors.conclusionText,
-                      ),
-                    ),
-                  ),
+                ],
               ],
             ),
           ],
@@ -1015,6 +1002,38 @@ class PickButton extends StatelessWidget {
   }
 }
 
+/// A short state on a row, in its colour: "Out", "To Buy".
+class StatePill extends StatelessWidget {
+  const StatePill(
+    this.text, {
+    required this.ink,
+    required this.tint,
+    super.key,
+  });
+
+  final String text;
+  final Color ink;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 24),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: tint,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text(
+      text,
+      style: PasTypography.caption.copyWith(
+        color: ink,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
+
 /// How many, as a green pill: "×2".
 class CountPill extends StatelessWidget {
   const CountPill({required this.count, super.key});
@@ -1066,12 +1085,8 @@ class BandedCard extends StatelessWidget {
     final colors = context.pasColors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-      child: Material(
-        color: colors.primarySurface,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        elevation: 0.5,
-        shadowColor: Colors.black26,
+      child: _CardEdge(
+        radius: 16,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1123,12 +1138,8 @@ class PageHeaderCard extends StatelessWidget {
     final aurum = context.aurum;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-      child: Material(
-        color: colors.primarySurface,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        elevation: 0.5,
-        shadowColor: Colors.black26,
+      child: _CardEdge(
+        radius: 18,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1247,6 +1258,40 @@ class PageTile extends StatelessWidget {
                 ),
               ),
             ),
+    );
+  }
+}
+
+/// A card's edge as every other card in the app has it ([PasCard]): a
+/// hairline border and a soft shadow, so white on the near-white page
+/// still reads as a card. Material inside, for taps.
+class _CardEdge extends StatelessWidget {
+  const _CardEdge({required this.radius, required this.child});
+
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final shape = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.primarySurface,
+        borderRadius: shape,
+        border: Border.all(color: colors.divider),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: shape,
+        child: Material(type: MaterialType.transparency, child: child),
+      ),
     );
   }
 }
