@@ -176,8 +176,13 @@ class ProtocolScreen extends ConsumerWidget {
             protocol: protocol,
             lineCard: (index) {
               final line = protocol.lines[index];
-              return Padding(
-                padding: const EdgeInsets.only(top: PasSpacing.standard),
+              final card = Padding(
+                // Under the Remedies heading, no gap of its own.
+                padding: EdgeInsets.only(
+                  top: protocol.isMultiLine || line.isWritten
+                      ? PasSpacing.standard
+                      : 0,
+                ),
                 child: CardList(
                   children: [
                     Padding(
@@ -276,6 +281,15 @@ class ProtocolScreen extends ConsumerWidget {
                   ],
                 ),
               );
+              // One set of steps: headed like the editor. Multi-line ones
+              // are headed by their lines; text as written has its own
+              // Remedies under the text.
+              return protocol.isMultiLine || line.isWritten
+                  ? card
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [const SectionLabel('Remedies'), card],
+                    );
             },
           ),
           if (_others(protocol, protocols) case final others

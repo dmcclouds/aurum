@@ -99,6 +99,10 @@ void main() {
     // A long title wraps to two lines, and the tile keeps to its column.
     final long = tester.getRect(find.byKey(const ValueKey('guide-g3')));
     expect(long.width, first.width);
+    // Its neighbour is as tall: no ragged row.
+    expect(long.height, greaterThan(first.height));
+    expect(third.height, long.height);
+    expect(third.top, long.top);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('all-guides')));
     expect(find.byType(GuideTile), findsNWidgets(6));

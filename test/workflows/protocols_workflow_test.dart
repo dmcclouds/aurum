@@ -131,6 +131,8 @@ void main() {
     expect(remedyChip('Belladonna 30C', 'on hand'), findsOneWidget);
     expect(find.text('1st line'), findsNothing);
     expect(find.text('Every hour'), findsOneWidget);
+    // Headed Remedies, as in the editor.
+    expect(sectionHeading('Remedies'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

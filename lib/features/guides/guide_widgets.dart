@@ -134,6 +134,8 @@ class GuideTile extends StatelessWidget {
                         height: 1.2,
                       ),
                     ),
+                    // The count sits at the foot, level across a row.
+                    const Spacer(),
                     Text(
                       '$n ${n == 1 ? 'question' : 'questions'}',
                       style: PasTypography.caption.copyWith(
@@ -164,15 +166,31 @@ class GuideGrid extends StatelessWidget {
       builder: (context, constraints) {
         const gap = 10.0;
         final width = (constraints.maxWidth - gap) / 2;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
+        // Two to a row, both as tall as the taller: a long title never
+        // leaves a ragged row.
+        return Column(
           children: [
-            for (final guide in guides)
-              SizedBox(
-                width: width,
-                child: GuideTile(guide: guide),
+            for (var i = 0; i < guides.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: gap),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: width,
+                      child: GuideTile(guide: guides[i]),
+                    ),
+                    const SizedBox(width: gap),
+                    SizedBox(
+                      width: width,
+                      child: i + 1 < guides.length
+                          ? GuideTile(guide: guides[i + 1])
+                          : null,
+                    ),
+                  ],
+                ),
               ),
+            ],
           ],
         );
       },
