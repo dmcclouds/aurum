@@ -54,11 +54,10 @@ void main() {
       '+ If…',
       '+ Next…',
       '+ Instructions',
-      '+ Not sure',
       'Try it',
       'Unlink',
     ]) {
-      expect(text, contains(label.replaceFirst('+ Not sure', 'Not sure')));
+      expect(text, contains(label));
       expect(editor, contains("'$label"), reason: label);
     }
   });

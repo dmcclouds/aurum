@@ -249,14 +249,13 @@ const helpSections = <HelpSection>[
     'A remedy you have shows where it is under its name (Case B · Slot '
         '14), and +1 when it is in more than one place.',
     'Tap a remedy you have to open it. Tap one you do not have to put it on '
-        'To Buy or add it to your inventory. Add to To Buy… lets you tick '
-        'several at once.',
-    'A protocol’s page counts the remedies it lists and how many you have, '
-        'and for options, which you have all of. It never says one is '
-        'missing: some are only in case. Lists of protocols show no counts, '
-        'since you use one protocol at a time.',
-    'To import, tap + on the Protocols tab, choose Import from a '
-        'spreadsheet and pick one: Excel (.xlsx) or CSV. Aurum matches the columns (Change them on '
+        'To Buy or add it to your inventory. ⋯ › Add missing to To Buy… '
+        'lets you tick several at once.',
+    'For options (Choose one), each says whether you have all of it. '
+        'Nothing is ever called missing: a protocol may list a remedy only '
+        'in case.',
+    'To import, tap + on the Protocols tab, choose Import and pick a '
+        'spreadsheet: Excel (.xlsx) or CSV. Aurum matches the columns (Change them on '
         'the preview); anything else is kept as text. Columns named 1st '
         'Line, 2nd Line and 3rd Line each become that line, and each row is '
         'a protocol: two rows for Boils (from two books, say) are two '
@@ -294,8 +293,9 @@ const helpSections = <HelpSection>[
         'top of the Protocols tab.',
     'Tap + on the Protocols tab and choose New guide. Give it a title, then '
         'write the first question. Answers start as Yes and No: rename '
-        'them, add up to $maxAnswers, or add Not sure.',
-    'Tap an answer to say what follows: another question, remedies, a '
+        'them (Not sure is just another answer), and add up to $maxAnswers. '
+        'Tags go at the bottom.',
+    'Tap › on an answer to say what follows: another question, remedies, a '
         'condition’s protocols, or a note. Questions can go as deep as you '
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '
         'any part to go back to it.',

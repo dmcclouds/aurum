@@ -128,7 +128,7 @@ void main() {
     expect(step.frequency, 'Every hour');
 
     // The protocol page: one line, so no "1st line".
-    expect(find.text('All 1 remedy on hand'), findsOneWidget);
+    expect(remedyChip('Belladonna 30C', 'on hand'), findsOneWidget);
     expect(find.text('1st line'), findsNothing);
     expect(find.text('Every hour'), findsOneWidget);
     await app.close(tester);
@@ -167,7 +167,7 @@ void main() {
     );
     expect(find.text('1st line'), findsOneWidget);
     expect(find.text('2nd line'), findsOneWidget);
-    expect(find.text('0 of 2 remedies on hand'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(', not on hand')), findsNWidgets(2));
     await app.close(tester);
   }, variant: ios);
 
@@ -257,7 +257,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     final step = (await app.repo.protocols()).single.lines.single.steps.single;
     expect(step.remedies.single.label, 'Belladonna 200C');
-    expect(find.text('All 1 remedy on hand'), findsOneWidget);
+    expect(remedyChip('Belladonna 200C', 'on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -362,6 +362,31 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('tapping outside a field puts the keyboard away', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    final search = find.byKey(const ValueKey('protocol-search'));
+    await tapAndSettle(tester, search);
+    EditableText field() => tester.widget<EditableText>(
+      find.descendant(of: search, matching: find.byType(EditableText)),
+    );
+    expect(field().focusNode.hasFocus, isTrue);
+    // An empty part of the screen, below everything.
+    await tester.tapAt(const Offset(200, 600));
+    await settle(tester);
+    expect(field().focusNode.hasFocus, isFalse);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a third protocol offers Pro; buying it opens the new protocol', (
     tester,
   ) async {
@@ -408,7 +433,7 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
-    expect(find.text('0 of 1 remedy on hand'), findsOneWidget);
+    expect(remedyChip('Calc 6X', 'tap to choose which remedy'), findsOneWidget);
     await tapAndSettle(tester, find.text('Calc 6X'));
     expect(find.text('"Calc" could be'), findsOneWidget);
     expect(find.text('You have 6X'), findsOneWidget);
@@ -420,7 +445,7 @@ void main() {
       's',
     ))!.lines.single.steps.single.remedies.single;
     expect(remedy.name, 'Calcarea phosphorica');
-    expect(find.text('All 1 remedy on hand'), findsOneWidget);
+    expect(remedyChip('Calcarea phosphorica 6X', 'on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -442,7 +467,10 @@ void main() {
     // The list shows no count: what is on hand is on the protocol.
     expect(find.textContaining('on hand'), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
-    expect(find.text('0 of 1 remedy on hand'), findsOneWidget);
+    expect(
+      remedyChip('Aconitum napellus 200C', 'other potency'),
+      findsOneWidget,
+    );
     expect(find.text('You have 30C'), findsOneWidget);
     await tapAndSettle(tester, find.text('Aconitum napellus 200C'));
     expect(find.text('You have 30C.'), findsOneWidget);
@@ -496,6 +524,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
     // Nothing is ticked: a protocol may list a remedy only in case.
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
     await tapAndSettle(tester, find.byKey(const ValueKey('choose-to-buy')));
     expect(find.text('Which to buy?'), findsOneWidget);
     final add = find.byKey(const ValueKey('buy-picked'));
@@ -511,7 +540,11 @@ void main() {
     expect(find.text('Add 2 to To Buy'), findsOneWidget);
     await tapAndSettle(tester, add);
     expect(find.text('Added 2 to To Buy'), findsOneWidget);
+    // Nothing is missing now: the menu no longer offers it.
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
     expect(find.byKey(const ValueKey('choose-to-buy')), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
 
     // Once on the list, the chip says so.
     await tapAndSettle(tester, find.text('Rhus toxicodendron 30C'));
@@ -633,8 +666,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     expect(find.textContaining('to confirm'), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
-    expect(find.text('Arnica montana 30C or 200C'), findsOneWidget);
-    expect(find.text('All 1 remedy on hand'), findsOneWidget);
+    expect(remedyChip('Arnica montana 30C or 200C', 'on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -656,7 +688,7 @@ void main() {
     expect(find.textContaining('1 to confirm'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-s')));
     expect(
-      find.text('Arnica montana 30C / 200C: which potency?'),
+      remedyChip('Arnica montana 30C / 200C', 'tap to choose'),
       findsOneWidget,
     );
     await tapAndSettle(tester, find.text('Arnica montana 30C / 200C'));
@@ -668,7 +700,7 @@ void main() {
     ))!.lines.single.steps.single.remedies.single;
     expect(remedy.label, 'Arnica montana 200C');
     expect(remedy.written, 'Arnica 30C, 200C');
-    expect(find.text('All 1 remedy on hand'), findsOneWidget);
+    expect(remedyChip('Arnica montana 200C', 'on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

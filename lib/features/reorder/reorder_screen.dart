@@ -87,14 +87,14 @@ class _ListItem extends ConsumerWidget {
 
     return SwipeAction(
       actionKey: ValueKey('swipe-off-list-${product.id}'),
-      label: 'Off list',
+      label: 'Remove',
       enabled: !viewOnly,
       onAction: () async {
         await service.setReorder([product], ReorderState.none);
         if (context.mounted) {
           showMessage(
             context,
-            'Off To Buy',
+            'Removed from To Buy',
             onUndo: () => service.updateProduct(product),
           );
         }
@@ -165,14 +165,14 @@ class _WantedItem extends ConsumerWidget {
 
     return SwipeAction(
       actionKey: ValueKey('swipe-off-list-${item.id}'),
-      label: 'Off list',
+      label: 'Remove',
       enabled: !viewOnly,
       onAction: () async {
         await service.removeToBuy(item.id);
         if (context.mounted) {
           showMessage(
             context,
-            'Off To Buy',
+            'Removed from To Buy',
             onUndo: () => repo.saveToBuy(item),
           );
         }

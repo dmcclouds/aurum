@@ -226,3 +226,9 @@ Future<void> answerNoLocation(WidgetTester tester) async {
     await tapAndSettle(tester, find.text('No location').last);
   }
 }
+
+/// A remedy chip on a protocol or guide, by what it reads to VoiceOver:
+/// its label, then whether it is on hand ("Belladonna 30C, on hand").
+Finder remedyChip(String label, String state) => find.bySemanticsLabel(
+  RegExp('^${RegExp.escape(label)}, ${RegExp.escape(state)}'),
+);

@@ -128,5 +128,12 @@ class _AurumAppState extends ConsumerState<AurumApp>
     darkTheme: AurumTheme.dark,
     themeMode: ref.watch(appearanceProvider).value ?? ThemeMode.system,
     routerConfig: _router,
+    // Tapping anywhere that is not a control puts the keyboard away, as
+    // in iOS's own apps. Fields and buttons win the tap, so they still work.
+    builder: (context, child) => GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: child,
+    ),
   );
 }

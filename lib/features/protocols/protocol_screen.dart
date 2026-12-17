@@ -30,7 +30,7 @@ class ProtocolScreen extends ConsumerWidget {
     final protocols = ref.watch(protocolsProvider).value;
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final viewOnly = ref.watch(viewOnlyProvider);
-    // What is on To Buy changes the summary's button.
+    // What is on To Buy changes what the menu offers to add.
     ref.watch(toBuyItemsProvider);
     final protocol = protocols?.where((p) => p.id == protocolId).firstOrNull;
 
@@ -82,7 +82,8 @@ class ProtocolScreen extends ConsumerWidget {
               key: const ValueKey('protocol-menu'),
               tooltip: 'More',
               icon: const Icon(Icons.more_horiz),
-              onPressed: () => _menu(context, ref, protocol),
+              onPressed: () =>
+                  _menu(context, ref, protocol, _notHeld(ref, check)),
             ),
           ],
         ],
@@ -140,54 +141,6 @@ class ProtocolScreen extends ConsumerWidget {
               ],
             ),
           ),
-          if (check.total > 0)
-            CardList(
-              children: [
-                Padding(
-                  key: const ValueKey('protocol-summary'),
-                  padding: const EdgeInsets.all(PasSpacing.comfortable),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        check.heading,
-                        style: PasTypography.bodyLarge.copyWith(
-                          color: colors.evidenceText,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (!check.allOnHand)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            _notHeldLine(check),
-                            style: PasTypography.bodySmall.copyWith(
-                              color: colors.conclusionText,
-                            ),
-                          ),
-                        ),
-                      if (!viewOnly && _notHeld(ref, check).isNotEmpty)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            key: const ValueKey('choose-to-buy'),
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                            ),
-                            onPressed: () => _chooseToBuy(
-                              context,
-                              ref,
-                              _notHeld(ref, check),
-                            ),
-                            icon: const Icon(Icons.shopping_basket_outlined),
-                            label: const Text('Add to To Buy…'),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           for (final (index, line) in protocol.lines.indexed)
             if (line.steps.isNotEmpty)
               Padding(
@@ -356,22 +309,6 @@ class ProtocolScreen extends ConsumerWidget {
         c.remedy,
   ];
 
-  /// "Aconite: you have 30C, not 200C. Rhus tox: none."
-  static String _notHeldLine(ProtocolCheck check) => [
-    for (final c in check.remedies)
-      switch (c.holding) {
-        Holding.otherPotency =>
-          '${c.remedy.name}: ${youHave(c.held).toLowerCase()}, not '
-              '${c.remedy.potencyText}.',
-        Holding.notOnHand => '${c.remedy.label}: none.',
-        Holding.unclear =>
-          c.remedy.isSettled
-              ? '${c.remedy.label}: which potency?'
-              : '"${c.remedy.writtenName}": which remedy?',
-        Holding.onHand => null,
-      },
-  ].nonNulls.join(' ');
-
   /// Lets the user pick which remedies to buy: a protocol may list some only
   /// in case ("SOS if pain"), so none is ticked for them.
   Future<void> _chooseToBuy(
@@ -456,6 +393,7 @@ class ProtocolScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     Protocol protocol,
+    List<StepRemedy> notHeld,
   ) async {
     final choice = await showPasModalSheet<String>(
       context: context,
@@ -469,6 +407,14 @@ class ProtocolScreen extends ConsumerWidget {
               title: Text('Add another for ${protocol.condition}'),
               onTap: () => Navigator.pop(context, 'another'),
             ),
+            // Every remedy missing at once; each chip also offers its own.
+            if (notHeld.isNotEmpty)
+              ListTile(
+                key: const ValueKey('choose-to-buy'),
+                leading: const Icon(Icons.shopping_basket_outlined),
+                title: const Text('Add missing to To Buy…'),
+                onTap: () => Navigator.pop(context, 'buy'),
+              ),
             ListTile(
               key: const ValueKey('share-protocol'),
               leading: const Icon(Icons.ios_share),
@@ -493,6 +439,10 @@ class ProtocolScreen extends ConsumerWidget {
       ),
     );
     if (choice == null || !context.mounted) return;
+    if (choice == 'buy') {
+      await _chooseToBuy(context, ref, notHeld);
+      return;
+    }
     if (choice == 'another') {
       await startNewProtocol(context, ref, condition: protocol.condition);
       return;

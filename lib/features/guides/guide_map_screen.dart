@@ -37,7 +37,7 @@ class GuideMapScreen extends ConsumerWidget {
     Widget tree(String? id) {
       if (id == null) {
         return _Box(
-          text: '+ Add what follows',
+          text: 'Not filled in yet',
           empty: true,
           onTap: null,
           keyName: 'map-empty',

@@ -718,7 +718,7 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
             ],
           ),
           Text(
-            have.isEmpty ? 'Which potency?' : 'Which potency? You have:',
+            'Potency',
             style: PasTypography.caption.copyWith(
               color: colors.conclusionText,
               fontWeight: FontWeight.w600,
@@ -729,9 +729,12 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
             spacing: 6,
             runSpacing: 6,
             children: [
+              // Yours stand out: tinted, with a check, and said in words.
               for (final p in have)
                 ActionChip(
                   key: ValueKey('potency-${widget.id}-${p.label}'),
+                  tooltip: 'You have ${p.label}',
+                  backgroundColor: colors.systemTint,
                   avatar: Icon(
                     Icons.check,
                     size: 16,

@@ -212,7 +212,7 @@ void main() {
     expect(find.byKey(const ValueKey('in-protocol-c')), findsNothing);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('in-protocol-a')));
-    expect(find.byKey(const ValueKey('protocol-summary')), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-title')), findsOneWidget);
     expect(find.text('Cough'), findsWidgets);
     await app.close(tester);
   }, variant: ios);
@@ -286,7 +286,6 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     expect((await app.repo.protocol('f'))!.chooseOne, isTrue);
 
-    expect(find.text('1 of 2 options on hand'), findsOneWidget);
     expect(find.textContaining('Option 2'), findsOneWidget);
     expect(find.byKey(const ValueKey('option-pill-0')), findsOneWidget);
     expect(find.text('All 1 on hand'), findsOneWidget, reason: 'option 1');

@@ -49,10 +49,10 @@ void main() {
     // a button until it is tapped unless told otherwise.
     await _swipeLeft(tester, find.text('Arnica montana'));
     await tapAndSettle(tester, find.byKey(const ValueKey('swipe-off-list-a')));
-    expect(find.text('Off To Buy'), findsOneWidget);
+    expect(find.text('Removed from To Buy'), findsOneWidget);
     await tester.pump(messageDuration + const Duration(seconds: 1));
     await settle(tester);
-    expect(find.text('Off To Buy'), findsNothing);
+    expect(find.text('Removed from To Buy'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 

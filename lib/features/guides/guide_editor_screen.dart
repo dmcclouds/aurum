@@ -316,28 +316,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
             hint: 'e.g. Cough',
             onChanged: (v) => _update((g) => g.copyWith(title: v)),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-            child: PasTagInput(
-              key: const ValueKey('guide-tags'),
-              selected: draft.tags,
-              suggestions: [
-                for (final t in allTags)
-                  if (!draft.tags.contains(t)) t,
-              ],
-              onAdd: (tag) => _update(
-                (g) => g.copyWith(
-                  tags: {
-                    ...g.tags,
-                    for (final t in tag.split(RegExp('[,;]')))
-                      if (t.trim().isNotEmpty) t.trim(),
-                  }.toList(),
-                ),
-              ),
-              onRemove: (tag) =>
-                  _update((g) => g.copyWith(tags: [...g.tags]..remove(tag))),
-            ),
-          ),
         ],
         SectionLabel(isRoot ? 'Starts by asking' : 'Then ask'),
         _field(
@@ -385,22 +363,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                   ),
                   child: const Text('+ Add an answer'),
                 ),
-              if (q.canAddAnswer &&
-                  !q.answers.any((a) => a.label.toLowerCase() == 'not sure'))
-                TextButton(
-                  key: const ValueKey('add-not-sure'),
-                  onPressed: () => _update(
-                    (g) => g.withNode(
-                      q.copyWith(
-                        answers: [
-                          ...q.answers,
-                          const GuideAnswer(label: 'Not sure'),
-                        ],
-                      ),
-                    ),
-                  ),
-                  child: const Text('+ Not sure'),
-                ),
               if (q.hint == null && !_opened.contains('hint-${q.id}'))
                 TextButton(
                   key: const ValueKey('add-hint'),
@@ -429,6 +391,32 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               ),
             ),
           ),
+        // Tags last: the questions are what this screen is for.
+        if (isRoot) ...[
+          const SectionLabel('Tags'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+            child: PasTagInput(
+              key: const ValueKey('guide-tags'),
+              selected: draft.tags,
+              suggestions: [
+                for (final t in allTags)
+                  if (!draft.tags.contains(t)) t,
+              ],
+              onAdd: (tag) => _update(
+                (g) => g.copyWith(
+                  tags: {
+                    ...g.tags,
+                    for (final t in tag.split(RegExp('[,;]')))
+                      if (t.trim().isNotEmpty) t.trim(),
+                  }.toList(),
+                ),
+              ),
+              onRemove: (tag) =>
+                  _update((g) => g.copyWith(tags: [...g.tags]..remove(tag))),
+            ),
+          ),
+        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(
             PasSpacing.page,
@@ -496,7 +484,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
   /// What follows an answer, in a few words.
   String _follows(Guide draft, GuideQuestion q, int index) {
     final next = q.answers[index].next;
-    if (next == null) return '+ Add what follows';
+    if (next == null) return 'Not filled in yet';
     return switch (draft.node(next)) {
       final GuideQuestion n =>
         'Then: ${n.text.isEmpty ? 'a question' : n.text}',
@@ -508,7 +496,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         }
         return 'Ends: ${endingName(e)}';
       }(),
-      null => '+ Add what follows',
+      null => 'Not filled in yet',
     };
   }
 
@@ -575,12 +563,11 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                           child: Text(
                             follows,
                             style: PasTypography.bodySmall.copyWith(
-                              color: empty
-                                  ? colors.primaryAction
-                                  : colors.conclusionText,
-                              fontWeight: empty
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                              // A state, not a link: › opens it.
+                              color: colors.conclusionText,
+                              fontStyle: empty
+                                  ? FontStyle.italic
+                                  : FontStyle.normal,
                             ),
                           ),
                         ),

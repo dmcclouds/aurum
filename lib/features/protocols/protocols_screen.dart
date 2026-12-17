@@ -155,7 +155,8 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
             ListTile(
               key: const ValueKey('import-protocols'),
               leading: const Icon(Icons.file_download_outlined),
-              title: const Text('Import from a spreadsheet'),
+              title: const Text('Import'),
+              subtitle: const Text('A spreadsheet or pasted text'),
               onTap: () => Navigator.pop(context, 'import'),
             ),
           ],
@@ -547,7 +548,7 @@ class _Empty extends ConsumerWidget {
               TextButton(
                 key: const ValueKey('empty-import-protocols'),
                 onPressed: () => context.push('/protocols-import'),
-                child: const Text('Import from a spreadsheet'),
+                child: const Text('Import'),
               ),
             ],
           ],
