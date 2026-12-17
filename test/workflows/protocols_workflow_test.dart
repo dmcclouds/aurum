@@ -552,6 +552,8 @@ void main() {
       tester,
       find.byKey(const ValueKey('duplicate-protocol')),
     );
+    expect(find.text('Copy of protocol'), findsOneWidget);
+    expect(find.text('New protocol'), findsNothing);
     expect(fieldWithText('Fever'), findsOneWidget);
     expect(fieldWithText('Materia medica notes'), findsOneWidget);
     expect(remedyRow('Belladonna 30C'), findsOneWidget);

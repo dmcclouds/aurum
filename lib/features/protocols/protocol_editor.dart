@@ -260,7 +260,14 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
             child: const Text('Cancel'),
           ),
           leadingWidth: 88,
-          title: Text(_editing ? 'Edit protocol' : 'New protocol'),
+          title: Text(
+            _editing
+                ? 'Edit protocol'
+                // A duplicate says so, so it is not taken for the original.
+                : widget.copyOf != null
+                ? 'Copy of protocol'
+                : 'New protocol',
+          ),
           actions: [
             TextButton(
               key: const ValueKey('save'),

@@ -391,7 +391,7 @@ of its own.
 
 ## Duplicate
 
-- [ ] A protocol's ⋯ › Duplicate opens the editor filled in (condition, source, lines, notes,
+- [ ] A protocol's ⋯ › Duplicate opens the editor headed Copy of protocol, filled in (condition, source, lines, notes,
       tags); Cancel adds nothing; Save adds a second protocol for the condition, unstarred.
 - [ ] A guide's ⋯ › Duplicate opens the editor titled "… (copy)"; Save adds it; the original is
       unchanged. With the free version full, the paywall comes first. Both sync to a second
