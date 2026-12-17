@@ -294,16 +294,11 @@ class _ProductCards extends StatelessWidget {
   final Widget header;
   final Widget Function(Product) row;
 
-  static String _letter(Product p) {
-    final first = p.name.trim().characters.firstOrNull?.toUpperCase() ?? '';
-    return RegExp(r'\p{L}', unicode: true).hasMatch(first) ? first : '#';
-  }
-
   @override
   Widget build(BuildContext context) {
     final sections = <(String?, List<Product>)>[];
     for (final p in products) {
-      final letter = byLetter ? _letter(p) : null;
+      final letter = byLetter ? indexLetter(p.name) : null;
       if (sections.isEmpty || sections.last.$1 != letter) {
         sections.add((letter, [p]));
       } else {
@@ -322,26 +317,7 @@ class _ProductCards extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (letter != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PasSpacing.page + 4,
-                    PasSpacing.tight,
-                    PasSpacing.page,
-                    PasSpacing.tight,
-                  ),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      letter,
-                      key: ValueKey('letter-$letter'),
-                      style: PasTypography.bodyLarge.copyWith(
-                        color: context.pasColors.primaryAction,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
+              if (letter != null) LetterHeading(letter),
               CardList(children: [for (final p in list) row(p)]),
             ],
           ),

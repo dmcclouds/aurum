@@ -107,9 +107,13 @@ class _RemedyListState extends ConsumerState<RemedyList> {
             indexed: letters.isNotEmpty,
           );
         }
-        final group = groups[index - extra];
-        return Padding(
-          key: _keyFor(group.name),
+        final at = index - extra;
+        final group = groups[at];
+        // The first of its letter carries the letter, as in the Products
+        // view; a jump from the index lands on it.
+        final letter = indexLetter(group.name);
+        final first = at == 0 || indexLetter(groups[at - 1].name) != letter;
+        final card = Padding(
           padding: EdgeInsets.fromLTRB(
             PasSpacing.page,
             0,
@@ -123,6 +127,12 @@ class _RemedyListState extends ConsumerState<RemedyList> {
             onTap: () =>
                 context.push('/remedy/${Uri.encodeComponent(group.name)}'),
           ),
+        );
+        if (!first) return KeyedSubtree(key: _keyFor(group.name), child: card);
+        return Column(
+          key: _keyFor(group.name),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [LetterHeading(letter), card],
         );
       },
     );

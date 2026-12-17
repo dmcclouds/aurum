@@ -121,6 +121,9 @@ void main() {
       findsNothing,
       reason: 'Remedies',
     );
+    // Remedies, too, under their letters, as in Products.
+    expect(find.byKey(const ValueKey('letter-A')), findsOneWidget);
+    expect(find.byKey(const ValueKey('letter-Z')), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
     double y(String text) => tester.getTopLeft(find.text(text)).dy;

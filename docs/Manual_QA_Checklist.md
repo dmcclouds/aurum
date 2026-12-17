@@ -439,6 +439,8 @@ of its own.
       On To Buy with Remove. Hidden when view only.
 - [ ] The Location(s) card lines up with the cards above and below it (here and in the press-
       and-hold sheet).
+- [ ] Remedies view: the first remedy of each letter has the gold letter over it; tapping a
+      letter in the A–Z index lands on its heading.
 - [ ] Products view, A to Z: a card per letter under a gold letter; Recently added: one card.
       Each row ends with a green ×N pill, or a red Out pill, and a rust To Buy pill when listed.
       Light and dark; the cards on the remedy and product pages have the same hairline edge and

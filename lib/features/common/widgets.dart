@@ -1295,3 +1295,32 @@ class _CardEdge extends StatelessWidget {
     );
   }
 }
+
+/// A letter over the list items filed under it ("A"), in the inventory's
+/// gold: the same in the Remedies and Products views.
+class LetterHeading extends StatelessWidget {
+  const LetterHeading(this.letter, {super.key});
+
+  final String letter;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      PasSpacing.page + 4,
+      PasSpacing.tight,
+      PasSpacing.page,
+      PasSpacing.tight,
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(
+        letter,
+        key: ValueKey('letter-$letter'),
+        style: PasTypography.bodyLarge.copyWith(
+          color: context.pasColors.primaryAction,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  );
+}
