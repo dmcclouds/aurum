@@ -307,6 +307,8 @@ of its own.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
 - [ ] Multi-line protocol is always in the editor. On with one line: headed 1st line, Add 2nd
       line below. Off with 2+ lines asks "Keep only the 1st line?"; Cancel keeps them all.
+- [ ] Protocol page: 2–4 lines show as tabs; 5+ lines (or a line renamed to something long) show
+      a menu button with ‹ ›, "2 of 5" in the caption; the menu ticks the line shown.
 - [ ] A protocol saved as Choose one by the previous build: after updating, it shows as one
       protocol per option under its condition, also on the other device once synced.
 - [ ] Import a file, then import it again unchanged: every row shows "Already in your …", unticked.

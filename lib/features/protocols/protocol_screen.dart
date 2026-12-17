@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -824,9 +825,9 @@ class _WrittenLine extends StatelessWidget {
   }
 }
 
-/// A protocol's lines. With two or more, a switch on top shows one at a
-/// time (1st line, 2nd line…), so none is a long scroll
-/// away; with one, just that line.
+/// A protocol's lines. With two to four, tabs on top show one at a time
+/// (1st line, 2nd line…); with more, or long names, a menu with ‹ › to
+/// step. With one, just that line.
 class _LineTabs extends StatefulWidget {
   const _LineTabs({required this.protocol, required this.lineCard});
 
@@ -838,6 +839,10 @@ class _LineTabs extends StatefulWidget {
 }
 
 class _LineTabsState extends State<_LineTabs> {
+  /// More lines than this, or a longer name, and a menu stands in for tabs.
+  static const _maxTabs = 4;
+  static const _maxTabLabel = 12;
+
   int _shown = 0;
 
   @override
@@ -852,34 +857,123 @@ class _LineTabsState extends State<_LineTabs> {
     }
     final selected = shown.contains(_shown) ? _shown : shown.first;
     final colors = context.pasColors;
+    String label(int i) => protocol.lineHeading(i) ?? lineName(i);
+    // Tabs while they fit across the screen: up to four, with short names.
+    // Past that, a menu, so no line is ever scrolled out of sight.
+    final asTabs =
+        shown.length <= _maxTabs &&
+        shown.every((i) => label(i).length <= _maxTabLabel);
+    final position = shown.indexOf(selected);
+    void show(int i) => setState(() => _shown = i);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.page,
-            0,
-            PasSpacing.page,
-            0,
-          ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final i in shown)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      key: ValueKey('line-tab-$i'),
-                      label: Text(protocol.lineHeading(i) ?? lineName(i)),
-                      selected: i == selected,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _shown = i),
-                    ),
+          padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+          child: asTabs
+              ? SizedBox(
+                  width: double.infinity,
+                  child: CupertinoSlidingSegmentedControl<int>(
+                    key: const ValueKey('line-tabs'),
+                    groupValue: selected,
+                    children: {
+                      for (final i in shown)
+                        i: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                            label(i),
+                            key: ValueKey('line-tab-$i'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    },
+                    onValueChanged: (i) {
+                      if (i != null) show(i);
+                    },
                   ),
-              ],
-            ),
-          ),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        color: colors.primarySurface,
+                        borderRadius: BorderRadius.circular(10),
+                        child: PopupMenuButton<int>(
+                          key: const ValueKey('line-menu-button'),
+                          tooltip: 'Choose a line',
+                          initialValue: selected,
+                          onSelected: show,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(13),
+                          ),
+                          itemBuilder: (context) => [
+                            for (final i in shown)
+                              PopupMenuItem(
+                                key: ValueKey('line-pick-$i'),
+                                value: i,
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 24,
+                                      child: i == selected
+                                          ? Icon(
+                                              Icons.check,
+                                              size: 18,
+                                              color: colors.primaryAction,
+                                            )
+                                          : null,
+                                    ),
+                                    Flexible(child: Text(label(i))),
+                                  ],
+                                ),
+                              ),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    label(selected),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: PasTypography.bodyLarge.copyWith(
+                                      color: colors.evidenceText,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.unfold_more,
+                                  color: colors.primaryAction,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: const ValueKey('line-prev'),
+                      tooltip: 'Line before',
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: position == 0
+                          ? null
+                          : () => show(shown[position - 1]),
+                    ),
+                    IconButton(
+                      key: const ValueKey('line-next'),
+                      tooltip: 'Next line',
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: position == shown.length - 1
+                          ? null
+                          : () => show(shown[position + 1]),
+                    ),
+                  ],
+                ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -889,7 +983,10 @@ class _LineTabsState extends State<_LineTabs> {
             0,
           ),
           child: Text(
-            'Tried in order: the next if no change.',
+            asTabs
+                ? 'Tried in order: the next if no change.'
+                : '${position + 1} of ${shown.length} · Tried in order: the '
+                      'next if no change.',
             style: PasTypography.caption.copyWith(color: colors.conclusionText),
           ),
         ),

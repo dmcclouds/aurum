@@ -216,7 +216,9 @@ const helpSections = <HelpSection>[
     'A protocol is one set of steps. For lines tried in order, e.g. Banerji, '
         'turn on Multi-line protocol: the 1st line is headed, and Add 2nd '
         'line adds the next, each with its own notes. On the protocol, the '
-        'lines show one at a time: tap 2nd line to see it. A line’s ⋯ '
+        'lines show one at a time: tap 2nd line to see it. With five lines '
+        'or more, or long line names, a menu lists them and ‹ › step '
+        'through. A line’s ⋯ '
         'renames it in your own words (Acute), moves it, or removes it. '
         'Turning Multi-line off keeps only the 1st line, after asking.',
     'Several to choose from for one condition? Make each its own protocol: ⋯ › '

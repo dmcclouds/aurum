@@ -134,6 +134,94 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('five lines, or a long line name: a menu with ‹ › instead of '
+      'tabs, so no line is out of sight', (tester) async {
+    final five = protocol('c', 'Chronic cough', [
+      ['Belladonna 30C'],
+      ['Bryonia 30C'],
+      ['Drosera 30C'],
+      ['Spongia 30C'],
+      ['Hepar sulph 30C'],
+    ]);
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        five,
+        protocol('f', 'Fever', [
+          ['Aconite 30C'],
+          ['Gelsemium 30C'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-c')));
+    expect(find.byKey(const ValueKey('line-tab-0')), findsNothing);
+    expect(find.byKey(const ValueKey('line-menu-button')), findsOneWidget);
+    expect(
+      find.text('1 of 5 · Tried in order: the next if no change.'),
+      findsOneWidget,
+    );
+    expect(remedyChip('Belladonna 30C', 'not on hand'), findsOneWidget);
+
+    // › steps to the next line; ‹ back.
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-next')));
+    expect(remedyChip('Bryonia alba 30C', 'not on hand'), findsOneWidget);
+    expect(find.textContaining('2 of 5'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-prev')));
+    expect(find.textContaining('1 of 5'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const ValueKey('line-prev')))
+          .onPressed,
+      isNull,
+      reason: 'nothing before the 1st line',
+    );
+
+    // The menu lists every line; pick the 5th.
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-button')));
+    for (var i = 0; i < 5; i++) {
+      expect(find.byKey(ValueKey('line-pick-$i')), findsOneWidget);
+    }
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-pick-4')));
+    expect(find.textContaining('5 of 5'), findsOneWidget);
+    expect(
+      tester
+          .widget<IconButton>(find.byKey(const ValueKey('line-next')))
+          .onPressed,
+      isNull,
+    );
+
+    // Four lines: tabs, all in view (an overflow would fail the test).
+    await app.repo.saveProtocol(
+      five.copyWith(lines: five.lines.take(4).toList()),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey('line-tab-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('line-menu-button')), findsNothing);
+
+    // Two lines: tabs; a long name turns them into the menu too.
+    await app.repo.saveProtocol(
+      five.copyWith(lines: five.lines.take(2).toList()),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey('line-tab-1')), findsOneWidget);
+    final two = (await app.repo.protocol('c'))!;
+    await app.repo.saveProtocol(
+      two.copyWith(
+        lines: [
+          two.lines.first,
+          two.lines.last.copyWith(
+            label: () => 'Acute flare-up, first 48 hours',
+          ),
+        ],
+      ),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey('line-tab-1')), findsNothing);
+    expect(find.byKey(const ValueKey('line-menu-button')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('How often takes any words, and a second line brings headings', (
     tester,
   ) async {
