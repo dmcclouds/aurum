@@ -91,6 +91,11 @@ class AurumColors extends ThemeExtension<AurumColors> {
     required this.potencyInk,
     required this.potencyTint,
     required this.places,
+    required this.placesTint,
+    required this.container,
+    required this.containerTint,
+    required this.slotCase,
+    required this.slotCaseTint,
     required this.protocols,
     required this.protocolsTint,
     required this.inventoryTint,
@@ -116,6 +121,11 @@ class AurumColors extends ThemeExtension<AurumColors> {
     potencyInk: Color(0xFF1C1B19),
     potencyTint: Color(0xFFECEAE5),
     places: Color(0xFF2E6E74),
+    placesTint: Color(0xFFE3F0F1),
+    container: Color(0xFF8A5A12),
+    containerTint: Color(0xFFF6EEDB),
+    slotCase: Color(0xFF4B4FA6),
+    slotCaseTint: Color(0xFFECEBF8),
     protocols: Color(0xFF7B3A66),
     protocolsTint: Color(0xFFF4E9F0),
     inventoryTint: Color(0xFFFBF3E2),
@@ -141,6 +151,11 @@ class AurumColors extends ThemeExtension<AurumColors> {
     potencyInk: Color(0xFFF2F1EE),
     potencyTint: Color(0xFF2C2C2E),
     places: Color(0xFF5EC4CB),
+    placesTint: Color(0xFF16292B),
+    container: Color(0xFFE8B866),
+    containerTint: Color(0xFF33281A),
+    slotCase: Color(0xFFA5A9FF),
+    slotCaseTint: Color(0xFF22233D),
     protocols: Color(0xFFE596CB),
     protocolsTint: Color(0xFF331F2C),
     inventoryTint: Color(0xFF2E2615),
@@ -175,6 +190,17 @@ class AurumColors extends ThemeExtension<AurumColors> {
   /// Each tab's own accent, for small marks (an icon, a dot, a guide
   /// card), never for buttons: those all use the gold tint.
   final Color places;
+
+  /// Behind a location's page header and a place's icon: a wash of
+  /// [places].
+  final Color placesTint;
+
+  /// A location's type, by its icon: a container (amber) and a case with
+  /// slots (indigo), each on its own tint. A place is [places] teal.
+  final Color container;
+  final Color containerTint;
+  final Color slotCase;
+  final Color slotCaseTint;
   final Color protocols;
 
   /// Behind a protocol's Remedies header: a wash of [protocols].
@@ -236,6 +262,11 @@ class AurumColors extends ThemeExtension<AurumColors> {
       potencyInk: mix(potencyInk, other.potencyInk),
       potencyTint: mix(potencyTint, other.potencyTint),
       places: mix(places, other.places),
+      placesTint: mix(placesTint, other.placesTint),
+      container: mix(container, other.container),
+      containerTint: mix(containerTint, other.containerTint),
+      slotCase: mix(slotCase, other.slotCase),
+      slotCaseTint: mix(slotCaseTint, other.slotCaseTint),
       protocols: mix(protocols, other.protocols),
       protocolsTint: mix(protocolsTint, other.protocolsTint),
       inventoryTint: mix(inventoryTint, other.inventoryTint),

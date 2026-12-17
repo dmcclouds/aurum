@@ -181,6 +181,26 @@ void main() {
         expect(aurum.inventoryTint, isNot(tokens.pageGround));
       });
 
+      test('a location page: text reads on its teal band; each type’s icon '
+          'stands out on its tint; Received reads on its capsule', () {
+        for (final ink in [tokens.evidenceText, tokens.conclusionText]) {
+          expect(contrast(ink, aurum.placesTint), greaterThanOrEqualTo(aa));
+        }
+        // Icons are graphics: WCAG asks 3:1. These meet text's 4.5:1 too.
+        for (final (ink, tint) in [
+          (aurum.places, aurum.placesTint),
+          (aurum.container, aurum.containerTint),
+          (aurum.slotCase, aurum.slotCaseTint),
+        ]) {
+          expect(contrast(ink, tint), greaterThanOrEqualTo(aa));
+        }
+        expect(
+          contrast(tokens.primaryAction, aurum.inventoryTint),
+          greaterThanOrEqualTo(aa),
+        );
+        expect(aurum.placesTint, isNot(tokens.primarySurface));
+      });
+
       test('potency chips read on their tint, which is not the page or a '
           'cell, so a chip never looks empty', () {
         expect(

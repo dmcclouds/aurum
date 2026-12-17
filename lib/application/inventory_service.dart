@@ -268,6 +268,7 @@ class InventoryService {
     required String name,
     String? parentId,
     int? slotCount,
+    LocationType? type,
   }) async {
     final siblings = (await _repo.locations()).where(
       (l) => l.parentId == parentId,
@@ -278,6 +279,7 @@ class InventoryService {
       name: tidy(name),
       parentId: parentId,
       slotCount: slotCount,
+      type: (slotCount ?? 0) > 0 ? null : type,
       sortOrder: siblings.isEmpty
           ? 0
           : siblings.map((l) => l.sortOrder).reduce((a, b) => a > b ? a : b) +

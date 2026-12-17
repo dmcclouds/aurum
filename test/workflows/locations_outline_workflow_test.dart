@@ -1,6 +1,7 @@
 import 'package:aurum/domain/inventory_rules.dart';
 import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/features/common/widgets.dart';
 import 'package:aurum/features/product/product_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +21,11 @@ Location _place(String id, String name, {String? parent, int? slots}) =>
       updatedAt: _t,
     );
 
+/// Edit shows ⋯ on each row; then ⋯ › [action].
 Future<void> _more(WidgetTester tester, String id, String action) async {
+  if (find.byKey(ValueKey('place-more-$id')).evaluate().isEmpty) {
+    await tapAndSettle(tester, find.byKey(const ValueKey('places-edit')));
+  }
   await tapAndSettle(tester, find.byKey(ValueKey('place-more-$id')));
   await tapAndSettle(tester, find.byKey(ValueKey('location-menu-$action')));
 }
@@ -88,7 +93,7 @@ void main() {
       (l) => l.name == 'Case A',
     );
     expect(caseA.parentId, desk.id);
-    expect(find.text('Case · 10 of 10 slots free'), findsOneWidget);
+    expect(find.text('10 of 10 slots free'), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(ValueKey('place-more-${caseA.id}')));
     expect(
@@ -288,6 +293,109 @@ void main() {
       (p) => p.name == 'Sepia',
     );
     expect(sepia.places, const [Stock(locationId: 'k')]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('types: a new location defaults to Place at the top level and '
+      'Container inside one; the choice is kept; each row shows its type, '
+      'and Edit shows ⋯ on each', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('new-place')));
+    expect(find.text('A room or a building.'), findsOneWidget);
+    await enter(tester, fieldIn(const ValueKey('place-name')), 'Home');
+    await tapAndSettle(tester, find.text('Save'));
+    final home = (await app.repo.locations()).single;
+    expect(home.type, LocationType.place);
+    // No ⋯ until Edit; the row opens its page.
+    expect(find.byKey(ValueKey('place-more-${home.id}')), findsNothing);
+
+    await _more(tester, home.id, 'add-inside');
+    expect(find.text('A cabinet, shelf, bag or box.'), findsOneWidget);
+    // Kitchen is a room: chosen over the default.
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-type-place')));
+    await enter(tester, fieldIn(const ValueKey('place-name')), 'Kitchen');
+    await tapAndSettle(tester, find.text('Save'));
+    final kitchen = (await app.repo.locations()).firstWhere(
+      (l) => l.name == 'Kitchen',
+    );
+    expect(kitchen.type, LocationType.place);
+
+    await _more(tester, kitchen.id, 'add-inside');
+    await enter(tester, fieldIn(const ValueKey('place-name')), 'Cabinet');
+    await tapAndSettle(tester, find.text('Save'));
+    final cabinet = (await app.repo.locations()).firstWhere(
+      (l) => l.name == 'Cabinet',
+    );
+    expect(cabinet.type, LocationType.container);
+
+    Finder typeOf(String id, LocationType type) => find.descendant(
+      of: find.byKey(ValueKey('place-$id')),
+      matching: find.byKey(ValueKey('location-type-${type.name}')),
+    );
+    expect(typeOf(home.id, LocationType.place), findsOneWidget);
+    expect(typeOf(kitchen.id, LocationType.place), findsOneWidget);
+    expect(typeOf(cabinet.id, LocationType.container), findsOneWidget);
+
+    // Done hides ⋯ again.
+    expect(find.byKey(ValueKey('place-more-${home.id}')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('places-edit')));
+    expect(find.byKey(ValueKey('place-more-${home.id}')), findsNothing);
+
+    // Editing keeps the type, and can change it.
+    await tapAndSettle(tester, find.byKey(const ValueKey('places-edit')));
+    await _more(tester, cabinet.id, 'edit');
+    expect(find.text('A cabinet, shelf, bag or box.'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-type-place')));
+    await tapAndSettle(tester, find.text('Save'));
+    expect(
+      (await app.repo.locations()).firstWhere((l) => l.id == cabinet.id).type,
+      LocationType.place,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a location page: a header with where it is and its counts, '
+      'Inside over the locations in it, and + to add one inside', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveLocation(_place('h', 'Home'));
+    await app.repo.saveLocation(_place('k', 'Kitchen', parent: 'h'));
+    await app.repo.saveLocation(_place('c', 'Cabinet', parent: 'k'));
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', locationId: 'k', count: 2),
+      testProduct('b', 'Sepia', locationId: 'c'),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('open-h')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-name-k')));
+
+    expect(find.byKey(const ValueKey('place-header')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('place-header')),
+        matching: find.text('In Home'),
+      ),
+      findsOneWidget,
+    );
+    expect(headerStat('1', 'location inside'), findsOneWidget);
+    expect(headerStat('3', 'products in all'), findsOneWidget);
+    expect(find.widgetWithText(SectionLabel, 'Inside'), findsOneWidget);
+    expect(find.widgetWithText(SectionLabel, 'Products'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-add-inside')));
+    expect(find.byKey(const ValueKey('place-inside')), findsOneWidget);
+    await enter(tester, fieldIn(const ValueKey('place-name')), 'Shelf');
+    await tapAndSettle(tester, find.text('Save'));
+    final shelf = (await app.repo.locations()).firstWhere(
+      (l) => l.name == 'Shelf',
+    );
+    expect(shelf.parentId, 'k');
+    expect(headerStat('2', 'locations inside'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

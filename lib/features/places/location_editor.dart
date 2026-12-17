@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
@@ -6,9 +7,11 @@ import '../../app/providers.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
+import 'location_icon.dart';
 
 /// Creates a location inside [parentId] (at the top level when null), or
-/// edits [existing]: its name, and whether it is a case with slots. Where a
+/// edits [existing]: its name and type (a place, a container, or a case
+/// with slots). Where a
 /// location sits is changed with Move to…, not here. Returns the saved
 /// location.
 Future<Location?> showLocationEditor(
@@ -36,8 +39,17 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
   late final _slots = TextEditingController(
     text: widget.existing?.slotCount?.toString() ?? '',
   );
-  late bool _isCase = widget.existing?.isCase ?? false;
   late final String? _parentId = widget.existing?.parentId ?? widget.parentId;
+
+  /// As shown: what it is, or for a new one the default where it goes.
+  late LocationType _type = () {
+    final tree = ref.read(locationTreeProvider);
+    if (widget.existing case final existing?) return tree.typeOf(existing);
+    return tree[_parentId] == null
+        ? LocationType.place
+        : LocationType.container;
+  }();
+  bool get _isCase => _type == LocationType.slotCase;
   String? _error;
 
   @override
@@ -76,6 +88,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
         name: name,
         parentId: _parentId,
         slotCount: _isCase ? slots : null,
+        type: _isCase ? null : _type,
       );
     } else {
       if (!_isCase || (slots ?? 0) < (existing.slotCount ?? 0)) {
@@ -100,6 +113,7 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
       saved = existing.copyWith(
         name: name,
         slotCount: () => _isCase ? slots : null,
+        type: () => _isCase ? null : _type,
       );
       await service.updateLocation(saved);
       // A place that becomes a case: what is in it takes the free slots.
@@ -165,18 +179,51 @@ class _LocationEditorState extends ConsumerState<_LocationEditor> {
                     textCapitalization: TextCapitalization.sentences,
                   ),
                   const SizedBox(height: PasSpacing.comfortable),
-                  PasListSection(
-                    backgroundColor: context.pasColors.elevatedSurface,
-                    children: [
-                      PasListRow(
-                        title: 'Case with slots',
-                        subtitle: 'Numbered slots, one bottle each',
-                        trailing: Switch.adaptive(
-                          key: const ValueKey('place-is-case'),
-                          value: _isCase,
-                          onChanged: (value) => setState(() => _isCase = value),
+                  Text(
+                    'Type',
+                    style: PasTypography.bodySmall.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                  const SizedBox(height: PasSpacing.compact),
+                  CupertinoSlidingSegmentedControl<LocationType>(
+                    key: const ValueKey('place-type'),
+                    groupValue: _type,
+                    children: {
+                      for (final type in LocationType.values)
+                        type: Padding(
+                          key: ValueKey(
+                            type == LocationType.slotCase
+                                ? 'place-is-case'
+                                : 'place-type-${type.name}',
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(locationTypeLabel(type)),
                         ),
-                        showChevron: false,
+                    },
+                    onValueChanged: (type) {
+                      if (type != null) setState(() => _type = type);
+                    },
+                  ),
+                  const SizedBox(height: PasSpacing.standard),
+                  Row(
+                    children: [
+                      LocationTypeTile(_type, size: 28),
+                      const SizedBox(width: PasSpacing.standard),
+                      Expanded(
+                        child: Text(
+                          switch (_type) {
+                            LocationType.place => 'A room or a building.',
+                            LocationType.container =>
+                              'A cabinet, shelf, bag or box.',
+                            LocationType.slotCase =>
+                              'Numbered slots, one bottle each.',
+                          },
+                          key: const ValueKey('place-type-hint'),
+                          style: PasTypography.bodySmall.copyWith(
+                            color: colors.conclusionText,
+                          ),
+                        ),
                       ),
                     ],
                   ),

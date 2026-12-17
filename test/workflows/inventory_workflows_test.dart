@@ -309,11 +309,13 @@ void main() {
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
 
-    // A to Z, nothing grouped.
+    // A to Z, nothing grouped; each led by its potency badge.
     expect(
-      tester.getTopLeft(find.text('Arnica montana 30C')).dy,
-      lessThan(tester.getTopLeft(find.text('Sepia 30C')).dy),
+      tester.getTopLeft(find.text('Arnica montana')).dy,
+      lessThan(tester.getTopLeft(find.text('Sepia')).dy),
     );
+    expect(find.text('30C'), findsNWidgets(2));
+    expect(find.text('2 to buy'), findsOneWidget);
     expect(find.text('Ordered'), findsNothing);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('received-a')));

@@ -1122,12 +1122,17 @@ class PageHeaderCard extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.stats = const [],
+    this.band,
     super.key,
   });
 
   final Widget tile;
   final String title;
   final String? subtitle;
+
+  /// Behind the tile and title: the gold wash of the inventory unless
+  /// given (a location's page is teal).
+  final Color? band;
 
   /// ("4", "products"), each a column.
   final List<(String, String)> stats;
@@ -1144,7 +1149,7 @@ class PageHeaderCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              color: aurum.inventoryTint,
+              color: band ?? aurum.inventoryTint,
               padding: const EdgeInsets.all(PasSpacing.standard),
               child: Row(
                 children: [

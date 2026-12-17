@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
@@ -15,6 +16,7 @@ import '../product/quick_actions.dart';
 import 'case_grid.dart';
 import 'fill_slot.dart';
 import 'location_editor.dart';
+import 'location_icon.dart';
 import 'location_picker.dart';
 import 'maker_kits_sheet.dart';
 
@@ -24,12 +26,12 @@ int _heldIn(Location location, List<Product> products) => products
     .where((s) => s.locationId == location.id)
     .fold(0, (sum, s) => sum + s.count);
 
-/// A location's line in the outline: "Case · 38 of 50 slots free", or
-/// "2 products · 1 inside".
+/// A location's line in the outline: "38 of 50 slots free" for a case
+/// (its icon says it is one), or "2 products · 1 inside".
 String _summary(LocationTree tree, Location location, List<Product> products) {
   if (location.isCase) {
     final free = freeSlots(location, products).length;
-    return 'Case · $free of ${location.slotCount} slots free';
+    return '$free of ${location.slotCount} slots free';
   }
   final held = _heldIn(location, products);
   final inside = tree.childrenOf(location.id).length;
@@ -41,8 +43,9 @@ String _summary(LocationTree tree, Location location, List<Product> products) {
 }
 
 /// The Locations tab: every location as an outline, each level opened and
-/// closed in place. Locations are created only here: + at the top level,
-/// a location's ⋯ › Add a location inside for one under it.
+/// closed in place, each with its type's icon. Tap a row to open it. Edit
+/// shows ⋯ on each row (as does a press and hold), for Add a location
+/// inside, Edit, Move and Delete; + adds at the top level.
 class PlacesScreen extends ConsumerStatefulWidget {
   const PlacesScreen({super.key});
 
@@ -54,6 +57,9 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
   /// A location just added, highlighted for a moment where it appears.
   String? _added;
   Timer? _addedTimer;
+
+  /// Edit mode: ⋯ on each row in place of ›.
+  bool _editing = false;
 
   @override
   void dispose() {
@@ -121,6 +127,7 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
         _OutlineRow(
           key: ValueKey('place-${location.id}'),
           location: location,
+          type: tree.typeOf(location),
           depth: depth,
           summary: _summary(tree, location, products),
           hasChildren: children.isNotEmpty,
@@ -129,6 +136,7 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
           onToggle: () => _setOpen(location.id, open: !isOpen),
           onOpen: () => context.push('/places/${location.id}'),
           onMore: viewOnly ? null : () => _menu(location),
+          editing: _editing && !viewOnly,
         ),
       );
       if (isOpen) {
@@ -146,6 +154,14 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
       backgroundColor: colors.pageGround,
       appBar: AppBar(
         bottom: largeTitle(context, 'Locations'),
+        leadingWidth: 76,
+        leading: viewOnly || tree.roots.isEmpty
+            ? null
+            : TextButton(
+                key: const ValueKey('places-edit'),
+                onPressed: () => setState(() => _editing = !_editing),
+                child: Text(_editing ? 'Done' : 'Edit'),
+              ),
         actions: [
           if (!viewOnly) ...[
             TextButton(
@@ -199,12 +215,6 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
               children: [
                 const SizedBox(height: PasSpacing.compact),
                 CardList(children: rows),
-                if (!viewOnly)
-                  _note(
-                    context,
-                    'Tap a name to open it. Use ⋯ to add a location inside, '
-                    'edit or move it.',
-                  ),
                 if (unplaced > 0)
                   _note(
                     context,
@@ -233,11 +243,13 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
   );
 }
 
-/// One location in the outline: a chevron to open or close its level, its
-/// name and summary (tap to open it), and ⋯ for its actions.
+/// One location in the outline: its type's icon, its name and summary
+/// (tap to open it, press and hold for its actions), then a control to
+/// open or close its level and ›; in edit mode, ⋯ in place of ›.
 class _OutlineRow extends StatelessWidget {
   const _OutlineRow({
     required this.location,
+    required this.type,
     required this.depth,
     required this.summary,
     required this.hasChildren,
@@ -246,10 +258,12 @@ class _OutlineRow extends StatelessWidget {
     required this.onToggle,
     required this.onOpen,
     required this.onMore,
+    required this.editing,
     super.key,
   });
 
   final Location location;
+  final LocationType type;
   final int depth;
   final String summary;
   final bool hasChildren;
@@ -258,12 +272,13 @@ class _OutlineRow extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onOpen;
   final VoidCallback? onMore;
+  final bool editing;
 
   /// Each level steps in less after the fourth, so deep outlines still fit.
   double get _indent {
     var indent = 0.0;
     for (var level = 1; level <= depth; level++) {
-      indent += level <= 4 ? 22 : 8;
+      indent += level <= 4 ? 24 : 8;
     }
     return indent;
   }
@@ -276,67 +291,72 @@ class _OutlineRow extends StatelessWidget {
       color: highlighted
           ? colors.primaryAction.withValues(alpha: 0.12)
           : Colors.transparent,
-      padding: EdgeInsets.only(left: _indent),
-      child: Row(
-        children: [
-          if (hasChildren)
-            IconButton(
-              key: ValueKey('open-${location.id}'),
-              tooltip: isOpen
-                  ? 'Close ${location.name}'
-                  : 'Open ${location.name}',
-              icon: Icon(
-                isOpen ? Icons.expand_more : Icons.chevron_right,
-                color: colors.conclusionText,
-              ),
-              onPressed: onToggle,
-            )
-          else
-            const SizedBox(width: 48),
-          Icon(
-            location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
-            size: 20,
-            color: colors.primaryAction,
-          ),
-          Expanded(
-            child: InkWell(
-              key: ValueKey('place-name-${location.id}'),
-              onTap: onOpen,
-              onLongPress: onMore,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: PasSpacing.standard,
-                  vertical: PasSpacing.standard,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      location.name,
-                      style: PasTypography.bodyLarge.copyWith(
-                        color: colors.evidenceText,
-                        fontWeight: FontWeight.w600,
+      child: InkWell(
+        key: ValueKey('place-name-${location.id}'),
+        onTap: onOpen,
+        onLongPress: onMore,
+        child: Padding(
+          padding: EdgeInsets.only(left: PasSpacing.standard + _indent),
+          child: Row(
+            children: [
+              LocationTypeTile(type),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PasSpacing.standard,
+                    vertical: PasSpacing.standard,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        location.name,
+                        style: PasTypography.bodyLarge.copyWith(
+                          color: colors.evidenceText,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    Text(
-                      summary,
-                      style: PasTypography.bodySmall.copyWith(
-                        color: colors.conclusionText,
+                      Text(
+                        summary,
+                        style: PasTypography.bodySmall.copyWith(
+                          color: colors.conclusionText,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
+              if (hasChildren)
+                IconButton(
+                  key: ValueKey('open-${location.id}'),
+                  tooltip: isOpen
+                      ? 'Close ${location.name}'
+                      : 'Open ${location.name}',
+                  icon: AnimatedRotation(
+                    turns: isOpen ? .5 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Icon(Icons.expand_more, color: context.aurum.places),
+                  ),
+                  onPressed: onToggle,
+                ),
+              if (editing && onMore != null)
+                IconButton(
+                  key: ValueKey('place-more-${location.id}'),
+                  tooltip: '${location.name} options',
+                  icon: Icon(Icons.more_horiz, color: colors.primaryAction),
+                  onPressed: onMore,
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(right: PasSpacing.standard),
+                  child: Icon(
+                    Icons.chevron_right,
+                    color: colors.conclusionText,
+                  ),
+                ),
+            ],
           ),
-          if (onMore != null)
-            IconButton(
-              key: ValueKey('place-more-${location.id}'),
-              tooltip: '${location.name} options',
-              icon: Icon(Icons.more_horiz, color: colors.conclusionText),
-              onPressed: onMore,
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -349,13 +369,43 @@ Widget _placeRow(
   LocationTree tree,
   Location location,
   List<Product> products,
-) => CardRow(
+) => InkWell(
   key: ValueKey('place-${location.id}'),
-  title: location.name,
-  subtitle: _summary(tree, location, products),
-  icon: location.isCase ? Icons.grid_view_rounded : Icons.place_outlined,
   onTap: () => context.push('/places/${location.id}'),
   onLongPress: () => showLocationMenu(context, ref, location),
+  child: Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: PasSpacing.standard,
+      vertical: PasSpacing.standard,
+    ),
+    child: Row(
+      children: [
+        LocationTypeTile(tree.typeOf(location)),
+        const SizedBox(width: PasSpacing.standard),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                location.name,
+                style: PasTypography.bodyLarge.copyWith(
+                  color: context.pasColors.evidenceText,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                _summary(tree, location, products),
+                style: PasTypography.bodySmall.copyWith(
+                  color: context.pasColors.conclusionText,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Icon(Icons.chevron_right, color: context.pasColors.conclusionText),
+      ],
+    ),
+  ),
 );
 
 /// One place: what is inside it, and, for a case, its slots.
@@ -393,11 +443,13 @@ class LocationScreen extends ConsumerWidget {
             p.places.any((s) => s.locationId == location.id && s.slot == null))
           p,
     ];
-    final heldHere = here
-        .expand((p) => p.places)
-        .where((s) => s.locationId == location.id)
-        .fold(0, (sum, s) => sum + s.count);
     final children = tree.childrenOf(location.id);
+    // Counted with everything inside it: "6 products in all".
+    final within = tree.subtreeIds(location.id);
+    final heldWithin = products
+        .expand((p) => p.places)
+        .where((s) => within.contains(s.locationId))
+        .fold(0, (sum, s) => sum + s.count);
     final path = tree.pathTo(location.id);
     final parentLabel = path.length > 1
         ? path.sublist(0, path.length - 1).map((l) => l.name).join(' › ')
@@ -409,8 +461,15 @@ class LocationScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        title: Text(location.name),
         actions: [
+          if (!viewOnly && !location.isCase)
+            IconButton(
+              key: const ValueKey('place-add-inside'),
+              tooltip: 'Add a location inside ${location.name}',
+              icon: const Icon(Icons.add),
+              onPressed: () =>
+                  showLocationEditor(context, parentId: location.id),
+            ),
           if (!viewOnly)
             IconButton(
               key: const ValueKey('place-menu'),
@@ -434,26 +493,37 @@ class LocationScreen extends ConsumerWidget {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                PasSpacing.page,
-                0,
-                PasSpacing.page,
-                PasSpacing.compact,
+            child: PageHeaderCard(
+              key: const ValueKey('place-header'),
+              band: context.aurum.placesTint,
+              tile: LocationTypeTile(
+                tree.typeOf(location),
+                size: 64,
+                solid: true,
               ),
-              child: Text(
-                [
-                  ?parentLabel,
-                  if (location.isCase)
-                    '$free of ${location.slotCount} slots free',
-                  heldHere == 1 ? '1 product' : '$heldHere products',
-                ].join(' · '),
-                style: PasTypography.bodySmall.copyWith(
-                  color: colors.conclusionText,
+              title: location.name,
+              subtitle: parentLabel == null ? null : 'In $parentLabel',
+              stats: [
+                if (children.isNotEmpty)
+                  (
+                    '${children.length}',
+                    children.length == 1
+                        ? 'location inside'
+                        : 'locations inside',
+                  ),
+                (
+                  '$heldWithin',
+                  [
+                    if (heldWithin == 1) 'product' else 'products',
+                    if (children.isNotEmpty) 'in all',
+                  ].join(' '),
                 ),
-              ),
+                if (location.isCase) ('$free', 'slots free'),
+              ],
             ),
           ),
+          if (children.isNotEmpty)
+            const SliverToBoxAdapter(child: SectionLabel('Inside')),
           if (children.isNotEmpty)
             SliverToBoxAdapter(
               child: CardList(
@@ -544,10 +614,8 @@ class LocationScreen extends ConsumerWidget {
                 children: [
                   if (location.isCase)
                     const SectionLabel('Not in a slot')
-                  else if (children.isNotEmpty)
-                    const SectionLabel('Products')
                   else
-                    const SizedBox(height: PasSpacing.compact),
+                    const SectionLabel('Products'),
                   CardList(
                     children: [
                       for (final product in unslotted)

@@ -85,6 +85,14 @@ before each release.
       one tap away. A full case asks for a slot to share.
 - [ ] "Save and add another" suggests the next free slot, confirmed the same way.
 - [ ] Turning a plain location with products into a case gives them the free slots.
+- [ ] Locations tab: each row has its type icon (teal house, amber box, indigo grid); the arrow
+      opens and closes a level; Edit shows ⋯ on each row and Done hides it. Check light and dark.
+- [ ] A case's grid is four across on an iPhone, with the potency in its badge; at the largest
+      Dynamic Type sizes the names shrink rather than overflow. Empty slots are quiet outlines.
+- [ ] Set a location's type on one device and open it on a device still on the previous build:
+      it shows and edits normally (the type is ignored there); saving it there resets the type
+      to the default.
+- [ ] To Buy: rows sit in a card, each with its potency badge; Received is a small gold capsule.
 
 ## Sync (two devices, same Apple ID)
 - [ ] Check the CloudKit Console's **Production** environment, not Development: it lists Product,

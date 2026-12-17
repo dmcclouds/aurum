@@ -1,5 +1,6 @@
 import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/inventory_rules.dart';
+import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:aurum/domain/protocol.dart';
@@ -206,6 +207,47 @@ void main() {
             as GuideEnding;
     expect(remedies.leadsToProtocols, isFalse);
     expect(remedies.toJson().containsKey('conditions'), isFalse);
+  });
+
+  test('a location stored before types reads with a default type and '
+      'saves back unchanged; a type the older version does not know is '
+      'ignored, as the older version ignores the field', () {
+    final stored = {
+      'id': 'k',
+      'name': 'Kitchen',
+      'parentId': 'home',
+      'slotCount': null,
+      'sortOrder': 0,
+      'createdAt': '2026-01-01T00:00:00.000Z',
+      'updatedAt': '2026-01-01T00:00:00.000Z',
+    };
+    final kitchen = Location.fromJson(stored);
+    expect(kitchen.type, isNull);
+    expect(kitchen.toJson(), stored, reason: 'no type written back');
+    final home = Location.fromJson({
+      ...stored,
+      'id': 'home',
+      'name': 'Home',
+      'parentId': null,
+    });
+    final tree = LocationTree([home, kitchen]);
+    expect(tree.typeOf(home), LocationType.place, reason: 'top level');
+    expect(tree.typeOf(kitchen), LocationType.container, reason: 'inside');
+
+    // Chosen: written, and read back.
+    final chosen = kitchen.copyWith(type: () => LocationType.place);
+    expect(chosen.toJson()['type'], 'place');
+    expect(Location.fromJson(chosen.toJson()).type, LocationType.place);
+    expect(LocationTree([home, chosen]).typeOf(chosen), LocationType.place);
+    // From a later version: an unknown type falls back to the default.
+    expect(Location.fromJson({...stored, 'type': 'drawer'}).type, isNull);
+    // A case is a case by its slots, whatever else it says.
+    final kit = Location.fromJson({
+      ...stored,
+      'slotCount': 10,
+      'type': 'place',
+    });
+    expect(LocationTree([home, kit]).typeOf(kit), LocationType.slotCase);
   });
 
   test('a potency the new version writes reads in the way the older one '

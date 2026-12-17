@@ -102,10 +102,14 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('Locations and cases', [
     'Locations are set up only on the Locations tab, as an outline: tap + '
-        'for a room or a bag, then ⋯ › Add a location inside for a shelf, a '
-        'box or a case in it, as deep as you like: Office › Cabinet › Top '
-        'shelf. Tap the arrow to open or close a level; tap a name to open it.',
-    'Turn on Case with slots for a case or box: one bottle to a slot. A '
+        'for a room or a bag, then open it and tap + for a shelf, a box or a '
+        'case in it, as deep as you like: Office › Cabinet › Top shelf. Tap '
+        'the arrow to open or close a level; tap a row to open it.',
+    'Each location has a type, shown by its icon: Place (a room), '
+        'Container (a cabinet, shelf, bag or box) or Case. A new one is a '
+        'Place at the top level and a Container inside another; change it '
+        'when you add or edit it.',
+    'Choose Case for a case with numbered slots: one bottle to a slot. A '
         'case holds slots, not other locations. Everything in a case has a '
         'slot. The grid shows the standard abbreviation of each remedy, such '
         'as Arn. or Nat-m.; combinations and other products show their name.',
@@ -119,9 +123,11 @@ const helpSections = <HelpSection>[
         'To Buy and Open product.',
     'List shows a case one slot per row, with full names; Grid shows it as '
         'the box looks. Aurum remembers your choice.',
-    "A location's ⋯ menu: Edit renames it; Move to… puts it, with "
-        'everything in it, inside another location or at the top level; Move '
-        'contents… empties it into another location.',
+    "A location's ⋯ menu (on its page, or tap Edit on the Locations tab, "
+        'or press and hold its row): Add a location inside; Edit renames it '
+        'or changes its type; Move to… puts it, with everything in it, inside '
+        'another location or at the top level; Move contents… empties it '
+        'into another location.',
     'Moving into a case is checked first: every bottle needs an empty slot. '
         'If they do not all fit, nothing moves and Aurum says how many slots '
         'are free. The same goes for Select › Move.',

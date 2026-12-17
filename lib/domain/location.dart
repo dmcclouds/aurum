@@ -5,6 +5,10 @@ import 'package:meta/meta.dart';
 /// enough that a typo ("Slot 14000") cannot make a case of thousands.
 const maxCaseSlots = 500;
 
+/// What a location is, shown by its icon: a place (a room, a house), a
+/// container (a cabinet, a bag, a box) or a case with numbered slots.
+enum LocationType { place, container, slotCase }
+
 /// A place products are kept: a room, a cabinet, a shelf, or a case.
 ///
 /// Locations nest to any depth. A case is a location with numbered slots, so
@@ -19,6 +23,7 @@ class Location {
     required this.updatedAt,
     this.parentId,
     this.slotCount,
+    this.type,
     this.sortOrder = 0,
   });
 
@@ -29,6 +34,11 @@ class Location {
   /// Number of numbered slots, when this location is a case. Null for an
   /// ordinary place.
   final int? slotCount;
+
+  /// Place or container, as chosen. Null when never chosen (every location
+  /// from before types): [LocationTree.typeOf] then gives a default. A case
+  /// is a case by its slots, so this is never [LocationType.slotCase].
+  final LocationType? type;
   final int sortOrder;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -39,6 +49,7 @@ class Location {
     String? name,
     String? Function()? parentId,
     int? Function()? slotCount,
+    LocationType? Function()? type,
     int? sortOrder,
     DateTime? updatedAt,
   }) => Location(
@@ -46,6 +57,7 @@ class Location {
     name: name ?? this.name,
     parentId: parentId == null ? this.parentId : parentId(),
     slotCount: slotCount == null ? this.slotCount : slotCount(),
+    type: type == null ? this.type : type(),
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -56,6 +68,9 @@ class Location {
     'name': name,
     'parentId': parentId,
     'slotCount': slotCount,
+    // Left out when never chosen, so older records round-trip unchanged.
+    // Earlier versions ignore it.
+    if (type != null) 'type': type!.name,
     'sortOrder': sortOrder,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
@@ -66,6 +81,12 @@ class Location {
     name: json['name']! as String,
     parentId: json['parentId'] as String?,
     slotCount: (json['slotCount'] as num?)?.toInt(),
+    type: switch (json['type']) {
+      'place' => LocationType.place,
+      'container' => LocationType.container,
+      // Unknown values (from a later version) fall back to the default.
+      _ => null,
+    },
     sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
     createdAt: DateTime.parse(json['createdAt']! as String),
     updatedAt: DateTime.parse(json['updatedAt']! as String),
@@ -101,6 +122,15 @@ class LocationTree {
       (l) => l.parentId == null || !_byId.containsKey(l.parentId),
     ),
   );
+
+  /// What [location] is: a case by its slots; otherwise as chosen, or by
+  /// default a place at the top level and a container inside another.
+  LocationType typeOf(Location location) {
+    if (location.isCase) return LocationType.slotCase;
+    if (location.type case final chosen?) return chosen;
+    final parent = this[location.parentId];
+    return parent == null ? LocationType.place : LocationType.container;
+  }
 
   List<Location> childrenOf(String id) =>
       _sorted(_byId.values.where((l) => l.parentId == id && l.id != id));

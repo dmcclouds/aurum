@@ -937,7 +937,15 @@ void main() {
     await goBack(tester);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
-    expect(find.text('Rhus toxicodendron 30C'), findsOneWidget);
+    // The name, its potency in the badge.
+    expect(find.text('Rhus toxicodendron'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('reorder-list')),
+        matching: find.text('30C'),
+      ),
+      findsWidgets,
+    );
     expect(find.text('Not in your inventory yet'), findsNWidgets(2));
     final rhus = (await app.repo.toBuyItems()).firstWhere(
       (i) => i.name == 'Rhus toxicodendron',

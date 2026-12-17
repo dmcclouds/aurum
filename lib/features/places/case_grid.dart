@@ -7,11 +7,14 @@ import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../../domain/remedy_catalog.dart';
+import '../common/widgets.dart';
 
 /// A case drawn as its numbered slots, each showing what is in it. Empty
-/// slots are visible, so a gap in the case is a gap on screen. A single
-/// remedy shows its repertory abbreviation ("Arn."), so a full case reads
-/// at a glance; VoiceOver reads the full name.
+/// slots are visible but quiet (an outline and a number), so a gap in the
+/// case is a gap on screen. A single remedy shows its repertory
+/// abbreviation ("Arn."), so a full case reads at a glance, and its
+/// potency in the badge used everywhere; VoiceOver reads the full name.
+/// Four across on a phone.
 class CaseGrid extends StatelessWidget {
   const CaseGrid({
     required this.location,
@@ -43,10 +46,10 @@ class CaseGrid extends StatelessWidget {
       physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
       padding: const EdgeInsets.all(PasSpacing.page),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 116,
+        maxCrossAxisExtent: 92,
         mainAxisSpacing: PasSpacing.compact,
         crossAxisSpacing: PasSpacing.compact,
-        childAspectRatio: 1.05,
+        childAspectRatio: 0.8,
       ),
       itemCount: count,
       itemBuilder: (context, index) {
@@ -96,7 +99,11 @@ class _SlotTile extends StatelessWidget {
     final others = held.length - 1;
     final border = highlighted
         ? Border.all(color: colors.primaryAction, width: 2)
-        : Border.all(color: colors.divider, width: p == null ? 1.2 : 1);
+        : Border.all(
+            color: p == null
+                ? colors.divider.withValues(alpha: .7)
+                : colors.divider,
+          );
 
     return Semantics(
       button: true,
@@ -129,31 +136,41 @@ class _SlotTile extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const Spacer(),
-              if (p == null)
-                Icon(Icons.add, size: 18, color: colors.divider)
-              else ...[
-                Text(
-                  slotName(p),
-                  key: ValueKey('slot-name-$slot'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: PasTypography.bodySmall.copyWith(
-                    color: colors.evidenceText,
-                    fontWeight: FontWeight.w600,
-                    height: 1.15,
+              if (p != null) ...[
+                const SizedBox(height: 2),
+                Expanded(
+                  child: Text(
+                    slotName(p),
+                    key: ValueKey('slot-name-$slot'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PasTypography.bodySmall.copyWith(
+                      color: colors.evidenceText,
+                      fontWeight: FontWeight.w600,
+                      height: 1.15,
+                    ),
                   ),
                 ),
-                Text(
-                  [
-                    ?p.potency?.label,
-                    if (others > 0) '+$others more',
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: PasTypography.caption.copyWith(
-                    color: colors.primaryAction,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: ProductBadge(product: p),
+                      ),
+                    ),
+                    if (others > 0) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        '+$others',
+                        style: PasTypography.caption.copyWith(
+                          color: colors.conclusionText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ],

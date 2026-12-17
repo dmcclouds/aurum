@@ -28,7 +28,8 @@ void main() {
     expect(caseB.slotCount, 12);
 
     await tapAndSettle(tester, find.text('Case B'));
-    expect(find.text('12 of 12 slots free · 0 products'), findsOneWidget);
+    expect(headerStat('12', 'slots free'), findsOneWidget);
+    expect(headerStat('0', 'products'), findsOneWidget);
     expect(find.byKey(const ValueKey('add-here')), findsNothing);
     expect(
       find.text(
@@ -47,7 +48,8 @@ void main() {
     final sepia = (await app.repo.products()).single;
     expect(sepia.locationId, caseB.id);
     expect(sepia.slot, 5);
-    expect(find.text('11 of 12 slots free · 1 product'), findsOneWidget);
+    expect(headerStat('11', 'slots free'), findsOneWidget);
+    expect(headerStat('1', 'product'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -219,8 +221,8 @@ void main() {
 
     // A grid until chosen.
     expect(find.byKey(const ValueKey('slot-1')), findsOneWidget);
-    // A shared slot says so in the grid.
-    expect(find.textContaining('+1 more'), findsOneWidget);
+    // A shared slot says so in the grid: +1 beside the badge.
+    expect(find.text('+1'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('case-as-list')));
     expect(find.byKey(const ValueKey('slot-1')), findsNothing);
     expect(productRow('Natrum muriaticum 30C'), findsOneWidget);
