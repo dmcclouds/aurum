@@ -150,7 +150,7 @@ void main() {
     expect(find.text('Moved to Car'), findsOneWidget, reason: 'in the sheet');
 
     await tapAndSettle(tester, find.byKey(const ValueKey('menu-open')));
-    expect(find.text('2 in all'), findsOneWidget);
+    expect(headerStat('2', 'in all'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

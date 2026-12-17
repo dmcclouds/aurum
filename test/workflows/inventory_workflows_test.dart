@@ -66,7 +66,8 @@ void main() {
 
     await tapAndSettle(tester, find.text('Arnica montana'));
     expect(find.byKey(const ValueKey('remedy-screen')), findsOneWidget);
-    expect(find.text('6 products · 2 locations'), findsOneWidget);
+    expect(headerStat('6', 'products'), findsOneWidget);
+    expect(headerStat('2', 'locations'), findsOneWidget);
     expect(potencyHeading('30C'), findsOneWidget);
     expect(
       find.descendant(

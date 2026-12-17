@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
@@ -135,33 +136,54 @@ class PlaceRows extends ConsumerWidget {
                   child: Semantics(
                     label: note == null ? full : '$full, $note',
                     excludeSemantics: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Text(
-                          main,
-                          style: PasTypography.bodyLarge.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: onTap == null
-                                ? colors.evidenceText
-                                : colors.primaryAction,
+                        // A pin in the Locations colour.
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: context.aurum.places.withValues(alpha: 0.14),
+                          ),
+                          child: Icon(
+                            Icons.place_outlined,
+                            size: 18,
+                            color: context.aurum.places,
                           ),
                         ),
-                        if (within != null)
-                          Text(
-                            within,
-                            key: ValueKey('place-within-$index'),
-                            style: PasTypography.bodySmall.copyWith(
-                              color: colors.conclusionText,
-                            ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                main,
+                                style: PasTypography.bodyLarge.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: onTap == null
+                                      ? colors.evidenceText
+                                      : colors.primaryAction,
+                                ),
+                              ),
+                              if (within != null)
+                                Text(
+                                  within,
+                                  key: ValueKey('place-within-$index'),
+                                  style: PasTypography.bodySmall.copyWith(
+                                    color: colors.conclusionText,
+                                  ),
+                                ),
+                              if (note != null)
+                                Text(
+                                  note,
+                                  style: PasTypography.caption.copyWith(
+                                    color: colors.conclusionText,
+                                  ),
+                                ),
+                            ],
                           ),
-                        if (note != null)
-                          Text(
-                            note,
-                            style: PasTypography.caption.copyWith(
-                              color: colors.conclusionText,
-                            ),
-                          ),
+                        ),
                       ],
                     ),
                   ),

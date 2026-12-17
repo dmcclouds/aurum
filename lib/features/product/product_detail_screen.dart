@@ -10,7 +10,6 @@ import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol_check.dart';
 import '../common/widgets.dart';
-import '../inventory/remedy_list.dart';
 import '../places/place_rows.dart';
 import '../tags/tag_screen.dart';
 import 'quick_actions.dart';
@@ -55,33 +54,24 @@ class ProductDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: PasSpacing.section),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PasSpacing.page,
-              0,
-              PasSpacing.page,
-              PasSpacing.compact,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.title,
-                  style: PasTypography.display.copyWith(
-                    color: colors.evidenceText,
-                  ),
+          PageHeaderCard(
+            key: const ValueKey('product-header'),
+            tile: _tile(product),
+            title: _potencyInTile(product) ? product.name : product.title,
+            subtitle: product.detailLine.isEmpty ? null : product.detailLine,
+            stats: [
+              ('${product.quantity}', 'in all'),
+              if (product.places.length > 1)
+                ('${product.places.length}', 'locations'),
+              if (product.kind == ProductKind.combination &&
+                  product.ingredients.isNotEmpty)
+                (
+                  '${product.remedyNames.toSet().length}',
+                  product.remedyNames.toSet().length == 1
+                      ? 'remedy'
+                      : 'remedies',
                 ),
-                if (product.detailLine.isNotEmpty) ...[
-                  const SizedBox(height: PasSpacing.tight),
-                  Text(
-                    product.detailLine,
-                    style: PasTypography.bodyLarge.copyWith(
-                      color: colors.conclusionText,
-                    ),
-                  ),
-                ],
-              ],
-            ),
+            ],
           ),
           if (product.kind == ProductKind.combination &&
               product.ingredients.isNotEmpty) ...[
@@ -89,39 +79,62 @@ class ProductDetailScreen extends ConsumerWidget {
             _padded(
               _Section(
                 children: [
-                  // One row per remedy, with a chip for each potency.
+                  // One row per remedy, its potencies leading, as on a
+                  // protocol; tap for the remedy.
                   for (final MapEntry(key: name, value: potencies) in _byRemedy(
                     product.ingredients,
                   ).entries)
-                    PasListRow(
+                    InkWell(
                       key: ValueKey('ingredient-$name'),
-                      title: name,
-                      showChevron: false,
-                      trailing: Wrap(
-                        spacing: 4,
-                        runSpacing: 4,
-                        children: [
-                          for (final potency in potencies)
-                            PotencyPill(potency: potency, count: 1),
-                        ],
+                      onTap: () =>
+                          context.push('/remedy/${Uri.encodeComponent(name)}'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: PasSpacing.standard,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final (i, potency) in potencies.indexed)
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      top: i == 0 ? 0 : 4,
+                                    ),
+                                    child: KindBadge(
+                                      kind: ProductKind.single,
+                                      potency: potency,
+                                    ),
+                                  ),
+                                if (potencies.isEmpty)
+                                  const KindBadge(kind: ProductKind.single),
+                              ],
+                            ),
+                            const SizedBox(width: PasSpacing.standard),
+                            Expanded(
+                              child: Text(
+                                name,
+                                style: PasTypography.bodyLarge.copyWith(
+                                  color: colors.evidenceText,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              color: colors.conclusionText,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
           ],
-          SectionLabel(
-            'Where it is',
-            trailing: product.places.isEmpty
-                ? null
-                : Text(
-                    '${product.quantity} in all',
-                    key: const ValueKey('in-all'),
-                    style: PasTypography.caption.copyWith(
-                      color: colors.conclusionText,
-                    ),
-                  ),
-          ),
+          const SectionLabel('Where it is'),
           if (product.isOut)
             _padded(
               Text(
@@ -136,15 +149,14 @@ class ProductDetailScreen extends ConsumerWidget {
           else if (viewOnly)
             _padded(PlacesText(product: product))
           else
-            _padded(
-              PlaceRows(
-                places: product.places,
-                onCount: (index, count) =>
-                    changeCount(context, ref, product, index, count),
-                onTap: (index) =>
-                    moveAndTell(context, ref, product, product.places[index]),
-                tapHint: 'Move',
-              ),
+            // Its card has the page margin already.
+            PlaceRows(
+              places: product.places,
+              onCount: (index, count) =>
+                  changeCount(context, ref, product, index, count),
+              onTap: (index) =>
+                  moveAndTell(context, ref, product, product.places[index]),
+              tapHint: 'Move',
             ),
           if (!viewOnly) ...[
             _padded(
@@ -164,38 +176,6 @@ class ProductDetailScreen extends ConsumerWidget {
                   icon: const Icon(Icons.add),
                   label: const Text('Add to another location'),
                 ),
-              ),
-            ),
-            const SizedBox(height: PasSpacing.compact),
-            _padded(
-              _Section(
-                children: [
-                  PasListRow(
-                    key: const ValueKey('detail-list'),
-                    title: product.reorder == ReorderState.needed
-                        ? 'On To Buy'
-                        : 'Add to To Buy',
-                    leading: Icon(
-                      Icons.shopping_basket_outlined,
-                      color: colors.primaryAction,
-                    ),
-                    trailing: product.reorder == ReorderState.needed
-                        ? TextButton(
-                            key: const ValueKey('detail-list-remove'),
-                            onPressed: () => service.setReorder([
-                              product,
-                            ], ReorderState.none),
-                            child: const Text('Remove'),
-                          )
-                        : null,
-                    showChevron: false,
-                    onTap: product.reorder == ReorderState.needed
-                        ? null
-                        : () => service.setReorder([
-                            product,
-                          ], ReorderState.needed),
-                  ),
-                ],
               ),
             ),
           ],
@@ -225,22 +205,39 @@ class ProductDetailScreen extends ConsumerWidget {
                     type: MaterialType.transparency,
                     child: Column(
                       children: [
-                        for (final use in uses)
-                          ListTile(
-                            key: ValueKey('in-protocol-${use.protocol.id}'),
-                            title: Text(
-                              [
-                                use.protocol.conditions.join(', '),
-                                ?use.protocol.name,
-                              ].join(' · '),
+                        for (final (i, use) in uses.indexed) ...[
+                          if (i > 0) Divider(height: 1, color: colors.divider),
+                          Container(
+                            decoration: BoxDecoration(
+                              border: Border(
+                                left: BorderSide(
+                                  color: context.aurum.protocols,
+                                  width: 5,
+                                ),
+                              ),
                             ),
-                            subtitle: use.anyPotency
-                                ? const Text('Any potency')
-                                : null,
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () =>
-                                context.push('/protocol/${use.protocol.id}'),
+                            child: ListTile(
+                              key: ValueKey('in-protocol-${use.protocol.id}'),
+                              title: Text(
+                                [
+                                  use.protocol.conditions.join(', '),
+                                  ?use.protocol.name,
+                                ].join(' · '),
+                              ),
+                              subtitle: use.anyPotency
+                                  ? Text(
+                                      'Any potency',
+                                      style: TextStyle(
+                                        color: context.aurum.protocols,
+                                      ),
+                                    )
+                                  : null,
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () =>
+                                  context.push('/protocol/${use.protocol.id}'),
+                            ),
                           ),
+                        ],
                       ],
                     ),
                   ),
@@ -250,15 +247,38 @@ class ProductDetailScreen extends ConsumerWidget {
           if (product.notes != null) ...[
             const SectionLabel('Notes'),
             _padded(
-              PasCard(
-                child: Text(
-                  product.notes!,
-                  style: PasTypography.bodyStandard.copyWith(
-                    color: colors.evidenceText,
-                  ),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: context.aurum.inventoryTint,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.sticky_note_2_outlined,
+                      size: 20,
+                      color: colors.primaryAction,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        product.notes!,
+                        style: PasTypography.bodyStandard.copyWith(
+                          color: colors.evidenceText,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+          ],
+          // A convenience, so quiet and last: after what matters here.
+          if (!viewOnly) ...[
+            const SizedBox(height: PasSpacing.comfortable),
+            _padded(_ToBuyRow(product: product)),
           ],
           if (!viewOnly) ...[
             const SizedBox(height: PasSpacing.generous),
@@ -301,6 +321,20 @@ class ProductDetailScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// The potency stands in the tile, so the title is the name alone.
+  static bool _potencyInTile(Product p) =>
+      p.kind == ProductKind.single && p.potency != null;
+
+  static Widget _tile(Product p) => switch (p.kind) {
+    ProductKind.single when p.potency != null => PageTile(
+      text: p.potency!.scale == PotencyScale.motherTincture
+          ? 'Ø'
+          : p.potency!.label,
+    ),
+    ProductKind.combination => const PageTile(text: 'COMBO', outlined: true),
+    _ => const PageTile(),
+  };
 
   bool _hasDetails(Product p) => p.pelletSize != null || p.tags.isNotEmpty;
 
@@ -397,4 +431,54 @@ class _Section extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Add to To Buy, or On To Buy with Remove: a small row in the To Buy
+/// colour.
+class _ToBuyRow extends ConsumerWidget {
+  const _ToBuyRow({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.pasColors;
+    final ink = context.aurum.toBuy;
+    final service = ref.read(inventoryServiceProvider);
+    final listed = product.reorder == ReorderState.needed;
+    if (!listed) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const ValueKey('detail-list'),
+          style: TextButton.styleFrom(foregroundColor: ink),
+          onPressed: () => service.setReorder([product], ReorderState.needed),
+          icon: const Icon(Icons.shopping_basket_outlined, size: 20),
+          label: const Text('Add to To Buy'),
+        ),
+      );
+    }
+    return Row(
+      key: const ValueKey('detail-list'),
+      children: [
+        const SizedBox(width: 12),
+        Icon(Icons.shopping_basket_outlined, size: 20, color: ink),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'On To Buy',
+            style: PasTypography.bodyStandard.copyWith(
+              color: colors.evidenceText,
+            ),
+          ),
+        ),
+        TextButton(
+          key: const ValueKey('detail-list-remove'),
+          style: TextButton.styleFrom(foregroundColor: ink),
+          onPressed: () => service.setReorder([product], ReorderState.none),
+          child: const Text('Remove'),
+        ),
+      ],
+    );
+  }
 }

@@ -87,7 +87,8 @@ const helpSections = <HelpSection>[
         'with five in the kitchen and three in the car counts 8.',
   ]),
   HelpSection('To Buy', [
-    'Tap Add to To Buy on a product, or To Buy when the last one goes. '
+    'Tap Add to To Buy at the bottom of a product, or To Buy when the '
+        'last one goes. '
         'The To Buy tab lists everything to buy, A to Z.',
     'Remedies you do not keep yet, put there from a protocol, are listed '
         'too. Received opens Add filled in; saving it takes them off the '
@@ -141,7 +142,8 @@ const helpSections = <HelpSection>[
         'that letter: tap one, or drag along them.',
     'In Products, each row starts with its potency (30C, Ø for a mother '
         'tincture), COMBO for a combination, or a bottle for anything else.',
-    'A remedy page groups its products under each potency, lowest first.',
+    'A remedy page groups its products under each potency, lowest first, '
+        'a card each: where each is, and how many (×2).',
     'Products can be sorted A to Z or Recently added, to check an import or '
         'a kit you just added. Aurum remembers your choice.',
     'Filter narrows by To Buy or Out, type, potency, location, maker, form '

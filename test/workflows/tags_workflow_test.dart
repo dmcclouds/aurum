@@ -86,7 +86,15 @@ void main() {
     expect(find.byKey(const ValueKey('product-b')), findsOneWidget);
     expect(find.byKey(const ValueKey('product-c')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('product-b')));
-    expect(find.text('Bryonia alba 30C'), findsWidgets);
+    // Its page: the potency in the tile, the name beside it.
+    expect(find.text('Bryonia alba'), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('product-header')),
+        matching: find.text('30C'),
+      ),
+      findsOneWidget,
+    );
     await app.close(tester);
   }, variant: ios);
 

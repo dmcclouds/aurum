@@ -212,6 +212,18 @@ void main() {
       findsOneWidget,
     );
 
+    // Tapping a remedy of the combination opens that remedy.
+    await tapAndSettle(tester, belladonna);
+    expect(find.byKey(const ValueKey('remedy-screen')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('remedy-header')),
+        matching: find.text('Belladonna'),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byType(BackButton));
+
     await tapAndSettle(tester, find.byKey(const ValueKey('edit')));
     expect(fieldWithText('4X, 30X'), findsOneWidget);
     await app.close(tester);

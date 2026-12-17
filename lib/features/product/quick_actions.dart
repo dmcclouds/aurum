@@ -233,31 +233,34 @@ class ProductPanel extends ConsumerWidget {
           ),
         ),
         if (product.places.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-            child: viewOnly
-                ? PlacesText(product: product)
-                : PlaceRows(
-                    key: ValueKey('places-${product.id}'),
-                    places: product.places,
-                    onCount: (index, count) => changeCount(
-                      context,
-                      ref,
-                      product,
-                      index,
-                      count,
-                      tell: tell,
-                    ),
-                    onTap: (index) => moveAndTell(
-                      context,
-                      ref,
-                      product,
-                      product.places[index],
-                      tell: tell,
-                    ),
-                    tapHint: 'Move',
+          // PlaceRows' card has the page margin already.
+          viewOnly
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: PasSpacing.page,
                   ),
-          ),
+                  child: PlacesText(product: product),
+                )
+              : PlaceRows(
+                  key: ValueKey('places-${product.id}'),
+                  places: product.places,
+                  onCount: (index, count) => changeCount(
+                    context,
+                    ref,
+                    product,
+                    index,
+                    count,
+                    tell: tell,
+                  ),
+                  onTap: (index) => moveAndTell(
+                    context,
+                    ref,
+                    product,
+                    product.places[index],
+                    tell: tell,
+                  ),
+                  tapHint: 'Move',
+                ),
         if (!viewOnly)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),

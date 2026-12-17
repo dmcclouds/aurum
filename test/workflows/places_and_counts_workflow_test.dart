@@ -1,6 +1,7 @@
 import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/features/common/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,6 +87,50 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('the product page: header card, To Buy last and quiet; on '
+      'To Buy it says so, with Remove', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProduct(
+      _arnica(
+        places: const [
+          Stock(locationId: 'k', count: 2),
+          Stock(locationId: 'car'),
+        ],
+      ),
+    );
+    await app.launch(tester);
+    await showProducts(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    final header = find.byKey(const ValueKey('product-header'));
+    expect(
+      find.descendant(of: header, matching: find.text('Arnica montana')),
+      findsOneWidget,
+    );
+    expect(headerStat('3', 'in all'), findsOneWidget);
+    expect(headerStat('2', 'locations'), findsOneWidget);
+
+    // After the places: below them on the page.
+    final toBuy = find.byKey(const ValueKey('detail-list'));
+    await reveal(tester, toBuy);
+    expect(
+      tester.getTopLeft(toBuy).dy,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const ValueKey('add-place'))).dy,
+      ),
+    );
+    await tapAndSettle(tester, toBuy);
+    expect((await app.repo.product('a'))!.reorder, ReorderState.needed);
+    expect(find.text('On To Buy'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('detail-list-remove')),
+    );
+    expect((await app.repo.product('a'))!.reorder, ReorderState.none);
+    expect(find.text('Add to To Buy'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('− and + change one place; the last one going says Out, with '
       'Undo and To Buy', (tester) async {
     final app = TestApp.create();
@@ -103,7 +148,7 @@ void main() {
     expect(find.text('Kitchen 2 · +1 more'), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
-    expect(find.text('3 in all'), findsOneWidget);
+    expect(headerStat('3', 'in all'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('quantity-plus-1')));
     expect((await app.repo.product('a'))!.places.last.count, 2);
     await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-1')));
@@ -272,7 +317,7 @@ void main() {
       Stock(locationId: 'k'),
       Stock(locationId: 'car'),
     ]);
-    expect(find.text('2 in all'), findsOneWidget);
+    expect(headerStat('2', 'in all'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -353,8 +398,13 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Boiron · Pellets · 80 pieces'), findsOneWidget);
+    // How many, in a pill on its row.
+    final helios = find.ancestor(
+      of: find.text('Helios · Pellets · 270 pieces'),
+      matching: find.byType(ProductRow),
+    );
     expect(
-      find.text('Helios · Pellets · 270 pieces, 2 of them'),
+      find.descendant(of: helios, matching: find.text('×2')),
       findsOneWidget,
     );
     await app.close(tester);

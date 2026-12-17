@@ -94,122 +94,97 @@ class RemedyScreen extends ConsumerWidget {
               key: const ValueKey('remedy-screen'),
               padding: const EdgeInsets.only(bottom: PasSpacing.section),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PasSpacing.page,
-                    0,
-                    PasSpacing.page,
-                    0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        style: PasTypography.display.copyWith(
-                          color: colors.evidenceText,
-                        ),
+                PageHeaderCard(
+                  key: const ValueKey('remedy-header'),
+                  tile: const PageTile(),
+                  title: name,
+                  subtitle: switch (products.firstOrNull?.kind) {
+                    ProductKind.single => 'Remedy',
+                    ProductKind.combination => 'Combination',
+                    ProductKind.other => null,
+                    null => 'In combinations only',
+                  },
+                  stats: [
+                    if (products.isNotEmpty)
+                      (
+                        '${group.quantity}',
+                        group.quantity == 1 ? 'product' : 'products',
                       ),
-                      const SizedBox(height: PasSpacing.tight),
-                      Text(
-                        [
-                          productsLabel(group.quantity),
-                          if (places > 1) '$places locations',
-                        ].join(' · '),
-                        style: PasTypography.bodyLarge.copyWith(
-                          color: colors.conclusionText,
-                        ),
+                    if (byPotency.keys.nonNulls.length case final n when n > 0)
+                      ('$n', n == 1 ? 'potency' : 'potencies'),
+                    if (places > 0)
+                      ('$places', places == 1 ? 'location' : 'locations'),
+                    if (combinations.isNotEmpty)
+                      (
+                        '${combinations.length}',
+                        combinations.length == 1
+                            ? 'combination'
+                            : 'combinations',
                       ),
-                    ],
-                  ),
+                  ],
                 ),
+                // Each potency its own card: the potency on a gold band,
+                // its bottles under it, then combinations holding it.
                 for (final potency in keys) ...[
-                  if (headed && potency != null)
-                    _PotencyHeading(
-                      key: ValueKey('potency-${potency.label}'),
-                      potency: potency,
-                      count: _count(byPotency[potency] ?? const []),
-                      combinations: comboBy[potency]?.length ?? 0,
-                    )
-                  else if (headed)
-                    const SectionLabel(
-                      'No potency',
-                      key: ValueKey('potency-none'),
-                    )
-                  else
-                    const SizedBox(height: PasSpacing.comfortable),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PasSpacing.page,
-                    ),
-                    child: PasCard(
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        children: [
-                          for (final (i, product)
-                              in (byPotency[potency] ?? const <Product>[])
-                                  .indexed) ...[
-                            if (i > 0)
-                              Divider(height: 1, color: colors.divider),
-                            ProductRow(
-                              key: ValueKey('product-${product.id}'),
-                              product: product,
-                              locations: tree,
-                              underRemedy: true,
-                              onTap: () =>
-                                  context.push('/product/${product.id}'),
-                              onLongPress: () =>
-                                  showProductMenu(context, ref, product),
-                            ),
-                          ],
-                          // Combinations holding it at this potency, after
-                          // its own bottles, with their COMBO badge.
-                          for (final (i, product)
-                              in (comboBy[potency] ?? const <Product>[])
-                                  .indexed) ...[
-                            if (i > 0 || byPotency[potency] != null)
-                              Divider(height: 1, color: colors.divider),
-                            ProductRow(
-                              key: ValueKey('also-in-${product.id}'),
-                              product: product,
-                              locations: tree,
-                              onTap: () =>
-                                  context.push('/product/${product.id}'),
-                              onLongPress: () =>
-                                  showProductMenu(context, ref, product),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                  const SizedBox(height: PasSpacing.standard),
+                  BandedCard(
+                    outlined: potency != null && byPotency[potency] == null,
+                    band: headed && potency != null
+                        ? _PotencyHeading(
+                            key: ValueKey('potency-${potency.label}'),
+                            potency: potency,
+                            count: _count(byPotency[potency] ?? const []),
+                            combinations: comboBy[potency]?.length ?? 0,
+                          )
+                        : _BandText(
+                            headed
+                                ? 'No potency'
+                                : productsLabel(group.quantity),
+                            key: headed ? const ValueKey('potency-none') : null,
+                          ),
+                    children: [
+                      for (final product
+                          in byPotency[potency] ?? const <Product>[])
+                        ProductRow(
+                          key: ValueKey('product-${product.id}'),
+                          product: product,
+                          locations: tree,
+                          underRemedy: true,
+                          onTap: () => context.push('/product/${product.id}'),
+                          onLongPress: () =>
+                              showProductMenu(context, ref, product),
+                        ),
+                      // Combinations holding it at this potency, after its
+                      // own bottles, with their COMBO badge.
+                      for (final product
+                          in comboBy[potency] ?? const <Product>[])
+                        ProductRow(
+                          key: ValueKey('also-in-${product.id}'),
+                          product: product,
+                          locations: tree,
+                          onTap: () => context.push('/product/${product.id}'),
+                          onLongPress: () =>
+                              showProductMenu(context, ref, product),
+                        ),
+                    ],
                   ),
                 ],
                 if (alsoIn.isNotEmpty) ...[
-                  const SectionLabel('Also in', key: ValueKey('also-in')),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PasSpacing.page,
-                    ),
-                    child: PasCard(
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        children: [
-                          for (final (i, product) in alsoIn.indexed) ...[
-                            if (i > 0)
-                              Divider(height: 1, color: colors.divider),
-                            ProductRow(
-                              key: ValueKey('also-in-${product.id}'),
-                              product: product,
-                              locations: tree,
-                              onTap: () =>
-                                  context.push('/product/${product.id}'),
-                              onLongPress: () =>
-                                  showProductMenu(context, ref, product),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                  const SizedBox(height: PasSpacing.standard),
+                  BandedCard(
+                    outlined: true,
+                    band: const _BandText('Also in', key: ValueKey('also-in')),
+                    children: [
+                      for (final product in alsoIn)
+                        ProductRow(
+                          key: ValueKey('also-in-${product.id}'),
+                          product: product,
+                          locations: tree,
+                          onTap: () => context.push('/product/${product.id}'),
+                          onLongPress: () =>
+                              showProductMenu(context, ref, product),
+                        ),
+                    ],
                   ),
                 ],
                 const SizedBox(height: PasSpacing.generous),
@@ -256,7 +231,6 @@ class RemedyScreen extends ConsumerWidget {
     );
   }
 
-  /// "30C · 3", or "No potency".
   /// Deletes every product of this remedy, after asking, with Undo.
   Future<void> _delete(
     BuildContext context,
@@ -320,19 +294,18 @@ class _PotencyHeading extends StatelessWidget {
       combinations == 1 ? 'in a combination' : 'in $combinations combinations';
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      PasSpacing.page,
-      PasSpacing.generous,
-      PasSpacing.page,
-      PasSpacing.compact,
-    ),
-    child: Semantics(
+  Widget build(BuildContext context) {
+    final ink = context.pasColors.primaryAction;
+    final style = PasTypography.bodyLarge.copyWith(
+      color: ink,
+      fontWeight: FontWeight.w700,
+    );
+    return Semantics(
       header: true,
       container: true,
       label: [
         potency.label,
-        if (count > 1) productsLabel(count),
+        if (count > 0) productsLabel(count),
         if (count == 0) _inCombinations,
       ].join(', '),
       excludeSemantics: true,
@@ -342,26 +315,42 @@ class _PotencyHeading extends StatelessWidget {
             kind: ProductKind.single,
             potency: potency,
             large: true,
+            solid: true,
             inCombination: count == 0,
           ),
-          if (count == 0) ...[
-            const SizedBox(width: PasSpacing.compact),
-            Text(
-              _inCombinations,
-              style: PasTypography.bodyLarge.copyWith(
-                color: context.pasColors.conclusionText,
-              ),
+          const SizedBox(width: PasSpacing.compact),
+          Expanded(
+            child: Text(
+              count == 0 ? _inCombinations : productsLabel(count),
+              style: style,
             ),
-          ] else if (count > 1) ...[
-            const SizedBox(width: PasSpacing.compact),
-            Text(
-              productsLabel(count),
-              style: PasTypography.bodyLarge.copyWith(
-                color: context.pasColors.conclusionText,
-              ),
-            ),
-          ],
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// A band's heading in words: "No potency", "Also in".
+class _BandText extends StatelessWidget {
+  const _BandText(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 32),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          style: PasTypography.bodyLarge.copyWith(
+            color: context.pasColors.primaryAction,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     ),
   );

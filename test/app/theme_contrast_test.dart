@@ -156,6 +156,23 @@ void main() {
         }
       });
 
+      test('remedy and product page cards: gold, and text, read on the gold '
+          'band; the gold tile carries its potency', () {
+        for (final ink in [
+          tokens.primaryAction,
+          tokens.evidenceText,
+          tokens.conclusionText,
+        ]) {
+          expect(contrast(ink, aurum.inventoryTint), greaterThanOrEqualTo(aa));
+        }
+        expect(
+          contrast(aurum.onAccent, tokens.primaryAction),
+          greaterThanOrEqualTo(aa),
+        );
+        expect(aurum.inventoryTint, isNot(tokens.primarySurface));
+        expect(aurum.inventoryTint, isNot(tokens.pageGround));
+      });
+
       test('potency chips read on their tint, which is not the page or a '
           'cell, so a chip never looks empty', () {
         expect(

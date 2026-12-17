@@ -110,7 +110,7 @@ class ProductRow extends StatelessWidget {
                     TextSpan(
                       text: headline,
                       children: [
-                        if (product.quantity > 1)
+                        if (product.quantity > 1 && !underRemedy)
                           TextSpan(
                             text: '  ×${product.quantity}',
                             semanticsLabel: ', ${product.quantity} of them',
@@ -142,17 +142,22 @@ class ProductRow extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 2),
                       child: Row(
                         children: [
+                          // Under its remedy, in green: here, and where.
                           Icon(
                             Icons.place_outlined,
                             size: 14,
-                            color: colors.conclusionText,
+                            color: underRemedy
+                                ? context.aurum.held
+                                : colors.conclusionText,
                           ),
                           const SizedBox(width: 3),
                           Flexible(
                             child: Text(
                               where,
                               style: PasTypography.bodySmall.copyWith(
-                                color: colors.conclusionText,
+                                color: underRemedy
+                                    ? context.aurum.held
+                                    : colors.conclusionText,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -168,6 +173,8 @@ class ProductRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
+                if (underRemedy && !product.isOut)
+                  CountPill(count: product.quantity),
                 if (product.isOut)
                   Text(
                     'Out',
@@ -217,12 +224,16 @@ class KindBadge extends StatelessWidget {
     this.potency,
     this.large = false,
     this.inCombination = false,
+    this.solid = false,
     super.key,
   });
 
   final ProductKind kind;
   final Potency? potency;
   final bool large;
+
+  /// Filled gold, for a potency's band on its remedy's page.
+  final bool solid;
 
   /// A potency held only inside a combination: outlined in gold, with a
   /// diamond, as on the Remedies view.
@@ -247,7 +258,9 @@ class KindBadge extends StatelessWidget {
       ProductKind.other => (null, 'Other product'),
     };
     final outlined = kind != ProductKind.single || inCombination;
+    final filled = solid && !outlined;
     final ink = switch (kind) {
+      _ when filled => aurum.onAccent,
       ProductKind.single when inCombination => colors.primaryAction,
       ProductKind.single => aurum.potencyInk,
       ProductKind.combination => colors.primaryAction,
@@ -267,7 +280,11 @@ class KindBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: outlined ? null : aurum.potencyTint,
+          color: outlined
+              ? null
+              : filled
+              ? colors.primaryAction
+              : aurum.potencyTint,
           border: outlined ? Border.all(color: ink, width: 1.5) : null,
           borderRadius: BorderRadius.circular(8),
         ),
@@ -994,6 +1011,242 @@ class PickButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// How many, as a green pill: "×2".
+class CountPill extends StatelessWidget {
+  const CountPill({required this.count, super.key});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final aurum = context.aurum;
+    return Container(
+      key: const ValueKey('count-pill'),
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: aurum.heldTint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Text(
+        '×$count',
+        semanticsLabel: count == 1 ? '1 of it' : '$count of them',
+        style: PasTypography.label.copyWith(
+          color: aurum.held,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// A card with a band across the top in the inventory's light gold
+/// (its heading) and rows under it, as on the remedy and product pages.
+class BandedCard extends StatelessWidget {
+  const BandedCard({
+    required this.band,
+    required this.children,
+    this.outlined = false,
+    super.key,
+  });
+
+  final Widget band;
+  final List<Widget> children;
+
+  /// Only in combinations: a white band with a dashed-looking rule.
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+      child: Material(
+        color: colors.primarySurface,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        elevation: 0.5,
+        shadowColor: Colors.black26,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Ink(
+              color: outlined
+                  ? colors.primarySurface
+                  : context.aurum.inventoryTint,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: band,
+            ),
+            if (outlined) Divider(height: 1, color: colors.divider),
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  indent: PasSpacing.page,
+                  color: colors.divider,
+                ),
+              child,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The top of the remedy and product pages: a gold [tile], the name and a
+/// line under it on a light gold band, then counts side by side.
+class PageHeaderCard extends StatelessWidget {
+  const PageHeaderCard({
+    required this.tile,
+    required this.title,
+    this.subtitle,
+    this.stats = const [],
+    super.key,
+  });
+
+  final Widget tile;
+  final String title;
+  final String? subtitle;
+
+  /// ("4", "products"), each a column.
+  final List<(String, String)> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final aurum = context.aurum;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+      child: Material(
+        color: colors.primarySurface,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        elevation: 0.5,
+        shadowColor: Colors.black26,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: aurum.inventoryTint,
+              padding: const EdgeInsets.all(PasSpacing.standard),
+              child: Row(
+                children: [
+                  tile,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          key: const ValueKey('page-title'),
+                          style: PasTypography.title.copyWith(
+                            color: colors.evidenceText,
+                            fontSize: 26,
+                          ),
+                        ),
+                        if (subtitle case final line?) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            line,
+                            style: PasTypography.bodyStandard.copyWith(
+                              color: colors.conclusionText,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (stats.isNotEmpty)
+              IntrinsicHeight(
+                child: Row(
+                  children: [
+                    for (final (i, (value, label)) in stats.indexed) ...[
+                      if (i > 0)
+                        VerticalDivider(width: 1, color: colors.divider),
+                      Expanded(
+                        child: Semantics(
+                          key: ValueKey('stat-$label'),
+                          label: '$value $label',
+                          excludeSemantics: true,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Column(
+                              children: [
+                                Text(
+                                  value,
+                                  style: PasTypography.bodyLarge.copyWith(
+                                    color: colors.evidenceText,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                                Text(
+                                  label,
+                                  style: PasTypography.caption.copyWith(
+                                    color: colors.conclusionText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The gold square at the top of a page: the potency ("30C"), COMBO
+/// outlined, or a bottle.
+class PageTile extends StatelessWidget {
+  const PageTile({this.text, this.outlined = false, super.key});
+
+  final String? text;
+  final bool outlined;
+
+  @override
+  Widget build(BuildContext context) {
+    final gold = context.pasColors.primaryAction;
+    final ink = outlined ? gold : context.aurum.onAccent;
+    return Container(
+      width: 64,
+      height: 64,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: outlined ? null : gold,
+        border: outlined ? Border.all(color: gold, width: 2) : null,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: text == null
+          ? Icon(Icons.medication_liquid_outlined, size: 32, color: ink)
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text!,
+                style: PasTypography.title.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: outlined ? 13 : 20,
+                ),
+              ),
+            ),
     );
   }
 }

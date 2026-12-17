@@ -423,3 +423,19 @@ of its own.
       with 5+ lines) open an iOS action sheet with the current one ticked.
 - [ ] Join a shared inventory and Delete all data show iOS alerts; Delete all data's text field
       types normally. Import's Read as C / X / Ask each is the iOS segmented control.
+
+## Remedy and product pages
+
+- [ ] Remedy page: a header card (gold bottle tile, the name, Remedy) with counts: products,
+      potencies, locations, combinations. Each potency is a card: a solid gold badge and "2
+      products" on a light gold band, then each bottle with a green pin and where, and a green
+      ×N pill; one that is out says Out. A potency only in a combination: an outlined card with
+      the ◆ badge. Light and dark.
+- [ ] Product page: the potency in a big gold tile (COMBO outlined for a combination, a bottle
+      for anything else), the name beside it, maker · form · size, then counts. Each location
+      has a teal pin. A combination lists its remedies with their potency badges; tapping one
+      opens that remedy. In protocols rows have a plum edge; notes sit on a light gold card.
+- [ ] Add to To Buy is a small link at the bottom, above Delete product; once added it reads
+      On To Buy with Remove. Hidden when view only.
+- [ ] The Where it is card lines up with the cards above and below it (here and in the press-
+      and-hold sheet).

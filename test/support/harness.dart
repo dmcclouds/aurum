@@ -258,6 +258,13 @@ Finder productRow(String title) => find.byWidgetPredicate(
   description: 'product row "$title"',
 );
 
+/// A count in the header card of a remedy or product page, by its label
+/// ("in all", "locations"), showing [value].
+Finder headerStat(String value, String label) => find.descendant(
+  of: find.byKey(ValueKey('stat-$label')),
+  matching: find.text(value),
+);
+
 /// A potency's heading on a remedy's page ("30C"), with its badge.
 Finder potencyHeading(String potency) =>
     find.byKey(ValueKey('potency-$potency'));
