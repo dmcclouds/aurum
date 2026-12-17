@@ -324,7 +324,7 @@ void main() {
           ['Belladonna 200C'],
           ['Bryonia 30C'],
           ['Gelsemium 30C'],
-        ]),
+        ]).copyWith(favorite: true),
       ],
     );
     await _edit(tester, 'f');
@@ -354,6 +354,7 @@ void main() {
     final saved = (await app.repo.protocol('f'))!;
     expect(saved.isMultiLine, isFalse);
     expect(saved.remedies.single.label, 'Belladonna 200C');
+    expect(saved.favorite, isTrue, reason: 'editing keeps the star');
     await app.close(tester);
   }, variant: ios);
 }
