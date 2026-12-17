@@ -1,6 +1,7 @@
 import 'package:aurum/domain/inventory_rules.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/domain/protocol.dart';
 import 'package:aurum/domain/to_buy_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -122,6 +123,40 @@ void main() {
     final withNote = item.withNote('For the kit', DateTime.utc(2027));
     expect(ToBuyItem.fromJson(withNote.toJson()).note, 'For the kit');
     expect(shoppingListText(const [], [withNote]), contains('(For the kit)'));
+  });
+
+  test('a protocol stored as Choose one still reads, as lines in order, '
+      'until it is split; multiLine is written only when on', () {
+    final json = <String, Object?>{
+      'id': 'p',
+      'conditions': ['Fever'],
+      'lines': [
+        {
+          'steps': [
+            {'text': 'Belladonna 30C'},
+          ],
+        },
+        {
+          'steps': [
+            {'text': 'Aconite 30C'},
+          ],
+        },
+      ],
+      'chooseOne': true,
+      'createdAt': '2026-01-01T00:00:00.000Z',
+      'updatedAt': '2026-01-01T00:00:00.000Z',
+    };
+    final p = Protocol.fromJson(json);
+    expect(p.lines, hasLength(2));
+    expect(p.legacyOptions, isTrue);
+    expect(p.lineHeading(1), '2nd line');
+    expect(p.toJson()['multiLine'], isTrue);
+    expect(p.toJson().containsKey('chooseOne'), isFalse);
+    final one = Protocol.fromJson({
+      ...json,
+      'lines': [(json['lines']! as List).first],
+    });
+    expect(one.toJson().containsKey('multiLine'), isFalse);
   });
 
   test('a potency the new version writes reads in the way the older one '

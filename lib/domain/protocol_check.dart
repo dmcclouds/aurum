@@ -84,21 +84,10 @@ RemedyCheck checkRemedy(StepRemedy remedy, Iterable<Product> products) {
 /// A whole protocol checked: "4 of 6 on hand".
 @immutable
 class ProtocolCheck {
-  const ProtocolCheck(this.remedies, {this.options});
+  const ProtocolCheck(this.remedies);
 
   /// Each remedy once, in the protocol's order.
   final List<RemedyCheck> remedies;
-
-  /// For a protocol whose lines are options to choose between: each
-  /// option's own check, for those with remedies. Null otherwise.
-  final List<ProtocolCheck>? options;
-
-  /// Options with every remedy on hand.
-  int get optionsOnHand => options?.where((o) => o.allOnHand).length ?? 0;
-
-  /// Whether the row's pill shows as on hand: everything, or for options,
-  /// at least one option, since only one is needed.
-  bool get highlighted => options == null ? allOnHand : optionsOnHand > 0;
 
   int get total => remedies.length;
   int get onHand => count(Holding.onHand);
@@ -112,9 +101,6 @@ class ProtocolCheck {
   /// SOS if pain"), so it counts, and never says what is missing.
   String get summary {
     if (remedies.isEmpty) return 'No remedies yet';
-    if (options case final options?) {
-      return '$optionsOnHand of ${options.length} options on hand';
-    }
     return allOnHand ? 'All $total on hand' : '$onHand of $total on hand';
   }
 
@@ -126,10 +112,6 @@ class ProtocolCheck {
 
   /// The summary card's heading: "3 of 4 remedies on hand".
   String get heading {
-    if (options case final options?) {
-      return '$optionsOnHand of ${options.length} '
-          '${options.length == 1 ? 'option' : 'options'} on hand';
-    }
     final noun = total == 1 ? 'remedy' : 'remedies';
     return allOnHand
         ? 'All $total $noun on hand'
@@ -143,16 +125,7 @@ ProtocolCheck checkProtocol(Protocol protocol, Iterable<Product> products) {
     for (final remedy in protocol.remedies)
       remedy.key: checkRemedy(remedy, list),
   };
-  return ProtocolCheck(
-    byKey.values.toList(),
-    options: protocol.chooseOne && protocol.lines.length > 1
-        ? [
-            for (final line in protocol.lines)
-              if (line.remedies.isNotEmpty)
-                ProtocolCheck([for (final r in line.remedies) byKey[r.key]!]),
-          ]
-        : null,
-  );
+  return ProtocolCheck(byKey.values.toList());
 }
 
 /// A protocol that lists a product's remedy: at the product's potency, or

@@ -9,7 +9,6 @@ Protocol _fever() => Protocol(
   source: 'The Banerji Protocols',
   tags: const ['kids'],
   notes: 'Repeat as needed',
-  chooseOne: true,
   favorite: true,
   lines: [
     ProtocolLine(
@@ -31,6 +30,24 @@ void main() {
   String newId() => 'new-${n++}';
   final now = DateTime.utc(2026, 12, 16);
 
+  test('a file from an earlier version with Choose one: each option '
+      'becomes a protocol of its own on import', () {
+    final file = encodeSharedProtocols([
+      _fever(),
+    ]).replaceFirst('"lines"', '"chooseOne":true,"lines"');
+    final got = decodeSharedProtocols(file, newId: newId, now: now)!.single;
+    expect(got.legacyOptions, isTrue);
+    final split = splitOptions(got, newId);
+    expect(split, hasLength(2));
+    expect(split.map((p) => p.conditions.single), ['Fever', 'Fever']);
+    expect(split.map((p) => p.name), ['Banerji', 'Banerji']);
+    expect(split.every((p) => p.lines.length == 1 && !p.isMultiLine), isTrue);
+    expect(split.first.id, got.id);
+    expect(split.last.notes, 'Repeat as needed');
+    // Written now, it is no longer options.
+    expect(Protocol.fromJson(split.first.toJson()).legacyOptions, isFalse);
+  });
+
   test('what a protocol says travels; the sender\'s tags, favorite, ids and '
       'dates do not', () {
     final file = encodeSharedProtocols([_fever()]);
@@ -42,7 +59,7 @@ void main() {
     expect(got.name, 'Banerji');
     expect(got.source, 'The Banerji Protocols');
     expect(got.notes, 'Repeat as needed');
-    expect(got.chooseOne, isTrue);
+    expect(got.isMultiLine, isTrue);
     expect(got.tags, isEmpty);
     expect(got.favorite, isFalse);
     expect(got.createdAt, now);

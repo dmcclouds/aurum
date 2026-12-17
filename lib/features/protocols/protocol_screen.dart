@@ -226,17 +226,6 @@ class ProtocolScreen extends ConsumerWidget {
                                       ),
                                     ),
                                   ),
-                                  // Choose one: whether this option is on
-                                  // hand, since only one is needed.
-                                  if (protocol.chooseOne &&
-                                      line.remedies.isNotEmpty)
-                                    CheckPill(
-                                      key: ValueKey('option-pill-$index'),
-                                      check: ProtocolCheck([
-                                        for (final r in line.remedies)
-                                          checkOf(r),
-                                      ]),
-                                    ),
                                 ],
                               ),
                             ),
@@ -836,7 +825,7 @@ class _WrittenLine extends StatelessWidget {
 }
 
 /// A protocol's lines. With two or more, a switch on top shows one at a
-/// time (1st line, 2nd line… or Option 1, 2…), so none is a long scroll
+/// time (1st line, 2nd line…), so none is a long scroll
 /// away; with one, just that line.
 class _LineTabs extends StatefulWidget {
   const _LineTabs({required this.protocol, required this.lineCard});
@@ -882,10 +871,7 @@ class _LineTabsState extends State<_LineTabs> {
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
                       key: ValueKey('line-tab-$i'),
-                      label: Text(
-                        protocol.lineHeading(i) ??
-                            lineName(i, chooseOne: protocol.chooseOne),
-                      ),
+                      label: Text(protocol.lineHeading(i) ?? lineName(i)),
                       selected: i == selected,
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _shown = i),
@@ -903,9 +889,7 @@ class _LineTabsState extends State<_LineTabs> {
             0,
           ),
           child: Text(
-            protocol.chooseOne
-                ? 'Options: any one will do.'
-                : 'Tried in order: the next if no change.',
+            'Tried in order: the next if no change.',
             style: PasTypography.caption.copyWith(color: colors.conclusionText),
           ),
         ),

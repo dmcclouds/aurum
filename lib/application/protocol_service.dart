@@ -74,4 +74,26 @@ class ProtocolService {
   }
 
   Future<void> delete(String id) => _repo.deleteProtocol(id);
+
+  /// Makes each option of a protocol an earlier version stored as options
+  /// to choose between ("Choose one") a protocol of its own, for the same
+  /// condition. Never limited: it changes the shape of what is kept, not
+  /// how much. Returns how many it split.
+  Future<int> splitStoredOptions() async {
+    final stored = [
+      for (final p in await _repo.protocols())
+        if (p.legacyOptions) p,
+    ];
+    if (stored.isEmpty) return 0;
+    await _repo.transaction(() async {
+      for (final p in stored) {
+        // Newer than the stored one, so sync carries the change.
+        final now = _repo.now().toUtc();
+        for (final one in splitOptions(p, newId)) {
+          await _repo.saveProtocol(one.copyWith(updatedAt: now));
+        }
+      }
+    });
+    return stored.length;
+  }
 }

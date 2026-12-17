@@ -72,8 +72,8 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   Protocol? _original;
   bool _loaded = false;
 
-  /// Lines are options to choose between, not tried in order.
-  bool _chooseOne = false;
+  /// Lines tried in order (Banerji): headings and Add a line show.
+  bool _multiLine = false;
   bool _changed = false;
   String? _conditionError;
 
@@ -107,7 +107,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
         _alsoCalled = alsoCalledFor(protocol, all);
         _tags = [...protocol.tags];
         _notes.text = protocol.notes ?? '';
-        _chooseOne = protocol.chooseOne;
+        _multiLine = protocol.isMultiLine;
         for (final line in _lines) {
           line.dispose();
         }
@@ -181,7 +181,8 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       tags: _tags,
       notes: orNull(_notes.text),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
-      chooseOne: _chooseOne && lines.length > 1,
+      multiLine: _multiLine,
+      favorite: _original?.favorite ?? false,
       createdAt: _original?.createdAt ?? now,
       updatedAt: now,
     );
@@ -343,27 +344,33 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                     },
                   ),
                   const SizedBox(height: PasSpacing.comfortable),
-                  // Only once there are two: one line needs no choice.
-                  if (_lines.length > 1) ...[
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<bool>(
-                        key: const ValueKey('lines-mode'),
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(value: false, label: Text('In order')),
-                          ButtonSegment(value: true, label: Text('Choose one')),
-                        ],
-                        selected: {_chooseOne},
-                        onSelectionChanged: (value) => setState(() {
-                          _chooseOne = value.single;
-                          _changed = true;
-                        }),
+                  // Always offered, even with one line so far.
+                  Material(
+                    color: colors.primarySurface,
+                    borderRadius: BorderRadius.circular(12),
+                    clipBehavior: Clip.antiAlias,
+                    child: SwitchListTile.adaptive(
+                      key: const ValueKey('multi-line'),
+                      title: const Text('Multi-line protocol'),
+                      value: _multiLine,
+                      onChanged: _setMultiLine,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      PasSpacing.compact,
+                      6,
+                      PasSpacing.compact,
+                      PasSpacing.standard,
+                    ),
+                    child: Text(
+                      'Lines tried in order, e.g. Banerji.',
+                      style: PasTypography.caption.copyWith(
+                        color: colors.conclusionText,
                       ),
                     ),
-                    const SizedBox(height: PasSpacing.standard),
-                  ],
-                  if (_lines.length == 1)
+                  ),
+                  if (!_multiLine)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Text(
@@ -380,29 +387,23 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                       line: line,
                       id: '$index',
                       onChanged: _touch,
-                      heading: _lines.length > 1
-                          ? (orNull(line.label.text) ??
-                                lineName(index, chooseOne: _chooseOne))
-                          : orNull(line.label.text),
-                      onMenu: _lines.length > 1 ? () => _lineMenu(index) : null,
+                      heading: _multiLine
+                          ? (orNull(line.label.text) ?? lineName(index))
+                          : null,
+                      onMenu: _multiLine ? () => _lineMenu(index) : null,
                       // One line: the protocol's Notes cover it.
-                      allowNote: _lines.length > 1,
+                      allowNote: _multiLine,
                     ),
-                  OutlinedButton.icon(
-                    key: const ValueKey('add-line'),
-                    onPressed: () => setState(() {
-                      _lines.add(LineDraft());
-                      _changed = true;
-                    }),
-                    icon: const Icon(Icons.add),
-                    label: Text(
-                      _lines.length == 1
-                          ? 'Add another line or option'
-                          : _chooseOne
-                          ? 'Add another option'
-                          : 'Add a ${ordinal(_lines.length + 1)} line',
+                  if (_multiLine)
+                    OutlinedButton.icon(
+                      key: const ValueKey('add-line'),
+                      onPressed: () => setState(() {
+                        _lines.add(LineDraft());
+                        _changed = true;
+                      }),
+                      icon: const Icon(Icons.add),
+                      label: Text('Add ${lineName(_lines.length)}'),
                     ),
-                  ),
                   const SizedBox(height: PasSpacing.comfortable),
                   TextField(
                     key: const ValueKey('protocol-notes'),
@@ -523,11 +524,41 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     );
   }
 
+  /// Multi-line on or off. Off with more than one line asks first: only
+  /// the 1st line stays.
+  Future<void> _setMultiLine(bool on) async {
+    if (!on && _lines.length > 1) {
+      final extra = _lines.length - 1;
+      final which = switch (extra) {
+        1 => 'The 2nd line',
+        2 => 'The 2nd and 3rd lines',
+        _ => 'The 2nd to ${ordinal(_lines.length)} lines',
+      };
+      final remove = await confirm(
+        context,
+        title: 'Keep only the 1st line?',
+        message: '$which will be removed from this protocol.',
+        action: extra == 1 ? 'Remove 1 line' : 'Remove $extra lines',
+        destructive: true,
+      );
+      if (!remove || !mounted) return;
+      setState(() {
+        for (final line in _lines.skip(1)) {
+          line.dispose();
+        }
+        _lines.removeRange(1, _lines.length);
+      });
+    }
+    setState(() {
+      _multiLine = on;
+      _changed = true;
+    });
+  }
+
   /// ⋯ on a line: its name, its place, or remove it.
   Future<void> _lineMenu(int index) async {
     final line = _lines[index];
-    final name =
-        orNull(line.label.text) ?? lineName(index, chooseOne: _chooseOne);
+    final name = orNull(line.label.text) ?? lineName(index);
     final choice = await showPasModalSheet<String>(
       context: context,
       builder: (context) => SafeArea(
@@ -545,9 +576,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
               ListTile(
                 key: const ValueKey('line-unname'),
                 leading: const Icon(Icons.format_list_numbered),
-                title: Text(
-                  'Call it ${lineName(index, chooseOne: _chooseOne)}',
-                ),
+                title: Text('Call it ${lineName(index)}'),
                 onTap: () => Navigator.pop(context, 'unname'),
               ),
             if (index > 0)
@@ -564,18 +593,20 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                 title: const Text('Move down'),
                 onTap: () => Navigator.pop(context, 'down'),
               ),
-            ListTile(
-              key: const ValueKey('line-remove'),
-              leading: Icon(
-                Icons.delete_outline,
-                color: context.pasColors.error,
+            // The only line stays: turn Multi-line off instead.
+            if (_lines.length > 1)
+              ListTile(
+                key: const ValueKey('line-remove'),
+                leading: Icon(
+                  Icons.delete_outline,
+                  color: context.pasColors.error,
+                ),
+                title: Text(
+                  'Remove $name',
+                  style: TextStyle(color: context.pasColors.error),
+                ),
+                onTap: () => Navigator.pop(context, 'remove'),
               ),
-              title: Text(
-                'Remove $name',
-                style: TextStyle(color: context.pasColors.error),
-              ),
-              onTap: () => Navigator.pop(context, 'remove'),
-            ),
           ],
         ),
       ),
@@ -587,7 +618,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
           context,
           title: 'Name this line',
           initial: line.label.text,
-          hint: lineName(index, chooseOne: _chooseOne),
+          hint: lineName(index),
         );
         if (typed == null) return;
         setState(() {

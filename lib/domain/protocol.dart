@@ -24,7 +24,8 @@ class Protocol {
     this.source,
     this.tags = const [],
     this.notes,
-    this.chooseOne = false,
+    this.multiLine = false,
+    this.legacyOptions = false,
     this.favorite = false,
   });
 
@@ -49,9 +50,17 @@ class Protocol {
   /// At least one. A single line shows no "1st line" heading.
   final List<ProtocolLine> lines;
 
-  /// Whether the lines are options to choose between (Option 1, Option 2…)
-  /// rather than tried in order (1st line, 2nd line…), the default.
-  final bool chooseOne;
+  /// Lines tried in order (1st line, 2nd line…), as in Banerji, even
+  /// while it has only one. Two lines or more are always multi-line.
+  final bool multiLine;
+
+  /// Stored by an earlier version as options to choose between ("Choose
+  /// one"). Read, never written: [splitOptions] makes each option its own
+  /// protocol.
+  final bool legacyOptions;
+
+  /// Whether it shows line headings and can take more lines.
+  bool get isMultiLine => multiLine || lines.length > 1;
 
   /// Starred by the user: listed first, under Favorites.
   final bool favorite;
@@ -77,8 +86,8 @@ class Protocol {
   String? lineHeading(int index) {
     final label = lines[index].label;
     if (label != null && label.isNotEmpty) return label;
-    if (lines.length == 1) return null;
-    return lineName(index, chooseOne: chooseOne);
+    if (!isMultiLine) return null;
+    return lineName(index);
   }
 
   Protocol copyWith({
@@ -89,7 +98,7 @@ class Protocol {
     List<String>? tags,
     String? Function()? notes,
     List<ProtocolLine>? lines,
-    bool? chooseOne,
+    bool? multiLine,
     bool? favorite,
     DateTime? updatedAt,
   }) => Protocol(
@@ -101,7 +110,8 @@ class Protocol {
     tags: tags ?? this.tags,
     notes: notes == null ? this.notes : notes(),
     lines: lines ?? this.lines,
-    chooseOne: chooseOne ?? this.chooseOne,
+    multiLine: multiLine ?? this.multiLine,
+    legacyOptions: legacyOptions,
     favorite: favorite ?? this.favorite,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -141,7 +151,7 @@ class Protocol {
     'tags': tags,
     'notes': notes,
     'lines': [for (final line in lines) line.toJson()],
-    if (chooseOne) 'chooseOne': true,
+    if (isMultiLine) 'multiLine': true,
     if (favorite) 'favorite': true,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
@@ -164,7 +174,8 @@ class Protocol {
       tags: _strings(json['tags']),
       notes: _text(json['notes']),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
-      chooseOne: json['chooseOne'] == true,
+      multiLine: json['multiLine'] == true,
+      legacyOptions: json['chooseOne'] == true && lines.length > 1,
       favorite: json['favorite'] == true,
       createdAt: created,
       updatedAt: _date(json['updatedAt']) ?? created,
@@ -699,9 +710,43 @@ bool _sureOf(String typed, String name, Iterable<String> owned) {
   return true;
 }
 
-/// "2nd line", or "Option 2" when the lines are options to choose from.
-String lineName(int index, {required bool chooseOne}) =>
-    chooseOne ? 'Option ${index + 1}' : '${ordinal(index + 1)} line';
+/// "2nd line".
+String lineName(int index) => '${ordinal(index + 1)} line';
+
+/// [protocol] as it is kept now: one stored as options to choose between
+/// (an earlier version's Choose one) becomes one protocol per option, for
+/// the same condition, each with the options' shared details. The first
+/// keeps the id; [newId] names the rest. Any other comes back as it is.
+List<Protocol> splitOptions(Protocol protocol, String Function() newId) =>
+    protocol.legacyOptions ? splitLines(protocol, newId) : [protocol];
+
+/// Each line of [protocol] as a protocol of its own, for the same
+/// condition: for lines written as options ("Option 1:"), not tried in
+/// order. The first keeps the id.
+List<Protocol> splitLines(Protocol protocol, String Function() newId) {
+  if (protocol.lines.length < 2) return [protocol];
+  return [
+    for (final (i, line) in protocol.lines.indexed)
+      Protocol(
+        id: i == 0 ? protocol.id : newId(),
+        conditions: protocol.conditions,
+        // A named option ("Acute") keeps its name.
+        name: line.label ?? protocol.name,
+        alsoCalled: protocol.alsoCalled,
+        source: protocol.source,
+        tags: protocol.tags,
+        notes: [?protocol.notes, ?line.note].join('\n\n').nullIfEmpty,
+        lines: [ProtocolLine(steps: line.steps)],
+        favorite: protocol.favorite,
+        createdAt: protocol.createdAt,
+        updatedAt: protocol.updatedAt,
+      ),
+  ];
+}
+
+extension on String {
+  String? get nullIfEmpty => isEmpty ? null : this;
+}
 
 /// 1st, 2nd, 3rd, 4th… 11th, 12th, 13th, 21st.
 String ordinal(int n) {

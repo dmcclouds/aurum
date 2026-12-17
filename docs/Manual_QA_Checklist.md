@@ -305,8 +305,10 @@ of its own.
       column becomes a line, a protocol with only a 1st Line shows no heading, and Notes fill the
       protocol's Notes. Set other columns to Not used.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
-- [ ] In order / Choose one shows only once a protocol has two lines. Choose one reads Option 1,
-      Option 2 with a count per option; the list says "1 of 3 options on hand", gold when any is.
+- [ ] Multi-line protocol is always in the editor. On with one line: headed 1st line, Add 2nd
+      line below. Off with 2+ lines asks "Keep only the 1st line?"; Cancel keeps them all.
+- [ ] A protocol saved as Choose one by the previous build: after updating, it shows as one
+      protocol per option under its condition, also on the other device once synced.
 - [ ] Import a file, then import it again unchanged: every row shows "Already in your …", unticked.
       Change one cell and import again: that row shows "Adds to your …", ticked; Import puts it
       beside the old one. The eye opens a readable preview with yours below it.

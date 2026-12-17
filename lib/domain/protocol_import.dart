@@ -333,6 +333,17 @@ class ProtocolImportPreview {
     required this.skippedEmpty,
   });
 
+  /// The same, with [list] in place of its protocols.
+  ProtocolImportPreview withProtocols(List<Protocol> list) =>
+      ProtocolImportPreview(
+        protocols: list,
+        names: names,
+        potenciesToConfirm: potenciesToConfirm,
+        numbersOnly: numbersOnly,
+        rowsAsText: rowsAsText,
+        skippedEmpty: skippedEmpty,
+      );
+
   final List<Protocol> protocols;
 
   /// Remedy names Aurum is not sure of, each once.

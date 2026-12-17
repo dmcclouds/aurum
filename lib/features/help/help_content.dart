@@ -213,17 +213,16 @@ const helpSections = <HelpSection>[
     'Source says where a protocol came from (Banerji, a book, My notes) '
         'and tells protocols for one condition apart; it suggests the ones '
         'you have used. A spreadsheet’s Source column fills it in.',
-    'A protocol is one line of steps. Add another line for a 1st, 2nd and '
-        '3rd line to try in order; then each line has its own notes too. '
-        'On the protocol, the lines show one at a time: tap 2nd line to see '
-        'it. A line’s ⋯ renames it in your own words (Acute), moves it, or '
-        'removes it.',
-    'Several protocols to choose from rather than try in order? With two '
-        'lines or more, choose Choose one: they become Option 1, Option 2, '
-        'each showing whether you have everything for it. Or keep each as '
-        'its own protocol: ⋯ › Add another starts one for the same '
-        'condition, and the list groups them. Each protocol lists the '
-        'others for its condition under Also for.',
+    'A protocol is one set of steps. For lines tried in order, e.g. Banerji, '
+        'turn on Multi-line protocol: the 1st line is headed, and Add 2nd '
+        'line adds the next, each with its own notes. On the protocol, the '
+        'lines show one at a time: tap 2nd line to see it. A line’s ⋯ '
+        'renames it in your own words (Acute), moves it, or removes it. '
+        'Turning Multi-line off keeps only the 1st line, after asking.',
+    'Several to choose from for one condition? Make each its own protocol: ⋯ › '
+        'Add another starts one for the same condition, and the list groups '
+        'them. Each protocol lists the others for its condition under Also '
+        'for.',
     'Everything is editable in Edit. Tap a remedy there to change the '
         'remedy (search every remedy), change its potency, or remove it.',
     'Tap the star on a protocol to keep it under Favorites, at the top '
@@ -269,8 +268,7 @@ const helpSections = <HelpSection>[
     'Tap a remedy you have to open it. Tap one you do not have to put it on '
         'To Buy or add it to your inventory. ⋯ › Add missing to To Buy… '
         'lets you tick several at once.',
-    'For options (Choose one), each says whether you have all of it. '
-        'Nothing is ever called missing: a protocol may list a remedy only '
+    'Nothing is ever called missing: a protocol may list a remedy only '
         'in case.',
     'To import, tap + on the Protocols tab, choose Import and pick a '
         'spreadsheet: Excel (.xlsx) or CSV. Aurum matches the columns (Change them on '
@@ -284,8 +282,9 @@ const helpSections = <HelpSection>[
     'No spreadsheet? Choose Paste text instead and paste from Notes, an '
         'email or a document. Leave a blank line between protocols. Each '
         'starts with what it is for, and a name after a dash if you like '
-        '(Fever – Banerji). Lines starting 1st line, 2nd line or Option 1, '
-        'Option 2 start each line; Notes: starts the notes.',
+        '(Fever – Banerji). Lines starting 1st line, 2nd line start each '
+        'line; Option 1, Option 2 make each option its own protocol. Notes: '
+        'starts the notes.',
     'Importing only ever adds. A protocol for a condition you already '
         'have shows Adds to your Fever and goes beside yours, never in '
         'place of one; untick it if you did not mean to. One that is word '

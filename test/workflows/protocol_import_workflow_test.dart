@@ -248,26 +248,23 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets(
-    'a file of options: Choose one, asked only when there are lines',
-    (tester) async {
-      final app = await launchWithProtocols(tester);
-      await _open(
-        tester,
-        'Condition,1st Line,2nd Line\nFever,Belladonna 30C,Aconite 30C\n',
-      );
-      await tapAndSettle(tester, find.text('Choose one'));
-      await tapAndSettle(
-        tester,
-        find.byKey(const ValueKey('import-protocols-go')),
-      );
-      final fever = (await app.repo.protocols()).single;
-      expect(fever.chooseOne, isTrue);
-      expect(fever.lineHeading(0), 'Option 1');
-      await app.close(tester);
-    },
-    variant: ios,
-  );
+  testWidgets('a file with lines: one multi-line protocol, tried in order; no '
+      'choice to make', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await _open(
+      tester,
+      'Condition,1st Line,2nd Line\nFever,Belladonna 30C,Aconite 30C\n',
+    );
+    expect(find.text('Choose one'), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    final fever = (await app.repo.protocols()).single;
+    expect(fever.isMultiLine, isTrue);
+    expect(fever.lineHeading(1), '2nd line');
+    await app.close(tester);
+  }, variant: ios);
 
   testWidgets('importing again: word-for-word copies are left unticked; a '
       'changed one adds to your Fever beside the old one, never replacing '
@@ -338,9 +335,10 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('paste text: blocks become protocols, Option lines become '
-      'options, and nothing needs a file', (tester) async {
-    final app = await launchWithProtocols(tester);
+  testWidgets('paste text: blocks become protocols, each Option line a '
+      'protocol of its own, and nothing needs a file', (tester) async {
+    // Three protocols: past the free two.
+    final app = await launchWithProtocols(tester, pro: true);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(
       tester,
@@ -355,16 +353,23 @@ void main() {
       'Bruises: Arnica 200C 1D',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('paste-next')));
-    expect(sectionHeading('2 of 2 protocols'), findsOneWidget);
+    // Options: each its own protocol for Cough.
+    expect(sectionHeading('3 of 3 protocols'), findsOneWidget);
     expect(find.byKey(const ValueKey('columns-summary')), findsNothing);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('import-protocols-go')),
     );
-    final cough = await _byCondition(app, 'Cough');
-    expect(cough.name, 'Dr Lee');
-    expect(cough.chooseOne, isTrue);
-    expect(cough.lineHeading(1), 'Option 2');
+    final coughs = [
+      for (final p in await app.repo.protocols())
+        if (p.condition == 'Cough') p,
+    ];
+    expect(coughs.map((p) => p.name).toSet(), {'Dr Lee'});
+    expect(coughs.map((p) => p.remedies.single.label).toSet(), {
+      'Bryonia alba 30C',
+      'Drosera rotundifolia 30C',
+    });
+    expect(coughs.every((p) => !p.isMultiLine), isTrue);
     final bruises = await _byCondition(app, 'Bruises');
     expect(bruises.lines.single.steps.single.text, 'Arnica 200C 1D');
     await app.close(tester);

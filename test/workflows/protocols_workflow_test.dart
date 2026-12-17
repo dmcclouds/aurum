@@ -152,6 +152,7 @@ void main() {
       fieldIn(const ValueKey('frequency-0-0')),
       'Every 15 minutes for 4 doses, then hourly as it eases',
     );
+    await tapAndSettle(tester, find.byKey(const ValueKey('multi-line')));
     await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
     expect(find.text('1st line'), findsOneWidget);
     expect(find.text('2nd line'), findsOneWidget);

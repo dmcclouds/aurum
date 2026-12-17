@@ -280,44 +280,6 @@ class RemedyRow extends ConsumerWidget {
   }
 }
 
-/// A protocol's state in its row: how many of its remedies you have.
-class CheckPill extends StatelessWidget {
-  const CheckPill({required this.check, super.key});
-
-  final ProtocolCheck check;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    final aurum = context.aurum;
-    final all = check.highlighted;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: all ? aurum.heldTint : colors.systemTint,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (all) ...[
-            Icon(Icons.check, size: 14, color: colors.evidenceText),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            check.summary,
-            maxLines: 1,
-            style: PasTypography.caption.copyWith(
-              color: colors.evidenceText,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Asks for [remedy]'s potency, for a protocol that meant another scale
 /// ("200" read as 200C, meant as 200X). Null when cancelled or unreadable.
 Future<StepRemedy?> askPotency(BuildContext context, StepRemedy remedy) async {

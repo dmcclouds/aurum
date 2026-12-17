@@ -52,7 +52,9 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   var _numbers = NumbersAs.c;
 
   /// Whether the file's lines are options to choose between.
-  var _chooseOne = false;
+  /// Pasted text wrote its lines as options ("Option 1:"): each becomes a
+  /// protocol of its own.
+  var _options = false;
   ProtocolImportPreview? _preview;
 
   /// The preview's protocols matched with the user's for the same
@@ -91,6 +93,12 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   /// Protocols someone sent: matched with the user's, then the preview.
   Future<void> _readShared(List<Protocol> shared) async {
     final kept = await ref.read(repositoryProvider).protocols();
+    // From an earlier version, options to choose between: one each.
+    var n = 0;
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    shared = [
+      for (final p in shared) ...splitOptions(p, () => 'shared-$stamp-${n++}'),
+    ];
     final matches = matchExisting(shared, kept);
     if (!mounted) return;
     setState(() {
@@ -124,7 +132,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       _fileName = null;
       _table = sheet.table;
       _columns = sheet.columns;
-      _chooseOne = sheet.options;
+      _options = sheet.options;
       _preview = null;
     });
     await _read();
@@ -173,7 +181,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     final remembered = _decodeChoices(await repo.setting(nameChoicesKey));
     var n = 0;
     final stamp = DateTime.now().microsecondsSinceEpoch;
-    final preview = readProtocols(
+    final read = readProtocols(
       table,
       columns: _columns,
       newId: () => 'import-$stamp-${n++}',
@@ -186,6 +194,13 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
       owned: ref.read(ownNamesProvider),
       separateRows: _pasted,
     );
+    // Written as options: each its own protocol for the same condition.
+    final preview = _options
+        ? read.withProtocols([
+            for (final p in read.protocols)
+              ...splitLines(p, () => 'import-$stamp-${n++}'),
+          ])
+        : read;
     // Names the user settled before are settled the same way again.
     final unsure = {
       for (final p in preview.protocols)
@@ -245,10 +260,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   }
 
   Future<void> _import() async {
-    final protocols = [
-      for (final p in applyNameChoices(_chosen, _choices))
-        _chooseOne && p.lines.length > 1 ? p.copyWith(chooseOne: true) : p,
-    ];
+    final protocols = [for (final p in applyNameChoices(_chosen, _choices)) p];
     if (protocols.isEmpty) return;
     setState(() => _busy = true);
     try {
@@ -748,37 +760,6 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              if (!_fromShare &&
-                  preview.protocols.any((p) => p.lines.length > 1)) ...[
-                const SectionLabel('Lines'),
-                CardList(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(PasSpacing.comfortable),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: SegmentedButton<bool>(
-                          key: const ValueKey('import-lines-mode'),
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(
-                              value: false,
-                              label: Text('In order'),
-                            ),
-                            ButtonSegment(
-                              value: true,
-                              label: Text('Choose one'),
-                            ),
-                          ],
-                          selected: {_chooseOne},
-                          onSelectionChanged: (value) =>
-                              setState(() => _chooseOne = value.single),
-                        ),
                       ),
                     ),
                   ],

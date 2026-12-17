@@ -36,11 +36,11 @@ void main() {
     expect(again.first.heading, 'Fever');
   });
 
-  test('case and spacing, tags, In order or Choose one, and how names were '
+  test('case and spacing, tags, Multi-line, and how names were '
       'settled do not make it different', () {
     final kept = _read(
       file,
-    ).map((p) => p.copyWith(tags: const ['kids'], chooseOne: true));
+    ).map((p) => p.copyWith(tags: const ['kids'], multiLine: true));
     final again = matchExisting(
       _read(file.replaceFirst('Fever', 'fever ').replaceFirst('30C', '30c')),
       kept.toList(),

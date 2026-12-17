@@ -84,7 +84,7 @@ bool _shareCondition(Protocol a, Protocol b) {
 }
 
 /// What a protocol says, ignoring case and spacing, and ignoring what only
-/// the user adds in Aurum (tags, favorites, In order or Choose one) and how
+/// the user adds in Aurum (tags, favorites, Multi-line) and how
 /// a written name was settled. Notes and other names count when [notes]
 /// and [alsoCalled] are true: a file without them says nothing about the
 /// user's own.
@@ -102,11 +102,13 @@ String contentKey(Protocol p, {bool notes = true, bool alsoCalled = true}) => [
         step.asWritten
             ? _norm(step.note ?? '')
             : [
-                for (final r in step.remedies) _norm(r.written),
+                for (final r in step.remedies)
+                  '${_norm(r.written)}@${_norm(r.frequency ?? '')}',
                 step.taken.name,
                 _norm(step.frequency ?? ''),
                 _norm(step.dose ?? ''),
                 _norm(step.onlyIf ?? ''),
+                _norm(step.after ?? ''),
                 _norm(step.note ?? ''),
               ].join('~'),
     ].join(';'),

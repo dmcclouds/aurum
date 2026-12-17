@@ -465,8 +465,7 @@ String favoriteTitle(Protocol p) =>
 String protocolShape(Protocol p) {
   final remedies = p.remedies.length;
   final parts = [
-    if (p.lines.length > 1)
-      '${p.lines.length} ${p.chooseOne ? 'options' : 'lines'}',
+    if (p.lines.length > 1) '${p.lines.length} lines',
     '$remedies ${remedies == 1 ? 'remedy' : 'remedies'}',
   ];
   return parts.join(' · ');

@@ -49,11 +49,11 @@ void main() {
     );
     expect(find.text('Rhus toxicodendron 30C'), findsOneWidget);
 
-    // One line has no name and no ⋯; a second line brings both.
+    // One line has no name and no ⋯; Multi-line brings both.
     expect(find.byKey(const ValueKey('line-menu-0')), findsNothing);
-    await reveal(tester, find.byKey(const ValueKey('add-line')));
     // One line: no notes of its own (the protocol's Notes cover it).
     expect(find.byKey(const ValueKey('add-instructions-0')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('multi-line')));
     await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
     expect(find.text('1st line'), findsOneWidget);
 
@@ -272,30 +272,34 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Choose one: options instead of lines, each with its own count; '
-      'Add another starts one for the same condition', (tester) async {
+  testWidgets('Multi-line: off by default; on, even with one line, it is '
+      'headed 1st line and offers the next; Add another starts one for the '
+      'same condition', (tester) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [
         protocol('f', 'Fever', [
           ['Belladonna 30C'],
-          ['Aconite 30C'],
         ]),
       ],
     );
-    await app.repo.saveProduct(testProduct('b', 'Belladonna', potency: '30C'));
     await _edit(tester, 'f');
-    expect(find.text('In order'), findsOneWidget, reason: 'the default');
-    await tapAndSettle(tester, find.text('Choose one'));
-    expect(find.text('Option 1'), findsOneWidget);
-    await reveal(tester, find.byKey(const ValueKey('add-line')));
-    expect(find.text('Add another option'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
-    expect((await app.repo.protocol('f'))!.chooseOne, isTrue);
+    expect(find.text('Multi-line protocol'), findsOneWidget);
+    expect(find.text('Lines tried in order, e.g. Banerji.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-line')), findsNothing);
+    expect(find.text('1st line'), findsNothing);
 
-    expect(find.textContaining('Option 2'), findsOneWidget);
-    expect(find.byKey(const ValueKey('option-pill-0')), findsOneWidget);
-    expect(find.text('All 1 on hand'), findsOneWidget, reason: 'option 1');
+    await tapAndSettle(tester, find.byKey(const ValueKey('multi-line')));
+    expect(find.text('1st line'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('add-line')));
+    expect(find.text('Add 2nd line'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final saved = (await app.repo.protocol('f'))!;
+    expect(saved.isMultiLine, isTrue);
+    expect(saved.lines, hasLength(1));
+    // Shown as a line of its own, with no tabs for one line.
+    expect(find.text('1st line'), findsOneWidget);
+    expect(find.text('Tried in order: the next if no change.'), findsNothing);
 
     // Add another for Fever: For is filled in.
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
@@ -311,21 +315,45 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('a single line needs no choice: the switch shows only with two', (
-    tester,
-  ) async {
+  testWidgets('Multi-line off with three lines asks first: Cancel keeps '
+      'them; Remove keeps the 1st line only', (tester) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [
         protocol('f', 'Fever', [
-          ['Belladonna 30C'],
+          ['Belladonna 200C'],
+          ['Bryonia 30C'],
+          ['Gelsemium 30C'],
         ]),
       ],
     );
     await _edit(tester, 'f');
-    expect(find.byKey(const ValueKey('lines-mode')), findsNothing);
-    await reveal(tester, find.byKey(const ValueKey('add-line')));
-    expect(find.text('Add another line or option'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const ValueKey('multi-line')))
+          .value,
+      isTrue,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('multi-line')));
+    expect(find.text('Keep only the 1st line?'), findsOneWidget);
+    expect(
+      find.text('The 2nd and 3rd lines will be removed from this protocol.'),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('Cancel').last);
+    // Further down the editor: all three lines are still there.
+    await reveal(tester, find.text('3rd line'));
+    expect(find.text('3rd line'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('multi-line')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('multi-line')));
+    await tapAndSettle(tester, find.text('Remove 2 lines'));
+    expect(find.text('2nd line'), findsNothing);
+    expect(find.text('1st line'), findsNothing, reason: 'off: no heading');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final saved = (await app.repo.protocol('f'))!;
+    expect(saved.isMultiLine, isFalse);
+    expect(saved.remedies.single.label, 'Belladonna 200C');
     await app.close(tester);
   }, variant: ios);
 }

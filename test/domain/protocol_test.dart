@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:aurum/application/inventory_service.dart';
 import 'package:aurum/application/protocol_service.dart';
 import 'package:aurum/application/sync_engine.dart';
@@ -469,6 +471,43 @@ void main() {
       },
     );
 
+    test('stored Choose one protocols are split on start, past the free '
+        'limit, once; the rest are left alone', () async {
+      final (repo, db) = memoryRepository(TestClock());
+      addTearDown(db.close);
+      final service = ProtocolService(repo, unlocked: () => false);
+      final two = fever(
+        id: 'opts',
+        lines: [
+          ProtocolLine(
+            steps: [
+              ProtocolStep(remedies: [StepRemedy.read('Belladonna 30C')]),
+            ],
+          ),
+          ProtocolLine(
+            steps: [
+              ProtocolStep(remedies: [StepRemedy.read('Aconite 30C')]),
+            ],
+          ),
+        ],
+      );
+      // As synced from a device on an earlier version.
+      await repo.applyRemote(
+        type: RecordType.protocol,
+        id: 'opts',
+        payload: jsonEncode(two.toJson()..['chooseOne'] = true),
+        updatedAt: two.updatedAt,
+        changeTag: 't',
+      );
+      await repo.saveProtocol(fever(id: 'plain'));
+      expect(await service.splitStoredOptions(), 1);
+      final all = await repo.protocols();
+      expect(all, hasLength(3));
+      expect(all.where((p) => p.legacyOptions), isEmpty);
+      expect((await repo.protocol('opts'))!.lines, hasLength(1));
+      expect(await service.splitStoredOptions(), 0, reason: 'once');
+    });
+
     test('adding several is all or none, or as many as fit', () async {
       final (repo, db) = memoryRepository(TestClock());
       addTearDown(db.close);
@@ -557,14 +596,36 @@ void main() {
     });
   });
 
-  test('choose one: each option counted alone; stored, and read by default '
-      'as in order', () {
-    final p = fever(
+  test('Multi-line: headed 1st line even with one line, stored only when '
+      'on; two lines or more always are; one line off has no heading', () {
+    final one = fever(
       lines: [
         ProtocolLine(
           steps: [
             ProtocolStep(remedies: [StepRemedy.read('Belladonna 30C')]),
           ],
+        ),
+      ],
+    );
+    expect(one.isMultiLine, isFalse);
+    expect(one.lineHeading(0), isNull);
+    expect(one.toJson().containsKey('multiLine'), isFalse);
+    final on = one.copyWith(multiLine: true);
+    expect(on.lineHeading(0), '1st line');
+    expect(Protocol.fromJson(on.toJson()).isMultiLine, isTrue);
+    final two = one.copyWith(lines: [...one.lines, ...one.lines]);
+    expect(two.isMultiLine, isTrue);
+    expect(two.lineHeading(1), '2nd line');
+  });
+
+  test('stored by an earlier version as Choose one: split into one protocol '
+      'per option, each with the shared details and its own line notes', () {
+    final json = fever(
+      lines: [
+        const ProtocolLine(
+          label: 'Acute',
+          note: 'Every hour',
+          steps: [ProtocolStep(remedies: [])],
         ),
         ProtocolLine(
           steps: [
@@ -572,18 +633,21 @@ void main() {
           ],
         ),
       ],
-    ).copyWith(chooseOne: true);
-    expect(p.lineHeading(1), 'Option 2');
-    final check = checkProtocol(p, [
-      testProduct('b', 'Belladonna', potency: '30C'),
-    ]);
-    expect(check.optionsOnHand, 1);
-    expect(check.summary, '1 of 2 options on hand');
-    expect(check.highlighted, isTrue, reason: 'one option is enough');
-    expect(Protocol.fromJson(p.toJson()).chooseOne, isTrue);
+    ).copyWith(notes: () => 'Shared').toJson()..['chooseOne'] = true;
+    final stored = Protocol.fromJson(json);
+    expect(stored.legacyOptions, isTrue);
+    expect(stored.lineHeading(1), '2nd line', reason: 'until split');
+    var n = 0;
+    final split = splitOptions(stored, () => 'x${n++}');
+    expect(split.map((p) => p.id), [stored.id, 'x0']);
+    expect(split.first.name, 'Acute');
+    expect(split.first.notes, 'Shared\n\nEvery hour');
+    expect(split.last.notes, 'Shared');
+    expect(split.last.remedies.single.label, 'Aconitum napellus 30C');
+    // One line, or not options: as it is.
     expect(
-      Protocol.fromJson(p.toJson()..remove('chooseOne')).chooseOne,
-      isFalse,
+      splitOptions(Protocol.fromJson(json..remove('chooseOne')), () => ''),
+      hasLength(1),
     );
   });
 }
