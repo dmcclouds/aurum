@@ -88,7 +88,9 @@ const helpSections = <HelpSection>[
         'list.',
     'When it arrives, tap Received: choose how many and where they go. It '
         'starts where the last one was, and the product comes off the list.',
-    'Swipe left to take something off the list. Share list sends it as text.',
+    'Swipe left for Note or Remove. A note (for eczema, 2nd line) shows '
+        'under the name and goes once it is received or removed. Share list '
+        'sends it as text, notes too.',
   ]),
   HelpSection('Locations and cases', [
     'Locations are set up only on the Locations tab, as an outline: tap + '

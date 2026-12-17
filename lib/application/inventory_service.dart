@@ -117,6 +117,16 @@ class InventoryService {
 
   Future<void> removeToBuy(String id) => _repo.deleteToBuy(id);
 
+  /// A note on something on To Buy, or none; it goes when the entry does.
+  Future<void> setToBuyNote(Product product, String? note) =>
+      _repo.saveProducts([
+        product.copyWith(toBuyNote: () => note, updatedAt: _repo.now()),
+      ]);
+
+  /// The same for a remedy not kept yet.
+  Future<void> setToBuyItemNote(ToBuyItem item, String? note) =>
+      _repo.saveToBuy(item.withNote(note, _repo.now().toUtc()));
+
   Future<void> setReorder(Iterable<Product> products, ReorderState state) =>
       _repo.saveProducts(
         products.map((p) => p.copyWith(reorder: state, updatedAt: _repo.now())),

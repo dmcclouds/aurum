@@ -180,6 +180,7 @@ class Product {
     this.notes,
     this.tags = const [],
     this.reorder = ReorderState.none,
+    this.toBuyNote,
   });
 
   final String id;
@@ -213,6 +214,11 @@ class Product {
   final String? notes;
   final List<String> tags;
   final ReorderState reorder;
+
+  /// A short note while it is on To Buy ("for eczema, 2nd line"). It goes
+  /// when the product leaves the list: [copyWith] drops it then. An older
+  /// version drops it on saving.
+  final String? toBuyNote;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -280,6 +286,7 @@ class Product {
     String? Function()? notes,
     List<String>? tags,
     ReorderState? reorder,
+    String? Function()? toBuyNote,
     String? id,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -302,6 +309,10 @@ class Product {
       notes: notes == null ? this.notes : notes(),
       tags: tags ?? this.tags,
       reorder: reorder ?? this.reorder,
+      // Only while on To Buy.
+      toBuyNote: (reorder ?? this.reorder) == ReorderState.needed
+          ? (toBuyNote == null ? this.toBuyNote : toBuyNote())
+          : null,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -327,6 +338,7 @@ class Product {
     'notes': notes,
     'tags': tags,
     'reorder': reorder.name,
+    if (toBuyNote != null) 'toBuyNote': toBuyNote,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
@@ -380,6 +392,14 @@ class Product {
     reorder: json['reorder'] == 'ordered'
         ? ReorderState.needed
         : _enumByName(ReorderState.values, json['reorder'], ReorderState.none),
+    // Only while on To Buy.
+    toBuyNote: switch (json['toBuyNote']) {
+      final String note
+          when note.trim().isNotEmpty &&
+              (json['reorder'] == 'needed' || json['reorder'] == 'ordered') =>
+        note.trim(),
+      _ => null,
+    },
     createdAt: DateTime.parse(json['createdAt']! as String),
     updatedAt: DateTime.parse(json['updatedAt']! as String),
   );

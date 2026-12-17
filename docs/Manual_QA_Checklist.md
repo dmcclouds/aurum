@@ -187,6 +187,11 @@ of its own.
 - [ ] A remedy page lists the combinations it is in, under Also in.
 - [ ] Korsakovian potencies show as CK (Joette Calabrese kit: 200CK).
 
+## To Buy notes
+
+- [ ] Swipe a To Buy row left: Note (grey) and Remove (red). A note shows under the name and syncs to
+      the other device; Received or Remove clears it; Undo brings it back; Share list includes it.
+
 ## Colour and layout (light and dark)
 
 - [ ] Potency chips are all one neutral colour and read clearly in light and dark mode. The out dot

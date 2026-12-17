@@ -15,11 +15,25 @@ class ToBuyItem {
     required this.createdAt,
     required this.updatedAt,
     this.potency,
+    this.note,
   });
 
   final String id;
   final String name;
   final Potency? potency;
+
+  /// A short note ("for eczema, 2nd line"); it goes with the entry when it
+  /// is received or removed. An older version drops it on saving.
+  final String? note;
+
+  ToBuyItem withNote(String? value, DateTime now) => ToBuyItem(
+    id: id,
+    name: name,
+    potency: potency,
+    note: value,
+    createdAt: createdAt,
+    updatedAt: now,
+  );
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -40,6 +54,7 @@ class ToBuyItem {
     'id': id,
     'name': name,
     'potency': potency?.label,
+    if (note != null) 'note': note,
     'createdAt': createdAt.toUtc().toIso8601String(),
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
@@ -53,6 +68,10 @@ class ToBuyItem {
       name: json['name']! as String,
       potency: switch (json['potency']) {
         final String label => Potency.tryParse(label),
+        _ => null,
+      },
+      note: switch (json['note']) {
+        final String note when note.trim().isNotEmpty => note.trim(),
         _ => null,
       },
       createdAt: created,

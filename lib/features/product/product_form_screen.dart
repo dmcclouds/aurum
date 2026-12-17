@@ -453,6 +453,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       notes: text(_notes),
       tags: _tags,
       reorder: original?.reorder ?? ReorderState.none,
+      toBuyNote: original?.toBuyNote,
       createdAt: original?.createdAt ?? now,
       updatedAt: now,
     );

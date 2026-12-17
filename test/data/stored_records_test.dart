@@ -1,5 +1,7 @@
+import 'package:aurum/domain/inventory_rules.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/domain/to_buy_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -87,6 +89,39 @@ void main() {
     for (final product in products) {
       expect(Product.fromJson(product.toJson()), product);
     }
+  });
+
+  test('a To Buy note is written only while on To Buy, goes when the '
+      'product leaves the list, and leaves older records unchanged', () {
+    final older = Product.fromJson(_olderRecords[3]);
+    expect(older.toBuyNote, isNull);
+    expect(older.toJson().containsKey('toBuyNote'), isFalse);
+
+    final noted = older.copyWith(toBuyNote: () => 'For eczema');
+    expect(Product.fromJson(noted.toJson()).toBuyNote, 'For eczema');
+    expect(shoppingListText([noted]), contains('(For eczema)'));
+    // Off the list, by Remove or Received: the note goes.
+    expect(noted.copyWith(reorder: ReorderState.none).toBuyNote, isNull);
+    expect(
+      received(noted, now: DateTime.utc(2027), locationId: null).toBuyNote,
+      isNull,
+    );
+    // A note stored beside a product not on the list is not read.
+    expect(
+      Product.fromJson({...noted.toJson(), 'reorder': 'none'}).toBuyNote,
+      isNull,
+    );
+
+    final item = ToBuyItem(
+      id: 't',
+      name: 'Hypericum perforatum',
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    expect(item.toJson().containsKey('note'), isFalse);
+    final withNote = item.withNote('For the kit', DateTime.utc(2027));
+    expect(ToBuyItem.fromJson(withNote.toJson()).note, 'For the kit');
+    expect(shoppingListText(const [], [withNote]), contains('(For the kit)'));
   });
 
   test('a potency the new version writes reads in the way the older one '

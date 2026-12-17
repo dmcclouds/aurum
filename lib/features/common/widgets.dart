@@ -346,6 +346,7 @@ Future<String?> askText(
   String action = 'Save',
   String? hint,
   TextInputType? keyboardType,
+  bool allowEmpty = false,
 }) async {
   final result = await showDialog<String>(
     context: context,
@@ -358,6 +359,8 @@ Future<String?> askText(
     ),
   );
   final trimmed = result?.trim();
+  // With [allowEmpty], saving it empty returns '' (clear), not null.
+  if (allowEmpty && trimmed != null) return trimmed;
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
@@ -603,6 +606,9 @@ class SwipeAction extends StatefulWidget {
     this.destructive = true,
     this.enabled = true,
     this.actionKey,
+    this.extraLabel,
+    this.onExtra,
+    this.extraKey,
     super.key,
   });
 
@@ -612,6 +618,11 @@ class SwipeAction extends StatefulWidget {
   final bool destructive;
   final bool enabled;
   final Key? actionKey;
+
+  /// A second, grey action before the main one ("Note"), when given.
+  final String? extraLabel;
+  final VoidCallback? onExtra;
+  final Key? extraKey;
 
   @override
   State<SwipeAction> createState() => _SwipeActionState();
@@ -647,10 +658,36 @@ class _SwipeActionState extends State<SwipeAction>
     final background = widget.destructive
         ? colors.destructiveAction
         : colors.primaryAction;
+    final extra = widget.extraLabel != null && widget.onExtra != null;
+    final width = extra ? _width * 2 : _width;
+    Widget button(String label, Color fill, Key? key, VoidCallback onTap) =>
+        Expanded(
+          child: Material(
+            color: fill,
+            child: InkWell(
+              key: key,
+              onTap: () {
+                _open.value = 0;
+                onTap();
+              },
+              child: Center(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  style: PasTypography.bodyStandard.copyWith(
+                    color: labelOn(fill),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onHorizontalDragUpdate: (details) =>
-          _open.value -= (details.primaryDelta ?? 0) / _width,
+          _open.value -= (details.primaryDelta ?? 0) / width,
       onHorizontalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0;
         final opening =
@@ -667,33 +704,30 @@ class _SwipeActionState extends State<SwipeAction>
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: SizedBox(
-                      width: _width * _open.value,
-                      child: Material(
-                        color: background,
-                        child: InkWell(
-                          key: widget.actionKey,
-                          onTap: () {
-                            _open.value = 0;
-                            widget.onAction();
-                          },
-                          child: Center(
-                            child: Text(
-                              widget.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.clip,
-                              style: PasTypography.bodyStandard.copyWith(
-                                color: labelOn(background),
-                                fontWeight: FontWeight.w600,
-                              ),
+                      width: width * _open.value,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (extra)
+                            button(
+                              widget.extraLabel!,
+                              colors.secondaryAction,
+                              widget.extraKey,
+                              widget.onExtra!,
                             ),
+                          button(
+                            widget.label,
+                            background,
+                            widget.actionKey,
+                            widget.onAction,
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               Transform.translate(
-                offset: Offset(-_width * _open.value, 0),
+                offset: Offset(-width * _open.value, 0),
                 child: _open.value > 0
                     // While open, a tap on the row closes it rather than
                     // opening the product.

@@ -364,7 +364,9 @@ String shoppingListText(
         ?product.form,
         ?product.sizeLabel,
       ].join(', ');
-      return '• ${product.title}${detail.isEmpty ? '' : ' — $detail'}';
+      final note = product.toBuyNote == null ? '' : ' (${product.toBuyNote})';
+      return '• ${product.title}${detail.isEmpty ? '' : ' — $detail'}$note';
     }(),
-  for (final item in items) '• ${item.label}',
+  for (final item in items)
+    '• ${item.label}${item.note == null ? '' : ' (${item.note})'}',
 ].join('\n');

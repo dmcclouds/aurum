@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
@@ -89,6 +90,13 @@ class _ListItem extends ConsumerWidget {
       actionKey: ValueKey('swipe-off-list-${product.id}'),
       label: 'Remove',
       enabled: !viewOnly,
+      extraLabel: 'Note',
+      extraKey: ValueKey('swipe-note-${product.id}'),
+      onExtra: () async {
+        final note = await _askNote(context, product.title, product.toBuyNote);
+        if (note == null) return;
+        await service.setToBuyNote(product, note.isEmpty ? null : note);
+      },
       onAction: () async {
         await service.setReorder([product], ReorderState.none);
         if (context.mounted) {
@@ -122,6 +130,7 @@ class _ListItem extends ConsumerWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (product.toBuyNote case final note?) _NoteLine(note),
                     if (product.detailLine.isNotEmpty || product.isOut)
                       Text(
                         [
@@ -167,6 +176,13 @@ class _WantedItem extends ConsumerWidget {
       actionKey: ValueKey('swipe-off-list-${item.id}'),
       label: 'Remove',
       enabled: !viewOnly,
+      extraLabel: 'Note',
+      extraKey: ValueKey('swipe-note-${item.id}'),
+      onExtra: () async {
+        final note = await _askNote(context, item.label, item.note);
+        if (note == null) return;
+        await service.setToBuyItemNote(item, note.isEmpty ? null : note);
+      },
       onAction: () async {
         await service.removeToBuy(item.id);
         if (context.mounted) {
@@ -197,6 +213,7 @@ class _WantedItem extends ConsumerWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (item.note case final note?) _NoteLine(note),
                   Text(
                     'Not in your inventory yet',
                     style: PasTypography.bodySmall.copyWith(
@@ -226,4 +243,46 @@ class _WantedItem extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Asks for a To Buy note; empty clears it. Null when cancelled.
+Future<String?> _askNote(BuildContext context, String label, String? now) =>
+    askText(
+      context,
+      title: 'Note for $label',
+      initial: now ?? '',
+      hint: 'e.g. for eczema, 2nd line',
+      action: 'Save',
+      allowEmpty: true,
+    );
+
+/// A To Buy note, under the name. It goes when the entry does.
+class _NoteLine extends StatelessWidget {
+  const _NoteLine(this.note);
+
+  final String note;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 1),
+    child: Row(
+      children: [
+        Icon(
+          Icons.sticky_note_2_outlined,
+          size: 14,
+          color: context.aurum.toBuy,
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            note,
+            style: PasTypography.bodySmall.copyWith(
+              color: context.aurum.toBuy,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

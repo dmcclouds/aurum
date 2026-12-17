@@ -44,6 +44,8 @@ void main() {
         for (final background in [
           tokens.destructiveAction,
           tokens.primaryAction,
+          // Note, beside Remove on To Buy.
+          tokens.secondaryAction,
         ]) {
           expect(
             contrast(labelOn(background), background),

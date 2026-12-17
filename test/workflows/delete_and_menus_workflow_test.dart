@@ -56,6 +56,58 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('To Buy: a swipe offers Note; the note shows under the name, '
+      'and goes when the entry leaves the list', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana').copyWith(reorder: ReorderState.needed),
+    ]);
+    await app.services.inventory.addToBuy('Hypericum perforatum', null);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
+
+    await _swipeLeft(tester, find.text('Arnica montana'));
+    expect(find.text('Note'), findsOneWidget);
+    expect(find.text('Remove'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('swipe-note-a')));
+    await tester.enterText(
+      find.byType(EditableText).last,
+      'For eczema, 2nd line',
+    );
+    await tapAndSettle(tester, find.text('Save').last);
+    expect(find.text('For eczema, 2nd line'), findsOneWidget);
+    expect(
+      (await app.repo.products()).single.toBuyNote,
+      'For eczema, 2nd line',
+    );
+
+    // A remedy not kept yet takes one too.
+    final item = (await app.repo.toBuyItems()).single;
+    await _swipeLeft(tester, find.text('Hypericum perforatum'));
+    await tapAndSettle(tester, find.byKey(ValueKey('swipe-note-${item.id}')));
+    await tester.enterText(find.byType(EditableText).last, 'For the kit');
+    await tapAndSettle(tester, find.text('Save').last);
+    expect((await app.repo.toBuyItems()).single.note, 'For the kit');
+
+    // Removed: the note goes with it; Undo brings both back.
+    await _swipeLeft(tester, find.text('Arnica montana'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('swipe-off-list-a')));
+    var product = (await app.repo.products()).single;
+    expect(product.reorder, ReorderState.none);
+    expect(product.toBuyNote, isNull);
+    await tapAndSettle(tester, find.text('Undo'));
+    product = (await app.repo.products()).single;
+    expect(product.toBuyNote, 'For eczema, 2nd line');
+
+    // Saved empty, it clears.
+    await _swipeLeft(tester, find.text('Arnica montana'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('swipe-note-a')));
+    await tester.enterText(find.byType(EditableText).last, '');
+    await tapAndSettle(tester, find.text('Save').last);
+    expect((await app.repo.products()).single.toBuyNote, isNull);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('press and hold a location row for its menu', (tester) async {
     final app = TestApp.create();
     await app.repo.saveLocation(
