@@ -234,6 +234,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               bottom: PasSpacing.section,
             ),
             children: [
+              _depthBar(draft),
               if (_stack.length > 1) _crumbs(draft),
               switch (node) {
                 final GuideQuestion q => _questionView(draft, q),
@@ -242,6 +243,62 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               },
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// How many questions deep the guide goes from [id]: 0 at an ending.
+  int _deepest(Guide draft, String? id, [int guard = 0]) {
+    final node = id == null ? null : draft.node(id);
+    if (node is! GuideQuestion || guard > 64) return 0;
+    var most = 0;
+    for (final a in node.answers) {
+      final d = _deepest(draft, a.next, guard + 1);
+      if (d > most) most = d;
+    }
+    return 1 + most;
+  }
+
+  /// A bar of segments, one per question of the deepest path, filled to
+  /// the question shown: how deep this is, at a glance.
+  Widget _depthBar(Guide draft) {
+    final level = [
+      for (final id in _stack)
+        if (draft.node(id) is GuideQuestion) id,
+    ].length;
+    final total = [
+      _deepest(draft, draft.rootId),
+      level,
+      1,
+    ].reduce((a, b) => a > b ? a : b);
+    final colors = context.pasColors;
+    return Semantics(
+      label: 'Question $level of $total deep',
+      excludeSemantics: true,
+      child: Padding(
+        key: const ValueKey('guide-depth'),
+        padding: const EdgeInsets.fromLTRB(
+          PasSpacing.page,
+          2,
+          PasSpacing.page,
+          PasSpacing.compact,
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < total; i++) ...[
+              if (i > 0) const SizedBox(width: 5),
+              Expanded(
+                child: Container(
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: i < level ? mapQuestionFill : colors.divider,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -317,7 +374,11 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
             onChanged: (v) => _update((g) => g.copyWith(title: v)),
           ),
         ],
-        SectionLabel(isRoot ? 'Starts by asking' : 'Then ask'),
+        SectionLabel(
+          isRoot
+              ? 'Starts by asking'
+              : 'Question ${_stack.where((id) => draft.node(id) is GuideQuestion).length}',
+        ),
         _field(
           key: ValueKey('question-text-${q.id}'),
           label: 'Question',
@@ -508,11 +569,40 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         a.next != null &&
         draft.node(a.next!) is GuideEnding &&
         draft.usesOf(a.next!).length > 1;
+    final next = a.next == null ? null : draft.node(a.next!);
+    final (kindIcon, kindFill) = switch (next) {
+      GuideQuestion() => (Icons.help_outline, MapKind.question.fill),
+      final GuideEnding e when e.condition != null => (
+        Icons.menu_book_outlined,
+        MapKind.protocols.fill,
+      ),
+      final GuideEnding e when e.remedies.isEmpty => (
+        Icons.notes,
+        MapKind.note.fill,
+      ),
+      GuideEnding() => (Icons.medication_outlined, MapKind.remedies.fill),
+      _ => (Icons.add, colors.divider),
+    };
     return Padding(
       key: ValueKey('answer-row-$i'),
       padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
       child: Row(
         children: [
+          // Where it leads, by icon and colour, as on the map.
+          Container(
+            width: 30,
+            height: 30,
+            margin: const EdgeInsets.only(right: 10),
+            decoration: BoxDecoration(
+              color: kindFill,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              kindIcon,
+              size: 18,
+              color: next == null ? colors.conclusionText : Colors.white,
+            ),
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

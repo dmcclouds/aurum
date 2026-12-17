@@ -317,6 +317,11 @@ of its own.
       the entry off. It syncs to the other device.
 
 ## Guides
+- [ ] Protocols tab: guides are indigo tiles, two to a row; a long title wraps to two lines, then
+      …; with more than four, All N shows the rest. White text reads clearly in light and dark.
+- [ ] Guide editor: the depth bar fills to the question shown; each answer's icon and colour say
+      where it leads (question, remedies, protocols, note, or + when not filled in).
+- [ ] Map: legend at the top; questions square indigo, endings round, coloured and ringed.
 - [ ] Guide (record type) is deployed to CloudKit Production. Make a guide on one device: it
       appears on the other, and on a Family sharing member's phone (view only: it runs, no Edit).
       A fresh install shows the Protocols tab; turning it off in Settings keeps it off after

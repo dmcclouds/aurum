@@ -36,9 +36,9 @@ class GuideMapScreen extends ConsumerWidget {
     final shown = <String>{};
     Widget tree(String? id) {
       if (id == null) {
-        return _Box(
+        return const _Box(
           text: 'Not filled in yet',
-          empty: true,
+          kind: MapKind.empty,
           onTap: null,
           keyName: 'map-empty',
         );
@@ -48,7 +48,7 @@ class GuideMapScreen extends ConsumerWidget {
       if (node is GuideEnding && !shown.add(id)) {
         return _Box(
           text: 'Same as ${endingName(node)}',
-          linked: true,
+          kind: MapKind.linked,
           onTap: editing ? () => Navigator.pop(context, id) : null,
           keyName: 'map-linked-$id',
         );
@@ -60,6 +60,7 @@ class GuideMapScreen extends ConsumerWidget {
           children: [
             _Box(
               text: q.text.isEmpty ? 'A question' : q.text,
+              kind: MapKind.question,
               onTap: editing ? () => Navigator.pop(context, q.id) : null,
               keyName: 'map-${q.id}',
             ),
@@ -68,7 +69,7 @@ class GuideMapScreen extends ConsumerWidget {
               padding: const EdgeInsets.only(left: 14),
               decoration: BoxDecoration(
                 border: Border(
-                  left: BorderSide(color: colors.primaryAction, width: 2),
+                  left: BorderSide(color: mapQuestionFill, width: 2),
                 ),
               ),
               child: Column(
@@ -80,7 +81,7 @@ class GuideMapScreen extends ConsumerWidget {
                       child: Text(
                         a.label,
                         style: PasTypography.caption.copyWith(
-                          color: colors.primaryAction,
+                          color: colors.evidenceText,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -98,7 +99,11 @@ class GuideMapScreen extends ConsumerWidget {
               : e.remedies.isEmpty
               ? (e.note ?? 'A note')
               : e.remedies.map((r) => r.label).join(' · '),
-          leaf: true,
+          kind: e.condition != null
+              ? MapKind.protocols
+              : e.remedies.isEmpty
+              ? MapKind.note
+              : MapKind.remedies,
           onTap: editing ? () => Navigator.pop(context, e.id) : null,
           keyName: 'map-${e.id}',
         ),
@@ -112,9 +117,76 @@ class GuideMapScreen extends ConsumerWidget {
         child: ListView(
           key: const ValueKey('guide-map'),
           padding: const EdgeInsets.all(PasSpacing.page),
-          children: [tree(g.rootId)],
+          children: [
+            const _Legend(),
+            const SizedBox(height: PasSpacing.standard),
+            tree(g.rootId),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// The question boxes' colour, and their lines: the guides' indigo.
+const mapQuestionFill = Color(0xFF4B4FA6);
+
+/// What a box on the map is. Questions are square-cornered; endings are
+/// round, coloured by kind and ringed, as nothing follows them. The same
+/// fills in light and dark, each under white text (contrast tested).
+enum MapKind {
+  question(mapQuestionFill, 'Question'),
+  remedies(Color(0xFF2A7348), 'Remedies'),
+  protocols(Color(0xFF7B3A66), 'Protocols'),
+  note(Color(0xFF6B675F), 'Note'),
+  linked(Color(0xFF6B675F), 'Same as'),
+  empty(Color(0x00000000), 'Not filled in');
+
+  const MapKind(this.fill, this.name);
+  final Color fill;
+  final String name;
+
+  bool get isEnd => this == remedies || this == protocols || this == note;
+}
+
+/// Which colour means what.
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Wrap(
+      spacing: 14,
+      runSpacing: 6,
+      children: [
+        for (final kind in [
+          MapKind.question,
+          MapKind.remedies,
+          MapKind.protocols,
+          MapKind.note,
+        ])
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: kind.fill,
+                  borderRadius: BorderRadius.circular(kind.isEnd ? 6 : 3),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                kind.name,
+                style: PasTypography.caption.copyWith(
+                  color: colors.evidenceText,
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }
@@ -122,58 +194,72 @@ class GuideMapScreen extends ConsumerWidget {
 class _Box extends StatelessWidget {
   const _Box({
     required this.text,
+    required this.kind,
     required this.onTap,
     required this.keyName,
-    this.leaf = false,
-    this.empty = false,
-    this.linked = false,
   });
 
   final String text;
+  final MapKind kind;
   final VoidCallback? onTap;
   final String keyName;
-  final bool leaf;
-  final bool empty;
-  final bool linked;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    return Material(
+    final empty = kind == MapKind.empty;
+    final radius = kind == MapKind.question
+        ? BorderRadius.circular(8)
+        : BorderRadius.circular(20);
+    final box = Material(
       key: ValueKey(keyName),
-      color: leaf ? colors.systemTint : colors.elevatedSurface,
+      color: empty ? colors.elevatedSurface : kind.fill,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: leaf || empty ? colors.primaryAction : colors.divider,
-          width: 1.5,
-        ),
+        borderRadius: radius,
+        side: empty
+            ? BorderSide(color: colors.conclusionText)
+            : BorderSide.none,
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (linked)
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Icon(Icons.link, size: 16, color: colors.evidenceText),
+              if (kind == MapKind.linked)
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(Icons.link, size: 16, color: Colors.white),
                 ),
               Flexible(
                 child: Text(
                   text,
                   style: PasTypography.bodySmall.copyWith(
-                    color: empty ? colors.primaryAction : colors.evidenceText,
+                    color: empty ? colors.conclusionText : Colors.white,
                     fontWeight: FontWeight.w600,
+                    fontStyle: empty ? FontStyle.italic : null,
                   ),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+    if (!kind.isEnd) return box;
+    // An end: a ring around it, a little apart.
+    return Semantics(
+      container: true,
+      label: 'End',
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          border: Border.all(color: kind.fill, width: 1.5),
+          borderRadius: BorderRadius.circular(23),
+        ),
+        child: box,
       ),
     );
   }

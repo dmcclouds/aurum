@@ -322,7 +322,10 @@ const helpSections = <HelpSection>[
         'starts from a copy of a question (with all that follows it) or an '
         'ending.',
     'Try it runs the guide from the question you are on, without saving. '
-        'Map shows the whole guide at once; tap a step to edit it. The first '
+        'The bar at the top shows how deep you are; each answer’s icon '
+        'and colour say where it leads. Map shows the whole guide at once: '
+        'questions are square, endings round and ringed (nothing follows '
+        'them), coloured by kind. Tap a step to edit it. The first '
         'question says how many answers are still to fill in.',
     'Tap a guide to run it: tap the answers, and it shows what your guide '
         'recommends, with each remedy checked against your inventory and '

@@ -83,6 +83,103 @@ class GuideRow extends StatelessWidget {
   }
 }
 
+/// The guides' fill: indigo, the same in light and dark, under white text.
+const guideFill = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF5257B4), Color(0xFF3F4391)],
+);
+
+/// A guide as a tile in a two-column grid: its mark, title (two lines at
+/// most, then …) and size. Tapping runs it.
+class GuideTile extends StatelessWidget {
+  const GuideTile({required this.guide, super.key});
+
+  final Guide guide;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = guide.questions.length;
+    return Semantics(
+      button: true,
+      label: '${guide.title}, guide, $n ${n == 1 ? 'question' : 'questions'}',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: guideFill,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: InkWell(
+            key: ValueKey('guide-${guide.id}'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => context.push('/guide/${guide.id}'),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 96),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(guideIcon, size: 22, color: Colors.white),
+                    const SizedBox(height: PasSpacing.compact),
+                    Text(
+                      guide.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                      ),
+                    ),
+                    Text(
+                      '$n ${n == 1 ? 'question' : 'questions'}',
+                      style: PasTypography.caption.copyWith(
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Guides as a grid of two columns.
+class GuideGrid extends StatelessWidget {
+  const GuideGrid({required this.guides, super.key});
+
+  final List<Guide> guides;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 10.0;
+        final width = (constraints.maxWidth - gap) / 2;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final guide in guides)
+              SizedBox(
+                width: width,
+                child: GuideTile(guide: guide),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
 /// Starts a new guide: the paywall first if the free version holds one
 /// already, then its title, then the editor.
 Future<void> startNewGuide(BuildContext context, WidgetRef ref) async {

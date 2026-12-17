@@ -25,6 +25,9 @@ class ProtocolsScreen extends ConsumerStatefulWidget {
 }
 
 class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
+  /// Every guide shown, not only the first four.
+  bool _allGuides = false;
+
   final _search = TextEditingController();
 
   /// Protocols near in meaning to the search, from the device's language
@@ -328,11 +331,31 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                     ),
                   ),
                 if (shownGuides.isNotEmpty) ...[
-                  const SectionLabel('Guides', key: ValueKey('guides')),
-                  CardList(
-                    children: [
-                      for (final guide in shownGuides) GuideRow(guide: guide),
-                    ],
+                  // Four at most until All, unless searching or filtering.
+                  if (shownGuides.length > 4 &&
+                      _search.text.trim().isEmpty &&
+                      _tags.isEmpty)
+                    SectionLabel(
+                      'Guides',
+                      key: const ValueKey('guides'),
+                      trailing: TextButton(
+                        key: const ValueKey('all-guides'),
+                        onPressed: () =>
+                            setState(() => _allGuides = !_allGuides),
+                        child: Text(
+                          _allGuides ? 'Fewer' : 'All ${shownGuides.length}',
+                        ),
+                      ),
+                    )
+                  else
+                    const SectionLabel('Guides', key: ValueKey('guides')),
+                  GuideGrid(
+                    guides:
+                        _allGuides ||
+                            _search.text.trim().isNotEmpty ||
+                            _tags.isNotEmpty
+                        ? shownGuides
+                        : shownGuides.take(4).toList(),
                   ),
                 ],
                 if (favorites.isNotEmpty) ...[

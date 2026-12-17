@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:aurum/app/theme.dart';
 import 'package:aurum/features/common/widgets.dart';
+import 'package:aurum/features/guides/guide_map_screen.dart';
+import 'package:aurum/features/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,6 +21,19 @@ double contrast(Color a, Color b) {
 void main() {
   // 4.5:1 is WCAG AA for body text.
   const aa = 4.5;
+
+  test('white reads on every box of a guide map, in either mode', () {
+    for (final kind in MapKind.values) {
+      if (kind == MapKind.empty) continue;
+      expect(contrast(Colors.white, kind.fill), greaterThanOrEqualTo(aa));
+    }
+  });
+
+  test('white reads on every part of a guide tile, in either mode', () {
+    for (final stop in guideFill.colors) {
+      expect(contrast(Colors.white, stop), greaterThanOrEqualTo(aa));
+    }
+  });
 
   for (final (name, tokens, aurum) in [
     ('light', AurumTheme.lightTokens, AurumColors.light),

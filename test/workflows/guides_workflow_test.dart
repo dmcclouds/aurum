@@ -2,6 +2,7 @@ import 'package:aurum/app/providers.dart';
 import 'package:aurum/application/guide_service.dart';
 import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/protocol_share.dart';
+import 'package:aurum/features/guides/guide_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -63,6 +64,72 @@ void main() {
       await app.services.database.close();
     });
   });
+
+  testWidgets('guides are tiles, two to a row; four show until All, and a '
+      'long title wraps', (tester) async {
+    final app = await launchWithProtocols(tester);
+    final titles = [
+      'Cough',
+      'Fever',
+      'Sleep',
+      'Sprains, strains and bruises after sport',
+      'Teething',
+      'Travel',
+    ];
+    for (final (i, title) in titles.indexed) {
+      await app.repo.saveGuide(
+        Guide.start(
+          id: 'g$i',
+          title: title,
+          newId: () => 'q$i',
+          now: DateTime.utc(2026, 12, 17),
+        ),
+      );
+    }
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.byType(GuideTile), findsNWidgets(4));
+    expect(find.text('All 6'), findsOneWidget);
+    // Two columns: the second tile beside the first, the third below.
+    final first = tester.getRect(find.byKey(const ValueKey('guide-g0')));
+    final second = tester.getRect(find.byKey(const ValueKey('guide-g1')));
+    final third = tester.getRect(find.byKey(const ValueKey('guide-g2')));
+    expect(second.top, first.top);
+    expect(second.left, greaterThan(first.right));
+    expect(third.top, greaterThan(first.bottom));
+    // A long title wraps to two lines, and the tile keeps to its column.
+    final long = tester.getRect(find.byKey(const ValueKey('guide-g3')));
+    expect(long.width, first.width);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('all-guides')));
+    expect(find.byType(GuideTile), findsNWidgets(6));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the map: questions square, ends round and ringed by kind, '
+      'and an answer not filled in says so', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(coughGuide());
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-menu')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-map')));
+    for (final kind in ['Question', 'Remedies', 'Protocols', 'Note']) {
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('guide-map')),
+          matching: find.text(kind),
+        ),
+        findsOneWidget,
+        reason: kind,
+      );
+    }
+    expect(find.byKey(const ValueKey('map-g')), findsNothing);
+    expect(find.text('What is the cough like?'), findsOneWidget);
+    // Each ending is marked as an end; the empty answer is not.
+    expect(find.bySemanticsLabel(RegExp('^End')), findsNWidgets(2));
+    expect(find.text('Not filled in yet'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 
   testWidgets('a guide is listed first and runs: answers, the trail, and '
       'what it recommends, checked against the shelf', (tester) async {
@@ -192,6 +259,11 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-g0-0')));
     expect(remedyRow('Belladonna 30C'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));
+    // One question so far: the depth bar is one segment, filled.
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('guide-depth'))).label,
+      'Question 1 of 1 deep',
+    );
     // No: a note.
     await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-1')));
     await tapAndSettle(tester, find.byKey(const ValueKey('follow-note')));
