@@ -306,17 +306,16 @@ class _StepCard extends StatelessWidget {
                   key: ValueKey('group-$i'),
                   taken: remedy.groupTaken,
                   count: remedy.parts.length,
+                  // The group's How often, in its heading.
+                  frequency: each ? step.frequencyOf(remedy) : null,
+                  frequencyKey: ValueKey('frequency-of-$i'),
                   children: [
                     for (final (p, part) in remedy.parts.indexed) ...[
                       if (p > 0) JoinRule(remedy.groupTaken, inGroup: true),
-                      // The group's How often, under its first.
                       StepRemedyLine(
                         key: ValueKey('remedy-line-${part.key}'),
                         check: checkOf(part),
-                        frequency: each && p == 0
-                            ? step.frequencyOf(remedy)
-                            : null,
-                        frequencyKey: ValueKey('frequency-of-$i'),
+                        frequencyKey: ValueKey('frequency-of-$i-$p'),
                         onToBuy: onToBuy(part),
                         onTap: () => onTapRemedy(checkOf(part)),
                       ),
@@ -343,12 +342,19 @@ class GroupBox extends StatelessWidget {
     required this.children,
     this.onMenu,
     this.menuKey,
+    this.frequency,
+    this.frequencyKey,
     super.key,
   });
 
   final Taken taken;
   final int count;
   final List<Widget> children;
+
+  /// The group's own How often, in its heading: it is the whole group's,
+  /// not its first remedy's.
+  final String? frequency;
+  final Key? frequencyKey;
 
   /// In the editor: ⋯ beside the heading, for the group as a whole.
   final VoidCallback? onMenu;
@@ -395,6 +401,41 @@ class GroupBox extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (frequency case final text?)
+                  Flexible(
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: 8,
+                        end: onMenu == null ? 0 : 4,
+                      ),
+                      child: Semantics(
+                        label: 'How often, for the group: $text',
+                        excludeSemantics: true,
+                        child: Row(
+                          key: frequencyKey,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule,
+                              size: 14,
+                              color: aurum.protocols,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                text,
+                                textAlign: TextAlign.end,
+                                style: PasTypography.bodySmall.copyWith(
+                                  color: aurum.protocols,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 if (onMenu case final onMenu?)
                   SizedBox(
                     height: 24,

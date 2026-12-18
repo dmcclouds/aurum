@@ -636,13 +636,14 @@ class _LineEditorState extends ConsumerState<LineEditor> {
               // The group as a whole: its How often, Separate, Remove.
               menuKey: ValueKey('group-menu-$id-$r'),
               onMenu: () => _editRemedy(step, r),
+              frequency: several ? remedy.frequency : null,
+              frequencyKey: ValueKey('group-frequency-$id-$r'),
               children: [
                 for (final (p, part) in remedy.parts.indexed) ...[
                   if (p > 0) JoinRule(remedy.groupTaken, inGroup: true),
                   RemedyRow(
                     key: ValueKey('remedy-$id-$r-$p'),
                     check: checkRemedy(part, products),
-                    frequency: several && p == 0 ? remedy.frequency : null,
                     // One remedy of it: change it, take it out, remove it.
                     onTap: () => _editPart(step, r, p),
                   ),

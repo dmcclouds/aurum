@@ -29,6 +29,86 @@ Future<void> _edit(WidgetTester tester, String id) async {
 }
 
 void main() {
+  testWidgets('a group with its own How often shows it in the group '
+      'heading, not under its first remedy, in the editor and on the '
+      'page', (tester) async {
+    StepRemedy r(String t) => StepRemedy.read(t);
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'f',
+          conditions: const ['Burns'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.together,
+                  remedies: [
+                    r('Arnica montana 30C').withFrequency('2D'),
+                    r('Cantharis 200C').groupWith([
+                      r('Arsenicum album 200C'),
+                    ], Taken.mixed).withFrequency('e3H'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    String? shown(Finder of) => tester
+        .widget<Text>(find.descendant(of: of, matching: find.byType(Text)))
+        .data;
+    Finder inGroup(Finder group) => find.descendant(
+      of: group,
+      matching: find.text('e3H'),
+    );
+
+    // The page: in the group's heading, once.
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    expect(shown(find.byKey(const ValueKey('frequency-of-1'))), 'e3H');
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('group-1')),
+        matching: find.byKey(const ValueKey('frequency-of-1')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('e3H'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('remedy-line-cantharis|200C')),
+        matching: find.text('e3H'),
+      ),
+      findsNothing,
+    );
+    expect(shown(find.byKey(const ValueKey('frequency-of-0'))), '2D');
+
+    // The editor: the same, beside the group's ⋯.
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    final group = find.byKey(const ValueKey('group-0-0-1'));
+    expect(
+      find.descendant(
+        of: group,
+        matching: find.byKey(const ValueKey('group-frequency-0-0-1')),
+      ),
+      findsOneWidget,
+    );
+    expect(inGroup(group), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('remedy-0-0-1-0')),
+        matching: find.text('e3H'),
+      ),
+      findsNothing,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Edit: change a remedy, give a line a note; lines are '
       'numbered and never renamed; Reference is kept', (tester) async {
     final app = await launchWithProtocols(tester, protocols: [_written()]);
