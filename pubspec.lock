@@ -1057,8 +1057,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/veralume_domain"
-      ref: d748132cb96e00cc5aa8fc768fd6fd95c0bbd3cc
-      resolved-ref: d748132cb96e00cc5aa8fc768fd6fd95c0bbd3cc
+      ref: "7794fcd86449b3a902715050b6bcb534db6a6429"
+      resolved-ref: "7794fcd86449b3a902715050b6bcb534db6a6429"
       url: "https://github.com/dmcclouds/pas.git"
     source: git
     version: "0.1.0"
@@ -1066,8 +1066,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/veralume_ui"
-      ref: d748132cb96e00cc5aa8fc768fd6fd95c0bbd3cc
-      resolved-ref: d748132cb96e00cc5aa8fc768fd6fd95c0bbd3cc
+      ref: "7794fcd86449b3a902715050b6bcb534db6a6429"
+      resolved-ref: "7794fcd86449b3a902715050b6bcb534db6a6429"
       url: "https://github.com/dmcclouds/pas.git"
     source: git
     version: "0.1.0"

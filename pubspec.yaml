@@ -19,12 +19,12 @@ dependencies:
     git:
       url: https://github.com/dmcclouds/pas.git
       path: packages/veralume_ui
-      ref: d748132cb96e00cc5aa8fc768fd6fd95c0bbd3cc
+      ref: 7794fcd86449b3a902715050b6bcb534db6a6429
   veralume_domain:
     git:
       url: https://github.com/dmcclouds/pas.git
       path: packages/veralume_domain
-      ref: d748132cb96e00cc5aa8fc768fd6fd95c0bbd3cc
+      ref: 7794fcd86449b3a902715050b6bcb534db6a6429
 
   collection: ^1.19.1
   csv: ^6.0.0
