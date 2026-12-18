@@ -433,28 +433,29 @@ const helpSections = <HelpSection>[
     'Get the template in Settings › Import › Protocols as text. It is a '
         'filled-in example: change it in Notes or any app that saves plain '
         'text (.txt), then choose it in Settings › Import.',
-    'Each protocol starts with CONDITION: and ends at --- on a line of its '
-        'own. Keywords are in capitals, one word each. Only CONDITION: is '
+    'Each protocol starts with CONDITION:; the next CONDITION: starts the '
+        'next one (a line of --- between them is optional). Keywords are in capitals, one word each. Only CONDITION: is '
         'needed; the others are AKA: (other names), SOURCE: (who or what it '
         'came from), REFERENCE: (a page or a web address), TAGS:, NOTES: '
         'and FAVORITE: yes. Separate several with ";". More lines of notes '
         'go indented under NOTES:.',
     '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: Winter\nNOTES: Rest.\n  Keep warm.\n```',
-    'Write each remedy with its potency: Arnica 30C. Between remedies, AND '
-        'means both, OR either one, + mixed together and # alternating: one '
-        'kind in a step. FREQUENCY:, indented under the remedies, says how '
-        'often.',
-    '```\nBryonia 30C # Rhus tox 30C\n  FREQUENCY: e2H\n```',
+    'Write each remedy with its potency: Arnica 30C. Between remedies, the '
+        'words of Taken in the editor: AND (each, separately), OR (any one), '
+        'MIXED (together, in one dose) or ALTERNATE: one kind in a step. '
+        'FREQUENCY:, indented under the remedies, says how often. Older '
+        'files with + for mixed and # for alternate still read.',
+    '```\nBryonia 30C ALTERNATE Rhus tox 30C\n  FREQUENCY: e2H\n```',
     'A small "or" between potencies means either will do: Arnica 30C or '
         '200C. A number alone, like 200, is read as 200C only if you turn '
         'that on when importing.',
     'To give each remedy its own frequency, put each on a line of its own, '
         'starting with the join:',
-    '```\nHepar sulph 200C\n  FREQUENCY: 2D\nOR Baryta carb 30C\n  FREQUENCY: e7D\n```',
+    '```\nPulsatilla nigricans 30C\n  FREQUENCY: 3 times a day\nOR Kali bichromicum 30C\n  FREQUENCY: e4H\n```',
     'Brackets make a group taken its own way, one level deep: Thuja, '
         'alternating with Cantharis and Arsenicum mixed together. A group '
         'is never joined the same way as the remedies around it.',
-    '```\nThuja 30C # (Cantharis 200C + Arsenicum album 200C)\n  FREQUENCY: e3H\n```',
+    '```\nThuja 30C ALTERNATE (Cantharis 200C MIXED Arsenicum album 200C)\n  FREQUENCY: e3H\n```',
     'IF, with when, is what to take if something applies; LATER, with when '
         'if you like, is what comes after. Their remedies go indented under '
         'them.',

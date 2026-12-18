@@ -17,7 +17,7 @@ import 'protocol.dart';
 /// NOTES: Watch closely.
 ///
 /// LINE 1
-///   Belladonna 30C # (Cantharis 200C + Arsenicum album 200C)
+///   Belladonna 30C ALTERNATE (Cantharis 200C MIXED Arsenicum album 200C)
 ///     FREQUENCY: every 2 hours
 ///   IF restless
 ///     Chamomilla 30C
@@ -34,7 +34,11 @@ import 'protocol.dart';
 ///
 /// Keywords are capitals, one word each. Lines are numbered in order, or
 /// left out for a protocol of one line. Between remedies, AND (both), OR
-/// (either), + (mixed) or # (alternating): one kind in a step. Brackets
+/// (either), MIXED (together, in one dose) or ALTERNATE: one kind in a
+/// step, the same words as the editor's Taken. "+" (mixed) and "#"
+/// (alternate), as older exports wrote them, read the same. A new
+/// CONDITION: starts the next protocol; --- between them is optional.
+/// Brackets
 /// make a group taken its own way, one level deep. A small "or" goes only
 /// between potencies: "Arnica 30C or 200C".
 
@@ -193,9 +197,17 @@ class _Reader {
       issues.add(const TextIssue(1, 'The file is empty.'));
       return const [];
     }
-    // Protocols are separated by --- on a line of its own.
+    // Protocols are separated by --- on a line of its own, or simply by
+    // the next CONDITION:.
     final chunks = <List<_Row>>[[]];
     for (final row in rows) {
+      // A new CONDITION: at the left starts the next protocol, --- or not.
+      if (row.indent == 0 &&
+          RegExp(r'^CONDITION\s*:').hasMatch(row.text) &&
+          chunks.last.any((r) => !r.blank)) {
+        chunks.add([row]);
+        continue;
+      }
       if (row.raw.trimRight() == '---') {
         if (chunks.last.every((r) => r.blank)) {
           _issue(row, 'Nothing comes before this ---.');
@@ -500,9 +512,11 @@ class _Reader {
       // A remedy row, perhaps starting with its join.
       Taken? joiner;
       var text = row.text;
-      final lead = RegExp(r'^(AND|OR|\+|#)(\s+|(?=\())(.*)$').firstMatch(text);
+      final lead = RegExp(
+        r'^(AND|OR|MIXED|ALTERNATE|\+|#)(\s+|(?=\())(.*)$',
+      ).firstMatch(text);
       final lowerLead = RegExp(
-        r'^(and|or)\s+(.*)$',
+        r'^(and|or|mixed|alternate)\s+(.*)$',
         caseSensitive: false,
       ).firstMatch(text);
       if (lead != null) {
@@ -585,7 +599,8 @@ class _Reader {
     if (step.rows.isNotEmpty && joiner == null) {
       _issue(
         row,
-        'Join this to the remedies above: start it with AND, OR, + or #, '
+        'Join this to the remedies above: start it with AND, OR, MIXED or '
+        'ALTERNATE, '
         'or write it on the same line.',
       );
       return;
@@ -593,19 +608,16 @@ class _Reader {
     step.rows.add(_RemedyRow(row, joiner, text));
   }
 
+  /// A join as written: a word, or "+" and "#" as older exports wrote
+  /// mixed and alternate.
   static Taken _joinOf(String word) => switch (word) {
     'AND' => Taken.together,
     'OR' => Taken.either,
-    '+' => Taken.mixed,
+    'MIXED' || '+' => Taken.mixed,
     _ => Taken.alternately,
   };
 
-  static String _joinWord(Taken taken) => switch (taken) {
-    Taken.together || Taken.unstated => 'AND',
-    Taken.either => 'OR',
-    Taken.mixed => '+',
-    Taken.alternately => '#',
-  };
+  static String _joinWord(Taken taken) => joinWord(taken);
 
   ProtocolStep? _step(_StepDraft draft) {
     final before = issues.length;
@@ -640,7 +652,8 @@ class _Reader {
       if (joins.length > 1) {
         _issue(
           rows.firstWhere((r) => r.joiner != taken).row,
-          'Start these lines with the same one of AND, OR, + or #. For '
+          'Start these lines with the same one of AND, OR, MIXED or '
+          'ALTERNATE. For '
           'another, group remedies in brackets.',
         );
       }
@@ -712,7 +725,7 @@ class _Reader {
         if (c == '+' || c == '#') {
           join = _joinOf(c);
         } else if (boundary(i - 1)) {
-          for (final word in const ['AND', 'OR']) {
+          for (final word in const ['AND', 'OR', 'MIXED', 'ALTERNATE']) {
             if (text.startsWith(word, i) && boundary(i + word.length)) {
               join = _joinOf(word);
               width = word.length;
@@ -746,8 +759,8 @@ class _Reader {
     if (joins.length > 1) {
       _issue(
         row,
-        'Use one of AND, OR, + or # between these remedies. For another, '
-        'group some in brackets: A # (B + C).',
+        'Use one of AND, OR, MIXED or ALTERNATE between these remedies. '
+        'For another, group some in brackets: A ALTERNATE (B MIXED C).',
       );
       ok = false;
     }
@@ -780,7 +793,7 @@ class _Reader {
       return remedies.first.groupWith(remedies.skip(1).toList(), join);
     }
     if (text.contains('(') || text.contains(')')) {
-      _issue(row, 'Brackets go around a whole group: A # (B + C).');
+      _issue(row, 'Brackets go around a whole group: A ALTERNATE (B MIXED C).');
       return null;
     }
     return _remedy(row, text);
@@ -792,7 +805,10 @@ class _Reader {
       return null;
     }
     if (text.contains(',') || text.contains(';')) {
-      _issue(row, 'Put AND, OR, + or # between remedies, not a comma.');
+      _issue(
+        row,
+        'Put AND, OR, MIXED or ALTERNATE between remedies, not a comma.',
+      );
       return null;
     }
     final words = text.split(RegExp(r'\s+'));
@@ -813,6 +829,40 @@ class _Reader {
         }
       } else if (w.toLowerCase() == 'or') {
         _issue(row, 'Write OR in capitals, or a small “or” between potencies.');
+        return null;
+      }
+    }
+    // Words that join remedies in notes, but aren't joins here.
+    for (final w in words) {
+      final lower = w.toLowerCase();
+      if (lower == 'mixed' || lower == 'alternate') {
+        _issue(row, 'Write ${w.toUpperCase()} in capitals between remedies.');
+        return null;
+      }
+      if (const {
+        'then',
+        'with',
+        'alternating',
+        'alt',
+        'plus',
+      }.contains(lower)) {
+        _issue(
+          row,
+          '“$w” isn’t a join. Put AND, OR, MIXED or ALTERNATE between '
+          'remedies.',
+        );
+        return null;
+      }
+    }
+    // A name after a potency is a second remedy with no join before it.
+    for (final (i, w) in words.indexed) {
+      if (i == 0 || !_isPotencyWord(w)) continue;
+      final after = words.skip(i + 1).where((x) => x != 'or');
+      if (after.any((x) => !_isPotencyWord(x))) {
+        _issue(
+          row,
+          'Two remedies here? Put AND, OR, MIXED or ALTERNATE between them.',
+        );
         return null;
       }
     }
@@ -852,6 +902,14 @@ class _Reader {
   static bool _isPotencyWord(String word) =>
       RegExp(r'^\d+$').hasMatch(word) || Potency.tryParse(word) != null;
 }
+
+/// A join as the text format writes it: the editor's Taken, in capitals.
+String joinWord(Taken taken) => switch (taken) {
+  Taken.together || Taken.unstated => 'AND',
+  Taken.either => 'OR',
+  Taken.mixed => 'MIXED',
+  Taken.alternately => 'ALTERNATE',
+};
 
 /// [protocols] as text, as [readProtocolText] reads them.
 String writeProtocolText(List<Protocol> protocols) =>
@@ -902,21 +960,11 @@ String _writeProtocol(Protocol p) {
 
 void _writeStep(StringBuffer out, ProtocolStep step, int indent) {
   final pad = ' ' * indent;
-  final join = switch (step.taken) {
-    Taken.together || Taken.unstated => 'AND',
-    Taken.either => 'OR',
-    Taken.mixed => '+',
-    Taken.alternately => '#',
-  };
+  final join = joinWord(step.taken);
   String item(StepRemedy r) {
     String one(StepRemedy x) => x.potencyToConfirm ? x.written : x.label;
     if (!r.isGroup) return one(r);
-    final inner = switch (r.groupTaken) {
-      Taken.together || Taken.unstated => ' AND ',
-      Taken.either => ' OR ',
-      Taken.mixed => ' + ',
-      Taken.alternately => ' # ',
-    };
+    final inner = ' ${joinWord(r.groupTaken)} ';
     final parts = r.parts.map(one).join(inner);
     return step.remedies.length > 1 ? '($parts)' : parts;
   }
@@ -944,25 +992,25 @@ TAGS: Acute; Kids
 NOTES: Watch closely.
 
 LINE 1
-  Belladonna 30C # Aconitum napellus 200C
+  Belladonna 30C ALTERNATE Aconitum napellus 30C
     FREQUENCY: every 2 hours
   IF restless
     Chamomilla 30C
       FREQUENCY: as needed
   LATER after 3 days
-    Sulphur 200C
-      FREQUENCY: eoD
+    Sulphur 30C
+      FREQUENCY: once a day
   NOTE: Next line if no change in 2 days
 
 LINE 2
-  Thuja 30C # (Cantharis 200C + Arsenicum album 200C)
+  Ferrum phosphoricum 6X ALTERNATE (Gelsemium 30C MIXED Bryonia alba 30C)
     FREQUENCY: e3H
 
 LINE 3
-  Hepar sulph 200C
-    FREQUENCY: 2D
-  OR Arnica 30C or 200C
-    FREQUENCY: e3H
+  Pulsatilla nigricans 30C
+    FREQUENCY: 3 times a day
+  OR Arsenicum album 30C or 200C
+    FREQUENCY: e4H
 
 ---
 

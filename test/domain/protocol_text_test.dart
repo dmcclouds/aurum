@@ -55,7 +55,7 @@ void main() {
       expect(group.groupTaken, Taken.mixed);
       final either = fever.lines[2].steps.single;
       expect(either.taken, Taken.either);
-      expect(either.remedies.map((r) => r.frequency), ['2D', 'e3H']);
+      expect(either.remedies.map((r) => r.frequency), ['3 times a day', 'e4H']);
       expect(either.remedies.last.eitherPotency, isTrue);
       final cough = ps.last;
       expect(cough.isMultiLine, isFalse);
@@ -82,6 +82,61 @@ void main() {
         _ok('CONDITION: X\nArnica 30C AND (Hypericum 30C OR Ledum 30C)').single,
       );
       expect(either.remedies.last.groupTaken, Taken.either);
+    });
+
+    test('joins in words, as Taken names them in the editor; + and # from '
+        'older exports read the same', () {
+      Taken taken(String row) => _only(_ok('CONDITION: X\n$row').single).taken;
+      expect(taken('Arnica 30C MIXED Bellis perennis 30C'), Taken.mixed);
+      expect(
+        taken('Arnica 30C ALTERNATE Bellis perennis 30C'),
+        Taken.alternately,
+      );
+      final words = _only(
+        _ok(
+          'CONDITION: X\n'
+          'Thuja 30C ALTERNATE (Cantharis 200C MIXED Arsenicum album 200C)',
+        ).single,
+      );
+      final symbols = _only(
+        _ok(
+          'CONDITION: X\n'
+          'Thuja 30C # (Cantharis 200C + Arsenicum album 200C)',
+        ).single,
+      );
+      expect(words.taken, Taken.alternately);
+      expect(words.remedies.last.groupTaken, Taken.mixed);
+      expect(
+        [for (final r in words.remedies) r.key],
+        [for (final r in symbols.remedies) r.key],
+      );
+      // Each on a row of its own, starting with the word.
+      final rows = _only(
+        _ok(
+          'CONDITION: X\n'
+          'Hepar sulph 200C\n'
+          '  FREQUENCY: 2D\n'
+          'ALTERNATE Arnica 30C\n'
+          '  FREQUENCY: e3H\n',
+        ).single,
+      );
+      expect(rows.taken, Taken.alternately);
+      expect(rows.frequencyOf(rows.remedies.last), 'e3H');
+    });
+
+    test('--- between protocols is optional: the next CONDITION: starts the '
+        'next', () {
+      final ps = _ok(
+        'CONDITION: Burns\n'
+        'Cantharis 30C\n'
+        '\n'
+        'CONDITION: Cough\n'
+        'Drosera 30C\n'
+        '---\n'
+        'CONDITION: Fever\n'
+        'Belladonna 30C\n',
+      );
+      expect([for (final p in ps) p.condition], ['Burns', 'Cough', 'Fever']);
     });
 
     test('notes keep their line breaks; a SOS protocol is an IF alone', () {
@@ -192,7 +247,7 @@ void main() {
         'between potencies; no commas', () {
       expect(
         _messages('CONDITION: X\nArnica 30C AND Bryonia 30C OR Sepia 30C'),
-        contains('one of AND, OR, + or #'),
+        contains('one of AND, OR, MIXED or ALTERNATE'),
       );
       expect(
         _messages('CONDITION: X\nArnica 30C and Bryonia 30C'),
@@ -211,6 +266,35 @@ void main() {
         contains('no remedy name'),
       );
       expect(_messages('CONDITION: X\nArnica 30C AND'), contains('missing'));
+    });
+
+    test('a missing join is an error, never one unknown remedy', () {
+      for (final row in [
+        'Thuja 30C then Cantharis 200C',
+        'Thuja 30C with Cantharis 200C',
+        'Thuja 30C alternating Cantharis 200C',
+        'Thuja 30C plus Cantharis 200C',
+      ]) {
+        expect(
+          _messages('CONDITION: X\n$row'),
+          contains('isn’t a join'),
+          reason: row,
+        );
+      }
+      expect(
+        _messages('CONDITION: X\nThuja 30C Cantharis 200C'),
+        contains('Two remedies here?'),
+      );
+      expect(
+        _messages('CONDITION: X\nThuja 30C mixed Cantharis 200C'),
+        contains('MIXED in capitals'),
+      );
+      expect(
+        _messages('CONDITION: X\nThuja 30C alternate Cantharis 200C'),
+        contains('ALTERNATE in capitals'),
+      );
+      // Either potency is still one remedy.
+      expect(_ok('CONDITION: X\nArnica 30C or 200C'), hasLength(1));
     });
 
     test('groups: one level, one join, never the step\'s own', () {
@@ -291,7 +375,7 @@ void main() {
         'one remedy each', () {
       expect(
         _messages('CONDITION: X\nArnica 30C\nBryonia 30C'),
-        contains('start it with AND, OR, + or #'),
+        contains('start it with AND, OR, MIXED or ALTERNATE'),
       );
       expect(
         _messages('CONDITION: X\nArnica 30C\nOR Bryonia 30C\nAND Sepia 30C'),
@@ -341,6 +425,24 @@ void main() {
       expect(back.favorite, protocol.favorite, reason: text);
       expect(writeProtocolText([back]), text);
     }
+
+    test('joins as the words of Taken, never + or #', () {
+      final text = writeProtocolText(
+        _ok(
+          'CONDITION: X\n'
+          'Thuja 30C # (Cantharis 200C + Arsenicum album 200C)',
+        ),
+      );
+      expect(
+        text,
+        contains(
+          'Thuja occidentalis 30C ALTERNATE (Cantharis 200C MIXED '
+          'Arsenicum album 200C)',
+        ),
+      );
+      expect(text, isNot(contains('#')));
+      expect(text, isNot(contains(' + ')));
+    });
 
     test('every shape the editor makes', () {
       for (final taken in [

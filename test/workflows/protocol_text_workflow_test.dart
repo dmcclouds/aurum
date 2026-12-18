@@ -157,7 +157,7 @@ void main() {
     expect(
       text,
       contains(
-        'Thuja occidentalis 30C # (Cantharis 200C OR Ledum palustre '
+        'Thuja occidentalis 30C ALTERNATE (Cantharis 200C OR Ledum palustre '
         '30C)',
       ),
     );

@@ -288,7 +288,11 @@ of its own.
       Save it to Files, open it in Notes or TextEdit: the indents and capitals look as in Help.
 - [ ] Choose the template unchanged in Settings › Import: it goes straight to choosing, with two
       protocols (Fever with three lines, Cough), and Import adds them. Check the Fever page: the
-      group in LINE 2, the either-potency Arnica in LINE 3, IF and LATER in LINE 1.
+      group in LINE 2 (Gelsemium MIXED Bryonia, alternating with Ferrum phos), the either-potency
+      Arsenicum in LINE 3, IF and LATER in LINE 1. No remedy in the template shows "?".
+- [ ] Joins as words: a file with ALTERNATE and MIXED reads; an older export with # and + reads the
+      same; Export writes the words. "Thuja 30C then Cantharis 200C" is refused on its line ("isn't a
+      join"), never added as one unknown remedy. Two protocols with no --- between them both read.
 - [ ] Break a copy in Files (lowercase "if", "LINE 3" written as "LINE 4", "Arnica 200", a ","
       between remedies) and choose it: every problem is listed with its line, nothing is added.
       Read "200" as 200C fixes only the number; Choose again with the file fixed goes on.
