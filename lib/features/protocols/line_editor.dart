@@ -760,6 +760,8 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             controller: step.frequency,
             onChanged: widget.onChanged,
             label: several ? 'How often, for all' : 'How often',
+            // Only while typing here, where it is wanted.
+            hint: several ? 'To give one remedy its own, tap it.' : null,
           ),
       ],
     );
@@ -1209,12 +1211,16 @@ class FrequencyField extends StatefulWidget {
     required this.controller,
     required this.onChanged,
     this.label = 'How often',
+    this.hint,
     super.key,
   });
 
   final TextEditingController controller;
   final VoidCallback onChanged;
   final String label;
+
+  /// Shown under the field while it is being typed in.
+  final String? hint;
 
   @override
   State<FrequencyField> createState() => _FrequencyFieldState();
@@ -1224,8 +1230,18 @@ class _FrequencyFieldState extends State<FrequencyField> {
   final _focus = FocusNode();
 
   @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focused);
+  }
+
+  void _focused() => setState(() {});
+
+  @override
   void dispose() {
-    _focus.dispose();
+    _focus
+      ..removeListener(_focused)
+      ..dispose();
     super.dispose();
   }
 
@@ -1243,14 +1259,35 @@ class _FrequencyFieldState extends State<FrequencyField> {
         );
       },
       onSelected: (_) => onChanged(),
-      fieldViewBuilder: (context, c, focus, submit) => _Field(
-        label: widget.label,
-        child: RowTextField(
-          controller: c,
-          focusNode: focus,
-          placeholder: 'e.g. 2D, or 3 times daily',
-          onChanged: (_) => onChanged(),
-        ),
+      fieldViewBuilder: (context, c, focus, submit) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Field(
+            label: widget.label,
+            child: RowTextField(
+              controller: c,
+              focusNode: focus,
+              placeholder: 'e.g. 2D, or 3 times daily',
+              onChanged: (_) => onChanged(),
+            ),
+          ),
+          if (widget.hint case final hint? when focus.hasFocus)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PasSpacing.comfortable,
+                0,
+                PasSpacing.comfortable,
+                PasSpacing.tight,
+              ),
+              child: Text(
+                hint,
+                key: const ValueKey('frequency-hint'),
+                style: PasTypography.caption.copyWith(
+                  color: colors.conclusionText,
+                ),
+              ),
+            ),
+        ],
       ),
       optionsViewBuilder: (context, onSelected, options) => Align(
         alignment: Alignment.topLeft,

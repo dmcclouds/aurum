@@ -26,6 +26,31 @@ void main() {
       expect(clear('Calc. phos.'), 'Calcarea phosphorica');
     });
 
+    test('a family name with the rest in shorthand is that one remedy; '
+        'the family name alone still asks', () {
+      expect(clear('Cuprum met 6C'), 'Cuprum metallicum');
+      expect(clear('Aurum met 200C'), 'Aurum metallicum');
+      expect(clear('Argentum nit 200C'), 'Argentum nitricum');
+      expect(clear('Mercurius sol 200C'), 'Mercurius solubilis');
+      expect(clear('Mercurius cor 30C'), 'Mercurius corrosivus');
+      // The most words written out wins.
+      expect(clear('Aurum mur nat 4X'), 'Aurum muriaticum natronatum');
+      expect(clear('Aurum mur 4X'), 'Aurum muriaticum');
+      for (final alone in ['Cuprum 6C', 'Arsenicum 200C', 'Plumbum 200C']) {
+        expect(matchRemedyLine(alone)!.isClear, isFalse, reason: alone);
+      }
+      // Two equally: still asked.
+      expect(matchRemedyLine('Mercurius s 30C')?.isClear ?? false, isFalse);
+    });
+
+    test('remedies written as protocols write them', () {
+      expect(clear('Aurum arsenicum 200C'), 'Aurum arsenicicum');
+      expect(clear('Aurum arsenicicum 200C'), 'Aurum arsenicicum');
+      expect(clear('Glonoine 30C'), 'Glonoinum');
+      expect(clear('Hippozaeninum 30C'), 'Hippozaeninum');
+      expect(clear('Citrus vulgaris MT'), 'Citrus vulgaris');
+    });
+
     test('reads a repertory abbreviation standing alone', () {
       expect(clear('Nat-m. 30C'), 'Natrum muriaticum');
       expect(clear('Arn. 1M'), 'Arnica montana');

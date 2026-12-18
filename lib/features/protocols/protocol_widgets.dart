@@ -285,10 +285,40 @@ class RemedyRow extends ConsumerWidget {
 /// Asks for [remedy]'s potency, for a protocol that meant another scale
 /// ("200" read as 200C, meant as 200X). Null when cancelled or unreadable.
 Future<StepRemedy?> askPotency(BuildContext context, StepRemedy remedy) async {
-  final typed = await askText(
+  final potency = await _typedPotency(
     context,
     title: 'Potency of ${remedy.name ?? remedy.writtenName}',
     initial: remedy.potency?.label ?? '',
+  );
+  return potency == null ? null : remedy.withPotency(potency);
+}
+
+/// Asks for one more potency of [remedy], any of which will do: "30C or
+/// 200C". Null when cancelled.
+Future<StepRemedy?> askOrPotency(
+  BuildContext context,
+  StepRemedy remedy,
+) async {
+  final potency = await _typedPotency(
+    context,
+    title: 'Or which potency of ${remedy.name ?? remedy.writtenName}?',
+    initial: '',
+    action: 'Add',
+  );
+  return potency == null ? null : remedy.orPotency(potency);
+}
+
+Future<Potency?> _typedPotency(
+  BuildContext context, {
+  required String title,
+  required String initial,
+  String action = 'Save',
+}) async {
+  final typed = await askText(
+    context,
+    title: title,
+    initial: initial,
+    action: action,
     hint: 'e.g. 200C, 200X, 1M, LM1',
   );
   if (typed == null) return null;
@@ -303,7 +333,7 @@ Future<StepRemedy?> askPotency(BuildContext context, StepRemedy remedy) async {
     }
     return null;
   }
-  return remedy.withPotency(potency);
+  return potency;
 }
 
 /// Asks the user what Aurum would not guess: which remedy an unsettled name
@@ -690,6 +720,9 @@ Future<StepRemedy?> editRemedy(
     case 'potency':
       return await askPotency(context, base) ??
           (identical(base, remedy) ? null : base);
+    case 'or-potency':
+      return await askOrPotency(context, base) ??
+          (identical(base, remedy) ? null : base);
     case 'mix':
       return groupRequested;
     case 'separate':
@@ -812,9 +845,27 @@ class _RemedySheetState extends State<_RemedySheet> {
                 ListTile(
                   key: const ValueKey('change-potency'),
                   leading: const Icon(Icons.tune),
-                  title: const Text('Change potency…'),
+                  title: Text(
+                    widget.remedy.eitherPotency
+                        ? 'One potency only…'
+                        : 'Change potency…',
+                  ),
                   onTap: () => Navigator.pop(context, 'potency'),
                 ),
+                // A settled remedy with a potency: another that will do.
+                if (widget.remedy.isSettled &&
+                    widget.remedy.potencyText != null &&
+                    !widget.remedy.isCombination)
+                  ListTile(
+                    key: const ValueKey('or-potency'),
+                    leading: const Icon(Icons.add),
+                    title: const Text('Or another potency…'),
+                    subtitle: Text(
+                      'Any of them will do: '
+                      '${widget.remedy.potencyText} or …',
+                    ),
+                    onTap: () => Navigator.pop(context, 'or-potency'),
+                  ),
                 if (widget.inGroup)
                   ListTile(
                     key: const ValueKey('take-out'),

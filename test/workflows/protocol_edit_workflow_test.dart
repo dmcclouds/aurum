@@ -1,4 +1,5 @@
 import 'package:aurum/domain/protocol.dart';
+import 'package:aurum/domain/protocol_text.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -296,6 +297,67 @@ void main() {
       'Rhus toxicodendron 30C',
     ]);
     expect(step.remedies.any((r) => r.isGroup), isFalse);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Or another potency… makes "30C or 200C"; One potency only… '
+      'brings it back; the How often hint shows only while typing', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'h',
+          conditions: const ['Nerve pain'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  remedies: [
+                    StepRemedy.read('Hypericum perforatum 30C'),
+                    StepRemedy.read('Arnica montana 30C'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await _edit(tester, 'h');
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
+    expect(find.text('Any of them will do: 30C or …'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('or-potency')));
+    await enter(tester, find.byType(TextField).last, '200C');
+    await tapAndSettle(tester, find.text('Add'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('remedy-0-0-0')),
+        matching: find.text('30C or 200C'),
+      ),
+      findsOneWidget,
+    );
+
+    // The hint: not there until the step's How often is typed in.
+    expect(find.byKey(const ValueKey('frequency-hint')), findsNothing);
+    await tester.tap(fieldIn(const ValueKey('frequency-0-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('To give one remedy its own, tap it.'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final remedy = (await app.repo.protocol('h'))!.remedies.first;
+    expect(remedy.potencyText, '30C or 200C');
+    // Written as the text format writes it, and read back the same.
+    final text = writeProtocolText([(await app.repo.protocol('h'))!]);
+    expect(text, contains('Hypericum perforatum 30C or 200C'));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
+    expect(find.text('One potency only…'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

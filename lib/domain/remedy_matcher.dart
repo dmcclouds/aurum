@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:veralume_domain/domain/observation/name_catalog.dart';
 
 import 'remedy_catalog.dart';
@@ -87,6 +89,12 @@ RemedyLineMatch? matchRemedyLine(
     final word = bestWord;
     if (word != null && wordsOf(best!).length > 1) {
       final family = _family(names, word);
+      // The rest of the line may finish the name: "Cuprum met" is Cuprum
+      // metallicum, "Aurum mur nat" Aurum muriaticum natronatum.
+      final finished = _finishedBy(family, words);
+      if (finished != null) {
+        return RemedyLineMatch.clear(finished, _readText(line));
+      }
       if (family.length > 1) {
         return RemedyLineMatch.unclear(
           _ordered(family, ownedSet, likeliest: best),
@@ -332,6 +340,24 @@ bool _containsCompactRun(List<String> words, String key) {
     }
   }
   return false;
+}
+
+/// The one name of [family] that [lineWords] write out in shorthand, the
+/// one with the most words when several do ("Aurum mur nat" is Aurum
+/// muriaticum natronatum, not Aurum muriaticum); null when none does, or
+/// two equally.
+String? _finishedBy(List<String> family, List<String> lineWords) {
+  final written = [
+    for (final name in family)
+      if (_isShorthand(wordsOf(name), lineWords)) name,
+  ];
+  if (written.isEmpty) return null;
+  final most = written.map((n) => wordsOf(n).length).reduce(math.max);
+  final longest = [
+    for (final n in written)
+      if (wordsOf(n).length == most) n,
+  ];
+  return longest.length == 1 ? longest.single : null;
 }
 
 bool _isShorthand(List<String> nameWords, List<String> lineWords) {

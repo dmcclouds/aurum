@@ -655,6 +655,23 @@ class StepRemedy {
     eitherPotency: false,
   );
 
+  /// The same remedy at its potency or [another]: either will do ("30C or
+  /// 200C"), as the text format writes it. Written anew, as potencies
+  /// joined by "or" are read from what is written.
+  StepRemedy orPotency(Potency another) {
+    final choices = [if (eitherPotency) ...potencyChoices else ?potency];
+    if (choices.contains(another)) return this;
+    if (choices.isEmpty) return withPotency(another);
+    final shown = name ?? writtenName;
+    return StepRemedy(
+      written:
+          '$shown ${[...choices, another].map((p) => p.label).join(' or ')}',
+      name: name,
+      eitherPotency: true,
+      frequency: frequency,
+    );
+  }
+
   /// Settles the name: a remedy chosen from [choices], or the name exactly
   /// as written.
   StepRemedy settle(String chosen) => _copy(name: tidy(chosen));

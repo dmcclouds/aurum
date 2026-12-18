@@ -349,6 +349,9 @@ const helpSections = <HelpSection>[
         '12 alone are asked, as they are as often X as C. If a number meant '
         'another scale, tap the remedy (or tap it in Edit) and choose '
         'Change potency.',
+    'When more than one potency will do, tap the remedy in Edit and choose '
+        'Or another potency…: Hypericum perforatum 30C or 200C. One potency '
+        'only… goes back to one.',
     'Source says who or what a protocol came from (Banerji, a book, My '
         'notes) and tells protocols for one condition apart; it suggests the '
         'ones you have used. Reference says exactly where: a page, a lesson '

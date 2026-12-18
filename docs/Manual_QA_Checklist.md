@@ -372,6 +372,12 @@ of its own.
       rail and MIXED between, ALTERNATE above them; Taken no longer offers Mixed. Try And and Or
       groups too, and a group of three in a step of four. Check the sheet and the group in light,
       dark, the largest Dynamic Type and VoiceOver. The group's ⋯ › Separate: three remedies again.
+- [ ] Tap a remedy in Edit › Or another potency… › 200C: the row reads "30C or 200C"; the sheet
+      then offers One potency only…. The prompt's button says Add.
+- [ ] Tap into a step's How often with two or more remedies: "To give one remedy its own, tap
+      it." shows under it, and goes when you leave the field. Never with one remedy.
+- [ ] Type "Cuprum met 6C", "Aurum met 200C", "Argentum nit 200C": each reads at once, no ?.
+      "Arsenicum 200C" alone still asks which.
 - [ ] Tap one remedy inside a group: its own sheet (Change remedy…, Change potency…, Take out of
       the group, Remove), with no Separate. Take out: it follows the group on its own. Remove one of
       two: the other stays, no longer boxed. The ⋯ beside the group's heading is easy to hit and

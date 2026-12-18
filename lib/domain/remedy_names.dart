@@ -84,6 +84,7 @@ Asarum europaeum | asar |
 Asclepias tuberosa | asc-t |
 Asparagus officinalis | aspar |
 Asterias rubens | aster |
+Aurum arsenicicum | aur-ar | Aurum arsenicum
 Aurum iodatum | aur-i |
 Aurum metallicum | aur | Aurum
 Aurum muriaticum | aur-m |
@@ -169,6 +170,7 @@ Cinnabaris | cinnb | Mercurius sulphuratus ruber
 Cinnamomum | cinnm | Cinnamomum zeylanicum
 Cistus canadensis | cist |
 Citricum acidum | cit-ac |
+Citrus vulgaris | citrus-v |
 Clematis erecta | clem |
 Coca | coca | Erythroxylum coca
 Cocculus indicus | cocc | Anamirta cocculus; Cocculus
@@ -241,7 +243,7 @@ Gentiana lutea | gent-l |
 Geranium maculatum | ger |
 Ginkgo biloba | gink |
 Ginseng | gins | Panax ginseng
-Glonoinum | glon | Nitroglycerinum
+Glonoinum | glon | Nitroglycerinum; Glonoine
 Gnaphalium polycephalum | gnaph |
 Gossypium herbaceum | goss |
 Granatum | gran | Punica granatum
@@ -257,6 +259,7 @@ Helleborus niger | hell | Helleborus
 Heloderma | helo |
 Helonias dioica | helon | Chamaelirium luteum
 Hepar sulphuris calcareum | hep | Hepar sulphuris; Hepar sulfuris; Hepar sulph
+Hippozaeninum | hippoz |
 Histaminum | hist |
 Humulus lupulus | lupul | Hops; Lupulus
 Hydrangea arborescens | hydrang |

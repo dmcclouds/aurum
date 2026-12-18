@@ -360,6 +360,26 @@ void main() {
     ]);
   });
 
+  test('another potency that will do: "30C or 200C", read back the same '
+      'as the text format reads it; one potency again with withPotency', () {
+    final r = StepRemedy.read('Hypericum 30C').withFrequency('e4H');
+    final either = r.orPotency(Potency.tryParse('200C')!);
+    expect(either.potencyText, '30C or 200C');
+    expect(either.label, 'Hypericum perforatum 30C or 200C');
+    expect(either.frequency, 'e4H');
+    final read = StepRemedy.read(either.written);
+    expect(
+      (read.name, read.eitherPotency, read.potencyText),
+      ('Hypericum perforatum', true, '30C or 200C'),
+    );
+    expect(
+      either.orPotency(Potency.tryParse('1M')!).potencyText,
+      '30C or 200C or 1M',
+    );
+    expect(either.orPotency(Potency.tryParse('30C')!), same(either));
+    expect(either.withPotency(Potency.tryParse('1M')).potencyText, '1M');
+  });
+
   test('a group without one of its remedies, or with one changed; one '
       'left is no group, and keeps the How often', () {
     StepRemedy r(String t) => StepRemedy.read(t);
