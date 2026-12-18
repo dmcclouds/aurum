@@ -58,6 +58,22 @@ void main() {
 
     await enter(tester, fieldIn(const ValueKey('name')), 'Traumeel');
     expect(find.text("Fill in Traumeel's 14 remedies"), findsOneWidget);
+    // Right under the name, above Potency: where the eye is while typing.
+    final offer = tester.getRect(
+      find.byKey(const ValueKey('make-combination')),
+    );
+    expect(
+      offer.top,
+      greaterThanOrEqualTo(
+        tester.getRect(find.byKey(const ValueKey('name'))).bottom,
+      ),
+    );
+    expect(
+      offer.bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const ValueKey('potency'))).top,
+      ),
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
     // The name is done with: its suggestions close.
     expect(find.byKey(const ValueKey('suggestion-Traumeel')), findsNothing);

@@ -768,32 +768,61 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           FormSection(
             title: 'Remedy',
             rows: [
-              FormRow(
-                label: 'Name',
-                child: RemedyNameField(
-                  key: const ValueKey('name'),
-                  inRow: true,
-                  controller: _name,
-                  ownNames: ownNames,
-                  makers: makers,
-                  hint: 'e.g. arn 200',
-                  autofocus:
-                      !_isEdit &&
-                      widget.request.draft == null &&
-                      !widget.request.scan,
-                  combinations: true,
-                  onDraft: (draft) => setState(() {
-                    _nameError = null;
-                    if (draft.kind == ProductKind.combination) {
-                      _applyKnownCombination(draft);
-                      return;
-                    }
-                    if (draft.potency != null) {
-                      _potency.text = draft.potency!.label;
-                    }
-                    if (draft.maker != null) _maker.text = draft.maker!;
-                  }),
-                ),
+              // The name, and under it, lined up with the value, an offer
+              // to make it a combination: where the eye is while typing.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FormRow(
+                    label: 'Name',
+                    child: RemedyNameField(
+                      key: const ValueKey('name'),
+                      inRow: true,
+                      controller: _name,
+                      ownNames: ownNames,
+                      makers: makers,
+                      hint: 'e.g. arn 200',
+                      autofocus:
+                          !_isEdit &&
+                          widget.request.draft == null &&
+                          !widget.request.scan,
+                      combinations: true,
+                      onDraft: (draft) => setState(() {
+                        _nameError = null;
+                        if (draft.kind == ProductKind.combination) {
+                          _applyKnownCombination(draft);
+                          return;
+                        }
+                        if (draft.potency != null) {
+                          _potency.text = draft.potency!.label;
+                        }
+                        if (draft.maker != null) _maker.text = draft.maker!;
+                      }),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      left: FormRow.valueInset - PasSpacing.compact,
+                    ),
+                    child: _NotARemedyNote(
+                      name: _name,
+                      form: _form,
+                      ownNames: ownNames,
+                      onCombination: (known) => setState(() {
+                        // Done with the name: its suggestions close rather than
+                        // hang over the remedies (and Save) as the page moves.
+                        FocusScope.of(context).unfocus();
+                        if (known != null) {
+                          final chosen = _form;
+                          _applyDraft(known.draft);
+                          if (chosen != null) _form = chosen;
+                        } else {
+                          _kind = ProductKind.combination;
+                        }
+                      }),
+                    ),
+                  ),
+                ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -845,23 +874,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               children: [
                 ?nameError,
                 if (_potencyError != null) _error(_potencyError!),
-                _NotARemedyNote(
-                  name: _name,
-                  form: _form,
-                  ownNames: ownNames,
-                  onCombination: (known) => setState(() {
-                    // Done with the name: its suggestions close rather than
-                    // hang over the remedies (and Save) as the page moves.
-                    FocusScope.of(context).unfocus();
-                    if (known != null) {
-                      final chosen = _form;
-                      _applyDraft(known.draft);
-                      if (chosen != null) _form = chosen;
-                    } else {
-                      _kind = ProductKind.combination;
-                    }
-                  }),
-                ),
               ],
             ),
           ),
