@@ -61,11 +61,12 @@ class StepDraft {
   /// Each remedy has its own How often, so there is none for all. One or
   /// the other, never both: see [settleFrequency].
   bool get eachOwnFrequency =>
-      remedies.length > 1 && remedies.any((r) => r.frequency != null);
+      remedies.length > 1 && remedies.any((r) => r.hasOwnFrequency);
 
   /// Keeps How often one for all, or each remedy's own. Once one remedy has
-  /// its own, the others take the one for all as theirs and it goes. A
-  /// remedy left on its own gives its How often to the step.
+  /// its own, the others take the one for all as theirs and it goes (in a
+  /// group whose remedies have their own, each remedy without). A remedy
+  /// left on its own gives its How often to the step.
   void settleFrequency() {
     if (remedies.length == 1) {
       final own = remedies.single.frequency;
@@ -75,9 +76,9 @@ class StepDraft {
       return;
     }
     final group = orNull(frequency.text);
-    if (group == null || !remedies.any((r) => r.frequency != null)) return;
+    if (group == null || !remedies.any((r) => r.hasOwnFrequency)) return;
     for (final (i, r) in remedies.indexed) {
-      if (r.frequency == null) remedies[i] = r.withFrequency(group);
+      remedies[i] = r.withFrequencyWhereNone(group);
     }
     frequency.clear();
   }
@@ -85,7 +86,7 @@ class StepDraft {
   /// Back to one How often for all: [value], each remedy's own cleared.
   void oneFrequencyForAll(String? value) {
     for (final (i, r) in remedies.indexed) {
-      remedies[i] = r.withFrequency(null);
+      remedies[i] = r.withoutFrequencies();
     }
     frequency.text = value ?? '';
   }
@@ -220,7 +221,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
   /// Back to one How often for all; asks first when the remedies' own
   /// differ, and keeps the first.
   Future<void> _oneForAll(StepDraft step) async {
-    final own = {for (final r in step.remedies) ?r.frequency}.toList();
+    final own = {for (final r in step.remedies) ...r.ownFrequencies}.toList();
     if (own.length > 1) {
       final ok = await confirm(
         context,
@@ -536,6 +537,30 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       await _group(step, from: r);
       return;
     }
+    if (identical(changed, oneForGroupRequested)) {
+      // Back to one How often for the group; asks first when its
+      // remedies' own differ, and keeps the first.
+      final own = remedy.ownFrequencies;
+      if (own.length > 1) {
+        final ok = await confirm(
+          context,
+          title: 'One How often for the group?',
+          message:
+              'Each remedy of the group now has its own. All will take '
+              '${own.first}.',
+          action: 'Use ${own.first}',
+        );
+        if (!ok || !mounted) return;
+      }
+      _change(
+        () => step.remedies[r] = StepRemedy.group(
+          [for (final p in remedy.parts) p.withFrequency(null)],
+          remedy.groupTaken,
+          frequency: own.firstOrNull,
+        ),
+      );
+      return;
+    }
     _change(() {
       if (identical(changed, ungroupRequested)) {
         step.remedies
@@ -555,13 +580,22 @@ class _LineEditorState extends ConsumerState<LineEditor> {
   Future<void> _editPart(StepDraft step, int r, int p) async {
     final group = step.remedies[r];
     final part = group.parts[p];
-    final changed = await editRemedy(context, ref, part, inGroup: true);
+    final changed = await editRemedy(
+      context,
+      ref,
+      part,
+      inGroup: true,
+      // Together or either: each its own How often, if wanted. A mix is
+      // one dose, and remedies that alternate share one.
+      ownFrequency: group.timesEach,
+      groupFrequency: group.frequency ?? orNull(step.frequency.text),
+    );
     if (changed == null || !mounted) return;
     _change(() {
       if (identical(changed, takeOutRequested)) {
         step.remedies
           ..[r] = group.withoutPart(p)
-          ..insert(r + 1, part.withFrequency(null));
+          ..insert(r + 1, part);
       } else if (identical(changed, notARemedy)) {
         step.remedies[r] = group.withoutPart(p);
       } else {
@@ -636,7 +670,10 @@ class _LineEditorState extends ConsumerState<LineEditor> {
               // The group as a whole: its How often, Separate, Remove.
               menuKey: ValueKey('group-menu-$id-$r'),
               onMenu: () => _editRemedy(step, r),
-              frequency: several ? remedy.frequency : null,
+              // The group's own, or each of its remedies' under them.
+              frequency: several && !remedy.partsTimed
+                  ? remedy.frequency
+                  : null,
               frequencyKey: ValueKey('group-frequency-$id-$r'),
               children: [
                 for (final (p, part) in remedy.parts.indexed) ...[
@@ -644,6 +681,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
                   RemedyRow(
                     key: ValueKey('remedy-$id-$r-$p'),
                     check: checkRemedy(part, products),
+                    frequency: remedy.partsTimed ? part.frequency : null,
                     // One remedy of it: change it, take it out, remove it.
                     onTap: () => _editPart(step, r, p),
                   ),

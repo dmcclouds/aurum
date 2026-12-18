@@ -285,8 +285,13 @@ class ProtocolStep {
   /// [frequency] for [remedy]: its own, else the step's.
   String? frequencyOf(StepRemedy remedy) => remedy.frequency ?? frequency;
 
-  /// Whether any remedy has a How often of its own.
-  bool get hasOwnFrequencies => remedies.any((r) => r.frequency != null);
+  /// How often for [part] of the group [group]: its own, else the
+  /// group's, else the step's.
+  String? frequencyOfPart(StepRemedy group, StepRemedy part) =>
+      part.frequency ?? group.frequency ?? frequency;
+
+  /// Whether any remedy, or a remedy of a group, has a How often of its own.
+  bool get hasOwnFrequencies => remedies.any((r) => r.hasOwnFrequency);
 
   /// The step as it is kept: a group alone is its remedies, taken as the
   /// group was; a group taken mixed, together or either, as its step is,
@@ -375,7 +380,39 @@ class StepRemedy {
     this.frequency,
     this.grouped = const [],
     this.groupTaken = Taken.mixed,
+    this.firstFrequency,
   });
+
+  /// [parts] as one group taken as [taken], each keeping its own How often
+  /// where a group taken so allows it ([timesEach]); else [frequency], the
+  /// group's. Never both: once one has its own, the others take
+  /// [frequency] as theirs.
+  factory StepRemedy.group(
+    List<StepRemedy> parts,
+    Taken taken, {
+    String? frequency,
+  }) {
+    final each = _timesEach(taken);
+    final own = each && parts.any((p) => p.frequency != null);
+    final list = [
+      for (final p in parts)
+        p
+            ._copy(grouped: const [], firstFrequency: () => null)
+            .withFrequency(
+              !each
+                  ? null
+                  : own
+                  ? p.frequency ?? frequency
+                  : null,
+            ),
+    ];
+    return list.first._copy(
+      frequency: () => own ? null : frequency,
+      firstFrequency: () => list.first.frequency,
+      grouped: list.skip(1).toList(),
+      groupTaken: taken,
+    );
+  }
 
   /// Reads what the user typed or a sheet held ("Ars 30", "Rhus tox 30C").
   ///
@@ -471,13 +508,18 @@ class StepRemedy {
   final bool eitherPotency;
 
   /// Its own How often, when it differs from the rest of its step ("e3D"
-  /// beside "2D"); null takes the step's. For a mix, the whole mix's.
+  /// beside "2D"); null takes the step's. For a group, the whole group's.
   final String? frequency;
+
+  /// In a group, its first remedy's own How often (see [parts]); the
+  /// others keep theirs in [grouped].
+  final String? firstFrequency;
 
   /// The remedies grouped with this one, taken as [groupTaken]: in
   /// "Thuja # (Cantharis 200C + Arsenicum album 200C)", Cantharis with
-  /// Arsenicum, mixed. One level only: these have no group of their own,
-  /// nor a How often of their own.
+  /// Arsenicum, mixed. One level only: these have no group of their own.
+  /// In a group taken together or either, each may have its own How often
+  /// ([timesEach]).
   final List<StepRemedy> grouped;
 
   /// How the remedies of a group are taken: mixed, together (And), either
@@ -488,9 +530,57 @@ class StepRemedy {
   /// Whether it is a group of remedies.
   bool get isGroup => grouped.isNotEmpty;
 
-  /// The remedies it is: itself, or each one of its group.
+  /// Whether each remedy of this group can have its own How often: taken
+  /// together or either. Mixed is one dose; remedies that alternate take
+  /// turns, on one How often.
+  bool get timesEach => isGroup && _timesEach(groupTaken);
+
+  static bool _timesEach(Taken taken) =>
+      taken == Taken.together ||
+      taken == Taken.unstated ||
+      taken == Taken.either;
+
+  /// Whether remedies of this group have How often of their own.
+  bool get partsTimed => isGroup && parts.any((p) => p.frequency != null);
+
+  /// Whether it, or a remedy of its group, has a How often of its own.
+  bool get hasOwnFrequency => frequency != null || partsTimed;
+
+  /// Its own How often, or each of its group's, in order and once each.
+  List<String> get ownFrequencies => {
+    ?frequency,
+    if (isGroup)
+      for (final p in parts) ?p.frequency,
+  }.toList();
+
+  /// The same with no How often of its own, nor any in its group.
+  StepRemedy withoutFrequencies() => isGroup
+      ? StepRemedy.group([
+          for (final p in parts) p.withFrequency(null),
+        ], groupTaken)
+      : withFrequency(null);
+
+  /// The same, with [value] as How often wherever it has none: its own, or,
+  /// once its group's remedies have their own, theirs.
+  StepRemedy withFrequencyWhereNone(String? value) {
+    if (value == null || frequency != null) return this;
+    if (!partsTimed) return withFrequency(value);
+    return StepRemedy.group([
+      for (final p in parts) p.withFrequency(p.frequency ?? value),
+    ], groupTaken);
+  }
+
+  /// The remedies it is: itself, or each one of its group, with its own How
+  /// often.
   List<StepRemedy> get parts => isGroup
-      ? [_copy(grouped: const [], frequency: () => null), ...grouped]
+      ? [
+          _copy(
+            grouped: const [],
+            frequency: () => firstFrequency,
+            firstFrequency: () => null,
+          ),
+          ...grouped,
+        ]
       : [this];
 
   StepRemedy _copy({
@@ -501,6 +591,7 @@ class StepRemedy {
     String? Function()? frequency,
     List<StepRemedy>? grouped,
     Taken? groupTaken,
+    String? Function()? firstFrequency,
   }) => StepRemedy(
     written: written,
     name: name ?? this.name,
@@ -510,6 +601,9 @@ class StepRemedy {
     frequency: frequency == null ? this.frequency : frequency(),
     grouped: grouped ?? this.grouped,
     groupTaken: groupTaken ?? this.groupTaken,
+    firstFrequency: firstFrequency == null
+        ? this.firstFrequency
+        : firstFrequency(),
   );
 
   /// The same remedy with its own How often, or the step's when null.
@@ -527,27 +621,21 @@ class StepRemedy {
   );
 
   /// This group with its remedy [p] (as [parts] counts) replaced by [to],
-  /// which keeps no How often of its own.
-  StepRemedy withPart(int p, StepRemedy to) =>
-      _regroup([...parts]..[p] = to.withFrequency(null));
+  /// which keeps its own How often where the group allows ([timesEach]).
+  StepRemedy withPart(int p, StepRemedy to) => _regroup([...parts]..[p] = to);
 
   /// This group without its remedy [p]. One remedy left is no group: it is
-  /// that remedy, with the group's How often.
+  /// that remedy, with its own How often or else the group's.
   StepRemedy withoutPart(int p) => _regroup([...parts]..removeAt(p));
 
   StepRemedy _regroup(List<StepRemedy> list) => list.length == 1
-      ? list.single.withFrequency(frequency)
-      : list.first._copy(
-          frequency: () => frequency,
-          grouped: list.skip(1).toList(),
-          groupTaken: groupTaken,
-        );
+      ? list.single.withFrequency(list.single.frequency ?? frequency)
+      : StepRemedy.group(list, groupTaken, frequency: frequency);
 
-  /// The remedies of this group, apart again: the first keeps the How
-  /// often.
+  /// The remedies of this group, apart again: each with its own How often,
+  /// or else the group's.
   List<StepRemedy> ungroup() => [
-    if (parts.isNotEmpty) parts.first.withFrequency(frequency),
-    ...parts.skip(1),
+    for (final p in parts) p.withFrequency(p.frequency ?? frequency),
   ];
 
   /// This with [from] (same remedy and potency, settled or not, as
@@ -562,12 +650,10 @@ class StepRemedy {
     if (!isGroup) {
       return hit(this) ? to._copy(frequency: () => frequency) : this;
     }
-    final head = parts.first;
-    final newHead = hit(head) ? to : head;
-    return newHead._copy(
-      frequency: () => frequency,
-      grouped: [for (final r in grouped) hit(r) ? to : r],
-      groupTaken: groupTaken,
+    return StepRemedy.group(
+      [for (final r in parts) hit(r) ? to.withFrequency(r.frequency) : r],
+      groupTaken,
+      frequency: frequency,
     );
   }
 
@@ -688,6 +774,7 @@ class StepRemedy {
     if (potencyToConfirm) 'potencyToConfirm': true,
     if (eitherPotency) 'eitherPotency': true,
     if (frequency != null) 'frequency': frequency,
+    if (firstFrequency != null) 'firstFrequency': firstFrequency,
     if (isGroup) 'group': [for (final r in grouped) r.toJson()],
     if (isGroup) 'groupTaken': groupTaken.name,
   };
@@ -695,7 +782,12 @@ class StepRemedy {
   static StepRemedy fromJson(Map<String, Object?> json) {
     final name = _text(json['name']);
     final written = _text(json['written']) ?? name ?? '';
-    return StepRemedy(
+    final grouped = [
+      for (final r in _maps(json['group']))
+        // One level: a group inside a group is not kept.
+        StepRemedy.fromJson(r).parts.first,
+    ];
+    final remedy = StepRemedy(
       written: written,
       name: name,
       potency: switch (json['potency']) {
@@ -705,16 +797,22 @@ class StepRemedy {
       potencyToConfirm: json['potencyToConfirm'] == true,
       eitherPotency: json['eitherPotency'] == true,
       frequency: _text(json['frequency']),
-      grouped: [
-        for (final r in _maps(json['group']))
-          // One level: a group inside a group is not kept.
-          StepRemedy.fromJson(r).parts.first,
-      ],
+      firstFrequency: _text(json['firstFrequency']),
+      grouped: grouped,
       groupTaken: switch (Taken.values.asNameMap()[json['groupTaken']]) {
         null || Taken.unstated => Taken.mixed,
         final taken => taken,
       },
     );
+    // A group's How often kept by its rules: its own or each remedy's,
+    // never both, and none of their own in a mix or an alternation.
+    return remedy.isGroup
+        ? StepRemedy.group(
+            remedy.parts,
+            remedy.groupTaken,
+            frequency: remedy.frequency,
+          )
+        : remedy;
   }
 }
 

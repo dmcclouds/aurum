@@ -29,6 +29,110 @@ Future<void> _edit(WidgetTester tester, String id) async {
 }
 
 void main() {
+  testWidgets('a remedy of an Or group, tapped, takes its own How often; '
+      'the page shows each under its remedy; One How often for the group '
+      'goes back; a mix offers none of its own', (tester) async {
+    StepRemedy r(String t) => StepRemedy.read(t);
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 't',
+          conditions: const ['Burns'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.together,
+                  remedies: [
+                    r('Arnica montana 30C').withFrequency('2D'),
+                    r('Cantharis 200C')
+                        .groupWith([r('Arsenicum album 200C')], Taken.either)
+                        .withFrequency('e3H'),
+                  ],
+                ),
+                ProtocolStep(
+                  onlyIf: 'worse',
+                  frequency: '1D',
+                  remedies: [
+                    r('Thuja 30C'),
+                    r('Sepia 30C').groupWith([r('Ledum 30C')], Taken.mixed),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    String? shown(Finder of) => tester
+        .widget<Text>(find.descendant(of: of, matching: find.byType(Text)))
+        .data;
+    await _edit(tester, 't');
+
+    // Arsenicum, in the group: its own How often, the group's in grey.
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-1-1')));
+    final field = find.byKey(const ValueKey('remedy-frequency'));
+    expect(tester.widget<TextField>(field).decoration!.hintText, 'e3H');
+    await enter(tester, fieldIn(const ValueKey('remedy-frequency')), 'e4H');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    // Each of the group's remedies has its own now; the group none.
+    expect(find.byKey(const ValueKey('group-frequency-0-0-1')), findsNothing);
+    for (final (p, f) in [(0, 'e3H'), (1, 'e4H')]) {
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('remedy-0-0-1-$p')),
+          matching: find.text(f),
+        ),
+        findsOneWidget,
+      );
+    }
+
+    // A mix is one dose: no How often of its own for its remedies.
+    await reveal(tester, find.byKey(const ValueKey('remedy-0-1-1-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-1-1-0')));
+    expect(find.byKey(const ValueKey('remedy-frequency')), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final step = (await app.repo.protocol('t'))!.lines.single.steps.first;
+    final group = step.remedies.last;
+    expect(group.frequency, isNull);
+    expect(group.parts.map((p) => p.frequency), ['e3H', 'e4H']);
+
+    // The page: each under its remedy, none in the heading.
+    expect(find.byKey(const ValueKey('frequency-of-1')), findsNothing);
+    expect(shown(find.byKey(const ValueKey('frequency-of-1-0'))), 'e3H');
+    expect(shown(find.byKey(const ValueKey('frequency-of-1-1'))), 'e4H');
+
+    // The group's ⋯: One How often for the group, asked as they differ.
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-menu-0-0-1')));
+    expect(find.byKey(const ValueKey('remedy-frequency')), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('group-one-frequency')),
+    );
+    expect(find.text('One How often for the group?'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Use e3H'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('group-frequency-0-0-1')),
+        matching: find.text('e3H'),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final again = (await app.repo.protocol('t'))!.lines.single.steps.first;
+    expect(again.remedies.last.frequency, 'e3H');
+    expect(again.remedies.last.partsTimed, isFalse);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a group with its own How often shows it in the group '
       'heading, not under its first remedy, in the editor and on the '
       'page', (tester) async {
@@ -46,9 +150,9 @@ void main() {
                   taken: Taken.together,
                   remedies: [
                     r('Arnica montana 30C').withFrequency('2D'),
-                    r('Cantharis 200C').groupWith([
-                      r('Arsenicum album 200C'),
-                    ], Taken.mixed).withFrequency('e3H'),
+                    r('Cantharis 200C')
+                        .groupWith([r('Arsenicum album 200C')], Taken.mixed)
+                        .withFrequency('e3H'),
                   ],
                 ),
               ],
@@ -62,10 +166,8 @@ void main() {
     String? shown(Finder of) => tester
         .widget<Text>(find.descendant(of: of, matching: find.byType(Text)))
         .data;
-    Finder inGroup(Finder group) => find.descendant(
-      of: group,
-      matching: find.text('e3H'),
-    );
+    Finder inGroup(Finder group) =>
+        find.descendant(of: group, matching: find.text('e3H'));
 
     // The page: in the group's heading, once.
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));

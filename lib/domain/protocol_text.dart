@@ -39,8 +39,22 @@ import 'protocol.dart';
 /// (alternate), as older exports wrote them, read the same. A new
 /// CONDITION: starts the next protocol; --- between them is optional.
 /// Brackets
-/// make a group taken its own way, one level deep. A small "or" goes only
-/// between potencies: "Arnica 30C or 200C".
+/// make a group taken its own way, one level deep. A group whose remedies
+/// each have their own FREQUENCY (taken AND or OR) is written over lines,
+/// ( and ) on lines of their own:
+///
+/// ```
+///   Arnica montana 30C
+///     FREQUENCY: 3 times a day
+///   AND (
+///     Bryonia alba 30C
+///       FREQUENCY: every 2 hours
+///     OR Rhus toxicodendron 30C
+///       FREQUENCY: every 4 hours
+///   )
+/// ```
+///
+/// A small "or" goes only between potencies: "Arnica 30C or 200C".
 
 /// A problem in the text: the line it is on, counted from 1, and what is
 /// wrong, in plain words.
@@ -171,6 +185,21 @@ class _RemedyRow {
   String? frequency;
 }
 
+
+/// A group written over lines ("AND (" … ")"), from its ( row.
+class _GroupRow extends _RemedyRow {
+  _GroupRow(super.row, super.joiner, super.text);
+
+  /// Its remedies, each a row with its own FREQUENCY.
+  final members = <_RemedyRow>[];
+
+  /// Whether its ) has been read.
+  bool closed = false;
+
+  /// The indent of its remedies, once known.
+  int? memberIndent;
+}
+
 class _StepDraft {
   _StepDraft({this.onlyIf, this.after, this.isLater = false, this.at});
 
@@ -184,6 +213,12 @@ class _StepDraft {
 
   /// The indent of its remedy rows, once known.
   int? rowIndent;
+
+  /// A group written over lines whose ) is still to come.
+  _GroupRow? get open => switch (rows.lastOrNull) {
+    final _GroupRow g when !g.closed => g,
+    _ => null,
+  };
 }
 
 class _Reader {
@@ -485,16 +520,20 @@ class _Reader {
           i = next.clamp(i + 1, to);
           continue;
         }
-        // FREQUENCY: under the last remedy row.
+        // FREQUENCY: under the last remedy row; in a group written over
+        // lines, under the last of its remedies.
         final step = steps.lastOrNull;
-        final last = step?.rows.lastOrNull;
+        final open = step?.open;
+        final last = open != null
+            ? open.members.lastOrNull
+            : step?.rows.lastOrNull;
         if (last == null || row.indent <= last.row.indent) {
           _issue(row, 'Indent FREQUENCY: under the remedies it is for.');
         } else if (value.isEmpty) {
           _issue(row, 'Say how often after FREQUENCY:.');
         } else if (last.frequency != null) {
           _issue(row, 'FREQUENCY: is given twice for these remedies.');
-        } else if (!identical(last, _lastRowOverall(steps))) {
+        } else if (open == null && !identical(last, _lastRowOverall(steps))) {
           _issue(row, 'Indent FREQUENCY: under the remedies it is for.');
         } else {
           last.frequency = value;
@@ -521,6 +560,7 @@ class _Reader {
         if (upperHead == 'IF' && rest.isEmpty) {
           _issue(row, 'Say when, after IF: e.g. IF pain.');
         }
+        _closeOpen(steps.lastOrNull);
         if (noteRow != null) {
           _issue(noteRow, 'NOTE: goes last in its line.');
           noteRow = null;
@@ -561,6 +601,47 @@ class _Reader {
         noteRow = null;
       }
       final current = steps.lastOrNull;
+      // Inside a group written over lines: its remedies, then its ).
+      if (current?.open case final group?) {
+        if (text == ')' && joiner == null) {
+          if (row.indent != group.row.indent) {
+            _issue(row, 'Line ) up with its (.');
+          }
+          group.closed = true;
+          i++;
+          continue;
+        }
+        if (row.indent > group.row.indent) {
+          group.memberIndent ??= row.indent;
+          if (row.indent != group.memberIndent) {
+            _issue(
+              row,
+              'Line this up with the remedies above it in the group.',
+            );
+          } else if (text == '(') {
+            _issue(
+              row,
+              'One level of brackets only: a group can’t hold a group.',
+            );
+          } else if (group.members.isEmpty && joiner != null) {
+            _issue(
+              row,
+              'Start the group with a remedy, not ${_joinWord(joiner)}.',
+            );
+          } else if (group.members.isNotEmpty && joiner == null) {
+            _issue(
+              row,
+              'Join this to the remedy above: start it with AND, OR, MIXED '
+              'or ALTERNATE.',
+            );
+          } else {
+            group.members.add(_RemedyRow(row, joiner, text));
+          }
+          i++;
+          continue;
+        }
+        _closeOpen(current);
+      }
       if (row.indent == base) {
         // The line's own remedies, before any IF or LATER.
         if (current != null && current.at != null) {
@@ -596,6 +677,7 @@ class _Reader {
       }
       i++;
     }
+    _closeOpen(steps.lastOrNull);
     final built = <ProtocolStep>[];
     for (final step in steps) {
       // A LATER may say only when; an IF needs what to take.
@@ -620,6 +702,17 @@ class _Reader {
     return null;
   }
 
+  /// A group written over lines left without its ): said, and closed.
+  void _closeOpen(_StepDraft? step) {
+    final group = step?.open;
+    if (group == null) return;
+    _issue(
+      group.row,
+      'This ( is not closed: put ) on a line of its own, under it.',
+    );
+    group.closed = true;
+  }
+
   void _addRow(_StepDraft step, _Row row, Taken? joiner, String text) {
     if (step.rows.isEmpty && joiner != null) {
       _issue(row, 'Start with a remedy, not ${_joinWord(joiner)}.');
@@ -634,7 +727,11 @@ class _Reader {
       );
       return;
     }
-    step.rows.add(_RemedyRow(row, joiner, text));
+    step.rows.add(
+      text == '('
+          ? _GroupRow(row, joiner, text)
+          : _RemedyRow(row, joiner, text),
+    );
   }
 
   /// A join as written: a word, or "+" and "#" as older exports wrote
@@ -657,6 +754,14 @@ class _Reader {
     Taken taken;
     String? frequency;
     final remedies = <StepRemedy>[];
+    if (rows.length == 1 && rows.single is _GroupRow) {
+      _issue(
+        rows.single.row,
+        'Brackets are for a group beside other remedies. Leave them out '
+        'here.',
+      );
+      return null;
+    }
     if (rows.length == 1) {
       final row = rows.single;
       final split = _split(row.row, row.text, nested: false);
@@ -687,6 +792,11 @@ class _Reader {
         );
       }
       for (final row in rows) {
+        if (row is _GroupRow) {
+          final group = _groupOver(row, outer: taken);
+          if (group != null) remedies.add(group);
+          continue;
+        }
         final split = _split(row.row, row.text, nested: false);
         if (split == null) continue;
         final (items, _) = split;
@@ -710,6 +820,79 @@ class _Reader {
       onlyIf: draft.onlyIf,
       after: draft.after,
     );
+  }
+
+  /// A group written over lines: its remedies, each with its own FREQUENCY,
+  /// or one FREQUENCY under its ), for them all.
+  StepRemedy? _groupOver(_GroupRow group, {required Taken outer}) {
+    final members = group.members;
+    if (members.length < 2) {
+      _issue(group.row, 'A group needs two remedies or more.');
+      return null;
+    }
+    final join = members[1].joiner!;
+    final odd = members.skip(1).firstWhereOrNull((m) => m.joiner != join);
+    if (odd != null) {
+      _issue(
+        odd.row,
+        'Start the group’s lines with the same one of AND, OR, MIXED or '
+        'ALTERNATE.',
+      );
+      return null;
+    }
+    if (join == outer) {
+      _issue(
+        group.row,
+        join == Taken.alternately
+            ? 'A group can’t alternate inside remedies that alternate.'
+            : 'This group is joined like the remedies around it: leave out '
+                  'the brackets.',
+      );
+      return null;
+    }
+    final timed = members.firstWhereOrNull((m) => m.frequency != null);
+    if (timed != null) {
+      if (join == Taken.mixed || join == Taken.alternately) {
+        _issue(
+          timed.row,
+          join == Taken.mixed
+              ? 'Remedies mixed together are one dose: give the group one '
+                    'FREQUENCY:, under its ).'
+              : 'Remedies that alternate share one FREQUENCY:: give it '
+                    'under the group’s ).',
+        );
+        return null;
+      }
+      if (group.frequency != null) {
+        _issue(
+          group.row,
+          'Give FREQUENCY: under each remedy of the group, or one under its '
+          '), not both.',
+        );
+        return null;
+      }
+    }
+    final before = issues.length;
+    final parts = <StepRemedy>[];
+    for (final m in members) {
+      if (m.text.contains('(') || m.text.contains(')')) {
+        _issue(
+          m.row,
+          'One level of brackets only: a group can’t hold a group.',
+        );
+        continue;
+      }
+      final split = _split(m.row, m.text, nested: true);
+      if (split == null) continue;
+      if (split.$1.length > 1) {
+        _issue(m.row, 'Put one remedy on each line of the group.');
+        continue;
+      }
+      final r = _remedy(m.row, split.$1.single);
+      if (r != null) parts.add(r.withFrequency(m.frequency));
+    }
+    if (issues.length > before) return null;
+    return StepRemedy.group(parts, join, frequency: group.frequency);
   }
 
   /// [text] split at its joins outside brackets: the parts, and the one
@@ -993,20 +1176,35 @@ String _writeProtocol(Protocol p) {
   return out.toString();
 }
 
+/// One remedy as written: a potency still to confirm as it was written.
+String _one(StepRemedy x) => x.potencyToConfirm ? x.written : x.label;
+
 void _writeStep(StringBuffer out, ProtocolStep step, int indent) {
   final pad = ' ' * indent;
   final join = joinWord(step.taken);
   String item(StepRemedy r) {
-    String one(StepRemedy x) => x.potencyToConfirm ? x.written : x.label;
-    if (!r.isGroup) return one(r);
+    if (!r.isGroup) return _one(r);
     final inner = ' ${joinWord(r.groupTaken)} ';
-    final parts = r.parts.map(one).join(inner);
+    final parts = r.parts.map(_one).join(inner);
     return step.remedies.length > 1 ? '($parts)' : parts;
   }
 
   if (step.remedies.length > 1 && step.hasOwnFrequencies) {
     for (final (i, r) in step.remedies.indexed) {
-      out.writeln('$pad${i == 0 ? '' : '$join '}${item(r)}');
+      final lead = '$pad${i == 0 ? '' : '$join '}';
+      // A group whose remedies have their own: over lines, ( to ).
+      if (r.partsTimed) {
+        out.writeln('$lead(');
+        for (final (p, part) in r.parts.indexed) {
+          final inner = p == 0 ? '' : '${joinWord(r.groupTaken)} ';
+          out.writeln('$pad  $inner${_one(part)}');
+          final f = step.frequencyOfPart(r, part);
+          if (f != null) out.writeln('$pad    FREQUENCY: $f');
+        }
+        out.writeln('$pad)');
+        continue;
+      }
+      out.writeln('$lead${item(r)}');
       final f = step.frequencyOf(r);
       if (f != null) out.writeln('$pad  FREQUENCY: $f');
     }
@@ -1046,6 +1244,16 @@ LINE 3
     FREQUENCY: 3 times a day
   OR Hypericum perforatum 30C or 200C
     FREQUENCY: e4H
+
+LINE 4
+  Arnica montana 30C
+    FREQUENCY: 3 times a day
+  AND (
+    Bryonia alba 30C
+      FREQUENCY: every 2 hours
+    OR Rhus toxicodendron 30C
+      FREQUENCY: every 4 hours
+  )
 
 ---
 

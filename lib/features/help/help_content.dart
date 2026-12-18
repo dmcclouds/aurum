@@ -335,6 +335,11 @@ const helpSections = <HelpSection>[
     'How often is one for all the remedies, or each its own. Tap a remedy '
         'and type one to give each its own: the others keep the one for all '
         'as theirs. One How often for all goes back.',
+    "A group's How often shows at the top of the group. In an And or Or "
+        'group, each remedy can have its own too: tap it and type one. '
+        "One How often for the group, in the group's ⋯, goes back. A Mixed "
+        'group is one dose, and an Alternate group takes turns, so each '
+        'has one How often for the whole group.',
     'Under the remedies, + Add… opens a menu. If… adds what to take if '
         'something applies (If worse from any movement, then take Bryonia '
         'alba 30C); it needs both. Later… adds what comes after, with when '
@@ -479,6 +484,10 @@ const helpSections = <HelpSection>[
         'alternating with Rhus tox and Ruta mixed together. A group '
         'is never joined the same way as the remedies around it.',
     '```\nArnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta graveolens 30C)\n  FREQUENCY: e3H\n```',
+    'To give each remedy of an AND or OR group its own frequency, put ( '
+        'and ) on lines of their own, with the remedies indented between '
+        'them:',
+    '```\nArnica montana 30C\n  FREQUENCY: 3 times a day\nAND (\n  Bryonia alba 30C\n    FREQUENCY: every 2 hours\n  OR Rhus tox 30C\n    FREQUENCY: every 4 hours\n)\n```',
     'IF, with when, is what to take if something applies; LATER, with when '
         'if you like, is what comes after. Their remedies go indented under '
         'them.',

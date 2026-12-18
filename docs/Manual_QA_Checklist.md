@@ -386,6 +386,16 @@ of its own.
       the group, Remove), with no Separate. Take out: it follows the group on its own. Remove one of
       two: the other stays, no longer boxed. The ⋯ beside the group's heading is easy to hit and
       reads "Group" in VoiceOver.
+- [ ] A group's How often sits in its heading, top right beside the ⋯ (Edit) or the label (page),
+      and still fits beside "ALTERNATING" at the largest Dynamic Type. In an Or or And group, tap
+      a remedy and type its own: each remedy shows its own, the heading none. The group's ⋯ ›
+      One How often for the group asks when they differ. A Mixed or Alternate group's remedies
+      offer no How often. Export as text: the group is written over lines, ( and ) on their own,
+      and imports back the same. On a device still on the previous build, such a protocol opens,
+      showing the group without each remedy's own How often.
+- [ ] Tap the tab you're on: from a page, back to the tab's list where it was; there, smoothly
+      to the top (Inventory in both views, Locations, Protocols, To Buy); with Reduce Motion on,
+      at once.
 - [ ] Reference: "p. 60" shows small under Source at the bottom of the protocol; a web address
       shows as a link with ↗ and opens in Safari. A guide's Source and Reference show under its
       first question, the same way.

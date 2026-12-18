@@ -306,8 +306,11 @@ class _StepCard extends StatelessWidget {
                   key: ValueKey('group-$i'),
                   taken: remedy.groupTaken,
                   count: remedy.parts.length,
-                  // The group's How often, in its heading.
-                  frequency: each ? step.frequencyOf(remedy) : null,
+                  // The group's How often, in its heading; or each of its
+                  // remedies' own, under it.
+                  frequency: each && !remedy.partsTimed
+                      ? step.frequencyOf(remedy)
+                      : null,
                   frequencyKey: ValueKey('frequency-of-$i'),
                   children: [
                     for (final (p, part) in remedy.parts.indexed) ...[
@@ -315,6 +318,9 @@ class _StepCard extends StatelessWidget {
                       StepRemedyLine(
                         key: ValueKey('remedy-line-${part.key}'),
                         check: checkOf(part),
+                        frequency: remedy.partsTimed
+                            ? step.frequencyOfPart(remedy, part)
+                            : null,
                         frequencyKey: ValueKey('frequency-of-$i-$p'),
                         onToBuy: onToBuy(part),
                         onTap: () => onTapRemedy(checkOf(part)),

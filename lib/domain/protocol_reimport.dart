@@ -116,7 +116,8 @@ String contentKey(Protocol p, {bool notes = true, bool alsoCalled = true}) => [
         [
           for (final r in step.remedies)
             // Its remedy and potency; a group's, with how they are taken.
-            '${_norm(r.key)}@${_norm(r.frequency ?? '')}',
+            '${_norm(r.key)}@${_norm(r.frequency ?? '')}'
+                '${r.partsTimed ? '@${[for (final p in r.parts) _norm(p.frequency ?? '')].join('/')}' : ''}',
           step.taken.name,
           _norm(step.frequency ?? ''),
           _norm(step.onlyIf ?? ''),

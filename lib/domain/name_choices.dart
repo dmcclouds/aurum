@@ -75,8 +75,10 @@ StepRemedy _settled(StepRemedy r, Map<String, String> choices) {
       ? part.settle(choices[part.writtenName.toLowerCase()]!)
       : part;
   if (!r.isGroup) return one(r);
-  final parts = r.parts;
-  return one(parts.first).withFrequency(r.frequency).groupWith([
-    for (final p in parts.skip(1)) one(p),
-  ]);
+  // Each keeps its own How often, and the group its own.
+  return StepRemedy.group(
+    [for (final p in r.parts) one(p)],
+    r.groupTaken,
+    frequency: r.frequency,
+  );
 }

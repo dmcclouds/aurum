@@ -142,8 +142,16 @@ class _Card extends StatelessWidget {
 /// remedies is in brackets: "Thuja 30C ⇄ (Cantharis 200C + Arsenicum
 /// album 200C)".
 String stepText(ProtocolStep step) {
-  String shown(StepRemedy r) =>
-      r.isGroup && step.remedies.length > 1 ? '(${r.label})' : r.label;
+  String shown(StepRemedy r) {
+    // Each remedy of a group with its own How often, beside it.
+    final label = r.partsTimed
+        ? [
+            for (final p in r.parts) [p.label, ?p.frequency].join(' '),
+          ].join(groupJoin(r.groupTaken))
+        : r.label;
+    return r.isGroup && step.remedies.length > 1 ? '($label)' : label;
+  }
+
   return [
     ?step.after,
     step.remedies.map((r) => [shown(r), ?r.frequency].join(' ')).join(

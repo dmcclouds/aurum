@@ -41,7 +41,7 @@ void main() {
       expect(pain.tags, ['Injury', 'Sport']);
       expect(pain.notes, 'After overexertion or a strain.');
       expect(pain.isMultiLine, isTrue);
-      expect(pain.lines, hasLength(3));
+      expect(pain.lines, hasLength(4));
       final first = pain.lines.first;
       expect(first.note, 'Next line if no change in 2 days');
       expect(first.steps, hasLength(3));
@@ -57,6 +57,17 @@ void main() {
       expect(either.taken, Taken.either);
       expect(either.remedies.map((r) => r.frequency), ['3 times a day', 'e4H']);
       expect(either.remedies.last.eitherPotency, isTrue);
+      // A group over lines, each of its remedies with its own.
+      final timed = pain.lines[3].steps.single;
+      expect(timed.taken, Taken.together);
+      expect(timed.remedies.first.frequency, '3 times a day');
+      final eitherOne = timed.remedies.last;
+      expect(eitherOne.groupTaken, Taken.either);
+      expect(eitherOne.frequency, isNull);
+      expect(eitherOne.parts.map((r) => r.frequency), [
+        'every 2 hours',
+        'every 4 hours',
+      ]);
       final cough = ps.last;
       expect(cough.isMultiLine, isFalse);
       expect(cough.notes, 'Steam in the bathroom helps.');
@@ -387,6 +398,108 @@ void main() {
       );
     });
 
+    test('groups over lines: ( and ) on lines of their own, lined up; two '
+        'remedies or more, one join; each its own FREQUENCY only taken AND '
+        'or OR, and never beside one for the group', () {
+      String g(String body) =>
+          'CONDITION: X\nArnica 30C\n  FREQUENCY: 2D\n$body';
+      expect(
+        _messages(
+          g('AND (\n  Bryonia 30C\n    FREQUENCY: e2H\n  OR Sepia 30C'),
+        ),
+        contains('not closed'),
+      );
+      expect(
+        _messages(g('AND (\n  Bryonia 30C\n  OR Sepia 30C\n )')),
+        contains('Line ) up'),
+      );
+      expect(
+        _messages(g('AND (\n  Bryonia 30C\n)')),
+        contains('two remedies or more'),
+      );
+      expect(
+        _messages(
+          g('AND (\n  Bryonia 30C\n  OR Sepia 30C\n  AND Ledum 30C\n)'),
+        ),
+        contains('same one of'),
+      );
+      expect(
+        _messages(
+          g('AND (\n  Bryonia 30C\n    FREQUENCY: e2H\n  MIXED Sepia 30C\n)'),
+        ),
+        contains('one dose'),
+      );
+      expect(
+        _messages(
+          g(
+            'AND (\n  Bryonia 30C\n    FREQUENCY: e2H\n  ALTERNATE Sepia 30C\n)',
+          ),
+        ),
+        contains('share one FREQUENCY'),
+      );
+      expect(
+        _messages(
+          g(
+            'AND (\n  Bryonia 30C\n    FREQUENCY: e2H\n  OR Sepia 30C\n)\n'
+            '  FREQUENCY: e4H',
+          ),
+        ),
+        contains('not both'),
+      );
+      expect(
+        _messages(g('AND (\n  Bryonia 30C\n  OR (Sepia 30C)\n)')),
+        contains('One level'),
+      );
+      expect(
+        _messages(g('AND (\n  Bryonia 30C OR Sepia 30C\n  OR Ledum 30C\n)')),
+        contains('one remedy on each line'),
+      );
+      expect(
+        _messages(g('AND (\n  OR Bryonia 30C\n  OR Sepia 30C\n)')),
+        contains('Start the group with a remedy'),
+      );
+      expect(
+        _messages(g('AND (\n  Bryonia 30C\n  OR Sepia 30C\n)\n  AND (\n')),
+        isNotEmpty,
+      );
+      expect(
+        _messages('CONDITION: X\n(\n  Bryonia 30C\n  OR Sepia 30C\n)'),
+        contains('beside other remedies'),
+      );
+      expect(
+        _messages(g('OR (\n  Bryonia 30C\n  OR Sepia 30C\n)')),
+        contains('leave out the brackets'),
+      );
+
+      // One FREQUENCY under the ) is the group's; a remedy without its own
+      // has none.
+      final shared = _only(
+        _ok(
+          g('AND (\n  Bryonia 30C\n  MIXED Sepia 30C\n)\n  FREQUENCY: e4H'),
+        ).single,
+      ).remedies.last;
+      expect(shared.groupTaken, Taken.mixed);
+      expect(shared.frequency, 'e4H');
+      expect(shared.partsTimed, isFalse);
+      final some = _only(
+        _ok(
+          g('AND (\n  Bryonia 30C\n    FREQUENCY: e2H\n  OR Sepia 30C\n)'),
+        ).single,
+      ).remedies.last;
+      expect(some.parts.map((r) => r.frequency), ['e2H', null]);
+      // Under an IF too.
+      final ifStep = _ok(
+        'CONDITION: X\nArnica 30C\nIF pain\n  Sepia 30C\n    FREQUENCY: 3D\n'
+        '  AND (\n    Bryonia 30C\n      FREQUENCY: e2H\n'
+        '    OR Ledum 30C\n      FREQUENCY: e4H\n  )',
+      ).single.lines.single.steps.last;
+      expect(ifStep.onlyIf, 'pain');
+      expect(ifStep.remedies.last.parts.map((r) => r.frequency), [
+        'e2H',
+        'e4H',
+      ]);
+    });
+
     test('IF and LATER: one level, in capitals, with what to take', () {
       expect(
         _messages(
@@ -572,6 +685,68 @@ void main() {
           );
         }
       }
+      // A group whose remedies each have their own How often, Or in And
+      // and And in Or, under an IF too.
+      final bry = StepRemedy.read('Bryonia alba 30C');
+      for (final (taken, groupTaken) in [
+        (Taken.together, Taken.either),
+        (Taken.either, Taken.together),
+        (Taken.alternately, Taken.either),
+        (Taken.mixed, Taken.together),
+      ]) {
+        final timed = StepRemedy.group([
+          canth.withFrequency('every 2 hours'),
+          ars.withFrequency('every 4 hours'),
+        ], groupTaken);
+        roundTrips(
+          p([
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: taken,
+                  remedies: [thuja.withFrequency('3 times a day'), timed],
+                ),
+                ProtocolStep(
+                  onlyIf: 'restless',
+                  taken: taken,
+                  remedies: [timed, bry.withFrequency('2D')],
+                ),
+              ],
+            ),
+          ]),
+        );
+      }
+      final written = writeProtocolText([
+        p([
+          ProtocolLine(
+            steps: [
+              ProtocolStep(
+                remedies: [
+                  thuja.withFrequency('3 times a day'),
+                  StepRemedy.group([
+                    canth.withFrequency('e2H'),
+                    ars.withFrequency('e4H'),
+                  ], Taken.either),
+                ],
+              ),
+            ],
+          ),
+        ]),
+      ]);
+      expect(
+        written,
+        contains(
+          'Thuja occidentalis 30C\n'
+          '  FREQUENCY: 3 times a day\n'
+          'AND (\n'
+          '  Cantharis 200C\n'
+          '    FREQUENCY: e2H\n'
+          '  OR Arsenicum album 200C\n'
+          '    FREQUENCY: e4H\n'
+          ')\n',
+        ),
+      );
+
       // One line, with no LINE; and LINE 1 alone.
       final one = [
         ProtocolLine(

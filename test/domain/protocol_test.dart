@@ -756,14 +756,90 @@ void main() {
       expect(mix.grouped.every((r) => !r.isGroup), isTrue);
     });
 
-    test('separating gives the remedies back, the first keeping the How '
-        'often of the group', () {
+    test('separating gives the remedies back, each keeping the How often '
+        'of the group, or its own', () {
       final apart = canth.groupWith([ars]).withFrequency('e3H').ungroup();
       expect(apart.map((r) => r.written), [
         'Cantharis 200C',
         'Arsenicum album 200C',
       ]);
-      expect(apart.map((r) => r.frequency), ['e3H', null]);
+      expect(apart.map((r) => r.frequency), ['e3H', 'e3H']);
+      final own = StepRemedy.group([
+        canth.withFrequency('2D'),
+        ars,
+      ], Taken.either).ungroup();
+      expect(own.map((r) => r.frequency), ['2D', null]);
+    });
+
+    test('a group taken together or either: each remedy may have its own '
+        'How often, kept, stored and read back; never beside the group\'s '
+        'own; a mix or an alternation keeps one for the group', () {
+      final either = StepRemedy.group([
+        canth.withFrequency('e2H'),
+        ars.withFrequency('e4H'),
+      ], Taken.either);
+      expect(either.timesEach, isTrue);
+      expect(either.partsTimed, isTrue);
+      expect(either.hasOwnFrequency, isTrue);
+      expect(either.frequency, isNull);
+      expect(either.parts.map((r) => r.frequency), ['e2H', 'e4H']);
+      expect(either.ownFrequencies, ['e2H', 'e4H']);
+      final back = StepRemedy.fromJson(either.toJson());
+      expect(back.parts.map((r) => r.frequency), ['e2H', 'e4H']);
+      expect(back.groupTaken, Taken.either);
+
+      // One with its own beside the group's: the others take the group's.
+      final some = StepRemedy.group(
+        [canth.withFrequency('e2H'), ars],
+        Taken.together,
+        frequency: '3D',
+      );
+      expect(some.frequency, isNull);
+      expect(some.parts.map((r) => r.frequency), ['e2H', '3D']);
+
+      for (final taken in [Taken.mixed, Taken.alternately]) {
+        final one = StepRemedy.group(
+          [canth.withFrequency('e2H'), ars.withFrequency('e4H')],
+          taken,
+          frequency: '3D',
+        );
+        expect(one.timesEach, isFalse);
+        expect(one.frequency, '3D');
+        expect(one.parts.map((r) => r.frequency), [null, null]);
+        // Stored with its remedies' own anyway: read as the group's only.
+        final stored = either.toJson()..['groupTaken'] = taken.name;
+        expect(StepRemedy.fromJson(stored).parts.map((r) => r.frequency), [
+          null,
+          null,
+        ]);
+      }
+
+      // Changing one keeps its own; removing one leaves the other with its
+      // own; the group's own back to one.
+      final changed = either.withPart(1, ars.withFrequency('e6H'));
+      expect(changed.parts.map((r) => r.frequency), ['e2H', 'e6H']);
+      expect(either.withoutPart(0).frequency, 'e4H');
+      expect(either.withoutFrequencies().hasOwnFrequency, isFalse);
+      expect(
+        either
+            .replacing(ars, ars.settle('Arsenicum album'))
+            .parts
+            .map((r) => r.frequency),
+        ['e2H', 'e4H'],
+      );
+
+      // The step: each its own; a remedy of the group, its own, else the
+      // group's, else the step's.
+      final step = ProtocolStep(remedies: [thuja, either], frequency: '1D');
+      expect(step.hasOwnFrequencies, isTrue);
+      expect(step.frequencyOfPart(either, either.parts.first), 'e2H');
+      final plain = StepRemedy.group([canth, ars], Taken.either);
+      expect(step.frequencyOfPart(plain, plain.parts.first), '1D');
+      // Grouping anew keeps no How often of their own.
+      expect(
+        canth.groupWith([ars.withFrequency('e4H')], Taken.either).partsTimed,
+        isFalse,
+      );
     });
 
     test('tidied: a mix alone is its remedies taken mixed; in a step taken '
