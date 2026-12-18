@@ -552,6 +552,7 @@ class _RemedyPickerState extends ConsumerState<_RemedyPicker> {
       query,
       extraNames: owned,
       preferred: owned.toSet(),
+      combinations: ref.watch(ownCombinationNamesProvider),
       limit: 30,
     );
     final yours = [

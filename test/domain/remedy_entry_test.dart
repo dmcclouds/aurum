@@ -59,6 +59,33 @@ void main() {
       expect(searchRemedyNames('Nat m.').first, 'Natrum muriaticum');
     });
 
+    test('single remedies before combination products, even the user\'s '
+        'own: "arni" offers Arnica montana before Arnicare', () {
+      final results = searchRemedyNames(
+        'arni',
+        extraNames: const ['Arnicare Arthritis', 'Arnica Rub Blend'],
+        preferred: const {'Arnicare Arthritis', 'Arnica Rub Blend'},
+        combinations: const {'Arnica Rub Blend'},
+      );
+      expect(results.first, 'Arnica montana');
+      final singles = results.takeWhile(
+        (n) => n != 'Arnicare Arthritis' && n != 'Arnica Rub Blend',
+      );
+      expect(results.skip(singles.length), {
+        'Arnicare Arthritis',
+        'Arnica Rub Blend',
+      });
+      // Quick entry reads the single remedy.
+      expect(
+        parseQuickEntry(
+          'arni 30',
+          ownedNames: const ['Arnica Rub Blend'],
+          combinationNames: const {'Arnica Rub Blend'},
+        ).name,
+        'Arnica montana',
+      );
+    });
+
     test('matches the start of each word in order', () {
       expect(searchRemedyNames('rhus tox'), contains('Rhus toxicodendron'));
       expect(searchRemedyNames('kali bi').first, 'Kali bichromicum');

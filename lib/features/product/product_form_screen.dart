@@ -758,6 +758,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   List<Widget> _whatSections() {
     final ownNames = ref.watch(ownNamesProvider);
+    final ownCombinations = ref.watch(ownCombinationNamesProvider);
     final makers = {...ref.watch(ownMakersProvider), ...knownMakers}.toList();
     final colors = context.pasColors;
     final nameError = _nameError == null ? null : _error(_nameError!);
@@ -780,6 +781,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       inRow: true,
                       controller: _name,
                       ownNames: ownNames,
+                      combinationNames: ownCombinations,
                       makers: makers,
                       hint: 'e.g. arn 200',
                       autofocus:
@@ -918,6 +920,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                           inRow: true,
                           controller: row.name,
                           ownNames: ownNames,
+                          combinationNames: ownCombinations,
                           hint: 'Remedy ${index + 1}',
                           quickEntry: false,
                           onDraft: (_) {},

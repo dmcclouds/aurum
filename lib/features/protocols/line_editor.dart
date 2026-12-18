@@ -1107,6 +1107,7 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
               key: ValueKey('remedy-entry-${widget.id}'),
               controller: widget.controller,
               ownNames: owned,
+              combinationNames: ref.watch(ownCombinationNamesProvider),
               makers: const [],
               markOwned: true,
               // Combination products Aurum knows, by name: ColdCalm.

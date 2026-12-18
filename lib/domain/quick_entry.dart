@@ -18,6 +18,7 @@ ProductDraft parseQuickEntry(
   String input, {
   Iterable<String> makers = knownMakers,
   Iterable<String> ownedNames = const [],
+  Set<String> combinationNames = const {},
 }) {
   final tokens = input.trim().split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
   Potency? potency;
@@ -53,6 +54,7 @@ ProductDraft parseQuickEntry(
           typedName,
           extraNames: ownedNames,
           preferred: ownedNames.toSet(),
+          combinations: combinationNames,
           limit: 1,
         ).firstOrNull;
 

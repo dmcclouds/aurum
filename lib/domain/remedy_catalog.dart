@@ -1,5 +1,6 @@
 import 'package:veralume_domain/domain/observation/name_catalog.dart';
 
+import 'combination_directory.dart';
 import 'remedy_names.dart';
 import 'text_normalize.dart';
 
@@ -136,10 +137,15 @@ const knownMakers = <String>[
 /// word starting a word of the name in order ("nux vom"), an abbreviation
 /// starting with the query ("nat" offers every Natrum), then anything
 /// containing it. [preferred] names (ones the user already owns) win ties.
+///
+/// Single remedies come before combination products, whatever they score:
+/// "arni" offers Arnica montana before Arnicare. A combination is one Aurum
+/// knows by name, or one of [combinations] (the user's own).
 List<String> searchRemedyNames(
   String query, {
   Iterable<String> extraNames = const [],
   Set<String> preferred = const {},
+  Set<String> combinations = const {},
   int limit = 12,
 }) {
   final key = compactKey(query);
@@ -183,8 +189,17 @@ List<String> searchRemedyNames(
     }
   }
 
+  final combination = {
+    for (final name in scored.keys)
+      name:
+          combinations.contains(name) || knownCombinationWritten(name) != null,
+  };
   final ranked = scored.entries.toList()
     ..sort((a, b) {
+      final byKind = (combination[a.key]! ? 1 : 0).compareTo(
+        combination[b.key]! ? 1 : 0,
+      );
+      if (byKind != 0) return byKind;
       final byScore = b.value.compareTo(a.value);
       return byScore != 0 ? byScore : a.key.compareTo(b.key);
     });

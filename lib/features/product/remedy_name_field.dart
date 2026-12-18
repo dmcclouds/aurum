@@ -48,6 +48,7 @@ class RemedyNameField extends StatefulWidget {
     this.onName,
     this.markOwned = false,
     this.ownNames = const [],
+    this.combinationNames = const {},
     this.makers = knownMakers,
     this.label = 'Remedy',
     this.hint = 'Name or abbreviation, e.g. arn 200',
@@ -72,6 +73,10 @@ class RemedyNameField extends StatefulWidget {
   /// Ticks the names the user already has.
   final bool markOwned;
   final List<String> ownNames;
+
+  /// Which of [ownNames] are the user's combination products: suggested
+  /// after the single remedies, as the combinations Aurum knows are.
+  final Set<String> combinationNames;
   final List<String> makers;
   final String label;
   final String hint;
@@ -105,32 +110,46 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
   List<NameSuggestion> _options(String text) {
     final query = text.trim();
     if (query.isEmpty) return const [];
-    final result = <NameSuggestion>[
+    // Single remedies first, then combination products: "arni" offers
+    // Arnica montana before Arnicare.
+    final combinations = <NameSuggestion>[
       if (widget.combinations)
         for (final combination in searchKnownCombinations(query))
           NameSuggestion.entry(combination.draft),
     ];
-    if (!widget.remedies) return result;
+    if (!widget.remedies) return combinations;
+    final singles = <NameSuggestion>[];
     if (widget.quickEntry && query.contains(' ')) {
       final draft = parseQuickEntry(
         query,
         makers: widget.makers,
         ownedNames: widget.ownNames,
+        combinationNames: widget.combinationNames,
       );
       if (draft.potency != null || draft.maker != null) {
-        result.add(NameSuggestion.entry(draft));
+        singles.add(NameSuggestion.entry(draft));
       }
     }
     final names = searchRemedyNames(
       query,
       extraNames: widget.ownNames,
       preferred: widget.ownNames.toSet(),
+      combinations: widget.combinationNames,
       limit: 8,
     );
+    final offered = {for (final c in combinations) c.draft!.name.toLowerCase()};
     for (final name in names) {
-      if (name != query) result.add(NameSuggestion.name(name));
+      if (name == query) continue;
+      final isCombination =
+          widget.combinationNames.contains(name) ||
+          knownCombinationWritten(name) != null;
+      if (!isCombination) {
+        singles.add(NameSuggestion.name(name));
+      } else if (offered.add(name.toLowerCase())) {
+        combinations.add(NameSuggestion.name(name));
+      }
     }
-    return result;
+    return [...singles, ...combinations];
   }
 
   @override

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
 import '../support/harness.dart';
+import 'protocols_workflow_test.dart' show launchWithProtocols;
 
 Future<void> _openAdd(TestApp app, WidgetTester tester) async {
   await app.launch(tester);
@@ -24,7 +25,58 @@ Product _combination(
   ],
 );
 
+/// Whether every suggestion with [single] in it is above every one with
+/// [combination].
+void _singleFirst(WidgetTester tester, String single, String combination) {
+  final singles = find.textContaining(single);
+  final combinations = find.textContaining(combination);
+  expect(singles, findsWidgets);
+  expect(combinations, findsWidgets);
+  final lowestSingle = singles
+      .evaluate()
+      .map((e) => tester.getRect(find.byWidget(e.widget)).bottom)
+      .reduce((a, b) => a > b ? a : b);
+  final highestCombination = combinations
+      .evaluate()
+      .map((e) => tester.getRect(find.byWidget(e.widget)).top)
+      .reduce((a, b) => a < b ? a : b);
+  expect(lowestSingle, lessThanOrEqualTo(highestCombination));
+}
+
 void main() {
+  testWidgets('remedy suggestions: single remedies before combinations, '
+      'known or your own, in the product form and the protocol editor', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveProduct(
+      _combination('c', 'Arnicare Rub', [('Arnica montana', '30C')]),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocols-add-menu')),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-protocol')));
+    await enter(tester, fieldIn(const ValueKey('remedy-entry-0-0')), 'arni');
+    expect(
+      find.byKey(const ValueKey('suggestion-Arnica montana')),
+      findsOneWidget,
+    );
+    _singleFirst(tester, 'Arnica montana', 'Arnicare');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the product form, too: Arnica montana before Arnicare', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+    await enter(tester, fieldIn(const ValueKey('name')), 'arni');
+    _singleFirst(tester, 'Arnica montana', 'Arnicare');
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('typing a known combination fills in its remedies', (
     tester,
   ) async {

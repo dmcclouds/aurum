@@ -185,7 +185,6 @@ class _RemedyRow {
   String? frequency;
 }
 
-
 /// A group written over lines ("AND (" … ")"), from its ( row.
 class _GroupRow extends _RemedyRow {
   _GroupRow(super.row, super.joiner, super.text);

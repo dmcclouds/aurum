@@ -216,6 +216,16 @@ final ownNamesProvider = Provider<List<String>>((ref) {
   return _byUse(products.expand((p) => [p.name, ...p.remedyNames]));
 });
 
+/// The names of the user's combination products: suggested after single
+/// remedies.
+final ownCombinationNamesProvider = Provider<Set<String>>((ref) {
+  final products = ref.watch(productsProvider).value ?? const [];
+  return {
+    for (final p in products)
+      if (p.kind == ProductKind.combination) p.name,
+  };
+});
+
 List<String> _byUse(Iterable<String?> values) {
   final counts = <String, int>{};
   for (final value in values) {
