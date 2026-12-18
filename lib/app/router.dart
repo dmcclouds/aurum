@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,6 +41,12 @@ String _root(GoRouterState state) {
 
 /// The tab showing now, kept by the tab bar.
 String _currentRoot = _roots.first;
+
+/// Each tab's own navigator, in branch order: the tab bar asks whether a
+/// tab is on its first screen, and scrolls that screen.
+List<GlobalKey<NavigatorState>> _tabKeys = [
+  for (final _ in _roots) GlobalKey<NavigatorState>(),
+];
 
 /// A page's own screens, under each tab: product, remedy, protocol, guide,
 /// tag, settings. A link such as /product/x lands in the current tab.
@@ -146,6 +154,7 @@ List<RouteBase> _detailRoutes(GlobalKey<NavigatorState> rootKey) => [
 GoRouter buildRouter() {
   final rootKey = GlobalKey<NavigatorState>();
   _currentRoot = _roots.first;
+  _tabKeys = [for (final _ in _roots) GlobalKey<NavigatorState>()];
   return _buildRouter(rootKey);
 }
 
@@ -172,6 +181,7 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
       builder: (context, state, shell) => _TabShell(shell: shell),
       branches: [
         StatefulShellBranch(
+          navigatorKey: _tabKeys[0],
           routes: [
             GoRoute(
               path: '/inventory',
@@ -182,6 +192,7 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
           ],
         ),
         StatefulShellBranch(
+          navigatorKey: _tabKeys[1],
           routes: [
             GoRoute(
               path: '/places',
@@ -198,6 +209,7 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
           ],
         ),
         StatefulShellBranch(
+          navigatorKey: _tabKeys[2],
           routes: [
             GoRoute(
               path: '/protocols',
@@ -207,6 +219,7 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
           ],
         ),
         StatefulShellBranch(
+          navigatorKey: _tabKeys[3],
           routes: [
             GoRoute(
               path: '/reorder',
@@ -382,10 +395,47 @@ class _TabShell extends ConsumerWidget {
     elevation: 0,
     onDestinationSelected: (index) {
       final branch = shown[index];
+      // The tab showing, tapped again, as in iOS: back to its first
+      // screen, or, there already, back to the top of it.
+      if (branch == shell.currentIndex) {
+        final navigator = _tabKeys[branch].currentState;
+        if (navigator != null && !navigator.canPop()) {
+          _scrollToTop(navigator.context);
+          return;
+        }
+      }
       shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
     },
     destinations: [for (final branch in shown) destinations[branch]!],
   );
+}
+
+/// Scrolls every list on the screen under [context] up and down back to
+/// its top; at once when the user has asked for less motion.
+void _scrollToTop(BuildContext context) {
+  final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  void visit(Element element) {
+    if (element is StatefulElement && element.state is ScrollableState) {
+      final position = (element.state as ScrollableState).position;
+      if (position.axis == Axis.vertical &&
+          position.pixels > position.minScrollExtent) {
+        if (still) {
+          position.jumpTo(position.minScrollExtent);
+        } else {
+          unawaited(
+            position.animateTo(
+              position.minScrollExtent,
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+            ),
+          );
+        }
+      }
+    }
+    element.visitChildren(visit);
+  }
+
+  context.visitChildElements(visit);
 }
 
 /// Takes up the + button's place without drawing or catching taps.
