@@ -21,10 +21,14 @@ const csvColumns = <String>[
   'Quantity',
   'Location',
   'Slot',
+  'Location type',
+  'Slots',
   'Barcode',
   'Tags',
   'To Buy',
+  'To Buy note',
   'Notes',
+  'Added',
 ];
 
 const _headerAliases = <String, List<String>>{
@@ -41,44 +45,104 @@ const _headerAliases = <String, List<String>>{
   'Quantity': ['quantity', 'qty', 'count', 'how many', 'on hand'],
   'Location': ['location', 'place', 'where', 'shelf'],
   'Slot': ['slot', 'position'],
+  'Location type': ['location type'],
+  'Slots': ['slots'],
   'Barcode': ['barcode', 'upc', 'ean'],
   'Tags': ['tags', 'tag', 'category'],
   'To Buy': ['to buy', 'tobuy', 'reorder', 'shopping'],
+  'To Buy note': ['to buy note'],
   'Notes': ['notes', 'note', 'comments'],
+  'Added': ['added', 'date added'],
 };
 
 /// Writes products as a spreadsheet, one row per place a product is in
 /// (one row with a quantity of 0 for a product that is out). Lists
 /// (ingredients, tags) are joined with "; " and locations with " > ".
 String exportProductsCsv(List<Product> products, LocationTree locations) {
-  List<Object?> row(Product p, Stock? at) => [
+  String path(String? id) =>
+      locations.pathTo(id ?? '').map((l) => l.name).join(' > ');
+  List<Object?> row(Product p, Stock? at, {required int count}) => [
     _kindLabel(p.kind),
     p.name,
     p.potency?.label ?? '',
-    p.ingredients.map((i) => i.label).join('; '),
+    p.ingredients.map(_ingredientText).join('; '),
     p.strength ?? '',
     p.maker ?? '',
     p.form ?? '',
     p.sizeLabel == null ? '' : _number(p.sizeAmount!),
     p.sizeUnit ?? '',
     p.pelletSize ?? '',
-    at?.count ?? 0,
-    locations.pathTo(at?.locationId ?? '').map((l) => l.name).join(' > '),
+    count,
+    path(at?.locationId),
     at?.slot?.toString() ?? '',
+    '',
+    '',
     p.barcode ?? '',
     p.tags.join('; '),
     p.reorder == ReorderState.needed ? 'Needed' : '',
+    p.toBuyNote ?? '',
     p.notes ?? '',
+    csvDateTime(p.createdAt),
   ];
+  // Every place, after the products: what each is and its order, empty
+  // ones too, so they all come back as they were.
+  final places = <Location>[];
+  void visit(Location l) {
+    places.add(l);
+    locations.childrenOf(l.id).forEach(visit);
+  }
+
+  locations.roots.forEach(visit);
   final rows = <List<Object?>>[
     csvColumns,
     for (final p in products)
       if (p.places.isEmpty)
-        row(p, null)
+        // Out: where it was, with none there.
+        row(p, p.lastPlace, count: 0)
       else
-        for (final at in p.places) row(p, at),
+        for (final at in p.places) row(p, at, count: at.count),
+    for (final l in places)
+      [
+        _locationRow,
+        for (final c in csvColumns.skip(1))
+          switch (c) {
+            'Location' => path(l.id),
+            'Location type' => _typeLabel(locations.typeOf(l)),
+            'Slots' => l.slotCount?.toString() ?? '',
+            _ => '',
+          },
+      ],
   ];
   return const ListToCsvConverter().convert(rows);
+}
+
+/// The Type of a row that is a place, not a product.
+const _locationRow = 'Location';
+
+String _typeLabel(LocationType type) => switch (type) {
+  LocationType.place => 'Place',
+  LocationType.container => 'Container',
+  LocationType.slotCase => 'Case',
+};
+
+LocationType? _typeFromLabel(String? text) => switch (compactKey(text ?? '')) {
+  'place' => LocationType.place,
+  'container' => LocationType.container,
+  'case' => LocationType.slotCase,
+  _ => null,
+};
+
+/// "Arnica montana (30C)": the potency in brackets, so a name ending in
+/// something like a potency ("Vitamin D3") reads back as the name.
+String _ingredientText(Ingredient i) =>
+    i.potency == null ? i.name : '${i.name} (${i.potency!.label})';
+
+/// "2026-12-18 14:05:33", local time: what a spreadsheet shows as a date.
+String csvDateTime(DateTime t) {
+  final d = t.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${d.year}-${two(d.month)}-${two(d.day)} '
+      '${two(d.hour)}:${two(d.minute)}:${two(d.second)}';
 }
 
 /// One row read from a spreadsheet: the product's fields, plus the location
@@ -95,13 +159,25 @@ class ImportedRow {
   final List<String> locationPath;
 }
 
-/// The result of reading a spreadsheet: rows that make products, and rows
-/// skipped with the reason, so nothing is dropped silently.
+/// A place a spreadsheet lists on its own row: its path, what it is, and
+/// its slots when a case.
+class ImportedLocation {
+  ImportedLocation(this.path, {this.type, this.slots});
+
+  final List<String> path;
+  final LocationType? type;
+  final int? slots;
+}
+
+/// The result of reading a spreadsheet: rows that make products, places
+/// listed on their own, and rows skipped with the reason, so nothing is
+/// dropped silently.
 class CsvImportResult {
-  CsvImportResult(this.rows, this.skipped);
+  CsvImportResult(this.rows, this.skipped, [this.locations = const []]);
 
   final List<ImportedRow> rows;
   final List<String> skipped;
+  final List<ImportedLocation> locations;
 }
 
 /// Reads a spreadsheet exported by Aurum or written by hand. Only a Name
@@ -132,7 +208,11 @@ CsvImportResult parseProductsCsv(String csvText) {
     ]);
   }
 
+  // Aurum's own export since places have their own rows: an ingredient's
+  // potency is in brackets there, never read from its last word.
+  final bracketed = columnIndex.containsKey('Location type');
   final rows = <ImportedRow>[];
+  final locations = <ImportedLocation>[];
   final skipped = <String>[];
   for (var i = 1; i < table.length; i++) {
     final cells = table[i];
@@ -141,6 +221,37 @@ CsvImportResult parseProductsCsv(String csvText) {
       if (index == null || index >= cells.length) return null;
       final text = tidy('${cells[index]}');
       return text.isEmpty ? null : text;
+    }
+
+    // Notes keep their line breaks.
+    String? lines(String column) {
+      final index = columnIndex[column];
+      if (index == null || index >= cells.length) return null;
+      final text = '${cells[index]}'.split('\n').map(tidy).join('\n').trim();
+      return text.isEmpty ? null : text;
+    }
+
+    List<String> pathOf(String? text) => (text ?? '')
+        .split(RegExp(r'\s*(?:>|›|/)\s*'))
+        .map(tidy)
+        .where((part) => part.isNotEmpty)
+        .toList();
+
+    if (compactKey(cell('Type') ?? '') == 'location') {
+      final path = pathOf(cell('Location'));
+      if (path.isNotEmpty) {
+        final slots = int.tryParse(cell('Slots') ?? '');
+        locations.add(
+          ImportedLocation(
+            path,
+            type: _typeFromLabel(cell('Location type')),
+            slots: slots != null && slots > 0 && slots <= maxCaseSlots
+                ? slots
+                : null,
+          ),
+        );
+      }
+      continue;
     }
 
     final name = cell('Name');
@@ -155,7 +266,7 @@ CsvImportResult parseProductsCsv(String csvText) {
         .split(';')
         .map(tidy)
         .where((text) => text.isNotEmpty)
-        .map(_ingredientFromText)
+        .map((text) => _ingredientFromText(text, bracketed: bracketed))
         .toList();
     final kind =
         _kindFromLabel(cell('Type')) ??
@@ -181,11 +292,7 @@ CsvImportResult parseProductsCsv(String csvText) {
     rows.add(
       ImportedRow(
         rowNumber: i + 1,
-        locationPath: (cell('Location') ?? '')
-            .split(RegExp(r'\s*(?:>|›|/)\s*'))
-            .map(tidy)
-            .where((part) => part.isNotEmpty)
-            .toList(),
+        locationPath: pathOf(cell('Location')),
         fields: {
           'kind': kind.name,
           'name': name,
@@ -208,15 +315,27 @@ CsvImportResult parseProductsCsv(String csvText) {
               .where((t) => t.isNotEmpty)
               .toList(),
           'reorder': _reorderFromLabel(cell('To Buy')).name,
-          'notes': cell('Notes'),
+          'toBuyNote': lines('To Buy note'),
+          'notes': lines('Notes'),
+          'createdAt': DateTime.tryParse(
+            cell('Added') ?? '',
+          )?.toUtc().toIso8601String(),
         },
       ),
     );
   }
-  return CsvImportResult(rows, skipped);
+  return CsvImportResult(rows, skipped, locations);
 }
 
-Ingredient _ingredientFromText(String text) {
+Ingredient _ingredientFromText(String text, {bool bracketed = false}) {
+  final inBrackets = RegExp(r'^(.*\S)\s*\(([^()]+)\)$').firstMatch(text);
+  if (inBrackets != null) {
+    final potency = Potency.tryParse(inBrackets[2]!.trim());
+    if (potency != null) {
+      return Ingredient(name: inBrackets[1]!, potency: potency);
+    }
+  }
+  if (bracketed) return Ingredient(name: text);
   final words = text.split(' ');
   if (words.length > 1) {
     final potency = Potency.tryParse(words.last);

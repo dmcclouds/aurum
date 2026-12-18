@@ -20,8 +20,13 @@ class PreparedImport {
 ///
 /// Places are created before the free limit is checked: a place is not a
 /// product, and having them ready costs nothing if the import is cut short.
+///
+/// [locations] (places a sheet lists on their own rows: Aurum's export)
+/// are made first, in order, each as what it is, so they come back as they
+/// were, empty ones too. A place already there is left as it is.
 Future<PreparedImport> prepareImport(
   List<ImportedRow> rows, {
+  List<ImportedLocation> locations = const [],
   required InventoryService service,
   required List<Location> existingLocations,
   List<Product> existingProducts = const [],
@@ -45,7 +50,11 @@ Future<PreparedImport> prepareImport(
     }
   }
 
-  Future<String?> resolve(List<String> path) async {
+  Future<String?> resolve(
+    List<String> path, {
+    LocationType? type,
+    int? slots,
+  }) async {
     if (path.isEmpty) return null;
     String? parentId;
     for (var depth = 1; depth <= path.length; depth++) {
@@ -63,12 +72,14 @@ Future<PreparedImport> prepareImport(
                 l.name.toLowerCase() == name.toLowerCase(),
           )
           .firstOrNull;
+      final last = depth == path.length;
       final location =
           match ??
           await service.createLocation(
             name: name,
             parentId: parentId,
-            slotCount: maxSlot[key],
+            slotCount: last && slots != null ? slots : maxSlot[key],
+            type: last ? type : null,
           );
       if (match == null) known.add(location);
       cache[key] = location.id;
@@ -77,12 +88,43 @@ Future<PreparedImport> prepareImport(
     return parentId;
   }
 
+  for (final place in locations) {
+    await resolve(place.path, type: place.type, slots: place.slots);
+  }
+
   final products = <Product>[];
   final taken = <String, Set<int>>{};
   for (final row in rows) {
     final locationId = await resolve(row.locationPath);
     final location = known.where((l) => l.id == locationId).firstOrNull;
     final count = (row.fields['quantity'] as int?) ?? 1;
+    final created =
+        row.fields['createdAt'] as String? ?? now.toUtc().toIso8601String();
+    if (count < 1) {
+      // Out: none anywhere, and where it was kept for when more come.
+      final slot = row.fields['slot'] as int?;
+      final inCase =
+          location != null &&
+          location.isCase &&
+          slot != null &&
+          slot <= location.slotCount!;
+      products.add(
+        Product.fromJson({
+          ...row.fields,
+          'id': service.newId(),
+          'places': const [],
+          'lastPlace': locationId == null
+              ? null
+              : Stock(
+                  locationId: locationId,
+                  slot: inCase ? slot : null,
+                ).toJson(),
+          'createdAt': created,
+          'updatedAt': now.toUtc().toIso8601String(),
+        }),
+      );
+      continue;
+    }
     var slot = row.fields['slot'] as int?;
     if (slot != null && (location == null || !location.isCase)) {
       notes.add(
@@ -125,10 +167,10 @@ Future<PreparedImport> prepareImport(
       Product.fromJson({
         ...row.fields,
         'id': service.newId(),
-        'places': count < 1
-            ? const []
-            : [Stock(locationId: placed, slot: slot, count: count).toJson()],
-        'createdAt': now.toUtc().toIso8601String(),
+        'places': [
+          Stock(locationId: placed, slot: slot, count: count).toJson(),
+        ],
+        'createdAt': created,
         'updatedAt': now.toUtc().toIso8601String(),
       }),
     );

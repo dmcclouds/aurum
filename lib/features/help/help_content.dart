@@ -477,8 +477,9 @@ const helpSections = <HelpSection>[
         'identifies it, to send with your question.',
   ]),
   HelpSection('Import and export', [
-    'Settings › Export saves everything as a CSV file, one row for each '
-        'location a product is in.',
+    'Settings › Export saves your inventory as a CSV file: a row for each '
+        'place a product is in, then one for each location, empty ones too. '
+        'Importing it brings everything back as it was.',
     'Settings › Import reads a CSV file. Only a Name column is needed. '
         'Locations are matched by name, or created; write nested ones as '
         '"Office > Cabinet".',

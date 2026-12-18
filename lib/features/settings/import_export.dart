@@ -83,6 +83,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       final repo = ref.read(repositoryProvider);
       final prepared = await prepareImport(
         result.rows,
+        locations: result.locations,
         service: service,
         existingLocations: await repo.locations(),
         existingProducts: await repo.products(),
