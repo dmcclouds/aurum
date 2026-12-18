@@ -144,6 +144,42 @@ void main() {
       expect(_ok(text), hasLength(1));
     });
 
+    test('one line has one NOTE: after its remedies it is the protocol\'s; '
+        'given above too, an error; one kept from before goes under LINE 1', () {
+      final p = _ok('CONDITION: Cough\nDrosera 30C\nNOTE: Steam helps.').single;
+      expect(p.notes, 'Steam helps.');
+      expect(p.lines.single.note, isNull);
+      expect(p.isMultiLine, isFalse);
+
+      const both =
+          'CONDITION: Cough\nNOTE: At night.\nDrosera 30C\nNOTE: Steam helps.';
+      expect(_lines(both), [4]);
+      expect(_read(both).protocols, isEmpty);
+      expect(_messages(both), contains('One line has one NOTE:'));
+
+      // Kept from an older import: written under LINE 1, read back whole.
+      final older = Protocol(
+        id: 'o',
+        conditions: const ['Cough'],
+        notes: 'At night.',
+        lines: [
+          ProtocolLine(
+            note: 'Steam helps.',
+            steps: [
+              ProtocolStep(remedies: [StepRemedy.read('Drosera 30C')]),
+            ],
+          ),
+        ],
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      );
+      final text = writeProtocolText([older]);
+      expect(text, contains('LINE 1'));
+      final back = _ok(text).single;
+      expect(back.notes, 'At night.');
+      expect(back.lines.single.note, 'Steam helps.');
+    });
+
     test('--- between protocols is optional: the next CONDITION: starts the '
         'next', () {
       final ps = _ok(

@@ -1147,6 +1147,8 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 onChanged: () => _syncGroups(e.id),
                 // The "or" between them says they are alternatives.
                 heading: _draftsFor(e).length > 1 ? 'Remedies' : null,
+                // One set: the ending's own note covers it.
+                allowNote: _draftsFor(e).length > 1,
                 onMenu: _draftsFor(e).length > 1
                     ? () => _groupMenu(e.id, g)
                     : null,
@@ -1169,7 +1171,8 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
           ),
         ],
         FormSection(
-          title: 'Note',
+          // Named for its level: remedies can have a note of their own.
+          title: 'Note for this ending',
           rows: [
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -1272,6 +1275,7 @@ class _RowFieldState extends State<_RowField> {
       maxLines: widget.maxLines,
       autofocus: widget.autofocus,
       textCapitalization: TextCapitalization.sentences,
+      clearable: widget.maxLines > 1,
       onChanged: widget.onChanged,
     );
   }

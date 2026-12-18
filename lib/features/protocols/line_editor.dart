@@ -176,6 +176,7 @@ class LineEditor extends ConsumerStatefulWidget {
     required this.onChanged,
     this.heading,
     this.onMenu,
+    this.noteLabel = 'Note for these remedies',
     this.allowNote = true,
     super.key,
   });
@@ -184,6 +185,13 @@ class LineEditor extends ConsumerStatefulWidget {
 
   /// Whether the line may have notes of its own: a protocol with one line
   /// has only the protocol's Notes. A note already there always shows.
+  /// What the line's own note is called, naming its level: "Note for the
+  /// 2nd line" in a protocol, "Note for these remedies" in a guide.
+  final String noteLabel;
+
+  /// Whether a note can be added: not where the protocol's or the
+  /// ending's own note already covers it (one line, one set of remedies).
+  /// One kept from before still shows, to edit or remove.
   final bool allowNote;
 
   /// Makes its fields' keys unique: "0" for the first line.
@@ -285,42 +293,65 @@ class _LineEditorState extends ConsumerState<LineEditor> {
         if (line.showNote)
           _card(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: PasSpacing.comfortable,
-              ),
-              child: _Field(
-                label: 'Line note',
-                child: RowTextField(
-                  key: ValueKey('line-note-$id'),
-                  controller: line.note,
-                  placeholder: 'e.g. Next line if no change in 2 days',
-                  textCapitalization: TextCapitalization.sentences,
-                  minLines: 1,
-                  maxLines: 6,
-                  onChanged: (_) => widget.onChanged(),
-                ),
+              padding: const EdgeInsets.only(left: PasSpacing.comfortable),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _Field(
+                      label: widget.noteLabel,
+                      child: RowTextField(
+                        key: ValueKey('line-note-$id'),
+                        controller: line.note,
+                        placeholder: 'e.g. Next line if no change in 2 days',
+                        textCapitalization: TextCapitalization.sentences,
+                        minLines: 1,
+                        maxLines: 6,
+                        onChanged: (_) => widget.onChanged(),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: ValueKey('remove-note-$id'),
+                    tooltip: 'Remove note',
+                    icon: Icon(
+                      Icons.close,
+                      size: 20,
+                      color: context.pasColors.conclusionText,
+                    ),
+                    onPressed: () => _change(() {
+                      line.note.clear();
+                      line.showNote = false;
+                    }),
+                  ),
+                ],
               ),
             ),
           ),
-        // What can be added, on one row.
+        // What can be added: one button, its choices explained in its menu.
         Padding(
-          padding: const EdgeInsets.only(
-            left: PasSpacing.comfortable,
-            bottom: PasSpacing.standard,
-          ),
-          child: Wrap(
-            spacing: PasSpacing.generous,
-            children: [
-              _add('add-if-$id', '+ If…', () {
-                line.steps.add(StepDraft(null, true));
-              }),
-              _add('add-next-$id', '+ Later…', () {
-                line.steps.add(StepDraft());
-              }),
+          padding: const EdgeInsets.only(bottom: PasSpacing.standard),
+          child: _AddMenu(
+            id: id,
+            choices: [
+              (
+                'add-if-$id',
+                'If…',
+                'Only when something happens',
+                () => _change(() => line.steps.add(StepDraft(null, true))),
+              ),
+              (
+                'add-next-$id',
+                'Later…',
+                'After a time, or once something changes',
+                () => _change(() => line.steps.add(StepDraft())),
+              ),
               if (!line.showNote && widget.allowNote)
-                _add('add-instructions-$id', '+ Line note', () {
-                  line.showNote = true;
-                }),
+                (
+                  'add-instructions-$id',
+                  widget.noteLabel,
+                  'Shown above the remedies',
+                  () => _change(() => line.showNote = true),
+                ),
             ],
           ),
         ),
@@ -369,27 +400,6 @@ class _LineEditorState extends ConsumerState<LineEditor> {
   }
 
   /// Something to add to the line: "+ If…".
-  Widget _add(String key, String label, VoidCallback f) {
-    final colors = context.pasColors;
-    return InkWell(
-      key: ValueKey(key),
-      onTap: () => _change(f),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 46),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          widthFactor: 1,
-          child: Text(
-            label,
-            style: PasTypography.bodyLarge.copyWith(
-              color: colors.primaryAction,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   /// An If or a Later: a card of its own under a band of its colour, as
   /// on the protocol's page, saying when, with its own remedies.
@@ -1274,6 +1284,71 @@ class _Field extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// "+ Add…" under a line: a menu of what can be added to it, each with a
+/// line saying what it does, as an iOS pull-down menu has.
+class _AddMenu extends StatelessWidget {
+  const _AddMenu({required this.id, required this.choices});
+
+  final String id;
+
+  /// Key, title, what it does, and what choosing it does.
+  final List<(String, String, String, VoidCallback)> choices;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return MenuAnchor(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(colors.elevatedSurface),
+        elevation: const WidgetStatePropertyAll(8),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+      ),
+      menuChildren: [
+        for (final (i, (key, title, does, onTap)) in choices.indexed) ...[
+          if (i > 0) Divider(height: 1, color: colors.divider),
+          MenuItemButton(
+            key: ValueKey(key),
+            onPressed: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 240, maxWidth: 280),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: PasSpacing.tight),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                      ),
+                    ),
+                    Text(
+                      does,
+                      style: PasTypography.caption.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+      builder: (context, controller, _) => AddRow(
+        key: ValueKey('add-more-$id'),
+        label: 'Add…',
+        inset: 0,
+        onTap: () => controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 }

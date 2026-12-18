@@ -584,6 +584,40 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets("an ending's remedies get a note of their own only when it "
+      'has more than one set; each note says what it is for', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(coughGuide());
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+
+    // Two sets, as alternatives: each may have its own, named for them.
+    expect(find.text('Note for these remedies'), findsOneWidget);
+    await addToLine(tester, 'g1', 'instructions');
+    expect(find.text('Note for these remedies'), findsNWidgets(2));
+
+    // Down to one set: the ending's own note covers it, so none is
+    // offered; one already there still shows, and ✕ takes it off.
+    await reveal(tester, find.byKey(const ValueKey('line-menu-g1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-g1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-remove')));
+    expect(find.text('Note for these remedies'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('remove-note-g0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remove-note-g0')));
+    expect(find.text('Note for these remedies'), findsNothing);
+    await reveal(tester, find.byKey(const ValueKey('add-more-g0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-more-g0')));
+    expect(find.byKey(const ValueKey('add-if-g0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-instructions-g0')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-more-g0')));
+    await reveal(tester, find.text('NOTE FOR THIS ENDING'));
+    expect(find.text('NOTE FOR THIS ENDING'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('an If left without a when stops Save and opens its ending, '
       'which says what it lacks', (tester) async {
     final app = await launchWithProtocols(tester);
@@ -593,8 +627,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
     await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
-    await reveal(tester, find.byKey(const ValueKey('add-if-g0')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-if-g0')));
+    await addToLine(tester, 'g0', 'if');
     expect(find.byKey(const ValueKey('box-g0-2')), findsOneWidget);
     // Back to the first question, away from the ending.
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));

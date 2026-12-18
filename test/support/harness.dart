@@ -300,3 +300,11 @@ Finder stepTitle(String text) => find.byWidgetPredicate(
       w.properties.label == text,
   description: 'step title "$text"',
 );
+
+/// Opens a line's "+ Add…" menu ([line] is its id: '0', 'g0') and chooses
+/// [choice]: 'if', 'next' or 'instructions'.
+Future<void> addToLine(WidgetTester tester, String line, String choice) async {
+  await reveal(tester, find.byKey(ValueKey('add-more-$line')));
+  await tapAndSettle(tester, find.byKey(ValueKey('add-more-$line')));
+  await tapAndSettle(tester, find.byKey(ValueKey('add-$choice-$line')));
+}

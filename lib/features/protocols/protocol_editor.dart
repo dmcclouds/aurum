@@ -435,6 +435,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                         heading: _multiLine ? lineName(index) : null,
                         onMenu: _multiLine ? () => _lineMenu(index) : null,
                         // One line: the protocol's Notes cover it.
+                        noteLabel: 'Note for the ${lineName(index)}',
                         allowNote: _multiLine,
                       ),
                     ),
@@ -451,21 +452,30 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                         ),
                       ],
                     ),
+                  // Named for its level: a line has its own note.
                   FormSection(
-                    title: 'More',
+                    title: 'Protocol note',
                     rows: [
-                      FormRow(
-                        label: 'Notes',
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: PasSpacing.comfortable,
+                        ),
                         child: RowTextField(
                           key: const ValueKey('protocol-notes'),
                           controller: _notes,
-                          placeholder: 'Anything else, in your words',
+                          placeholder: 'For the whole protocol',
                           textCapitalization: TextCapitalization.sentences,
                           minLines: 1,
                           maxLines: 8,
+                          clearable: true,
                           onChanged: (_) => _touch(),
                         ),
                       ),
+                    ],
+                  ),
+                  FormSection(
+                    title: 'More',
+                    rows: [
                       FormRow(
                         key: const ValueKey('protocol-tags'),
                         label: 'Tags',
@@ -545,8 +555,10 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   }
 
   /// Multi-line on or off. Off with more than one line asks first: only
-  /// the 1st line stays.
+  /// the 1st line stays. Its note, if any, moves to the protocol note: one
+  /// line has no note of its own.
   Future<void> _setMultiLine(bool on) async {
+    final firstNote = _lines.first.note.text.trim();
     if (!on && _lines.length > 1) {
       final extra = _lines.length - 1;
       final which = switch (extra) {
@@ -557,7 +569,11 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       final remove = await confirm(
         context,
         title: 'Keep only the 1st line?',
-        message: '$which will be removed from this protocol.',
+        message: [
+          '$which will be removed from this protocol.',
+          if (firstNote.isNotEmpty)
+            "The 1st line's note moves to the protocol note.",
+        ].join(' '),
         action: extra == 1 ? 'Remove 1 line' : 'Remove $extra lines',
         destructive: true,
       );
@@ -569,10 +585,20 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
         _lines.removeRange(1, _lines.length);
       });
     }
+    final moveNote = !on && firstNote.isNotEmpty;
     setState(() {
       _multiLine = on;
       _changed = true;
+      if (moveNote) {
+        final notes = _notes.text.trim();
+        _notes.text = notes.isEmpty ? firstNote : '$notes\n\n$firstNote';
+        _lines.first.note.clear();
+        _lines.first.showNote = false;
+      }
     });
+    if (moveNote && mounted) {
+      showMessage(context, 'Note moved to the protocol note');
+    }
   }
 
   /// ⋯ on a line: its place, or remove it.

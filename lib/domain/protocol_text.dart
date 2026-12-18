@@ -340,7 +340,25 @@ class _Reader {
       if (header.isEmpty) _issue(first, 'Start each protocol with CONDITION:.');
     }
     final body = rows.sublist(i);
-    final lines = _lines(body);
+    var lines = _lines(body);
+    // One line has no note of its own: a NOTE: after its remedies is the
+    // protocol's. Given above them too, which was meant is not guessed.
+    if (!lines.$2 && lines.$1.length == 1 && lines.$1.single.note != null) {
+      final only = lines.$1.single;
+      if (header.containsKey('NOTE')) {
+        final noteRow = body.lastWhere(
+          (r) => !r.blank && r.text.toUpperCase().startsWith('NOTE'),
+        );
+        _issue(
+          noteRow,
+          'One line has one NOTE:, above its remedies. For a note per '
+          'line, number the lines: LINE 1.',
+        );
+      } else {
+        header['NOTE'] = only.note!;
+        lines = ([ProtocolLine(steps: only.steps)], false);
+      }
+    }
     if (issues.length > before) return null;
     String? text(String key) {
       final v = header[key]?.trim();
@@ -950,7 +968,9 @@ String _writeProtocol(Protocol p) {
   keyed('NOTE', p.notes);
   if (p.favorite) out.writeln('FAVORITE: yes');
 
-  final numbered = p.isMultiLine;
+  // One line keeps no note of its own; one kept from before is written
+  // under LINE 1, so reading it back loses nothing.
+  final numbered = p.isMultiLine || p.lines.any((l) => l.note != null);
   for (final (n, line) in p.lines.indexed) {
     if (line.steps.isEmpty && line.note == null && !numbered) continue;
     out.writeln();

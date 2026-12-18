@@ -193,8 +193,12 @@ class RowTextField extends StatelessWidget {
     this.maxLines = 1,
     this.onChanged,
     this.onSubmitted,
+    this.clearable = false,
     super.key,
   });
+
+  /// Shows iOS's clear button (a grey ⓧ) while editing it with text in it.
+  final bool clearable;
 
   final TextEditingController controller;
   final String? placeholder;
@@ -230,6 +234,10 @@ class RowTextField extends StatelessWidget {
       maxLines: maxLines,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
+      clearButtonMode: clearable
+          ? OverlayVisibilityMode.editing
+          : OverlayVisibilityMode.never,
+      clearButtonSemanticLabel: 'Clear',
       padding: const EdgeInsets.symmetric(vertical: 13),
       decoration: null,
     );

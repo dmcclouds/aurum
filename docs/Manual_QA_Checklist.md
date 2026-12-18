@@ -333,8 +333,11 @@ of its own.
       Then "How often, for all" is gone, every remedy row shows its own, and One How often for
       all brings it back (asking first when they differ). Alternate stays on one line, also at
       large text sizes.
-- [ ] + If… and + Later… are rows with grey hints; a Later takes an optional when (after 3 days).
-      No + Amount. A one-line protocol has no line notes, only Notes.
+- [ ] + Add… under a line opens a menu: If… ("Only when something happens"), Later… ("After a
+      time, or once something changes") and, in a Multi-line protocol, "Note for the 2nd line".
+      It looks like an iOS pull-down menu (rounded, shadowed, light and dark), opens near the
+      button and closes on a tap outside. A one-line protocol offers no line note, only the
+      Protocol note. A Later takes an optional when (after 3 days). No + Amount.
 - [ ] One Source field (no separate Name) suggests sources already used; the protocol shows
       "Protocol · Source" small above a large condition.
 - [ ] Owned potencies in the picker are green with a dot, none pre-chosen; one tap adds.
@@ -448,7 +451,12 @@ of its own.
       plum border (no bar) headed MIXED TOGETHER (or BOTH, EITHER ONE, ALTERNATING), with + between mixed
       remedies. VoiceOver reads the join as a word.
 - [ ] The editor matches: the first card's plum edge, If and Later cards with the same bands and edges, "then take" under an
-      If, ✕ in the band; "Line note" in its own card; + If… + Later… + Line note under the cards.
+      If, ✕ in the band; "Note for the 1st line" in its own card with ✕; + Add… under the cards.
+- [ ] Notes name their level: PROTOCOL NOTE has its own section; a line's says which line; a
+      guide ending has NOTE FOR THIS ENDING, and "Note for these remedies" only with two or more
+      sets of remedies. Tapping into the protocol note shows iOS's grey ⓧ, which clears it.
+- [ ] Multi-line on, the 1st line with a note: turning it off says the note moves; afterwards
+      it is at the end of the protocol note and "Note moved to the protocol note" shows.
 - [ ] In a step with a Mixed group, Taken shows Mixed greyed, with "Used by the group: Mixed.";
       ticking every remedy in Group with… says "Leave at least one remedy out of the group."
 - [ ] ⓘ beside Taken (and beside "Taken in the group") is easy to tap and opens a sheet: And, Alternate,

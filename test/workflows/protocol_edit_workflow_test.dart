@@ -56,11 +56,15 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
     expect(find.text('1st line'), findsOneWidget);
 
-    await reveal(tester, find.byKey(const ValueKey('add-instructions-0')));
+    await reveal(tester, find.byKey(const ValueKey('add-more-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-more-0')));
+    // Named for its line, so its level is plain.
+    expect(find.text('Note for the 1st line'), findsOneWidget);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('add-instructions-0')),
     );
+    expect(find.text('Note for the 1st line'), findsOneWidget);
     await enter(
       tester,
       fieldIn(const ValueKey('line-note-0')),
@@ -85,6 +89,75 @@ void main() {
       'Bryonia 30',
       reason: 'what was written is kept',
     );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets("notes say their level and come off: ✕ removes a line's "
+      'note; going to one line moves the 1st line\'s note to the protocol '
+      "note; ⓧ clears the protocol note", (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'n',
+          conditions: const ['Joint pain'],
+          multiLine: true,
+          notes: 'Worse in damp weather.',
+          lines: [
+            ProtocolLine(
+              note: 'Next line if no change in 2 days',
+              steps: [
+                ProtocolStep(remedies: [StepRemedy.read('Rhus tox 30C')]),
+              ],
+            ),
+            ProtocolLine(
+              note: 'For a week',
+              steps: [
+                ProtocolStep(remedies: [StepRemedy.read('Ruta 6C')]),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await _edit(tester, 'n');
+    expect(find.text('Note for the 1st line'), findsOneWidget);
+    expect(find.text('Note for the 2nd line'), findsOneWidget);
+
+    // ✕ takes the 2nd line's note away, card and all.
+    await reveal(tester, find.byKey(const ValueKey('remove-note-1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remove-note-1')));
+    expect(find.text('Note for the 2nd line'), findsNothing);
+
+    // One line: the 1st line's note joins the protocol note, as it says.
+    await reveal(tester, find.byKey(const ValueKey('multi-line')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('multi-line')));
+    expect(
+      find.textContaining("The 1st line's note moves to the protocol note."),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('Remove 1 line'));
+    expect(find.text('Note for the 1st line'), findsNothing);
+    expect(
+      fieldWithText(
+        'Worse in damp weather.\n\nNext line if no change in 2 days',
+      ),
+      findsOneWidget,
+    );
+
+    // iOS's clear button, while typing in it.
+    await reveal(tester, find.byKey(const ValueKey('protocol-notes')));
+    expect(find.text('PROTOCOL NOTE'), findsOneWidget);
+    await tester.tap(fieldIn(const ValueKey('protocol-notes')));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.bySemanticsLabel('Clear').last);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final saved = (await app.repo.protocol('n'))!;
+    expect(saved.notes, isNull);
+    expect(saved.isMultiLine, isFalse);
+    expect(saved.lines.single.note, isNull);
     await app.close(tester);
   }, variant: ios);
 

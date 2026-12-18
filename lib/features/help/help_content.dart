@@ -333,12 +333,16 @@ const helpSections = <HelpSection>[
     'How often is one for all the remedies, or each its own. Tap a remedy '
         'and type one to give each its own: the others keep the one for all '
         'as theirs. One How often for all goes back.',
-    'Under the remedies: + If… adds what to take if something applies '
-        '(If worse from any movement, then take Bryonia alba 30C); it '
-        'needs both. + Later… adds '
-        'what comes after, with when it starts if you like (after 3 days). '
-        '+ Line note says when to move on (Next line if no change in 2 '
-        'days), or anything else about that line.',
+    'Under the remedies, + Add… opens a menu. If… adds what to take if '
+        'something applies (If worse from any movement, then take Bryonia '
+        'alba 30C); it needs both. Later… adds what comes after, with when '
+        'it starts if you like (after 3 days). In a Multi-line protocol, '
+        'Note for the 1st line says when to move on (Next line if no change '
+        'in 2 days), or anything else about that line.',
+    'Each note says what it is for: Protocol note is for the whole '
+        'protocol, Note for the 2nd line for that line only. ✕ removes a '
+        "line's note, and an If or Later; the ⓧ in a note you are typing in "
+        'clears it.',
     'A potency written as a number alone reads as C: 200 is 200C. 3, 6 and '
         '12 alone are asked, as they are as often X as C. If a number meant '
         'another scale, tap the remedy (or tap it in Edit) and choose '
@@ -349,11 +353,12 @@ const helpSections = <HelpSection>[
         'or a web address, which opens in Safari when tapped.',
     'A protocol is one set of steps. For lines tried in order, e.g. Banerji, '
         'turn on Multi-line protocol: the 1st line is headed, and Add 2nd '
-        'line adds the next, each with its own line note. On the protocol, the '
+        'line adds the next, each with a note of its own if you like. On the protocol, the '
         'lines show one at a time: tap 2nd line to see it. With five lines '
         'or more, a menu lists them and ‹ › step through. Lines are '
         'numbered by their order; a line’s ⋯ moves it or removes it. '
-        'Turning Multi-line off keeps only the 1st line, after asking.',
+        'Turning Multi-line off keeps only the 1st line, after asking; its '
+        'note moves to the protocol note.',
     'Several to choose from for one condition? Make each its own protocol: ⋯ › '
         'Add another starts one for the same condition, and the list groups '
         'them. Each protocol lists the others for its condition under Also '
@@ -499,7 +504,9 @@ const helpSections = <HelpSection>[
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '
         'any part to go back to it.',
     'Remedies can be in groups, as alternatives (+ Or…). Taken, '
-        'How often, + If…, + Later… and + Line note work as in a protocol.',
+        'How often and + Add… (If…, Later…) work as in a protocol. With '
+        'more than one group, each can have a Note for these remedies; '
+        'Note for this ending is for the whole ending.',
     'Ending with protocols lists every protocol under its condition. Tick '
         'a condition to open all of its protocols, new ones too, or tick '
         'single protocols, from any condition. Changing a protocol changes '

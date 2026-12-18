@@ -634,8 +634,7 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
 
-    await reveal(tester, find.byKey(const ValueKey('add-if-0')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-if-0')));
+    await addToLine(tester, '0', 'if');
     expect(find.byKey(const ValueKey('box-0-1')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     expect(find.text('Say when an If applies, e.g. pain.'), findsOneWidget);
@@ -653,8 +652,7 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-1')));
 
-    await reveal(tester, find.byKey(const ValueKey('add-next-0')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-next-0')));
+    await addToLine(tester, '0', 'next');
     await enter(
       tester,
       fieldIn(const ValueKey('remedy-entry-0-2')),
@@ -668,8 +666,14 @@ void main() {
     );
     await enter(tester, fieldIn(const ValueKey('after-0-2')), 'After 3 days');
 
-    // One line: no notes of its own; the protocol's Notes cover it.
+    // One line: no note of its own; the protocol note covers it.
+    await reveal(tester, find.byKey(const ValueKey('add-more-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-more-0')));
+    expect(find.byKey(const ValueKey('add-if-0')), findsOneWidget);
+    expect(find.text('Only when something happens'), findsOneWidget);
     expect(find.byKey(const ValueKey('add-instructions-0')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-more-0')));
+    expect(find.byKey(const ValueKey('add-if-0')), findsNothing);
     await enter(
       tester,
       fieldIn(const ValueKey('protocol-notes')),
@@ -711,8 +715,7 @@ void main() {
       'Belladonna 30C',
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
-    await reveal(tester, find.byKey(const ValueKey('add-if-0')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-if-0')));
+    await addToLine(tester, '0', 'if');
     await tapAndSettle(tester, find.byKey(const ValueKey('remove-step-0-1')));
     expect(find.byKey(const ValueKey('box-0-1')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
