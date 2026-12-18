@@ -3,12 +3,13 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../domain/protocol.dart';
 import '../../domain/protocol_reimport.dart';
+import '../common/widgets.dart';
 
 /// Shows a protocol from a file as it would be saved, and beside it the
 /// user's own protocols for the same condition, so they can see whether
 /// it is one they want before importing it.
 Future<void> showImportPreview(BuildContext context, MatchedProtocol match) =>
-    showPasModalSheet<void>(
+    showSheet<void>(
       context: context,
       builder: (context) => DraggableScrollableSheet(
         expand: false,

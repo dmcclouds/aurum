@@ -367,7 +367,7 @@ Future<ProductDraft> chooseRemedyName(
   ProductDraft draft,
 ) async {
   final read = draft.nameRead;
-  final chosen = await showPasModalSheet<String>(
+  final chosen = await showSheet<String>(
     context: context,
     isScrollControlled: true,
     builder: (context) =>

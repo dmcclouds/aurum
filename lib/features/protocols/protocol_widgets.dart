@@ -348,7 +348,7 @@ Future<String?> _chooseName(
   final choices = remedy.choices(owned: owned);
   const keep = '\u0000keep';
   const other = '\u0000other';
-  final chosen = await showPasModalSheet<String>(
+  final chosen = await showSheet<String>(
     context: context,
     isScrollControlled: true,
     builder: (context) {
@@ -583,7 +583,7 @@ Future<StepRemedy?> _choosePotency(
   final products = ref.read(productsProvider).value ?? const <Product>[];
   final held = checkRemedy(remedy.withPotency(null), products).held;
   const other = '\u0000other';
-  final chosen = await showPasModalSheet<String>(
+  final chosen = await showSheet<String>(
     context: context,
     builder: (context) {
       final colors = context.pasColors;
@@ -660,7 +660,7 @@ Future<StepRemedy?> editRemedy(
   }
   // What is typed, kept as the sheet closes however it closes.
   final typedFrequency = [remedy.frequency ?? ''];
-  final action = await showPasModalSheet<String>(
+  final action = await showSheet<String>(
     context: context,
     builder: (context) => _RemedySheet(
       remedy: remedy,

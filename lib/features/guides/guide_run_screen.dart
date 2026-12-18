@@ -357,7 +357,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
   }
 
   Future<void> _menu(Guide guide, {required bool viewOnly}) async {
-    final choice = await showPasModalSheet<String>(
+    final choice = await showSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(

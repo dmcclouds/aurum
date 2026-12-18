@@ -15,7 +15,7 @@ Future<void> receiveProduct(
   WidgetRef ref,
   Product product,
 ) async {
-  final result = await showPasModalSheet<Stock>(
+  final result = await showSheet<Stock>(
     context: context,
     isScrollControlled: true,
     builder: (context) => _ReceiveSheet(product: product),

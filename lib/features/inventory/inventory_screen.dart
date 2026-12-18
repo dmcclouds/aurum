@@ -469,7 +469,7 @@ class _ViewBar extends ConsumerWidget {
   Future<void> _chooseSort(BuildContext context, WidgetRef ref) async {
     final newest = ref.read(inventoryViewProvider).newestFirst;
     final colors = context.pasColors;
-    final choice = await showPasModalSheet<bool>(
+    final choice = await showSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -721,7 +721,7 @@ extension on _BulkBar {
 /// After a "where is it" scan: the products this barcode is, with where
 /// each one is, or an offer to add it.
 Future<void> showFoundSheet(BuildContext context, BarcodeMatch match) =>
-    showPasModalSheet<void>(
+    showSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _FoundSheet(match: match),

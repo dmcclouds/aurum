@@ -389,7 +389,7 @@ class ProtocolScreen extends ConsumerWidget {
     WidgetRef ref,
     List<StepRemedy> remedies,
   ) async {
-    final picked = await showPasModalSheet<List<StepRemedy>>(
+    final picked = await showSheet<List<StepRemedy>>(
       context: context,
       isScrollControlled: true,
       builder: (context) {
@@ -468,7 +468,7 @@ class ProtocolScreen extends ConsumerWidget {
     Protocol protocol,
     List<StepRemedy> notHeld,
   ) async {
-    final choice = await showPasModalSheet<String>(
+    final choice = await showSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -583,7 +583,7 @@ class ProtocolScreen extends ConsumerWidget {
   }) async {
     final remedy = check.remedy;
     final onList = _onToBuy(ref, remedy);
-    final action = await showPasModalSheet<String>(
+    final action = await showSheet<String>(
       context: context,
       builder: (context) {
         final colors = context.pasColors;

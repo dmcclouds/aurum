@@ -427,7 +427,7 @@ Future<void> showProductMenu(
     return;
   }
   unawaited(HapticFeedback.mediumImpact());
-  final opening = await showPasModalSheet<bool>(
+  final opening = await showSheet<bool>(
     context: context,
     isScrollControlled: true,
     builder: (context) => _ProductSheet(productId: product.id),
@@ -494,7 +494,7 @@ Future<void> showSlotMenu(
   }
   unawaited(HapticFeedback.mediumImpact());
   final onList = product.reorder == ReorderState.needed;
-  final action = await showPasModalSheet<_SlotAction>(
+  final action = await showSheet<_SlotAction>(
     context: context,
     isScrollControlled: true,
     builder: (context) {

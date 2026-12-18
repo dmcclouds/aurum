@@ -76,7 +76,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     });
   }
 
-  Future<void> _chooseTags(List<String> allTags) => showPasModalSheet<void>(
+  Future<void> _chooseTags(List<String> allTags) => showSheet<void>(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setSheet) => SafeArea(
@@ -138,7 +138,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
 
   /// The + menu: a protocol, a guide, or protocols from a spreadsheet.
   Future<void> _addMenu() async {
-    final choice = await showPasModalSheet<String>(
+    final choice = await showSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(

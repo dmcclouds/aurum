@@ -723,7 +723,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         current != null &&
         draft.node(current) is GuideEnding &&
         draft.usesOf(current).length > 1;
-    final choice = await showPasModalSheet<String>(
+    final choice = await showSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -806,7 +806,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     final draft = _draft!;
     final label = q.answers[i].label;
     final endings = draft.endings;
-    final choice = await showPasModalSheet<String>(
+    final choice = await showSheet<String>(
       context: context,
       builder: (context) {
         final colors = context.pasColors;
@@ -934,7 +934,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     required String footer,
     required List<GuideNode> nodes,
     required Guide draft,
-  }) => showPasModalSheet<String>(
+  }) => showSheet<String>(
     context: context,
     isScrollControlled: true,
     builder: (context) {
@@ -1163,7 +1163,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
   }
 
   Future<void> _groupMenu(String endingId, int g) async {
-    final remove = await showPasModalSheet<bool>(
+    final remove = await showSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
         child: ListTile(

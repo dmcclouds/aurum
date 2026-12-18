@@ -14,7 +14,7 @@ import 'location_picker.dart';
 Future<MakerKit?> pickMakerKit(
   BuildContext context, {
   String title = "Add a manufacturer's kit",
-}) => showPasModalSheet<MakerKit>(
+}) => showSheet<MakerKit>(
   context: context,
   isScrollControlled: true,
   builder: (context) {
@@ -95,7 +95,7 @@ Future<void> addMakerKit(
 }) async {
   final kit = await pickMakerKit(context);
   if (kit == null || !context.mounted) return;
-  final details = await showPasModalSheet<(String, String?)>(
+  final details = await showSheet<(String, String?)>(
     context: context,
     isScrollControlled: true,
     builder: (context) => _KitDetails(name: kit.title, parentId: parentId),

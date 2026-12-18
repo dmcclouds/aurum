@@ -4,6 +4,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../domain/location.dart';
+import '../common/widgets.dart';
 
 /// The user's answer from the picker: a place, or deliberately none.
 class LocationChoice {
@@ -23,7 +24,7 @@ Future<LocationChoice?> pickLocation(
   bool allowNone = true,
   String noneLabel = 'No location',
   Set<String> exclude = const {},
-}) => showPasModalSheet<LocationChoice>(
+}) => showSheet<LocationChoice>(
   context: context,
   isScrollControlled: true,
   builder: (context) => _LocationPicker(

@@ -18,7 +18,7 @@ Future<Location?> showLocationEditor(
   BuildContext context, {
   Location? existing,
   String? parentId,
-}) => showPasModalSheet<Location>(
+}) => showSheet<Location>(
   context: context,
   isScrollControlled: true,
   builder: (context) => _LocationEditor(existing: existing, parentId: parentId),

@@ -188,7 +188,7 @@ Future<int?> askSlot(BuildContext context, WidgetRef ref, String locationId) {
   if (location == null || !location.isCase) return Future.value();
   final products = ref.read(productsProvider).value ?? const <Product>[];
   final suggested = nextFreeSlot(location, products);
-  return showPasModalSheet<int>(
+  return showSheet<int>(
     context: context,
     isScrollControlled: true,
     builder: (context) => SafeArea(

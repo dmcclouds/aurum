@@ -589,7 +589,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   Future<void> _lineMenu(int index) async {
     final line = _lines[index];
     final name = orNull(line.label.text) ?? lineName(index);
-    final choice = await showPasModalSheet<String>(
+    final choice = await showSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(

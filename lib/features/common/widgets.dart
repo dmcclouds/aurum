@@ -920,6 +920,20 @@ class MainButton extends StatelessWidget {
   }
 }
 
+/// Opens a sheet over the whole screen, tab bar included, as iOS does: a
+/// sheet opened inside a tab sat under that tab's messages, which covered
+/// its last option. Every sheet in Aurum opens through this.
+Future<T?> showSheet<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool isScrollControlled = false,
+}) => showPasModalSheet<T>(
+  context: context,
+  builder: builder,
+  isScrollControlled: isScrollControlled,
+  useRootNavigator: true,
+);
+
 /// Picks one of [options] from an iOS action sheet, the current one
 /// ticked; null when cancelled. In place of a drop-down menu.
 Future<T?> pickOne<T>(

@@ -20,7 +20,7 @@ Future<void> fillSlot(
   Location caseLocation,
   int slot,
 ) async {
-  final picked = await showPasModalSheet<_Pick>(
+  final picked = await showSheet<_Pick>(
     context: context,
     isScrollControlled: true,
     builder: (context) =>

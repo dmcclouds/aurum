@@ -19,7 +19,7 @@ Future<PaywallResult> showPaywall(
   int allowed = 0,
   int requested = 1,
 }) async {
-  final result = await showPasModalSheet<PaywallResult>(
+  final result = await showSheet<PaywallResult>(
     context: context,
     isScrollControlled: true,
     builder: (context) => PaywallSheet(allowed: allowed, requested: requested),

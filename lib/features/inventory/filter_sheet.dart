@@ -28,7 +28,7 @@ String scaleLabel(PotencyScale scale) => switch (scale) {
   PotencyScale.fiftyMillesimal => 'LM / Q',
 };
 
-Future<void> showFilterSheet(BuildContext context) => showPasModalSheet<void>(
+Future<void> showFilterSheet(BuildContext context) => showSheet<void>(
   context: context,
   isScrollControlled: true,
   builder: (context) => const _FilterSheet(),

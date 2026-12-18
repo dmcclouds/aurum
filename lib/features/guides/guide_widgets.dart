@@ -276,7 +276,7 @@ Future<void> tapGuideRemedy(
   final onList = (ref.read(toBuyItemsProvider).value ?? const <ToBuyItem>[])
       .any((item) => item.key == key);
   if (!context.mounted) return;
-  final action = await showPasModalSheet<String>(
+  final action = await showSheet<String>(
     context: context,
     builder: (context) => SafeArea(
       child: Column(

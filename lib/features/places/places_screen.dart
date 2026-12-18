@@ -669,7 +669,7 @@ Future<String?> askLocationAction(
   if (ref.read(viewOnlyProvider)) return null;
   unawaited(HapticFeedback.mediumImpact());
   final path = ref.read(locationTreeProvider).label(location.id);
-  return showPasModalSheet<String>(
+  return showSheet<String>(
     context: context,
     builder: (context) => SafeArea(
       child: Column(
@@ -862,7 +862,7 @@ Future<void> _moveContents(
 /// one.
 Future<Product?> _whichOne(BuildContext context, List<Product> held) async {
   if (held.length < 2) return held.firstOrNull;
-  return showPasModalSheet<Product>(
+  return showSheet<Product>(
     context: context,
     builder: (context) => SafeArea(
       child: Column(
