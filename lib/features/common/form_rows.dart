@@ -356,3 +356,118 @@ class RowOptions<T extends Object> extends StatelessWidget {
     );
   }
 }
+
+/// Tags, or names like them, edited in a sheet opened from a [FormRow]:
+/// typed, or chosen from [suggestions]. [selected] reads the current list,
+/// as each change is passed on at once through [onAdd] and [onRemove].
+Future<void> showTagSheet(
+  BuildContext context, {
+  required String title,
+  required List<String> Function() selected,
+  required ValueChanged<String> onAdd,
+  required ValueChanged<String> onRemove,
+  List<String> suggestions = const [],
+  String? hint,
+  String? label,
+  String? submitTooltip,
+  Key? inputKey,
+  WidgetBuilder? footer,
+  ChipThemeData? chips,
+}) => showPasModalSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) => StatefulBuilder(
+    builder: (context, setSheet) {
+      Widget input = PasTagInput(
+        key: inputKey,
+        selected: selected(),
+        suggestions: suggestions,
+        hintText: hint,
+        label: label ?? 'Add a tag',
+        submitTooltip: submitTooltip ?? 'Add tag',
+        onAdd: (value) {
+          onAdd(value);
+          setSheet(() {});
+        },
+        onRemove: (value) {
+          onRemove(value);
+          setSheet(() {});
+        },
+      );
+      if (chips != null) input = ChipTheme(data: chips, child: input);
+      return SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PasSheetHeader(
+                title: title,
+                trailingLabel: 'Done',
+                onTrailing: () => Navigator.pop(context),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  0,
+                  PasSpacing.page,
+                  PasSpacing.generous,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [input, ?footer?.call(context)],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  ),
+);
+
+/// The last row of a section that adds one more: "+ Another location".
+class AddRow extends StatelessWidget {
+  const AddRow({
+    required this.label,
+    required this.onTap,
+    this.inset = PasSpacing.comfortable,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+
+  /// Its left and right padding: none inside a card that pads its own.
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: inset,
+          vertical: PasSpacing.standard,
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.add, size: 20, color: colors.primaryAction),
+            const SizedBox(width: PasSpacing.compact),
+            Text(
+              label,
+              style: PasTypography.bodyLarge.copyWith(
+                color: colors.primaryAction,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

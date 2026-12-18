@@ -68,7 +68,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
     expect(
-      find.text('Your protocols and guides, checked against your inventory'),
+      find.text('Your protocols and guides, checked against your inventory.'),
       findsOneWidget,
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));

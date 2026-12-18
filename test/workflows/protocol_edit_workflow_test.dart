@@ -151,6 +151,15 @@ void main() {
       tester,
       find.descendant(of: aka, matching: find.byTooltip('Add name')),
     );
+    await tapAndSettle(tester, find.text('Done'));
+    // The row lists them.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('more-details')),
+        matching: find.text('Grippe, Influenza'),
+      ),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     expect((await app.repo.protocol('w'))!.alsoCalled, ['Grippe', 'Influenza']);
     expect(
@@ -246,8 +255,17 @@ void main() {
     );
     await _edit(tester, 'a');
     // The tag used on a product is offered here too.
-    await reveal(tester, find.widgetWithText(ActionChip, 'travel'));
+    await reveal(tester, find.byKey(const ValueKey('protocol-tags')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-tags')));
     await tapAndSettle(tester, find.widgetWithText(ActionChip, 'travel'));
+    await tapAndSettle(tester, find.text('Done'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('protocol-tags')),
+        matching: find.text('travel'),
+      ),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     expect((await app.repo.protocol('a'))!.tags, ['travel']);
     await goBack(tester);

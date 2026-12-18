@@ -8,6 +8,7 @@ import '../../application/protocol_service.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_search.dart';
 import '../../domain/text_normalize.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import 'line_editor.dart';
@@ -279,267 +280,276 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
         body: !_loaded
             ? const SizedBox.shrink()
             : ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  PasSpacing.page,
-                  PasSpacing.compact,
-                  PasSpacing.page,
-                  PasSpacing.section,
+                padding: const EdgeInsets.only(
+                  top: PasSpacing.compact,
+                  bottom: PasSpacing.section,
                 ),
                 children: [
-                  Autocomplete<String>(
-                    optionsBuilder: (value) {
-                      final typed = value.text.trim().toLowerCase();
-                      if (typed.isEmpty) return const [];
-                      return conditions.where(
-                        (c) =>
-                            c.toLowerCase().startsWith(typed) &&
-                            c.toLowerCase() != typed,
-                      );
-                    },
-                    onSelected: (_) => _touch(),
-                    fieldViewBuilder: (context, controller, focus, submit) {
-                      if (controller.text != _condition.text &&
-                          controller.text.isEmpty) {
-                        controller.text = _condition.text;
-                      }
-                      return TextField(
-                        key: const ValueKey('protocol-for'),
-                        controller: controller,
-                        focusNode: focus,
-                        textCapitalization: TextCapitalization.sentences,
-                        onChanged: (text) {
-                          _condition.text = text;
-                          _conditionError = null;
-                          _touch();
-                        },
-                        style: PasTypography.bodyLarge.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: 'Condition',
-                          hintText: 'e.g. Fever',
-                          errorText: _conditionError,
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: PasSpacing.standard),
-                  // Suggests the sources already used, so one is typed once.
-                  Autocomplete<String>(
-                    optionsBuilder: (value) {
-                      final typed = value.text.trim().toLowerCase();
-                      if (typed.isEmpty) return const [];
-                      final used = {
-                        for (final p in protocols) ?(p.name ?? p.source),
-                      }.toList()..sort();
-                      return used.where(
-                        (u) =>
-                            u.toLowerCase().contains(typed) &&
-                            u.toLowerCase() != typed,
-                      );
-                    },
-                    onSelected: (picked) {
-                      _name.text = picked;
-                      _touch();
-                    },
-                    fieldViewBuilder: (context, controller, focus, submit) {
-                      if (controller.text != _name.text &&
-                          controller.text.isEmpty) {
-                        controller.text = _name.text;
-                      }
-                      return TextField(
-                        key: const ValueKey('protocol-name'),
-                        controller: controller,
-                        focusNode: focus,
-                        textCapitalization: TextCapitalization.words,
-                        onChanged: (text) {
-                          _name.text = text;
-                          _touch();
-                        },
-                        decoration: const InputDecoration(
-                          labelText: 'Source (optional)',
-                          hintText: 'e.g. Banerji, a book, My notes',
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: PasSpacing.comfortable),
-                  // Always offered, even with one line so far.
-                  Material(
-                    color: colors.primarySurface,
-                    borderRadius: BorderRadius.circular(12),
-                    clipBehavior: Clip.antiAlias,
-                    child: SwitchListTile.adaptive(
-                      key: const ValueKey('multi-line'),
-                      title: const Text('Multi-line protocol'),
-                      value: _multiLine,
-                      onChanged: _setMultiLine,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      PasSpacing.compact,
-                      6,
-                      PasSpacing.compact,
-                      PasSpacing.standard,
-                    ),
-                    child: Text(
-                      'Lines tried in order, e.g. Banerji.',
-                      style: PasTypography.caption.copyWith(
-                        color: colors.conclusionText,
-                      ),
-                    ),
-                  ),
-                  if (!_multiLine)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        'Remedies',
-                        style: PasTypography.caption.copyWith(
-                          color: colors.conclusionText,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  for (final (index, line) in _lines.indexed)
-                    LineEditor(
-                      key: ObjectKey(line),
-                      line: line,
-                      id: '$index',
-                      onChanged: _touch,
-                      heading: _multiLine
-                          ? (orNull(line.label.text) ?? lineName(index))
-                          : null,
-                      onMenu: _multiLine ? () => _lineMenu(index) : null,
-                      // One line: the protocol's Notes cover it.
-                      allowNote: _multiLine,
-                    ),
-                  if (_multiLine)
-                    OutlinedButton.icon(
-                      key: const ValueKey('add-line'),
-                      onPressed: () => setState(() {
-                        _lines.add(LineDraft());
-                        _changed = true;
-                      }),
-                      icon: const Icon(Icons.add),
-                      label: Text('Add ${lineName(_lines.length)}'),
-                    ),
-                  const SizedBox(height: PasSpacing.comfortable),
-                  TextField(
-                    key: const ValueKey('protocol-notes'),
-                    controller: _notes,
-                    minLines: 2,
-                    maxLines: 8,
-                    onChanged: (_) => _touch(),
-                    decoration: const InputDecoration(
-                      labelText: 'Notes',
-                      hintText: 'Anything else, in your words',
-                    ),
-                  ),
-                  const SizedBox(height: PasSpacing.standard),
-                  Text(
-                    'Tags',
-                    style: PasTypography.caption.copyWith(
-                      color: context.pasColors.conclusionText,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  PasTagInput(
-                    key: const ValueKey('protocol-tags'),
-                    selected: _tags,
-                    suggestions: ref.watch(allTagsProvider),
-                    hintText: 'e.g. kids, travel',
-                    onAdd: (tag) => setState(() {
-                      _tags = {..._tags, tag}.toList();
-                      _changed = true;
-                    }),
-                    onRemove: (tag) => setState(() {
-                      _tags = _tags.where((t) => t != tag).toList();
-                      _changed = true;
-                    }),
-                  ),
-                  const SizedBox(height: PasSpacing.standard),
-                  ExpansionTile(
-                    key: const ValueKey('more-details'),
-                    tilePadding: EdgeInsets.zero,
-                    initiallyExpanded:
-                        _keepsOwnSource || _alsoCalled.isNotEmpty,
-                    title: const Text('More details'),
-                    subtitle: const Text('Also called'),
-                    children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Also called',
-                          style: PasTypography.caption.copyWith(
-                            color: context.pasColors.conclusionText,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      // Outlined, unlike tags: names for the condition,
-                      // not labels to sort by.
-                      ChipTheme(
-                        data: ChipTheme.of(context).copyWith(
-                          backgroundColor: Colors.transparent,
-                          side: BorderSide(
-                            color: context.pasColors.primaryAction,
-                          ),
-                        ),
-                        child: PasTagInput(
-                          key: const ValueKey('protocol-also-called'),
-                          selected: _alsoCalled,
-                          suggestions: const [],
-                          label: 'Another name',
-                          submitTooltip: 'Add name',
-                          hintText: 'e.g. Common cold',
-                          onAdd: _addAlsoCalled,
-                          onRemove: (name) => setState(() {
-                            _alsoCalled = _alsoCalled
-                                .where((a) => a != name)
-                                .toList();
-                            _changed = true;
-                          }),
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: ValueListenableBuilder(
-                          valueListenable: _condition,
-                          builder: (context, value, _) {
-                            final first = value.text.split(',').first.trim();
-                            return Text(
-                              first.isEmpty
-                                  ? 'Searchable. Shared by every protocol '
-                                        'for this condition.'
-                                  : 'Searchable. Shared by all $first '
-                                        'protocols.',
-                              key: const ValueKey('also-called-hint'),
-                              style: PasTypography.caption.copyWith(
-                                color: context.pasColors.conclusionText,
-                              ),
+                  FormSection(
+                    title: 'Protocol',
+                    rows: [
+                      FormRow(
+                        label: 'Condition',
+                        child: Autocomplete<String>(
+                          optionsBuilder: (value) {
+                            final typed = value.text.trim().toLowerCase();
+                            if (typed.isEmpty) return const [];
+                            return conditions.where(
+                              (c) =>
+                                  c.toLowerCase().startsWith(typed) &&
+                                  c.toLowerCase() != typed,
                             );
                           },
+                          onSelected: (_) => _touch(),
+                          fieldViewBuilder:
+                              (context, controller, focus, submit) {
+                                if (controller.text != _condition.text &&
+                                    controller.text.isEmpty) {
+                                  controller.text = _condition.text;
+                                }
+                                return RowTextField(
+                                  key: const ValueKey('protocol-for'),
+                                  controller: controller,
+                                  focusNode: focus,
+                                  placeholder: 'e.g. Fever',
+                                  textCapitalization:
+                                      TextCapitalization.sentences,
+                                  onChanged: (text) {
+                                    _condition.text = text;
+                                    _conditionError = null;
+                                    _touch();
+                                  },
+                                );
+                              },
+                          optionsViewBuilder: (context, onSelected, options) =>
+                              RowOptions(
+                                options: options.toList(),
+                                onSelected: onSelected,
+                              ),
                         ),
                       ),
-                      if (_keepsOwnSource) ...[
-                        const SizedBox(height: PasSpacing.standard),
-                        TextField(
-                          key: const ValueKey('protocol-source'),
-                          controller: _source,
-                          onChanged: (_) => _touch(),
-                          decoration: const InputDecoration(
-                            labelText: 'Also from',
+                      // Suggests the sources already used, so one is typed
+                      // once.
+                      FormRow(
+                        label: 'Source',
+                        child: Autocomplete<String>(
+                          optionsBuilder: (value) {
+                            final typed = value.text.trim().toLowerCase();
+                            if (typed.isEmpty) return const [];
+                            final used = {
+                              for (final p in protocols) ?(p.name ?? p.source),
+                            }.toList()..sort();
+                            return used.where(
+                              (u) =>
+                                  u.toLowerCase().contains(typed) &&
+                                  u.toLowerCase() != typed,
+                            );
+                          },
+                          onSelected: (picked) {
+                            _name.text = picked;
+                            _touch();
+                          },
+                          fieldViewBuilder:
+                              (context, controller, focus, submit) {
+                                if (controller.text != _name.text &&
+                                    controller.text.isEmpty) {
+                                  controller.text = _name.text;
+                                }
+                                return RowTextField(
+                                  key: const ValueKey('protocol-name'),
+                                  controller: controller,
+                                  focusNode: focus,
+                                  placeholder: 'Optional, e.g. Banerji',
+                                  textCapitalization: TextCapitalization.words,
+                                  onChanged: (text) {
+                                    _name.text = text;
+                                    _touch();
+                                  },
+                                );
+                              },
+                          optionsViewBuilder: (context, onSelected, options) =>
+                              RowOptions(
+                                options: options.toList(),
+                                onSelected: onSelected,
+                              ),
+                        ),
+                      ),
+                      // Always offered, even with one line so far. Its own
+                      // Material, for the tile's ink inside the card.
+                      Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile.adaptive(
+                          key: const ValueKey('multi-line'),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: PasSpacing.comfortable,
+                          ),
+                          title: Text(
+                            'Multi-line protocol',
+                            style: PasTypography.bodyLarge.copyWith(
+                              color: colors.evidenceText,
+                            ),
+                          ),
+                          value: _multiLine,
+                          onChanged: _setMultiLine,
+                        ),
+                      ),
+                    ],
+                    footer: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_conditionError case final error?)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: PasSpacing.tight,
+                            ),
+                            child: Text(
+                              error,
+                              style: PasTypography.bodySmall.copyWith(
+                                color: colors.error,
+                              ),
+                            ),
+                          ),
+                        Text(
+                          'Lines tried in order, e.g. Banerji.',
+                          style: PasTypography.caption.copyWith(
+                            color: colors.conclusionText,
                           ),
                         ),
                       ],
-                      const SizedBox(height: PasSpacing.standard),
+                    ),
+                  ),
+                  if (!_multiLine) const FormSection(title: 'Remedies'),
+                  for (final (index, line) in _lines.indexed)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: PasSpacing.page,
+                      ),
+                      child: LineEditor(
+                        key: ObjectKey(line),
+                        line: line,
+                        id: '$index',
+                        onChanged: _touch,
+                        heading: _multiLine
+                            ? (orNull(line.label.text) ?? lineName(index))
+                            : null,
+                        onMenu: _multiLine ? () => _lineMenu(index) : null,
+                        // One line: the protocol's Notes cover it.
+                        allowNote: _multiLine,
+                      ),
+                    ),
+                  if (_multiLine)
+                    CardList(
+                      children: [
+                        AddRow(
+                          key: const ValueKey('add-line'),
+                          label: 'Add ${lineName(_lines.length)}',
+                          onTap: () => setState(() {
+                            _lines.add(LineDraft());
+                            _changed = true;
+                          }),
+                        ),
+                      ],
+                    ),
+                  FormSection(
+                    title: 'More',
+                    rows: [
+                      FormRow(
+                        label: 'Notes',
+                        child: RowTextField(
+                          key: const ValueKey('protocol-notes'),
+                          controller: _notes,
+                          placeholder: 'Anything else, in your words',
+                          textCapitalization: TextCapitalization.sentences,
+                          minLines: 1,
+                          maxLines: 8,
+                          onChanged: (_) => _touch(),
+                        ),
+                      ),
+                      FormRow(
+                        key: const ValueKey('protocol-tags'),
+                        label: 'Tags',
+                        onTap: _editTags,
+                        child: RowValue(
+                          _tags.isEmpty ? null : _tags.join(', '),
+                        ),
+                      ),
+                      FormRow(
+                        key: const ValueKey('more-details'),
+                        label: 'Also called',
+                        onTap: _editAlsoCalled,
+                        child: RowValue(
+                          _alsoCalled.isEmpty ? null : _alsoCalled.join(', '),
+                        ),
+                      ),
+                      // A separate source an older version saved: kept, and
+                      // shown only then.
+                      if (_keepsOwnSource)
+                        FormRow(
+                          label: 'Also from',
+                          child: RowTextField(
+                            key: const ValueKey('protocol-source'),
+                            controller: _source,
+                            onChanged: (_) => _touch(),
+                          ),
+                        ),
                     ],
                   ),
                 ],
               ),
+      ),
+    );
+  }
+
+  Future<void> _editTags() => showTagSheet(
+    context,
+    title: 'Tags',
+    inputKey: const ValueKey('protocol-tag-input'),
+    selected: () => _tags,
+    suggestions: ref.read(allTagsProvider),
+    hint: 'e.g. kids, travel',
+    onAdd: (tag) => setState(() {
+      _tags = {..._tags, tag}.toList();
+      _changed = true;
+    }),
+    onRemove: (tag) => setState(() {
+      _tags = _tags.where((t) => t != tag).toList();
+      _changed = true;
+    }),
+  );
+
+  /// Other names for the condition: shared by every protocol for it, and
+  /// found by search.
+  Future<void> _editAlsoCalled() {
+    final colors = context.pasColors;
+    final first = _condition.text.split(',').first.trim();
+    return showTagSheet(
+      context,
+      title: 'Also called',
+      inputKey: const ValueKey('protocol-also-called'),
+      selected: () => _alsoCalled,
+      label: 'Another name',
+      submitTooltip: 'Add name',
+      hint: 'e.g. Common cold',
+      onAdd: _addAlsoCalled,
+      onRemove: (name) => setState(() {
+        _alsoCalled = _alsoCalled.where((a) => a != name).toList();
+        _changed = true;
+      }),
+      // Outlined, unlike tags: names for the condition, not labels to sort
+      // by.
+      chips: ChipTheme.of(context).copyWith(
+        backgroundColor: Colors.transparent,
+        side: BorderSide(color: colors.primaryAction),
+      ),
+      footer: (context) => Padding(
+        padding: const EdgeInsets.only(top: PasSpacing.compact),
+        child: Text(
+          first.isEmpty
+              ? 'Searchable. Shared by every protocol for this condition.'
+              : 'Searchable. Shared by all $first protocols.',
+          key: const ValueKey('also-called-hint'),
+          style: PasTypography.caption.copyWith(color: colors.conclusionText),
+        ),
       ),
     );
   }

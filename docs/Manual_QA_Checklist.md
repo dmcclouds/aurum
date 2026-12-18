@@ -482,3 +482,16 @@ of its own.
       wrap rather than overlap the value.
 - [ ] Protocols list: still grouped under each condition; each row has a plum book, the source (or
       first remedies) and its shape, with no on-hand status.
+- [ ] Run a guide to a protocol ending: each protocol card is its plum title (source, or all its
+      remedies when it has none, never cut short) and shape, then Open protocol. No remedy rows.
+
+## Protocol editor and Settings (grouped rows)
+- [ ] Protocol editor: Condition, Source and Multi-line in one card; each line is a card under its
+      heading with ⋯; If…, Later… and Notes add below; Add a remedy is a row.
+- [ ] More: Notes, Tags and Also called rows. Tags and Also called open a sheet; Done shows them on
+      the row. Also called says it is shared by every protocol for the condition.
+- [ ] Settings: large title; icon tiles (Help grey, Pro and data gold, Protocols plum, iCloud
+      teal); Protocols under Features with its footer; Appearance segmented control.
+- [ ] iCloud sync shows its status under the switch (Synced 2 min ago. Tap to sync now.); a tap
+      syncs; a spinner shows while syncing. Delete all data stays red, in its own card.
+- [ ] All of the above in Dark mode: tiles and text readable.

@@ -185,14 +185,15 @@ const helpSections = <HelpSection>[
         'has learned are kept.',
   ]),
   HelpSection('Light and dark', [
-    'Settings › Display picks Light or Dark. Automatic follows your '
+    'Settings › Appearance picks Light or Dark. Automatic follows your '
         'iPhone.',
   ]),
   HelpSection('iCloud', [
     'Your inventory is kept on your iPhone or iPad and copied through your '
         'own iCloud account to your other devices signed in to the same '
         'account. There is no Aurum account and no Aurum server.',
-    'Settings shows when your devices last synced. iCloud sync is on '
+    'Settings shows when your devices last synced, under iCloud sync; tap '
+        'it to sync now. iCloud sync is on '
         'unless you turn it off there. Off, this device stops syncing; your '
         'iCloud copy and other devices keep everything, and turning it on '
         'again catches up.',
@@ -256,8 +257,8 @@ const helpSections = <HelpSection>[
         'remedy (search every remedy), change its potency, or remove it.',
     'Tap the star on a protocol to keep it under Favorites, at the top '
         'of the Protocols tab.',
-    'Other names for a condition (Common cold, Coryza) go in Edit › More '
-        'details › Also called: type each and tap +, as with tags. They '
+    'Other names for a condition (Common cold, Coryza) go in Edit › Also '
+        'called, at the bottom: type each and tap +, as with tags. They '
         'belong to the condition, so every protocol for it is found by them; '
         'they never become headings of their own. A spreadsheet column named '
         'Also called or Aliases fills them in.',
@@ -372,8 +373,8 @@ const helpSections = <HelpSection>[
         'them), coloured by kind. Tap a step to edit it. The first '
         'question says how many answers are still to fill in.',
     'Tap a guide to run it: tap the answers, and it shows where your guide '
-        'leads, each protocol as a card with its remedies checked against '
-        'your inventory. The bar at the top shows how far along you are. '
+        'leads: each protocol as a card. Open it to see its remedies and '
+        'which you have. The bar at the top shows how far along you are. '
         'Tap an earlier answer (with the pencil) to change it.',
     'Guides take tags and Favorites like protocols, and search finds '
         'them by any word in them. ⋯ › Share sends a guide as a file with '

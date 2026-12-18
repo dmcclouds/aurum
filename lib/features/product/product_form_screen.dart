@@ -947,7 +947,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     ],
                   ),
                 ),
-              _AddRow(
+              AddRow(
                 key: const ValueKey('add-ingredient'),
                 label: 'Add a remedy',
                 onTap: () => setState(() => _ingredients.add(_IngredientRow())),
@@ -1170,7 +1170,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 onCount: (index, count) => setState(
                   () => _places[index] = _places[index].withCount(count),
                 ),
-                lastRow: _AddRow(
+                lastRow: AddRow(
                   key: const ValueKey('another-place'),
                   label: 'Another location',
                   onTap: () async {
@@ -1281,53 +1281,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   }
 
   /// Tags in a sheet: typed, or chosen from the ones already used.
-  Future<void> _editTags() => showPasModalSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setSheet) {
-        void change(List<String> tags) {
-          setState(() => _tags = tags);
-          setSheet(() {});
-        }
-
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                PasSheetHeader(
-                  title: 'Tags',
-                  trailingLabel: 'Done',
-                  onTrailing: () => Navigator.pop(context),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PasSpacing.page,
-                    0,
-                    PasSpacing.page,
-                    PasSpacing.generous,
-                  ),
-                  child: PasTagInput(
-                    key: const ValueKey('tag-input'),
-                    selected: _tags,
-                    suggestions: ref.read(allTagsProvider),
-                    hintText: 'e.g. travel, first aid',
-                    onAdd: (tag) => change({..._tags, tag}.toList()),
-                    onRemove: (tag) =>
-                        change(_tags.where((t) => t != tag).toList()),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
+  Future<void> _editTags() => showTagSheet(
+    context,
+    title: 'Tags',
+    inputKey: const ValueKey('tag-input'),
+    selected: () => _tags,
+    suggestions: ref.read(allTagsProvider),
+    hint: 'e.g. travel, first aid',
+    onAdd: (tag) => setState(() => _tags = {..._tags, tag}.toList()),
+    onRemove: (tag) =>
+        setState(() => _tags = _tags.where((t) => t != tag).toList()),
   );
 }
 
@@ -1559,41 +1522,6 @@ class _StartTile extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The last row of a section that adds one more: "+ Another location".
-class _AddRow extends StatelessWidget {
-  const _AddRow({required this.label, required this.onTap, super.key});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: PasSpacing.comfortable,
-          vertical: PasSpacing.standard,
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.add, size: 20, color: colors.primaryAction),
-            const SizedBox(width: PasSpacing.compact),
-            Text(
-              label,
-              style: PasTypography.bodyLarge.copyWith(
-                color: colors.primaryAction,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
         ),
       ),
     );
