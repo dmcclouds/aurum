@@ -1,0 +1,358 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
+
+import 'widgets.dart';
+
+/// A form in sections, as iOS Settings and Contacts lay one out: a small
+/// heading over a card of rows. [footer] is a line under the card.
+class FormSection extends StatelessWidget {
+  const FormSection({
+    this.rows = const [],
+    this.card,
+    this.title,
+    this.footer,
+    super.key,
+  });
+
+  final String? title;
+  final List<Widget> rows;
+
+  /// A card of its own in place of [rows]: one that is already a
+  /// [CardList], such as a product's places.
+  final Widget? card;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title case final title?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.page + PasSpacing.comfortable,
+              PasSpacing.comfortable,
+              PasSpacing.page,
+              PasSpacing.tight,
+            ),
+            child: Text(
+              title.toUpperCase(),
+              style: PasTypography.caption.copyWith(
+                color: colors.conclusionText,
+                letterSpacing: 0.3,
+              ),
+            ),
+          )
+        else
+          const SizedBox(height: PasSpacing.comfortable),
+        card ?? CardList(children: rows),
+        if (footer case final footer?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.page + PasSpacing.comfortable,
+              PasSpacing.tight,
+              PasSpacing.page,
+              0,
+            ),
+            child: footer,
+          ),
+      ],
+    );
+  }
+}
+
+/// A row in a [FormSection]: its label on the left, in one column so the
+/// values line up, and the value (usually a [RowTextField]) on the right.
+class FormRow extends StatelessWidget {
+  const FormRow({
+    required this.label,
+    required this.child,
+    this.trailing,
+    this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final Widget child;
+  final Widget? trailing;
+
+  /// For a row that opens a choice: the whole row is the button.
+  final VoidCallback? onTap;
+
+  /// Wide enough for "Pellet size" at the default text size.
+  static const labelWidth = 104.0;
+
+  /// Where a row's value starts: under it go a value's extras (the
+  /// potency chips).
+  static const valueInset = PasSpacing.comfortable + labelWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PasSpacing.comfortable),
+        child: Row(
+          children: [
+            SizedBox(
+              width: labelWidth,
+              child: Text(
+                label,
+                style: PasTypography.bodyLarge.copyWith(
+                  color: colors.evidenceText,
+                ),
+              ),
+            ),
+            Expanded(child: child),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
+    return onTap == null ? row : InkWell(onTap: onTap, child: row);
+  }
+}
+
+/// A value shown in a [FormRow] that opens a choice: the value, or a grey
+/// placeholder, and a chevron.
+class RowValue extends StatelessWidget {
+  const RowValue(this.value, {this.placeholder = 'None', super.key});
+
+  final String? value;
+  final String placeholder;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            value ?? placeholder,
+            style: PasTypography.bodyLarge.copyWith(
+              color: value == null
+                  ? colors.conclusionText
+                  : colors.evidenceText,
+            ),
+          ),
+        ),
+        Icon(Icons.chevron_right, color: colors.conclusionText),
+      ],
+    );
+  }
+}
+
+/// A text field drawn as the value of a [FormRow]: no box of its own, as
+/// the card is the box.
+class RowTextField extends StatelessWidget {
+  const RowTextField({
+    required this.controller,
+    this.placeholder,
+    this.focusNode,
+    this.keyboardType,
+    this.textCapitalization = TextCapitalization.none,
+    this.autofocus = false,
+    this.autocorrect = true,
+    this.enableSuggestions = true,
+    this.minLines,
+    this.maxLines = 1,
+    this.onChanged,
+    this.onSubmitted,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final String? placeholder;
+  final FocusNode? focusNode;
+  final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
+  final bool autofocus;
+  final bool autocorrect;
+  final bool enableSuggestions;
+  final int? minLines;
+  final int maxLines;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return CupertinoTextField(
+      controller: controller,
+      focusNode: focusNode,
+      placeholder: placeholder,
+      placeholderStyle: PasTypography.bodyLarge.copyWith(
+        color: colors.conclusionText,
+      ),
+      style: PasTypography.bodyLarge.copyWith(color: colors.evidenceText),
+      cursorColor: colors.primaryAction,
+      keyboardType: keyboardType,
+      textCapitalization: textCapitalization,
+      autofocus: autofocus,
+      autocorrect: autocorrect,
+      enableSuggestions: enableSuggestions,
+      minLines: minLines,
+      maxLines: maxLines,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      decoration: null,
+    );
+  }
+}
+
+/// A [RowTextField] offering what it may hold as the user types: their own
+/// [suggestions] (all of them on focus, when empty), then matches from
+/// [catalog]. Typing something new is fine: it only suggests.
+class RowAutocomplete extends StatefulWidget {
+  const RowAutocomplete({
+    required this.controller,
+    required this.suggestions,
+    this.catalog = const [],
+    this.placeholder,
+    this.maxOptions = 8,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final List<String> suggestions;
+  final List<String> catalog;
+  final String? placeholder;
+  final int maxOptions;
+
+  @override
+  State<RowAutocomplete> createState() => _RowAutocompleteState();
+}
+
+class _RowAutocompleteState extends State<RowAutocomplete> {
+  final _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_showAllOnEmptyFocus);
+  }
+
+  /// Focusing an empty field lists the user's own: a change of text is
+  /// what asks the options again, so it makes one and takes it back.
+  void _showAllOnEmptyFocus() {
+    final controller = widget.controller;
+    if (!_focusNode.hasFocus || controller.text.isNotEmpty) return;
+    controller.value = const TextEditingValue(
+      text: ' ',
+      selection: TextSelection.collapsed(offset: 1),
+    );
+    controller.value = const TextEditingValue(
+      text: '',
+      selection: TextSelection.collapsed(offset: 0),
+    );
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_showAllOnEmptyFocus);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  List<String> _options(String text) {
+    final query = text.trim().toLowerCase();
+    if (query.isEmpty) {
+      return widget.suggestions.take(widget.maxOptions).toList();
+    }
+    final seen = <String>{};
+    final own = [
+      for (final s in widget.suggestions)
+        if (s.toLowerCase().contains(query) && seen.add(s.toLowerCase())) s,
+    ];
+    final prefix = <String>[];
+    final contains = <String>[];
+    for (final entry in widget.catalog) {
+      final lower = entry.toLowerCase();
+      if (!lower.contains(query) || !seen.add(lower)) continue;
+      (lower.startsWith(query) ? prefix : contains).add(entry);
+    }
+    final all = [...own, ...prefix, ...contains];
+    // What is typed exactly needs no suggesting.
+    if (all.length == 1 && all.single.toLowerCase() == query) return const [];
+    return all.take(widget.maxOptions).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RawAutocomplete<String>(
+      textEditingController: widget.controller,
+      focusNode: _focusNode,
+      optionsBuilder: (value) => _options(value.text),
+      fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+          RowTextField(
+            controller: controller,
+            focusNode: focusNode,
+            placeholder: widget.placeholder,
+            textCapitalization: TextCapitalization.words,
+            onSubmitted: (_) => onSubmitted(),
+          ),
+      optionsViewBuilder: (context, onSelected, options) =>
+          RowOptions(options: options.toList(), onSelected: onSelected),
+    );
+  }
+}
+
+/// The suggestions under a field in a [FormRow].
+class RowOptions<T extends Object> extends StatelessWidget {
+  const RowOptions({
+    required this.options,
+    required this.onSelected,
+    this.row,
+    super.key,
+  });
+
+  final List<T> options;
+  final ValueChanged<T> onSelected;
+
+  /// How an option shows; by default its text.
+  final Widget Function(T option)? row;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Material(
+        elevation: 6,
+        color: colors.elevatedSurface,
+        borderRadius: PasRadius.mediumRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 280, maxWidth: 520),
+          child: ListView(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            children: [
+              for (final option in options)
+                InkWell(
+                  onTap: () => onSelected(option),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PasSpacing.comfortable,
+                      vertical: PasSpacing.standard,
+                    ),
+                    child:
+                        row?.call(option) ??
+                        Text(
+                          '$option',
+                          style: PasTypography.bodyStandard.copyWith(
+                            color: colors.evidenceText,
+                          ),
+                        ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

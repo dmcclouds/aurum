@@ -142,8 +142,8 @@ of its own.
 
 ## Layout and Help
 
-- [ ] Add screen: Potency shows six chips and Form four plus More…; More… lists every form and
-      Other….
+- [ ] Add screen: Potency shows six chips under the field. Tap Form: your most-used forms come
+      first, then a line, then every other form, Other… and (once one is set) None.
 - [ ] Places and a place's contents use rounded cards like the rest of the app. Kits and Find are
       labelled in words.
 - [ ] The tab and every label say Location, not Place.
@@ -464,3 +464,21 @@ of its own.
       Each row ends with a green ×N pill, or a red Out pill, and a rust To Buy pill when listed.
       Light and dark; the cards on the remedy and product pages have the same hairline edge and
       soft shadow as the other cards.
+
+## Add and Edit product form (sections)
+
+- [ ] Add product, light and dark: Scan barcode and Read label are two white tiles; below the
+      Remedy / Combination / Other switch come REMEDY, DETAILS, LOCATION and MORE sections, each a
+      white card with the labels in one column and the values lined up.
+- [ ] Type "arn 200 boi" in Name: the suggestion list opens under the field, not cut off, and
+      choosing it fills Name, Potency and Maker. Maker suggests your makers when tapped empty.
+- [ ] Size: type 4, tap the unit (g ⇅) to change it; the number and unit stay on one line.
+- [ ] Location: the row shows the location's type icon (place, container or case), the − and +
+      stay on one line, and "+ Another location" sits in the same card.
+- [ ] Tags: tap the row, add a tag in the sheet, Done; the row lists it. Notes grows as you type.
+- [ ] More details opens Pellet size (pellets and globules only) and Barcode with its scan button.
+- [ ] Edit a product: the title says Edit product and every field shows what was saved.
+- [ ] Larger text (Settings › Accessibility › Larger Text, two steps up): labels like "Pellet size"
+      wrap rather than overlap the value.
+- [ ] Protocols list: still grouped under each condition; each row has a plum book, the source (or
+      first remedies) and its shape, with no on-hand status.

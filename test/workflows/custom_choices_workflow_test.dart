@@ -40,7 +40,13 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('form-other')));
     await enter(tester, find.byType(EditableText).last, 'suppositories');
     await tapAndSettle(tester, find.text('Use'));
-    expect(find.widgetWithText(ChoiceChip, 'Suppositories'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('form-more')),
+        matching: find.text('Suppositories'),
+      ),
+      findsOneWidget,
+    );
 
     await enter(tester, fieldIn(const ValueKey('size')), '6');
     await tapAndSettle(tester, find.byKey(const ValueKey('size-unit')));
@@ -62,8 +68,10 @@ void main() {
 
     // The next product offers both without typing them again.
     await tapAndSettle(tester, find.byKey(const ValueKey('add')));
-    await reveal(tester, find.widgetWithText(ChoiceChip, 'Suppositories'));
-    expect(find.widgetWithText(ChoiceChip, 'Suppositories'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    expect(find.widgetWithText(ListTile, 'Suppositories'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Cancel').last);
     await tapAndSettle(tester, find.byKey(const ValueKey('size-unit')));
     expect(find.text('vials'), findsWidgets);
     await app.close(tester);

@@ -8,6 +8,7 @@ import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
 import 'case_grid.dart';
+import 'location_icon.dart';
 import 'location_picker.dart';
 
 /// Where one place is, in words: "Kitchen", "Travel kit › Slot 3", or "No
@@ -70,10 +71,14 @@ class PlaceRows extends ConsumerWidget {
     this.min = 0,
     this.hint,
     this.placeholder,
+    this.lastRow,
     super.key,
   });
 
   final List<Stock> places;
+
+  /// A row after the places, in the same card: "Another location".
+  final Widget? lastRow;
 
   /// The count of [places] at an index changed.
   final void Function(int index, int count) onCount;
@@ -103,6 +108,7 @@ class PlaceRows extends ConsumerWidget {
             _row(context, index, stock, text, null, tree)
           else if (placeLines(tree, stock) case (final main, final within))
             _row(context, index, stock, main, within, tree),
+        ?lastRow,
       ],
     );
   }
@@ -120,7 +126,7 @@ class PlaceRows extends ConsumerWidget {
     final note = hint?.call(index);
     return Padding(
       key: ValueKey('place-$index'),
-      padding: const EdgeInsets.only(left: PasSpacing.page),
+      padding: const EdgeInsets.only(left: PasSpacing.comfortable),
       child: Row(
         children: [
           Expanded(
@@ -138,20 +144,26 @@ class PlaceRows extends ConsumerWidget {
                     excludeSemantics: true,
                     child: Row(
                       children: [
-                        // A pin in the Locations colour.
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: context.aurum.places.withValues(alpha: 0.14),
+                        // The location's type, or a pin while none is
+                        // chosen.
+                        if (tree[stock.locationId] case final location?)
+                          LocationTypeTile(tree.typeOf(location), size: 34)
+                        else
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: context.aurum.places.withValues(
+                                alpha: 0.14,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.place_outlined,
+                              size: 18,
+                              color: context.aurum.places,
+                            ),
                           ),
-                          child: Icon(
-                            Icons.place_outlined,
-                            size: 18,
-                            color: context.aurum.places,
-                          ),
-                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

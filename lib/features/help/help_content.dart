@@ -33,8 +33,10 @@ const helpSections = <HelpSection>[
         'more than one remedy, choose it from the list or tap Other. Check each '
         'field before saving.',
     'The potency chips are the common ones: 6X, 6C, 12C, 30C, 200C and 1M. '
-        'Type any other. The Form chips are the ones you use most. More… lists '
-        'every form, and Other… adds your own.',
+        'Type any other. Tap Form for the list: the forms you use most come '
+        'first, Other… adds your own, and None clears it.',
+    'Notes and Tags are under More. Tap Tags to add one, or choose one you '
+        'have used before.',
     'If you already have it, Aurum says You have this, and saving adds to '
         'it. Tap Save as new product instead to keep it separate, such as a '
         'different batch you want to tell apart.',

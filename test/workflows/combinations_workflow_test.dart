@@ -59,6 +59,12 @@ void main() {
     await enter(tester, fieldIn(const ValueKey('name')), 'Traumeel');
     expect(find.text("Fill in Traumeel's 14 remedies"), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
+    // The name is done with: its suggestions close.
+    expect(find.byKey(const ValueKey('suggestion-Traumeel')), findsNothing);
+    expect(
+      FocusManager.instance.primaryFocus?.context?.widget,
+      isNot(isA<EditableText>()),
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     await answerNoLocation(tester);
 
@@ -76,7 +82,7 @@ void main() {
     await enter(tester, fieldIn(const ValueKey('name')), 'Grandma Cold Mix');
     expect(find.text('Combination remedy'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
-    expect(find.text('Remedies (optional)'), findsOneWidget);
+    expect(find.text('REMEDIES (OPTIONAL)'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     await answerNoLocation(tester);
 

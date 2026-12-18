@@ -267,9 +267,12 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
     await tapAndSettle(tester, find.byKey(const ValueKey('product-p1')));
     await tapAndSettle(tester, find.byKey(const ValueKey('edit')));
-    final chip = find.widgetWithText(ChoiceChip, 'Dilution');
-    await reveal(tester, chip);
-    expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+    final form = find.byKey(const ValueKey('form-more'));
+    await reveal(tester, form);
+    expect(
+      find.descendant(of: form, matching: find.text('Dilution')),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     final saved = (await app.repo.product('p1'))!;

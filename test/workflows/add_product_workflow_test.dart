@@ -244,8 +244,9 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('more-details')));
     expect(find.text('Pellet size'), findsNothing, reason: 'no form yet');
 
-    await reveal(tester, find.text('Pellets').first);
-    await tapAndSettle(tester, find.text('Pellets').first);
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Pellets').last);
     await reveal(tester, find.byKey(const ValueKey('pellet-size')));
     expect(find.text('Pellet size'), findsOneWidget);
 
@@ -255,8 +256,9 @@ void main() {
     expect(find.text('Pellet size'), findsNothing);
 
     // Typed in while Pellets was chosen: kept in view, not hidden.
-    await reveal(tester, find.text('Pellets').first);
-    await tapAndSettle(tester, find.text('Pellets').first);
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Pellets').last);
     await enter(tester, fieldIn(const ValueKey('pellet-size')), '#10');
     await reveal(tester, find.byKey(const ValueKey('form-more')));
     await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
@@ -393,6 +395,112 @@ void main() {
       (p) => p.name == 'Sulphur',
     );
     expect(sulphur.places, [Stock(locationId: kitchen.id)]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the form in sections: Form from a list, your most used '
+      'first, None clears it; Notes; Tags in a sheet; a location shows its '
+      'type', (tester) async {
+    final app = TestApp.create();
+    final box = await app.services.inventory.createLocation(name: 'Box A');
+    await app.repo.saveProduct(
+      testProduct(
+        'x',
+        'Sepia',
+        potency: '30C',
+      ).copyWith(form: () => 'Tablets', tags: const ['travel']),
+    );
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    expect(find.text('Add product'), findsOneWidget);
+    for (final heading in ['REMEDY', 'DETAILS', 'LOCATION', 'MORE']) {
+      await reveal(tester, find.text(heading));
+      expect(find.text(heading), findsOneWidget);
+    }
+    await enter(tester, fieldIn(const ValueKey('name')), 'Belladonna');
+
+    final form = find.byKey(const ValueKey('form-more'));
+    Finder formShows(String text) =>
+        find.descendant(of: form, matching: find.text(text));
+    await reveal(tester, form);
+    expect(formShows('None'), findsOneWidget);
+    await tapAndSettle(tester, form);
+    // The form used most leads the list.
+    expect(
+      find.descendant(
+        of: find.byType(ListTile).first,
+        matching: find.text('Tablets'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('form-none')), findsNothing);
+    await tapAndSettle(tester, find.text('Tablets').last);
+    expect(formShows('Tablets'), findsOneWidget);
+    await tapAndSettle(tester, form);
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-none')));
+    expect(formShows('None'), findsOneWidget);
+    await tapAndSettle(tester, form);
+    await tapAndSettle(tester, find.text('Pellets').last);
+
+    await enter(tester, fieldIn(const ValueKey('notes')), 'Keep cool');
+    await reveal(tester, find.byKey(const ValueKey('tags')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tags')));
+    await tapAndSettle(tester, find.widgetWithText(ActionChip, 'travel'));
+    await tapAndSettle(tester, find.text('Done'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('tags')),
+        matching: find.text('travel'),
+      ),
+      findsOneWidget,
+    );
+
+    await reveal(tester, find.byKey(const ValueKey('place-name-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-name-0')));
+    await tapAndSettle(tester, find.text('Box A').last);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('place-0')),
+        matching: find.byKey(const ValueKey('location-type-place')),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final saved = (await app.repo.products()).firstWhere(
+      (p) => p.name == 'Belladonna',
+    );
+    expect(saved.form, 'Pellets');
+    expect(saved.notes, 'Keep cool');
+    expect(saved.tags, ['travel']);
+    expect(saved.places.single.locationId, box.id);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('editing says Edit product, and keeps every field', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    await app.repo.saveProduct(
+      testProduct('x', 'Sepia', potency: '30C').copyWith(
+        form: () => 'Tablets',
+        notes: () => 'Top shelf',
+        tags: const ['travel'],
+      ),
+    );
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-x')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit')));
+    expect(find.text('Edit product'), findsOneWidget);
+    expect(fieldWithText('Sepia'), findsOneWidget);
+    expect(fieldWithText('30C'), findsOneWidget);
+    expect(fieldWithText('Top shelf'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final saved = (await app.repo.products()).single;
+    expect(saved.form, 'Tablets');
+    expect(saved.notes, 'Top shelf');
+    expect(saved.tags, ['travel']);
     await app.close(tester);
   }, variant: ios);
 }

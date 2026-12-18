@@ -14,6 +14,7 @@ import '../../domain/product_draft.dart';
 import '../../domain/remedy_catalog.dart';
 import '../../domain/text_normalize.dart';
 import '../capture/capture.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../places/case_grid.dart';
@@ -640,10 +641,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   }
 
   Widget _scaffold(BuildContext context, PasColorTokens colors) {
+    const side = EdgeInsets.symmetric(horizontal: PasSpacing.page);
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        title: Text(_isEdit ? 'Edit' : 'Add'),
+        title: Text(_isEdit ? 'Edit product' : 'Add product'),
         leading: TextButton(
           key: const ValueKey('cancel'),
           onPressed: _cancel,
@@ -663,90 +665,80 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.page,
-            PasSpacing.compact,
-            PasSpacing.page,
-            PasSpacing.section,
+          padding: const EdgeInsets.only(
+            top: PasSpacing.compact,
+            bottom: PasSpacing.section,
           ),
           children: [
             if (!_isEdit) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: PasOutlinedButton.icon(
-                      key: const ValueKey('scan'),
-                      onPressed: _scan,
-                      icon: Icons.qr_code_scanner,
-                      label: 'Scan barcode',
+              Padding(
+                padding: side,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _StartTile(
+                        key: const ValueKey('scan'),
+                        icon: Icons.qr_code_scanner,
+                        label: 'Scan barcode',
+                        onTap: _scan,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: PasSpacing.compact),
-                  Expanded(
-                    child: PasOutlinedButton.icon(
-                      key: const ValueKey('read-label'),
-                      onPressed: _readLabel,
-                      icon: Icons.document_scanner_outlined,
-                      label: 'Read label',
+                    const SizedBox(width: PasSpacing.compact),
+                    Expanded(
+                      child: _StartTile(
+                        key: const ValueKey('read-label'),
+                        icon: Icons.document_scanner_outlined,
+                        label: 'Read label',
+                        onTap: _readLabel,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: PasSpacing.comfortable),
             ],
-            if (_source != null) _SourceNote(_source!),
-            PasSegmentedControl<ProductKind>(
-              groupValue: _kind,
-              children: const {
-                ProductKind.single: Text('Remedy'),
-                ProductKind.combination: Text('Combination'),
-                ProductKind.other: Text('Other'),
-              },
-              onValueChanged: (kind) => setState(() {
-                _kind = kind;
-                _nameError = null;
-              }),
+            if (_source != null)
+              Padding(padding: side, child: _SourceNote(_source!)),
+            Padding(
+              padding: side,
+              child: PasSegmentedControl<ProductKind>(
+                groupValue: _kind,
+                children: const {
+                  ProductKind.single: Text('Remedy'),
+                  ProductKind.combination: Text('Combination'),
+                  ProductKind.other: Text('Other'),
+                },
+                onValueChanged: (kind) => setState(() {
+                  _kind = kind;
+                  _nameError = null;
+                }),
+              ),
             ),
-            const SizedBox(height: PasSpacing.comfortable),
-            ..._whatFields(),
-            const SizedBox(height: PasSpacing.comfortable),
-            _makerField(),
-            const SizedBox(height: PasSpacing.comfortable),
-            _label('Form'),
-            _FormChips(
-              quick: ref.watch(quickFormsProvider),
-              choices: ref.watch(formChoicesProvider),
-              value: _form,
-              onChanged: (form) => setState(() {
-                _form = form;
-                _matchFormulaToForm();
-              }),
-            ),
-            const SizedBox(height: PasSpacing.comfortable),
-            _sizeRow(),
-            const SizedBox(height: PasSpacing.generous),
-            _whereFields(),
-            const SizedBox(height: PasSpacing.generous),
-            if (!_showMore)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const ValueKey('more-details'),
-                  onPressed: () => setState(() => _showMore = true),
-                  icon: const Icon(Icons.expand_more),
-                  label: const Text('More details'),
+            ..._whatSections(),
+            FormSection(
+              title: 'Details',
+              rows: [
+                FormRow(label: 'Maker', child: _makerField()),
+                FormRow(
+                  key: const ValueKey('form-more'),
+                  label: 'Form',
+                  onTap: _chooseForm,
+                  child: RowValue(_form),
                 ),
-              )
-            else
-              ..._moreFields(),
-            const SizedBox(height: PasSpacing.comfortable),
-            ..._tagsAndNotes(),
+                _sizeRow(),
+              ],
+            ),
+            _whereFields(),
+            FormSection(title: 'More', rows: _moreRows()),
             if (!_isEdit) ...[
               const SizedBox(height: PasSpacing.generous),
-              MainButton(
-                key: const ValueKey('save-add-another'),
-                onPressed: _saving ? null : () => _save(another: true),
-                child: const Text('Save and add another'),
+              Padding(
+                padding: side,
+                child: MainButton(
+                  key: const ValueKey('save-add-another'),
+                  onPressed: _saving ? null : () => _save(another: true),
+                  child: const Text('Save and add another'),
+                ),
               ),
             ],
           ],
@@ -755,225 +747,262 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
   }
 
-  Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: PasSpacing.compact),
+  /// A line in red under a section: what to fix.
+  Widget _error(String text) => Padding(
+    padding: const EdgeInsets.only(top: PasSpacing.tight),
     child: Text(
       text,
-      style: PasTypography.label.copyWith(
-        color: context.pasColors.conclusionText,
-      ),
+      style: PasTypography.bodySmall.copyWith(color: context.pasColors.error),
     ),
   );
 
-  List<Widget> _whatFields() {
+  List<Widget> _whatSections() {
     final ownNames = ref.watch(ownNamesProvider);
     final makers = {...ref.watch(ownMakersProvider), ...knownMakers}.toList();
     final colors = context.pasColors;
-    final error = _nameError == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.only(top: PasSpacing.tight),
-            child: Text(
-              _nameError!,
-              style: PasTypography.bodySmall.copyWith(color: colors.error),
-            ),
-          );
+    final nameError = _nameError == null ? null : _error(_nameError!);
 
     switch (_kind) {
       case ProductKind.single:
         return [
-          RemedyNameField(
-            key: const ValueKey('name'),
-            controller: _name,
-            ownNames: ownNames,
-            makers: makers,
-            autofocus:
-                !_isEdit &&
-                widget.request.draft == null &&
-                !widget.request.scan,
-            combinations: true,
-            onDraft: (draft) => setState(() {
-              _nameError = null;
-              if (draft.kind == ProductKind.combination) {
-                _applyKnownCombination(draft);
-                return;
-              }
-              if (draft.potency != null) _potency.text = draft.potency!.label;
-              if (draft.maker != null) _maker.text = draft.maker!;
-            }),
-          ),
-          ?error,
-          _NotARemedyNote(
-            name: _name,
-            form: _form,
-            ownNames: ownNames,
-            onCombination: (known) => setState(() {
-              if (known != null) {
-                final chosen = _form;
-                _applyDraft(known.draft);
-                if (chosen != null) _form = chosen;
-              } else {
-                _kind = ProductKind.combination;
-              }
-            }),
-          ),
-          const SizedBox(height: PasSpacing.comfortable),
-          PasTextField(
-            key: const ValueKey('potency'),
-            controller: _potency,
-            label: 'Potency',
-            hintText: 'e.g. 30C, 6X, 1M, LM1',
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.characters,
-          ),
-          if (_potencyError != null)
-            Padding(
-              padding: const EdgeInsets.only(top: PasSpacing.tight),
-              child: Text(
-                _potencyError!,
-                style: PasTypography.bodySmall.copyWith(color: colors.error),
-              ),
-            ),
-          const SizedBox(height: PasSpacing.compact),
-          Wrap(
-            spacing: PasSpacing.compact,
-            runSpacing: PasSpacing.compact,
-            children: [
-              for (final label in potencyChips)
-                ChoiceChip(
-                  label: Text(label),
-                  selected:
-                      Potency.tryParse(_potency.text) ==
-                      Potency.tryParse(label),
-                  onSelected: (_) => setState(() => _potency.text = label),
+          FormSection(
+            title: 'Remedy',
+            rows: [
+              FormRow(
+                label: 'Name',
+                child: RemedyNameField(
+                  key: const ValueKey('name'),
+                  inRow: true,
+                  controller: _name,
+                  ownNames: ownNames,
+                  makers: makers,
+                  hint: 'e.g. arn 200',
+                  autofocus:
+                      !_isEdit &&
+                      widget.request.draft == null &&
+                      !widget.request.scan,
+                  combinations: true,
+                  onDraft: (draft) => setState(() {
+                    _nameError = null;
+                    if (draft.kind == ProductKind.combination) {
+                      _applyKnownCombination(draft);
+                      return;
+                    }
+                    if (draft.potency != null) {
+                      _potency.text = draft.potency!.label;
+                    }
+                    if (draft.maker != null) _maker.text = draft.maker!;
+                  }),
                 ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FormRow(
+                    label: 'Potency',
+                    child: RowTextField(
+                      key: const ValueKey('potency'),
+                      controller: _potency,
+                      placeholder: 'e.g. 30C, 6X, 1M',
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textCapitalization: TextCapitalization.characters,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      FormRow.valueInset,
+                      0,
+                      PasSpacing.comfortable,
+                      PasSpacing.standard,
+                    ),
+                    child: Wrap(
+                      spacing: PasSpacing.compact,
+                      runSpacing: PasSpacing.compact,
+                      children: [
+                        for (final label in potencyChips)
+                          ChoiceChip(
+                            label: Text(label),
+                            // Small, as iOS's: two rows fit beside the labels.
+                            showCheckmark: false,
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            selected:
+                                Potency.tryParse(_potency.text) ==
+                                Potency.tryParse(label),
+                            onSelected: (_) =>
+                                setState(() => _potency.text = label),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
+            footer: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ?nameError,
+                if (_potencyError != null) _error(_potencyError!),
+                _NotARemedyNote(
+                  name: _name,
+                  form: _form,
+                  ownNames: ownNames,
+                  onCombination: (known) => setState(() {
+                    // Done with the name: its suggestions close rather than
+                    // hang over the remedies (and Save) as the page moves.
+                    FocusScope.of(context).unfocus();
+                    if (known != null) {
+                      final chosen = _form;
+                      _applyDraft(known.draft);
+                      if (chosen != null) _form = chosen;
+                    } else {
+                      _kind = ProductKind.combination;
+                    }
+                  }),
+                ),
+              ],
+            ),
           ),
         ];
       case ProductKind.combination:
         return [
-          RemedyNameField(
-            key: const ValueKey('name'),
-            controller: _name,
-            label: 'Product name',
-            hint: 'e.g. ColdCalm, Traumeel',
-            remedies: false,
-            combinations: true,
-            quickEntry: false,
-            onDraft: (draft) => setState(() {
-              _nameError = null;
-              _applyKnownCombination(draft);
-            }),
+          FormSection(
+            title: 'Combination',
+            rows: [
+              FormRow(
+                label: 'Name',
+                child: RemedyNameField(
+                  key: const ValueKey('name'),
+                  inRow: true,
+                  controller: _name,
+                  hint: 'e.g. ColdCalm, Traumeel',
+                  remedies: false,
+                  combinations: true,
+                  quickEntry: false,
+                  onDraft: (draft) => setState(() {
+                    _nameError = null;
+                    _applyKnownCombination(draft);
+                  }),
+                ),
+              ),
+            ],
+            footer: nameError,
           ),
-          ?error,
-          const SizedBox(height: PasSpacing.comfortable),
-          _label('Remedies (optional)'),
-          for (final (index, row) in _ingredients.indexed)
-            Padding(
-              padding: const EdgeInsets.only(bottom: PasSpacing.compact),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    key: ValueKey('ingredient-name-$index'),
-                    flex: 3,
-                    child: RemedyNameField(
-                      key: ValueKey(row),
-                      controller: row.name,
-                      ownNames: ownNames,
-                      label: 'Remedy ${index + 1}',
-                      hint: 'Name',
-                      quickEntry: false,
-                      onDraft: (_) {},
-                    ),
-                  ),
-                  const SizedBox(width: PasSpacing.compact),
-                  Expanded(
-                    flex: 2,
-                    child: PasTextField(
-                      key: ValueKey('ingredient-potency-$index'),
-                      controller: row.potency,
-                      label: 'Potency',
-                      hintText: '6X, 30C',
-                      autocorrect: false,
-                      textCapitalization: TextCapitalization.characters,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Remove',
-                    icon: const Icon(Icons.remove_circle_outline),
-                    onPressed: () => setState(() {
-                      _ingredients.removeAt(index).dispose();
-                    }),
-                  ),
-                ],
-              ),
-            ),
-          if (_ingredientError != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: PasSpacing.tight),
-              child: Text(
-                _ingredientError!,
-                style: PasTypography.bodySmall.copyWith(color: colors.error),
-              ),
-            ),
-          // A maker's list for another form than this bottle's (Traumeel is
-          // listed only as an ointment): say so while it is untouched.
-          ListenableBuilder(
-            listenable: Listenable.merge([
-              _name,
-              for (final row in _ingredients) ...[row.name, row.potency],
-            ]),
-            builder: (context, _) {
-              final formula = _untouchedFormula();
-              if (formula == null ||
-                  _form == null ||
-                  formula.form == null ||
-                  formula.comesAs(_form)) {
-                return const SizedBox.shrink();
-              }
-              return Padding(
-                padding: const EdgeInsets.only(bottom: PasSpacing.tight),
-                child: Text(
-                  'This list is for ${formula.name} '
-                  '${formula.form!.toLowerCase()}. Check it against your '
-                  'label.',
-                  key: const ValueKey('formula-other-form'),
-                  style: PasTypography.bodySmall.copyWith(
-                    color: context.aurum.half,
+          FormSection(
+            title: 'Remedies (optional)',
+            rows: [
+              for (final (index, row) in _ingredients.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(left: PasSpacing.comfortable),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        key: ValueKey('ingredient-name-$index'),
+                        flex: 3,
+                        child: RemedyNameField(
+                          key: ValueKey(row),
+                          inRow: true,
+                          controller: row.name,
+                          ownNames: ownNames,
+                          hint: 'Remedy ${index + 1}',
+                          quickEntry: false,
+                          onDraft: (_) {},
+                        ),
+                      ),
+                      const SizedBox(width: PasSpacing.compact),
+                      Expanded(
+                        flex: 2,
+                        child: RowTextField(
+                          key: ValueKey('ingredient-potency-$index'),
+                          controller: row.potency,
+                          placeholder: 'Potency',
+                          autocorrect: false,
+                          textCapitalization: TextCapitalization.characters,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Remove',
+                        icon: Icon(
+                          Icons.remove_circle_outline,
+                          color: colors.conclusionText,
+                        ),
+                        onPressed: () => setState(() {
+                          _ingredients.removeAt(index).dispose();
+                        }),
+                      ),
+                    ],
                   ),
                 ),
-              );
-            },
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const ValueKey('add-ingredient'),
-              onPressed: () =>
-                  setState(() => _ingredients.add(_IngredientRow())),
-              icon: const Icon(Icons.add),
-              label: const Text('Add a remedy'),
+              _AddRow(
+                key: const ValueKey('add-ingredient'),
+                label: 'Add a remedy',
+                onTap: () => setState(() => _ingredients.add(_IngredientRow())),
+              ),
+            ],
+            footer: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_ingredientError != null) _error(_ingredientError!),
+                // A maker's list for another form than this bottle's
+                // (Traumeel is listed only as an ointment): say so while it
+                // is untouched.
+                ListenableBuilder(
+                  listenable: Listenable.merge([
+                    _name,
+                    for (final row in _ingredients) ...[row.name, row.potency],
+                  ]),
+                  builder: (context, _) {
+                    final formula = _untouchedFormula();
+                    if (formula == null ||
+                        _form == null ||
+                        formula.form == null ||
+                        formula.comesAs(_form)) {
+                      return const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(top: PasSpacing.tight),
+                      child: Text(
+                        'This list is for ${formula.name} '
+                        '${formula.form!.toLowerCase()}. Check it against '
+                        'your label.',
+                        key: const ValueKey('formula-other-form'),
+                        style: PasTypography.bodySmall.copyWith(
+                          color: context.aurum.half,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ];
       case ProductKind.other:
         return [
-          PasTextField(
-            key: const ValueKey('name'),
-            controller: _name,
-            label: 'Product name',
-            hintText: 'e.g. Rescue Remedy, Vitamin D3',
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) => setState(() => _nameError = null),
-          ),
-          ?error,
-          const SizedBox(height: PasSpacing.comfortable),
-          PasTextField(
-            controller: _strength,
-            label: 'Strength',
-            hintText: 'e.g. 1000 IU, 1:5',
+          FormSection(
+            title: 'Product',
+            rows: [
+              FormRow(
+                label: 'Name',
+                child: RowTextField(
+                  key: const ValueKey('name'),
+                  controller: _name,
+                  placeholder: 'e.g. Rescue Remedy',
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (_) => setState(() => _nameError = null),
+                ),
+              ),
+              FormRow(
+                label: 'Strength',
+                child: RowTextField(
+                  controller: _strength,
+                  placeholder: 'e.g. 1000 IU, 1:5',
+                ),
+              ),
+            ],
+            footer: nameError,
           ),
         ];
     }
@@ -981,71 +1010,96 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   Widget _makerField() {
     final makers = {...ref.watch(ownMakersProvider), ...knownMakers}.toList();
-    return PasAutocompleteField(
+    return RowAutocomplete(
       key: const ValueKey('maker'),
-      label: 'Maker',
       controller: _maker,
       suggestions: ref.watch(ownMakersProvider),
-      catalogSuggestions: makers,
-      hintText: 'e.g. Boiron',
-      onChanged: (_) {},
+      catalog: makers,
+      placeholder: 'e.g. Boiron',
     );
   }
 
-  Widget _sizeRow() => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      Expanded(
-        child: PasTextField(
-          key: const ValueKey('size'),
-          controller: _sizeAmount,
-          label: 'Size',
-          hintText: 'e.g. 4',
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+  Future<void> _chooseForm() async {
+    final picked = await _pickForm(
+      context,
+      quick: ref.read(quickFormsProvider),
+      choices: ref.read(formChoicesProvider),
+      value: _form,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _form = picked == _noForm ? null : picked;
+      _matchFormulaToForm();
+    });
+  }
+
+  Widget _sizeRow() {
+    final colors = context.pasColors;
+    return FormRow(
+      label: 'Size',
+      trailing: InkWell(
+        key: const ValueKey('size-unit'),
+        onTap: _chooseUnit,
+        borderRadius: PasRadius.mediumRadius,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: PasSpacing.compact,
+            vertical: PasSpacing.standard,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                unitLabel(_sizeUnit ?? 'g'),
+                style: PasTypography.bodyLarge.copyWith(
+                  color: colors.primaryAction,
+                ),
+              ),
+              Icon(Icons.unfold_more, size: 18, color: colors.primaryAction),
+            ],
+          ),
         ),
       ),
-      const SizedBox(width: PasSpacing.compact),
-      _unitPicker(),
-    ],
-  );
+      child: RowTextField(
+        key: const ValueKey('size'),
+        controller: _sizeAmount,
+        placeholder: 'e.g. 4',
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      ),
+    );
+  }
 
   /// Sentinel for the "Other…" entry; never saved.
   static const _otherUnit = '_other_';
 
-  Widget _unitPicker() {
-    final choices = ref.watch(unitChoicesProvider);
+  Future<void> _chooseUnit() async {
+    final choices = ref.read(unitChoicesProvider);
     final current = _sizeUnit ?? 'g';
     final options = [
       ...choices,
       if (!choices.contains(current)) current,
       _otherUnit,
     ];
-    return PickButton(
-      key: const ValueKey('size-unit'),
-      label: unitLabel(current),
-      onTap: () async {
-        final unit = await pickOne(
-          context,
-          options: options,
-          selected: current,
-          label: (u) => u == _otherUnit ? 'Other…' : unitLabel(u),
-        );
-        if (unit == null || !mounted) return;
-        if (unit != _otherUnit) {
-          setState(() => _sizeUnit = unit);
-          return;
-        }
-        final typed = await askText(
-          context,
-          title: 'Unit',
-          hint: 'e.g. vials',
-          action: 'Use',
-        );
-        if (typed != null && mounted) {
-          setState(() => _sizeUnit = matchChoice(tidy(typed), choices));
-        }
-      },
+    final unit = await pickOne(
+      context,
+      options: options,
+      selected: current,
+      label: (u) => u == _otherUnit ? 'Other…' : unitLabel(u),
     );
+    if (unit == null || !mounted) return;
+    if (unit != _otherUnit) {
+      setState(() => _sizeUnit = unit);
+      return;
+    }
+    final typed = await askText(
+      context,
+      title: 'Unit',
+      hint: 'e.g. vials',
+      action: 'Use',
+    );
+    if (typed != null && mounted) {
+      setState(() => _sizeUnit = matchChoice(tidy(typed), choices));
+    }
   }
 
   Widget _whereFields() {
@@ -1067,57 +1121,68 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (match != null)
-              _MatchBanner(onSaveAsNew: () => setState(() => _asNew = true)),
-            _label(_places.length > 1 ? 'Locations' : 'Location'),
-            if (match != null)
-              for (final stock in match.places)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: PasSpacing.tight),
-                  child: Text(
-                    '${placeLabel(tree, stock)} · ${stock.count}',
-                    style: PasTypography.bodyStandard.copyWith(
-                      color: colors.conclusionText,
-                    ),
-                  ),
+            if (match != null) ...[
+              const SizedBox(height: PasSpacing.comfortable),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PasSpacing.page,
                 ),
-            PlaceRows(
-              places: _places,
-              hint: (index) => index == _suggestedSlot ? 'next free' : null,
-              placeholder: (index) =>
-                  index == 0 && !_whereChosen && _places[0].locationId == null
-                  ? 'Choose a location'
-                  : null,
-              onTap: (index) async {
-                final stock = _places[index];
-                final picked = await pickPlace(
-                  context,
-                  ref,
-                  current: stock.locationId ?? _lastLocationId,
-                );
-                if (picked == null) return;
-                setState(() {
-                  _places[index] = picked.withCount(stock.count);
-                  if (_suggestedSlot == index) _suggestedSlot = null;
-                  if (index == 0) _whereChosen = true;
-                });
-              },
-              onCount: (index, count) => setState(
-                () => _places[index] = _places[index].withCount(count),
+                child: _MatchBanner(
+                  onSaveAsNew: () => setState(() => _asNew = true),
+                ),
               ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const ValueKey('another-place'),
-                onPressed: () async {
-                  final picked = await pickPlace(context, ref);
+            ],
+            FormSection(
+              title: _places.length > 1 ? 'Locations' : 'Location',
+              card: PlaceRows(
+                places: _places,
+                hint: (index) => index == _suggestedSlot ? 'next free' : null,
+                placeholder: (index) =>
+                    index == 0 && !_whereChosen && _places[0].locationId == null
+                    ? 'Choose a location'
+                    : null,
+                onTap: (index) async {
+                  final stock = _places[index];
+                  final picked = await pickPlace(
+                    context,
+                    ref,
+                    current: stock.locationId ?? _lastLocationId,
+                  );
                   if (picked == null) return;
-                  setState(() => _places = [..._places, picked]);
+                  setState(() {
+                    _places[index] = picked.withCount(stock.count);
+                    if (_suggestedSlot == index) _suggestedSlot = null;
+                    if (index == 0) _whereChosen = true;
+                  });
                 },
-                icon: const Icon(Icons.add),
-                label: const Text('Another location'),
+                onCount: (index, count) => setState(
+                  () => _places[index] = _places[index].withCount(count),
+                ),
+                lastRow: _AddRow(
+                  key: const ValueKey('another-place'),
+                  label: 'Another location',
+                  onTap: () async {
+                    final picked = await pickPlace(context, ref);
+                    if (picked == null) return;
+                    setState(() => _places = [..._places, picked]);
+                  },
+                ),
               ),
+              // What the matching product already holds, where.
+              footer: match == null
+                  ? null
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final stock in match.places)
+                          Text(
+                            '${placeLabel(tree, stock)} · ${stock.count}',
+                            style: PasTypography.bodySmall.copyWith(
+                              color: colors.conclusionText,
+                            ),
+                          ),
+                      ],
+                    ),
             ),
           ],
         );
@@ -1127,64 +1192,131 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   static const _pelletForms = {'Pellets', 'Globules'};
 
-  List<Widget> _moreFields() {
+  List<Widget> _moreRows() {
+    final colors = context.pasColors;
     return [
-      _label('More details'),
-      // Only for pellets and globules (#10, #20), or when one is already
-      // entered, so nothing saved is hidden.
-      if (_pelletForms.contains(_form) ||
-          _pelletSize.text.trim().isNotEmpty) ...[
-        PasTextField(
-          key: const ValueKey('pellet-size'),
-          controller: _pelletSize,
-          label: 'Pellet size',
-          hintText: 'e.g. #10',
+      FormRow(
+        label: 'Notes',
+        child: RowTextField(
+          key: const ValueKey('notes'),
+          controller: _notes,
+          placeholder: 'Optional',
+          textCapitalization: TextCapitalization.sentences,
+          minLines: 1,
+          maxLines: 6,
         ),
-        const SizedBox(height: PasSpacing.comfortable),
-      ],
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: PasTextField(
-              key: const ValueKey('barcode'),
-              controller: _barcode,
-              label: 'Barcode',
-              keyboardType: TextInputType.number,
+      ),
+      FormRow(
+        key: const ValueKey('tags'),
+        label: 'Tags',
+        onTap: _editTags,
+        child: RowValue(_tags.isEmpty ? null : _tags.join(', ')),
+      ),
+      if (!_showMore)
+        InkWell(
+          key: const ValueKey('more-details'),
+          onTap: () => setState(() => _showMore = true),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: PasSpacing.comfortable,
+              vertical: PasSpacing.standard,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'More details',
+                    style: PasTypography.bodyLarge.copyWith(
+                      color: colors.primaryAction,
+                    ),
+                  ),
+                ),
+                Icon(Icons.expand_more, color: colors.primaryAction),
+              ],
             ),
           ),
+        )
+      else ...[
+        // Only for pellets and globules (#10, #20), or when one is already
+        // entered, so nothing saved is hidden.
+        if (_pelletForms.contains(_form) || _pelletSize.text.trim().isNotEmpty)
+          FormRow(
+            label: 'Pellet size',
+            child: RowTextField(
+              key: const ValueKey('pellet-size'),
+              controller: _pelletSize,
+              placeholder: 'e.g. #10',
+            ),
+          ),
+        FormRow(
+          label: 'Barcode',
           // Fills only the barcode: what is already entered stays.
-          IconButton(
+          trailing: IconButton(
             key: const ValueKey('scan-barcode-only'),
             tooltip: 'Scan barcode',
-            icon: const Icon(Icons.qr_code_scanner),
+            icon: Icon(Icons.qr_code_scanner, color: colors.primaryAction),
             onPressed: _scanBarcodeOnly,
           ),
-        ],
-      ),
+          child: RowTextField(
+            key: const ValueKey('barcode'),
+            controller: _barcode,
+            placeholder: 'Optional',
+            keyboardType: TextInputType.number,
+          ),
+        ),
+      ],
     ];
   }
 
-  List<Widget> _tagsAndNotes() {
-    return [
-      _label('Tags'),
-      PasTagInput(
-        selected: _tags,
-        suggestions: ref.watch(allTagsProvider),
-        hintText: 'e.g. travel, first aid',
-        onAdd: (tag) => setState(() => _tags = {..._tags, tag}.toList()),
-        onRemove: (tag) =>
-            setState(() => _tags = _tags.where((t) => t != tag).toList()),
-      ),
-      const SizedBox(height: PasSpacing.comfortable),
-      PasTextField(
-        controller: _notes,
-        label: 'Notes',
-        minLines: 2,
-        maxLines: 6,
-      ),
-    ];
-  }
+  /// Tags in a sheet: typed, or chosen from the ones already used.
+  Future<void> _editTags() => showPasModalSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setSheet) {
+        void change(List<String> tags) {
+          setState(() => _tags = tags);
+          setSheet(() {});
+        }
+
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(context).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PasSheetHeader(
+                  title: 'Tags',
+                  trailingLabel: 'Done',
+                  onTrailing: () => Navigator.pop(context),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.page,
+                    0,
+                    PasSpacing.page,
+                    PasSpacing.generous,
+                  ),
+                  child: PasTagInput(
+                    key: const ValueKey('tag-input'),
+                    selected: _tags,
+                    suggestions: ref.read(allTagsProvider),
+                    hintText: 'e.g. travel, first aid',
+                    onAdd: (tag) => change({..._tags, tag}.toList()),
+                    onRemove: (tag) =>
+                        change(_tags.where((t) => t != tag).toList()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 String _number(double value) =>
@@ -1287,81 +1419,130 @@ class _MatchBanner extends StatelessWidget {
 
 /// The most used forms as chips, the selected one among them, and More…
 /// for every other form or a new one.
-class _FormChips extends StatelessWidget {
-  const _FormChips({
-    required this.quick,
-    required this.choices,
-    required this.value,
-    required this.onChanged,
+/// Asks for a product's form from [choices], the [quick] ones (the most
+/// used) first, or one typed in ("Other…"). Returns [_noForm] to clear it,
+/// or null if dismissed.
+Future<String?> _pickForm(
+  BuildContext context, {
+  required List<String> quick,
+  required List<String> choices,
+  required String? value,
+}) async {
+  final first = [...quick, if (value != null && !quick.contains(value)) value];
+  final rest = [
+    for (final form in choices)
+      if (!first.contains(form)) form,
+  ];
+  final colors = context.pasColors;
+  final picked = await showPasModalSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PasSheetHeader(
+              title: 'Form',
+              leadingLabel: 'Cancel',
+              onLeading: () => Navigator.pop(context),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final (i, form) in [...first, ...rest].indexed) ...[
+                    if (i == first.length && rest.isNotEmpty)
+                      Divider(height: 1, color: colors.divider),
+                    ListTile(
+                      title: Text(form),
+                      trailing: form == value
+                          ? Icon(Icons.check, color: colors.primaryAction)
+                          : null,
+                      onTap: () => Navigator.pop(context, form),
+                    ),
+                  ],
+                  ListTile(
+                    key: const ValueKey('form-other'),
+                    leading: Icon(Icons.add, color: colors.primaryAction),
+                    title: const Text('Other…'),
+                    onTap: () => Navigator.pop(context, _otherForm),
+                  ),
+                  if (value != null)
+                    ListTile(
+                      key: const ValueKey('form-none'),
+                      title: const Text('None'),
+                      onTap: () => Navigator.pop(context, _noForm),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (picked == null || !context.mounted) return null;
+  if (picked != _otherForm) return picked;
+  final typed = await askText(
+    context,
+    title: 'Form',
+    hint: 'e.g. Suppositories',
+    action: 'Use',
+  );
+  if (typed == null || tidy(typed).isEmpty) return null;
+  // Capitalised like the built-in forms: "Suppositories".
+  final text = tidy(typed);
+  return matchChoice(text[0].toUpperCase() + text.substring(1), choices);
+}
+
+const _noForm = '\u0000none';
+
+/// A start for a new product (Scan barcode, Read label): a white tile.
+class _StartTile extends StatelessWidget {
+  const _StartTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    super.key,
   });
 
-  final List<String> quick;
-  final List<String> choices;
-  final String? value;
-  final ValueChanged<String?> onChanged;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final current = value;
-    return Wrap(
-      spacing: PasSpacing.compact,
-      runSpacing: PasSpacing.compact,
-      children: [
-        for (final form in [
-          ...quick,
-          if (current != null && !quick.contains(current)) current,
-        ])
-          ChoiceChip(
-            label: Text(form),
-            selected: current == form,
-            onSelected: (selected) => onChanged(selected ? form : null),
-          ),
-        ActionChip(
-          key: const ValueKey('form-more'),
-          label: const Text('More…'),
-          onPressed: () => _more(context),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _more(BuildContext context) async {
     final colors = context.pasColors;
-    final picked = await showPasModalSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+    return Material(
+      color: colors.elevatedSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: PasRadius.mediumRadius,
+        side: BorderSide(color: colors.divider),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: PasSpacing.standard,
+            vertical: PasSpacing.comfortable,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              PasSheetHeader(
-                title: 'Form',
-                leadingLabel: 'Cancel',
-                onLeading: () => Navigator.pop(context),
-              ),
+              Icon(icon, size: 22, color: colors.primaryAction),
+              const SizedBox(width: PasSpacing.compact),
               Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final form in choices)
-                      ListTile(
-                        title: Text(form),
-                        trailing: form == value
-                            ? Icon(Icons.check, color: colors.primaryAction)
-                            : null,
-                        onTap: () => Navigator.pop(context, form),
-                      ),
-                    ListTile(
-                      key: const ValueKey('form-other'),
-                      leading: Icon(Icons.add, color: colors.primaryAction),
-                      title: const Text('Other…'),
-                      onTap: () => Navigator.pop(context, _otherForm),
-                    ),
-                  ],
+                child: Text(
+                  label,
+                  style: PasTypography.bodyLarge.copyWith(
+                    color: colors.primaryAction,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -1369,21 +1550,41 @@ class _FormChips extends StatelessWidget {
         ),
       ),
     );
-    if (picked == null || !context.mounted) return;
-    if (picked != _otherForm) {
-      onChanged(picked);
-      return;
-    }
-    final typed = await askText(
-      context,
-      title: 'Form',
-      hint: 'e.g. Suppositories',
-      action: 'Use',
+  }
+}
+
+/// The last row of a section that adds one more: "+ Another location".
+class _AddRow extends StatelessWidget {
+  const _AddRow({required this.label, required this.onTap, super.key});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: PasSpacing.comfortable,
+          vertical: PasSpacing.standard,
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.add, size: 20, color: colors.primaryAction),
+            const SizedBox(width: PasSpacing.compact),
+            Text(
+              label,
+              style: PasTypography.bodyLarge.copyWith(
+                color: colors.primaryAction,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
-    if (typed == null || tidy(typed).isEmpty) return;
-    // Capitalised like the built-in forms: "Suppositories".
-    final text = tidy(typed);
-    onChanged(matchChoice(text[0].toUpperCase() + text.substring(1), choices));
   }
 }
 

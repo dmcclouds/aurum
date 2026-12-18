@@ -6,6 +6,7 @@ import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/quick_entry.dart';
 import '../../domain/remedy_catalog.dart';
+import '../common/form_rows.dart';
 
 /// One suggestion: a remedy name, or a whole quick entry ("Arnica montana
 /// 200C · Boiron") when the typed text held more than a name.
@@ -54,6 +55,7 @@ class RemedyNameField extends StatefulWidget {
     this.quickEntry = true,
     this.remedies = true,
     this.combinations = false,
+    this.inRow = false,
     super.key,
   });
 
@@ -82,6 +84,10 @@ class RemedyNameField extends StatefulWidget {
   /// Whether to suggest known combination products (ColdCalm, Traumeel),
   /// which fill in their remedies when chosen.
   final bool combinations;
+
+  /// Drawn as the value of a [FormRow], with no box of its own: the row
+  /// says what it is, and [hint] shows while it is empty.
+  final bool inRow;
 
   @override
   State<RemedyNameField> createState() => _RemedyNameFieldState();
@@ -144,17 +150,28 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
         }
       },
       fieldViewBuilder: (context, textController, focusNode, onSubmitted) =>
-          PasTextField(
-            controller: textController,
-            focusNode: focusNode,
-            label: widget.label,
-            hintText: widget.hint,
-            autofocus: widget.autofocus,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.sentences,
-            onSubmitted: (_) => onSubmitted(),
-          ),
+          widget.inRow
+          ? RowTextField(
+              controller: textController,
+              focusNode: focusNode,
+              placeholder: widget.hint,
+              autofocus: widget.autofocus,
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (_) => onSubmitted(),
+            )
+          : PasTextField(
+              controller: textController,
+              focusNode: focusNode,
+              label: widget.label,
+              hintText: widget.hint,
+              autofocus: widget.autofocus,
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (_) => onSubmitted(),
+            ),
       optionsViewBuilder: (context, onSelected, options) => Align(
         alignment: Alignment.topLeft,
         child: Material(
