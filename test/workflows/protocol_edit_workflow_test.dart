@@ -226,9 +226,9 @@ void main() {
     expect(find.byKey(const ValueKey('join-mixed')), findsOneWidget);
     expect(find.byKey(const ValueKey('join-alternate')), findsOneWidget);
 
-    // A group's sheet offers Separate.
+    // The group's ⋯ opens its sheet, which offers Separate.
     await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
-    await tapAndSettle(tester, remedyRow('Arsenicum album 200C'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-menu-0-0-1')));
     await tapAndSettle(tester, find.byKey(const ValueKey('ungroup')));
     expect(find.byKey(const ValueKey('group-0-0-1')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
@@ -238,6 +238,64 @@ void main() {
       'Cantharis 200C',
       'Arsenicum album 200C',
     ]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('one remedy of a group, tapped, is its own: '
+      'it comes out of the group, or it goes; a group left with '
+      'one is that remedy again', (tester) async {
+    StepRemedy r(String t) => StepRemedy.read(t);
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'g',
+          conditions: const ['Joint pain'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.alternately,
+                  frequency: 'e3H',
+                  remedies: [
+                    r('Arnica montana 30C'),
+                    r('Rhus toxicodendron 30C').groupWith([
+                      r('Ruta graveolens 30C'),
+                      r('Bryonia alba 30C'),
+                    ], Taken.mixed),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await _edit(tester, 'g');
+
+    // Its own sheet: no Separate, which is the group's.
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-1-1')));
+    expect(find.byKey(const ValueKey('ungroup')), findsNothing);
+    expect(find.byKey(const ValueKey('take-out')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('take-out')));
+    // Ruta follows the group, on its own.
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-2')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remove-remedy')));
+
+    // Bryonia goes: Rhus tox alone is no group, and keeps the step's way.
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-1-1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remove-remedy')));
+    expect(find.byKey(const ValueKey('group-0-0-1')), findsNothing);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final step = (await app.repo.protocol('g'))!.lines.single.steps.single;
+    expect(step.remedies.map((r) => r.label), [
+      'Arnica montana 30C',
+      'Rhus toxicodendron 30C',
+    ]);
+    expect(step.remedies.any((r) => r.isGroup), isFalse);
     await app.close(tester);
   }, variant: ios);
 

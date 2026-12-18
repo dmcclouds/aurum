@@ -328,8 +328,10 @@ const helpSections = <HelpSection>[
         '(or tap Rhus tox and choose Group with…). A '
         'group can be And, Mixed, Or or Alternate, but never the same as '
         'its step, and at least one remedy stays outside it. A group holds remedies, '
-        'never another group. Tap a group and choose Separate to take it '
-        'apart.',
+        'never another group. Tap a remedy in a group to change it, take it '
+        'out of the group, or remove it; a group left with one remedy is '
+        "that remedy again. The group's ⋯ is for the whole group: its How "
+        'often, Separate to take it apart, or Remove.',
     'How often is one for all the remedies, or each its own. Tap a remedy '
         'and type one to give each its own: the others keep the one for all '
         'as theirs. One How often for all goes back.',

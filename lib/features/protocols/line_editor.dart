@@ -549,6 +549,27 @@ class _LineEditorState extends ConsumerState<LineEditor> {
     });
   }
 
+  /// The sheet for remedy [p] of the group [r] of [step]: change it, take
+  /// it out of the group (it then follows the group in the step), or
+  /// remove it. A group left with one remedy is that remedy again.
+  Future<void> _editPart(StepDraft step, int r, int p) async {
+    final group = step.remedies[r];
+    final part = group.parts[p];
+    final changed = await editRemedy(context, ref, part, inGroup: true);
+    if (changed == null || !mounted) return;
+    _change(() {
+      if (identical(changed, takeOutRequested)) {
+        step.remedies
+          ..[r] = group.withoutPart(p)
+          ..insert(r + 1, part.withFrequency(null));
+      } else if (identical(changed, notARemedy)) {
+        step.remedies[r] = group.withoutPart(p);
+      } else {
+        step.remedies[r] = group.withPart(p, changed);
+      }
+    });
+  }
+
   /// Whether some of [step]'s remedies can be grouped: two or more, with
   /// one left outside (grouping them all is Taken), none a group already
   /// (one level).
@@ -612,6 +633,9 @@ class _LineEditorState extends ConsumerState<LineEditor> {
               key: ValueKey('group-$id-$r'),
               taken: remedy.groupTaken,
               count: remedy.parts.length,
+              // The group as a whole: its How often, Separate, Remove.
+              menuKey: ValueKey('group-menu-$id-$r'),
+              onMenu: () => _editRemedy(step, r),
               children: [
                 for (final (p, part) in remedy.parts.indexed) ...[
                   if (p > 0) JoinRule(remedy.groupTaken, inGroup: true),
@@ -619,7 +643,8 @@ class _LineEditorState extends ConsumerState<LineEditor> {
                     key: ValueKey('remedy-$id-$r-$p'),
                     check: checkRemedy(part, products),
                     frequency: several && p == 0 ? remedy.frequency : null,
-                    onTap: () => _editRemedy(step, r),
+                    // One remedy of it: change it, take it out, remove it.
+                    onTap: () => _editPart(step, r, p),
                   ),
                 ],
               ],

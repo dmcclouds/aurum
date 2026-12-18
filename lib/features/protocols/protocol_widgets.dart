@@ -657,6 +657,7 @@ Future<StepRemedy?> editRemedy(
   bool ownFrequency = false,
   String? groupFrequency,
   bool canGroup = false,
+  bool inGroup = false,
 }) async {
   if (!remedy.isGroup && remedy.needsConfirming) {
     return confirmRemedy(context, ref, remedy, canRemove: true);
@@ -671,6 +672,7 @@ Future<StepRemedy?> editRemedy(
       groupFrequency: groupFrequency,
       typed: typedFrequency,
       canGroup: canGroup,
+      inGroup: inGroup,
     ),
   );
   final typed = typedFrequency.first.trim();
@@ -692,6 +694,8 @@ Future<StepRemedy?> editRemedy(
       return groupRequested;
     case 'separate':
       return ungroupRequested;
+    case 'take-out':
+      return takeOutRequested;
     default:
       return notARemedy;
   }
@@ -703,6 +707,9 @@ const groupRequested = StepRemedy(written: 'mix');
 /// What [editRemedy] returns for Separate: the mix becomes its remedies.
 const ungroupRequested = StepRemedy(written: 'separate');
 
+/// What [editRemedy] returns for Take out of the group.
+const takeOutRequested = StepRemedy(written: 'take out');
+
 /// The sheet [editRemedy] shows: its own How often, then what can be done.
 /// What is typed goes into [typed] as it is typed.
 class _RemedySheet extends StatefulWidget {
@@ -712,10 +719,14 @@ class _RemedySheet extends StatefulWidget {
     required this.groupFrequency,
     required this.typed,
     required this.canGroup,
+    required this.inGroup,
   });
 
   final StepRemedy remedy;
   final bool canGroup;
+
+  /// One remedy of a group: it can be taken out of it.
+  final bool inGroup;
   final bool ownFrequency;
   final String? groupFrequency;
   final List<String> typed;
@@ -804,6 +815,14 @@ class _RemedySheetState extends State<_RemedySheet> {
                   title: const Text('Change potency…'),
                   onTap: () => Navigator.pop(context, 'potency'),
                 ),
+                if (widget.inGroup)
+                  ListTile(
+                    key: const ValueKey('take-out'),
+                    leading: const Icon(Icons.output),
+                    title: const Text('Take out of the group'),
+                    subtitle: const Text('On its own in this step'),
+                    onTap: () => Navigator.pop(context, 'take-out'),
+                  ),
                 if (widget.canGroup)
                   ListTile(
                     key: const ValueKey('group-with'),

@@ -341,12 +341,18 @@ class GroupBox extends StatelessWidget {
     required this.taken,
     required this.count,
     required this.children,
+    this.onMenu,
+    this.menuKey,
     super.key,
   });
 
   final Taken taken;
   final int count;
   final List<Widget> children;
+
+  /// In the editor: ⋯ beside the heading, for the group as a whole.
+  final VoidCallback? onMenu;
+  final Key? menuKey;
 
   /// "Mixed together", "Both", "All of these", "Either one", "Any one",
   /// "Alternating".
@@ -376,14 +382,43 @@ class GroupBox extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              label(taken, count).toUpperCase(),
-              key: const ValueKey('group-label'),
-              style: PasTypography.caption.copyWith(
-                color: aurum.protocols,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label(taken, count).toUpperCase(),
+                    key: const ValueKey('group-label'),
+                    style: PasTypography.caption.copyWith(
+                      color: aurum.protocols,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                if (onMenu case final onMenu?)
+                  SizedBox(
+                    height: 24,
+                    child: IconButton(
+                      key: menuKey,
+                      tooltip: 'Group',
+                      padding: EdgeInsets.zero,
+                      // Still 44 points to tap: the row is only drawn low.
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      style: const ButtonStyle(
+                        tapTargetSize: MaterialTapTargetSize.padded,
+                      ),
+                      icon: Icon(
+                        Icons.more_horiz,
+                        size: 22,
+                        color: aurum.protocols,
+                      ),
+                      onPressed: onMenu,
+                    ),
+                  ),
+              ],
             ),
           ),
           ...children,

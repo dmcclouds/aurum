@@ -360,6 +360,26 @@ void main() {
     ]);
   });
 
+  test('a group without one of its remedies, or with one changed; one '
+      'left is no group, and keeps the How often', () {
+    StepRemedy r(String t) => StepRemedy.read(t);
+    final g = r('Rhus tox 30C')
+        .groupWith([r('Ruta 30C'), r('Bryonia 30C')], Taken.mixed)
+        .withFrequency('e3H');
+    final less = g.withoutPart(0);
+    expect(less.label, 'Ruta graveolens 30C + Bryonia alba 30C');
+    expect((less.frequency, less.groupTaken), ('e3H', Taken.mixed));
+    final one = less.withoutPart(1);
+    expect(
+      (one.isGroup, one.label, one.frequency),
+      (false, 'Ruta graveolens 30C', 'e3H'),
+    );
+    final changed = g.withPart(2, r('Bryonia 200C').withFrequency('2D'));
+    expect(changed.parts.last.label, 'Bryonia alba 200C');
+    expect(changed.parts.last.frequency, isNull, reason: 'none of its own');
+    expect(changed.frequency, 'e3H');
+  });
+
   group('checking against the inventory', () {
     final shelf = [
       testProduct('bell', 'Belladonna', potency: '30C'),

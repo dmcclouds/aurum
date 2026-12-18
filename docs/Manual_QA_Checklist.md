@@ -371,7 +371,11 @@ of its own.
       with…, tick Arsenicum, choose Mixed, Group. In Edit and on the page the two sit set in with a
       rail and MIXED between, ALTERNATE above them; Taken no longer offers Mixed. Try And and Or
       groups too, and a group of three in a step of four. Check the sheet and the group in light,
-      dark, the largest Dynamic Type and VoiceOver. Tap the group › Separate: three remedies again.
+      dark, the largest Dynamic Type and VoiceOver. The group's ⋯ › Separate: three remedies again.
+- [ ] Tap one remedy inside a group: its own sheet (Change remedy…, Change potency…, Take out of
+      the group, Remove), with no Separate. Take out: it follows the group on its own. Remove one of
+      two: the other stays, no longer boxed. The ⋯ beside the group's heading is easy to hit and
+      reads "Group" in VoiceOver.
 - [ ] Reference: "p. 60" shows small under Source at the bottom of the protocol; a web address
       shows as a link with ↗ and opens in Safari. A guide's Source and Reference show under its
       first question, the same way.

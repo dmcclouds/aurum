@@ -526,6 +526,23 @@ class StepRemedy {
     ],
   );
 
+  /// This group with its remedy [p] (as [parts] counts) replaced by [to],
+  /// which keeps no How often of its own.
+  StepRemedy withPart(int p, StepRemedy to) =>
+      _regroup([...parts]..[p] = to.withFrequency(null));
+
+  /// This group without its remedy [p]. One remedy left is no group: it is
+  /// that remedy, with the group's How often.
+  StepRemedy withoutPart(int p) => _regroup([...parts]..removeAt(p));
+
+  StepRemedy _regroup(List<StepRemedy> list) => list.length == 1
+      ? list.single.withFrequency(frequency)
+      : list.first._copy(
+          frequency: () => frequency,
+          grouped: list.skip(1).toList(),
+          groupTaken: groupTaken,
+        );
+
   /// The remedies of this group, apart again: the first keeps the How
   /// often.
   List<StepRemedy> ungroup() => [
