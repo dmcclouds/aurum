@@ -391,6 +391,30 @@ void main() {
       );
     });
 
+    test('NOTE: at the top is the protocol\'s notes, in a line the line\'s; '
+        'NOTES: from older exports reads as NOTE: in either place', () {
+      final p = _ok(
+        'CONDITION: X\n'
+        'NOTE: Rest.\n'
+        '  Keep warm.\n'
+        'LINE 1\n'
+        '  Arnica montana 30C\n'
+        '  NOTES: Next line if no change in 2 days\n'
+        'LINE 2\n'
+        '  Rhus tox 30C\n',
+      ).single;
+      expect(p.notes, 'Rest.\nKeep warm.');
+      expect(p.lines.first.note, 'Next line if no change in 2 days');
+      expect(_ok('CONDITION: X\nNOTES: Old.\nArnica 30C').single.notes, 'Old.');
+      expect(
+        _messages('CONDITION: X\nNOTE: One.\nNOTES: Two.\nArnica 30C'),
+        contains('twice'),
+      );
+      final written = writeProtocolText([p]);
+      expect(written, contains('NOTE: Rest.'));
+      expect(written, isNot(contains('NOTES:')));
+    });
+
     test('NOTE: last in its line, lined up with its remedies', () {
       expect(
         _messages('CONDITION: X\nArnica 30C\nNOTE: hi\nIF pain\n  Sepia 30C'),

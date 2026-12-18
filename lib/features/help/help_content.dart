@@ -437,10 +437,11 @@ const helpSections = <HelpSection>[
     'Each protocol starts with CONDITION:; the next CONDITION: starts the '
         'next one (a line of --- between them is optional). Keywords are in capitals, one word each. Only CONDITION: is '
         'needed; the others are AKA: (other names), SOURCE: (who or what it '
-        'came from), REFERENCE: (a page or a web address), TAGS:, NOTES: '
+        'came from), REFERENCE: (a page or a web address), TAGS:, NOTE: '
         'and FAVORITE: yes. Separate several with ";". More lines of notes '
-        'go indented under NOTES:.',
-    '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: Winter\nNOTES: Rest.\n  Keep warm.\n```',
+        'go indented under NOTE:. NOTE: is the one word for notes: at the '
+        'top it is the protocol’s Notes, in a line that line’s note.',
+    '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: Winter\nNOTE: Rest.\n  Keep warm.\n```',
     'Write each remedy with its potency: Arnica 30C. Between remedies, the '
         'words of Taken in the editor: AND (each, separately), OR (any one), '
         'MIXED (together, in one dose) or ALTERNATE: one kind in a step. '
@@ -467,7 +468,7 @@ const helpSections = <HelpSection>[
     '```\nLINE 1\n  Aconitum napellus 30C\n    FREQUENCY: e2H\n  NOTE: Next line if no change in a day\nLINE 2\n  Spongia tosta 30C\n    FREQUENCY: 3 times a day\n```',
     'From notes: a nickname ("Sprain mix") becomes the remedies it stands '
         'for. Words that are not remedies ("warm salt water gargle") go in '
-        'NOTES:. A choice between two groups becomes two protocols for the '
+        'NOTE:. A choice between two groups becomes two protocols for the '
         'condition, each with its own SOURCE:.',
     'Aurum reads every line before adding anything. What it cannot read is '
         'listed by line number, in plain words: fix those lines and choose '

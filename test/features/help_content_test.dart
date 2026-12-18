@@ -207,7 +207,7 @@ void main() {
       'SOURCE:',
       'REFERENCE:',
       'TAGS:',
-      'NOTES:',
+      'NOTE:',
       'FAVORITE: yes',
       'FREQUENCY:',
       'IF',

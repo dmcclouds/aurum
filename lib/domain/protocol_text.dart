@@ -14,7 +14,7 @@ import 'protocol.dart';
 /// SOURCE: Banerji
 /// REFERENCE: p. 60
 /// TAGS: Acute; Kids
-/// NOTES: Watch closely.
+/// NOTE: Watch closely.
 ///
 /// LINE 1
 ///   Arnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta graveolens 30C)
@@ -85,9 +85,15 @@ const _headerKeys = [
   'SOURCE',
   'REFERENCE',
   'TAGS',
+  'NOTE',
   'NOTES',
   'FAVORITE',
 ];
+
+/// NOTE: is the one keyword for notes: at the top, the protocol's; in a
+/// line, the line's. NOTES:, as older exports wrote the protocol's, reads
+/// as NOTE: anywhere.
+String _canonical(String upper) => upper == 'NOTES' ? 'NOTE' : upper;
 const _bodyKeys = ['FREQUENCY', 'NOTE'];
 
 /// The extension a protocols text file is written with.
@@ -301,8 +307,11 @@ class _Reader {
       }
       final key = _keyword(row);
       if (key == null || !_headerKeys.contains(key.$2)) break;
-      final (written, upper, value) = key;
-      if (written != upper) _issue(row, 'Write $upper: in capitals.');
+      final (written, writtenUpper, value) = key;
+      final upper = _canonical(writtenUpper);
+      if (written != writtenUpper) {
+        _issue(row, 'Write $writtenUpper: in capitals.');
+      }
       if (header.isEmpty && upper != 'CONDITION') {
         _issue(row, 'Start each protocol with CONDITION:.');
       }
@@ -312,7 +321,7 @@ class _Reader {
       if (row.indent > 0) {
         _issue(row, 'Start $upper: at the start of the line.');
       }
-      if (upper == 'NOTES') {
+      if (upper == 'NOTE') {
         final (notes, next) = _continued(value, rows, i + 1, row.indent);
         header[upper] = notes;
         i = next;
@@ -345,7 +354,7 @@ class _Reader {
       source: text('SOURCE'),
       reference: text('REFERENCE'),
       tags: _list(header['TAGS'] ?? ''),
-      notes: text('NOTES'),
+      notes: text('NOTE'),
       favorite: header['FAVORITE']?.toLowerCase() == 'yes',
       multiLine: lines.$2,
       lines: lines.$1.isEmpty ? const [ProtocolLine(steps: [])] : lines.$1,
@@ -427,8 +436,9 @@ class _Reader {
       }
       final key = _keyword(row);
       if (key != null) {
-        final (written, upper, value) = key;
-        if (_headerKeys.contains(upper)) {
+        final (written, writtenUpper, value) = key;
+        final upper = _canonical(writtenUpper);
+        if (!_bodyKeys.contains(upper) && _headerKeys.contains(upper)) {
           _issue(row, '$upper: goes at the top, before the remedies.');
           i++;
           continue;
@@ -438,13 +448,14 @@ class _Reader {
             row,
             upper == written
                 ? 'Aurum doesn’t know $written:. Check the spelling.'
-                : 'Aurum doesn’t know “$written:”. Put words in NOTE: or '
-                      'NOTES:.',
+                : 'Aurum doesn’t know “$written:”. Put words in NOTE:.',
           );
           i++;
           continue;
         }
-        if (written != upper) _issue(row, 'Write $upper: in capitals.');
+        if (written != writtenUpper) {
+          _issue(row, 'Write $writtenUpper: in capitals.');
+        }
         if (upper == 'NOTE') {
           if (row.indent != base) {
             _issue(row, 'Line NOTE: up with the line’s remedies.');
@@ -932,7 +943,7 @@ String _writeProtocol(Protocol p) {
   keyed('SOURCE', p.source);
   keyed('REFERENCE', p.reference);
   keyed('TAGS', p.tags.join('; '));
-  keyed('NOTES', p.notes);
+  keyed('NOTE', p.notes);
   if (p.favorite) out.writeln('FAVORITE: yes');
 
   final numbered = p.isMultiLine;
@@ -989,7 +1000,7 @@ AKA: Myalgia
 SOURCE: My notes
 REFERENCE: p. 60
 TAGS: Injury; Sport
-NOTES: After overexertion or a strain.
+NOTE: After overexertion or a strain.
 
 LINE 1
   Arnica montana 30C ALTERNATE Rhus toxicodendron 30C
@@ -1015,7 +1026,7 @@ LINE 3
 ---
 
 CONDITION: Cough
-NOTES: Steam in the bathroom helps.
+NOTE: Steam in the bathroom helps.
 
 Drosera rotundifolia 30C
   FREQUENCY: 3 times a day
