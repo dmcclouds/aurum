@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
-import '../../app/theme.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/protocol.dart';
@@ -104,31 +103,6 @@ class ProtocolScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Small, above: what it is and where it came from.
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: context.aurum.protocols,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        ['Protocol', ?protocol.source].join(' · '),
-                        key: const ValueKey('protocol-kicker'),
-                        style: PasTypography.label.copyWith(
-                          color: context.aurum.protocols,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
                 Semantics(
                   header: true,
                   child: Text(
@@ -139,6 +113,15 @@ class ProtocolScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+                // Where it came from, under what it is for.
+                if (protocol.source != null || protocol.reference != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: SourceLine(
+                      source: protocol.source,
+                      reference: protocol.reference,
+                    ),
+                  ),
                 if (alsoCalled.isNotEmpty)
                   Padding(
                     key: const ValueKey('also-called'),
@@ -174,10 +157,10 @@ class ProtocolScreen extends ConsumerWidget {
           ),
           _LineTabs(
             protocol: protocol,
-            lineCard: (index) {
+            lineCard: (index, {required bool picked}) {
               final line = protocol.lines[index];
-              // Steps as cards: Remedies, each If and each Later.
-              final heading = protocol.lineHeading(index);
+              // Its heading only where no tabs name it already.
+              final heading = picked ? null : protocol.lineHeading(index);
               return Padding(
                 key: ValueKey('protocol-line-$index'),
                 padding: const EdgeInsets.fromLTRB(
@@ -238,11 +221,14 @@ class ProtocolScreen extends ConsumerWidget {
             const SectionLabel('Notes'),
             CardList(
               children: [
-                Padding(
+                Container(
                   key: const ValueKey('protocol-notes-view'),
+                  width: double.infinity,
                   padding: const EdgeInsets.all(PasSpacing.comfortable),
+                  // Read as written: from the left, full width.
                   child: SelectableText(
                     protocol.notes!,
+                    textAlign: TextAlign.start,
                     style: PasTypography.bodyStandard.copyWith(
                       color: colors.evidenceText,
                     ),
@@ -251,7 +237,6 @@ class ProtocolScreen extends ConsumerWidget {
               ],
             ),
           ],
-          SourceSection(source: protocol.source, reference: protocol.reference),
         ],
       ),
     );
@@ -517,7 +502,9 @@ class _LineTabs extends StatefulWidget {
   const _LineTabs({required this.protocol, required this.lineCard});
 
   final Protocol protocol;
-  final Widget Function(int index) lineCard;
+
+  /// A line's card; [picked] when tabs or a menu above name it.
+  final Widget Function(int index, {required bool picked}) lineCard;
 
   @override
   State<_LineTabs> createState() => _LineTabsState();
@@ -538,7 +525,9 @@ class _LineTabsState extends State<_LineTabs> {
         if (line.steps.isNotEmpty) i,
     ];
     if (shown.length < 2) {
-      return Column(children: [for (final i in shown) widget.lineCard(i)]);
+      return Column(
+        children: [for (final i in shown) widget.lineCard(i, picked: false)],
+      );
     }
     final selected = shown.contains(_shown) ? _shown : shown.first;
     final colors = context.pasColors;
@@ -644,22 +633,22 @@ class _LineTabsState extends State<_LineTabs> {
                   ],
                 ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.page,
-            PasSpacing.compact,
-            PasSpacing.page,
-            0,
+        if (!asTabs)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.page,
+              PasSpacing.compact,
+              PasSpacing.page,
+              0,
+            ),
+            child: Text(
+              '${position + 1} of ${shown.length}',
+              style: PasTypography.caption.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
           ),
-          child: Text(
-            asTabs
-                ? 'Tried in order: the next if no change.'
-                : '${position + 1} of ${shown.length} · Tried in order: the '
-                      'next if no change.',
-            style: PasTypography.caption.copyWith(color: colors.conclusionText),
-          ),
-        ),
-        widget.lineCard(selected),
+        widget.lineCard(selected, picked: true),
       ],
     );
   }

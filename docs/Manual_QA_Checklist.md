@@ -325,7 +325,7 @@ of its own.
 - [ ] One Source field (no separate Name) suggests sources already used; the protocol shows
       "Protocol · Source" small above a large condition.
 - [ ] Owned potencies in the picker are green with a dot, none pre-chosen; one tap adds.
-- [ ] Protocol page: a remedy with another potency is amber, ⇄, "You have 30C"; on hand is green ✓.
+- [ ] Protocol page: a remedy with another potency is amber, ≈ (never ⇄, which means alternate), "You have 30C"; on hand is green ✓.
       Two or more lines show as tabs, one at a time. Also for lists other protocols for the condition.
 - [ ] A new install shows the Protocols tab, between Locations and To Buy. Settings › Protocols
       turns it off: the tab hides while it is open (Inventory is selected) and every protocol is
@@ -338,7 +338,7 @@ of its own.
       often field: its suggestions list is not hidden by the keyboard. Add If…, Next… and
       Instructions; an If left without a when or a remedy shows what it lacks on Save. Check in
       Dark mode and at the largest Dynamic Type size.
-- [ ] Remedy chips read clearly in light and dark: ✓ gold on hand, ⇄ another potency with "You have
+- [ ] Remedy chips read clearly in light and dark: ✓ gold on hand, ≈ another potency with "You have
       30C" under it, + not on hand, ? to choose. VoiceOver reads the name and the state.
 - [ ] A long How often wraps and stays readable on the protocol page; an If (If pain) and a Next
       each show in a tinted box with their remedies; Instructions show last, under a line.
@@ -348,8 +348,8 @@ of its own.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
 - [ ] Multi-line protocol is always in the editor. On with one line: headed 1st line, Add 2nd
       line below. Off with 2+ lines asks "Keep only the 1st line?"; Cancel keeps them all.
-- [ ] Protocol page: 2–4 lines show as tabs; 5+ lines show a menu button with ‹ ›, "2 of 5" in
-      the caption; the menu ticks the line shown. A line's ⋯ in Edit moves or removes it; there is
+- [ ] Protocol page: 2–4 lines show as tabs; 5+ lines show a menu button with ‹ ›, "2 of 5"
+      under it; the menu ticks the line shown. A line's ⋯ in Edit moves or removes it; there is
       no Rename.
 - [ ] Group with…: in a step of Thuja, Cantharis and Arsenicum (Alternate), tap Cantharis › Group
       with…, tick Arsenicum, choose Mixed, Group. In Edit and on the page the two sit set in with a
@@ -422,10 +422,22 @@ of its own.
 
 ## Protocol page cards
 
-- [ ] A protocol page: Remedies, each If and each Later in its own card (plum, amber with a rail,
-      slate with a rail), light and dark mode, at large text sizes; no "X of Y on hand" line.
-- [ ] How often for all sits in the card's header (long text wraps, never clips); each its own
-      shows a clock line under each remedy and nothing in the header.
+- [ ] A protocol page: the line's remedies first in a plain card with no heading; each If (amber
+      band and edge, "↳ If blisters") and each Later (blue band and edge, "→ Later · after 3
+      days") in its own card. Light and dark mode, at large text sizes; no "X of Y on hand" line.
+- [ ] Under the title, once: Source · Reference (a web address is a link that opens Safari); no
+      Source card at the bottom. The line note ("→ Next line if no change in 2 days") sits above
+      the cards; no repeated "1st line" heading under the tabs. Notes read from the left.
+- [ ] How often for all is bold at the right of the band, or at the top right of the first card
+      (long text wraps, never clips, never drifts to the middle); each its own shows a clock line
+      under each remedy and nothing at the top.
+- [ ] Between remedies, bold capitals: AND, ALTERNATE WITH, MIXED WITH, OR. A group is a box with a
+      plum edge headed MIXED TOGETHER (or BOTH, EITHER ONE, ALTERNATING), with + between mixed
+      remedies. VoiceOver reads the join as a word.
+- [ ] The editor matches: If and Later cards with the same bands and edges, "then take" under an
+      If, ✕ in the band; "Line note" in its own card; + If… + Later… + Line note under the cards.
+- [ ] In a step with a Mixed group, Taken shows Mixed greyed, with "Used by the group: Mixed.";
+      ticking every remedy in Group with… says "Leave at least one remedy out of the group."
 - [ ] Rows: potency badge, name, then 📍 where it is; Have 200C · 📍 where; Missing, or
       Missing · On To Buy; ? to choose. Tapping a missing remedy offers Add to To Buy.
 - [ ] VoiceOver reads each card's title as a heading, and each row with its state and where.

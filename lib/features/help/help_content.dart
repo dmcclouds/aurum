@@ -319,7 +319,7 @@ const helpSections = <HelpSection>[
         'alternating with Cantharis and Arsenicum mixed. Add all three, tap '
         'Cantharis, choose Group with…, tick Arsenicum and choose Mixed. A '
         'group can be And, Mixed, Or or Alternate, but never the same as '
-        'its step, and one remedy stays outside it. A group holds remedies, '
+        'its step, and at least one remedy stays outside it. A group holds remedies, '
         'never another group. Tap a group and choose Separate to take it '
         'apart.',
     'How often is one for all the remedies, or each its own. Tap a remedy '
@@ -328,7 +328,8 @@ const helpSections = <HelpSection>[
     'Under the remedies: + If… adds what to take if something applies '
         '(If pain, then take Belladonna 30C); it needs both. + Later… adds '
         'what comes after, with when it starts if you like (after 3 days). '
-        'Notes are for anything else, in your words.',
+        '+ Line note says when to move on (Next line if no change in 2 '
+        'days), or anything else about that line.',
     'A potency written as a number alone reads as C: 200 is 200C. 3, 6 and '
         '12 alone are asked, as they are as often X as C. If a number meant '
         'another scale, tap the remedy (or tap it in Edit) and choose '
@@ -339,7 +340,7 @@ const helpSections = <HelpSection>[
         'or a web address, which opens in Safari when tapped.',
     'A protocol is one set of steps. For lines tried in order, e.g. Banerji, '
         'turn on Multi-line protocol: the 1st line is headed, and Add 2nd '
-        'line adds the next, each with its own notes. On the protocol, the '
+        'line adds the next, each with its own line note. On the protocol, the '
         'lines show one at a time: tap 2nd line to see it. With five lines '
         'or more, a menu lists them and ‹ › step through. Lines are '
         'numbered by their order; a line’s ⋯ moves it or removes it. '
@@ -387,11 +388,15 @@ const helpSections = <HelpSection>[
         'line that opens that page.',
     'With Protocols on, a product’s page lists the protocols that use '
         'its remedy at its potency, or at any potency. Tap one to open it.',
-    'A protocol page shows Remedies, each If and each Later in a card of '
-        'its own. How often is in the card’s header when it is for all, and '
-        'under each remedy when each has its own.',
+    'A protocol page shows a line’s remedies first, then each If (amber) '
+        'and each Later (blue) in a card of its own. The line note, if any, '
+        'is at the top. How often is at the top right of a card when it is '
+        'for all, and under each remedy when each has its own. Between '
+        'remedies, how they are taken: AND, ALTERNATE WITH, MIXED WITH or '
+        'OR. A group is a box of its own, headed by how it is taken, e.g. '
+        'MIXED TOGETHER.',
     'Each remedy shows whether you have it: a green tick and where it is, '
-        'amber arrows for another potency (Have 200C, which you may use '
+        'an amber ≈ for another potency (Have 200C, which you may use '
         'until you get the right one), Missing with + when you have none, '
         'and ? for something to confirm. Tap a missing one for Add to To '
         'Buy. '
@@ -481,7 +486,7 @@ const helpSections = <HelpSection>[
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '
         'any part to go back to it.',
     'Remedies can be in groups, as alternatives (+ Or…). Taken, '
-        'How often, + If…, + Later… and + Notes work as in a protocol.',
+        'How often, + If…, + Later… and + Line note work as in a protocol.',
     'Ending with protocols lists every protocol under its condition. Tick '
         'a condition to open all of its protocols, new ones too, or tick '
         'single protocols, from any condition. Changing a protocol changes '

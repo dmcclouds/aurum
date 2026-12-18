@@ -14,6 +14,7 @@ import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../product/remedy_name_field.dart';
 import 'protocol_widgets.dart';
+import 'step_cards.dart';
 
 /// Suggestions for How often: they fill the field, which takes anything.
 /// An amount, for a liquid, goes in it too: "2D, 10 drops".
@@ -262,62 +263,107 @@ class _LineEditorState extends ConsumerState<LineEditor> {
           )
         else
           const SizedBox(height: PasSpacing.tight),
-        Container(
-          margin: const EdgeInsets.only(bottom: PasSpacing.standard),
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.comfortable,
-            PasSpacing.tight,
-            PasSpacing.standard,
-            0,
-          ),
-          decoration: BoxDecoration(
-            color: colors.elevatedSurface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: colors.divider),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (s, step) in line.steps.indexed)
-                if (s == 0 && !step.isIf)
-                  _stepBody('$id-$s', step, products, joins: true)
-                else
-                  _box('$id-$s', step, products),
-              if (line.showNote)
-                _Field(
-                  label: 'Notes',
-                  child: RowTextField(
-                    key: ValueKey('line-note-$id'),
-                    controller: line.note,
-                    placeholder: 'e.g. Next line if no change in 2 days',
-                    textCapitalization: TextCapitalization.sentences,
-                    minLines: 1,
-                    maxLines: 6,
-                    onChanged: (_) => widget.onChanged(),
-                  ),
+        // The line's own remedies, then each If and each Later in a card
+        // of its own, banded as on the protocol's page.
+        for (final (s, step) in line.steps.indexed)
+          if (s == 0 && !step.isIf)
+            _card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.comfortable,
+                  PasSpacing.tight,
+                  PasSpacing.standard,
+                  PasSpacing.tight,
                 ),
-              Divider(height: 1, color: colors.divider),
-              // What can be added, on one row.
-              Wrap(
-                spacing: PasSpacing.generous,
-                children: [
-                  _add('add-if-$id', '+ If…', () {
-                    line.steps.add(StepDraft(null, true));
-                  }),
-                  _add('add-next-$id', '+ Later…', () {
-                    line.steps.add(StepDraft());
-                  }),
-                  if (!line.showNote && widget.allowNote)
-                    _add('add-instructions-$id', '+ Notes', () {
-                      line.showNote = true;
-                    }),
-                ],
+                child: _stepBody('$id-$s', step, products, joins: true),
               ),
+            )
+          else
+            _box('$id-$s', step, products),
+        if (line.showNote)
+          _card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: PasSpacing.comfortable,
+              ),
+              child: _Field(
+                label: 'Line note',
+                child: RowTextField(
+                  key: ValueKey('line-note-$id'),
+                  controller: line.note,
+                  placeholder: 'e.g. Next line if no change in 2 days',
+                  textCapitalization: TextCapitalization.sentences,
+                  minLines: 1,
+                  maxLines: 6,
+                  onChanged: (_) => widget.onChanged(),
+                ),
+              ),
+            ),
+          ),
+        // What can be added, on one row.
+        Padding(
+          padding: const EdgeInsets.only(
+            left: PasSpacing.comfortable,
+            bottom: PasSpacing.standard,
+          ),
+          child: Wrap(
+            spacing: PasSpacing.generous,
+            children: [
+              _add('add-if-$id', '+ If…', () {
+                line.steps.add(StepDraft(null, true));
+              }),
+              _add('add-next-$id', '+ Later…', () {
+                line.steps.add(StepDraft());
+              }),
+              if (!line.showNote && widget.allowNote)
+                _add('add-instructions-$id', '+ Line note', () {
+                  line.showNote = true;
+                }),
             ],
           ),
         ),
       ],
     );
+  }
+
+  /// A card of the line: white, with an edge of [rail]'s colour down its
+  /// left when given.
+  Widget _card({required Widget child, Color? rail, Key? key}) {
+    final colors = context.pasColors;
+    return Container(
+      key: key,
+      margin: const EdgeInsets.only(bottom: PasSpacing.compact),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.elevatedSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.divider),
+      ),
+      child: rail == null
+          ? child
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: rail, width: 4)),
+              ),
+              child: child,
+            ),
+    );
+  }
+
+  /// The ways of taking the step's groups use, by name ("Mixed",
+  /// "Mixed, Or"): the step can't be taken so.
+  static String? _groupJoins(StepDraft step) {
+    const names = {
+      Taken.together: 'And',
+      Taken.alternately: 'Alternate',
+      Taken.mixed: 'Mixed',
+      Taken.either: 'Or',
+    };
+    final used = [
+      for (final t in names.keys)
+        if (step.remedies.any((r) => r.isGroup && r.groupTaken == t)) names[t]!,
+    ];
+    return used.isEmpty ? null : used.join(', ');
   }
 
   /// Something to add to the line: "+ If…".
@@ -343,87 +389,115 @@ class _LineEditorState extends ConsumerState<LineEditor> {
     );
   }
 
-  /// An If or a Later: its own remedies, hanging off a thin rule in the
-  /// line's card.
+  /// An If or a Later: a card of its own under a band of its colour, as
+  /// on the protocol's page, saying when, with its own remedies.
   Widget _box(String id, StepDraft step, List<Product> products) {
     final colors = context.pasColors;
-    return Container(
+    final kind = step.isIf ? StepKind.ifThen : StepKind.later;
+    final (ink, tint) = kind.colors(context);
+    return _card(
       key: ValueKey('box-$id'),
-      margin: const EdgeInsets.only(
-        top: PasSpacing.compact,
-        bottom: PasSpacing.compact,
-      ),
-      padding: const EdgeInsets.only(left: PasSpacing.standard),
-      decoration: BoxDecoration(
-        border: Border(left: BorderSide(color: colors.systemTint, width: 3)),
-      ),
+      rail: ink,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              BoxTag(step.isIf ? 'If' : 'Later'),
-              const SizedBox(width: PasSpacing.compact),
-              if (step.isIf)
-                Expanded(
-                  child: RowTextField(
-                    key: ValueKey('only-if-$id'),
-                    controller: step.onlyIf,
-                    placeholder: 'e.g. pain',
-                    onChanged: (_) => widget.onChanged(),
-                  ),
-                )
-              else
-                Expanded(
-                  child: RowTextField(
-                    key: ValueKey('after-$id'),
-                    controller: step.after,
-                    placeholder: 'When? e.g. after 3 days',
-                    onChanged: (_) => widget.onChanged(),
+          Container(
+            color: tint,
+            padding: const EdgeInsets.fromLTRB(PasSpacing.standard, 6, 0, 6),
+            child: Row(
+              children: [
+                Icon(kind.icon, size: 18, color: ink),
+                const SizedBox(width: 6),
+                Text(
+                  step.isIf ? 'If' : 'Later',
+                  style: PasTypography.bodyLarge.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              IconButton(
-                key: ValueKey('remove-step-$id'),
-                tooltip: step.isIf ? 'Remove this If' : 'Remove this Later',
-                icon: Icon(Icons.close, size: 20, color: colors.conclusionText),
-                onPressed: () => _change(() {
-                  line.steps.remove(step);
-                  step.dispose();
-                }),
-              ),
-            ],
+                const SizedBox(width: PasSpacing.compact),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: colors.elevatedSurface,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: step.isIf
+                        ? RowTextField(
+                            key: ValueKey('only-if-$id'),
+                            controller: step.onlyIf,
+                            placeholder: 'e.g. pain',
+                            onChanged: (_) => widget.onChanged(),
+                          )
+                        : RowTextField(
+                            key: ValueKey('after-$id'),
+                            controller: step.after,
+                            placeholder: 'When? e.g. after 3 days',
+                            onChanged: (_) => widget.onChanged(),
+                          ),
+                  ),
+                ),
+                IconButton(
+                  key: ValueKey('remove-step-$id'),
+                  tooltip: step.isIf ? 'Remove this If' : 'Remove this Later',
+                  icon: Icon(Icons.close, size: 20, color: ink),
+                  onPressed: () => _change(() {
+                    line.steps.remove(step);
+                    step.dispose();
+                  }),
+                ),
+              ],
+            ),
           ),
-          if (line.checked && step.isIf && tidy(step.onlyIf.text).isEmpty)
-            Text(
-              'Say when an If applies, e.g. pain.',
-              style: PasTypography.caption.copyWith(color: colors.error),
-            ),
-          if (step.isIf && step.remedies.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6, right: 6),
-              child: Text(
-                'then take',
-                style: PasTypography.caption.copyWith(
-                  color: colors.conclusionText,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
           Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: _stepBody(id, step, products, joins: true),
-          ),
-          if (line.checked &&
-              step.isIf &&
-              step.remedies.isEmpty &&
-              tidy(step.onlyIf.text).isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'Add a remedy to take if ${tidy(step.onlyIf.text)}.',
-                style: PasTypography.caption.copyWith(color: colors.error),
-              ),
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.comfortable,
+              0,
+              PasSpacing.standard,
+              PasSpacing.tight,
             ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (line.checked && step.isIf && tidy(step.onlyIf.text).isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Say when an If applies, e.g. pain.',
+                      style: PasTypography.caption.copyWith(
+                        color: colors.error,
+                      ),
+                    ),
+                  ),
+                if (step.isIf && step.remedies.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'then take',
+                      style: PasTypography.caption.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                _stepBody(id, step, products, joins: true),
+                if (line.checked &&
+                    step.isIf &&
+                    step.remedies.isEmpty &&
+                    tidy(step.onlyIf.text).isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Add a remedy to take if ${tidy(step.onlyIf.text)}.',
+                      style: PasTypography.caption.copyWith(
+                        color: colors.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -505,19 +579,23 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (r, remedy) in step.remedies.indexed) ...[
-          if (r > 0) Divider(height: 1, indent: 64, color: colors.divider),
+          // How they are taken, in words, as on the protocol's page.
+          if (r > 0) JoinRule(step.taken),
           if (remedy.isGroup)
-            _GroupRows(
+            GroupBox(
               key: ValueKey('group-$id-$r'),
               taken: remedy.groupTaken,
+              count: remedy.parts.length,
               children: [
-                for (final (p, part) in remedy.parts.indexed)
+                for (final (p, part) in remedy.parts.indexed) ...[
+                  if (p > 0) JoinRule(remedy.groupTaken, inGroup: true),
                   RemedyRow(
                     key: ValueKey('remedy-$id-$r-$p'),
                     check: checkRemedy(part, products),
                     frequency: several && p == 0 ? remedy.frequency : null,
                     onTap: () => _editRemedy(step, r),
                   ),
+                ],
               ],
             )
           else
@@ -567,7 +645,11 @@ class _LineEditorState extends ConsumerState<LineEditor> {
                     groupValue: step.taken == Taken.unstated
                         ? null
                         : step.taken,
-                    // A group's own join is not the step's.
+                    // A group's own join is not the step's: shown, greyed.
+                    disabledChildren: {
+                      for (final r in step.remedies)
+                        if (r.isGroup) r.groupTaken,
+                    },
                     children: {
                       for (final (taken, label, key) in const [
                         (Taken.together, 'And', 'join-together'),
@@ -575,22 +657,34 @@ class _LineEditorState extends ConsumerState<LineEditor> {
                         (Taken.mixed, 'Mixed', 'join-mixed'),
                         (Taken.either, 'Or', 'join-either'),
                       ])
-                        if (step.build().takenChoices.contains(taken))
-                          taken: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              label,
-                              key: ValueKey(key),
-                              maxLines: 1,
-                              softWrap: false,
-                            ),
+                        taken: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            key: ValueKey(key),
+                            maxLines: 1,
+                            softWrap: false,
                           ),
+                        ),
                     },
                     onValueChanged: (taken) {
                       if (taken != null) _change(() => step.taken = taken);
                     },
                   ),
                 ),
+                if (_groupJoins(step) case final used? when used.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: PasSpacing.tight),
+                    child: Text(
+                      step.remedies.where((r) => r.isGroup).length == 1
+                          ? 'Used by the group: $used.'
+                          : 'Used by the groups: $used.',
+                      key: ValueKey('taken-used-$id'),
+                      style: PasTypography.caption.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -671,7 +765,7 @@ class _GroupSheetState extends State<_GroupSheet> {
               ),
             if (tooMany)
               Text(
-                'Leave one outside the group. For all of them, use Taken.',
+                'Leave at least one remedy out of the group.',
                 key: const ValueKey('group-too-many'),
                 style: PasTypography.bodySmall.copyWith(
                   color: colors.conclusionText,
@@ -717,75 +811,6 @@ class _GroupSheetState extends State<_GroupSheet> {
               child: const Text('Group'),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A group's remedies in the editor: set in with a rail, its join (MIXED,
-/// AND, OR, ALTERNATE) between them, as on the protocol's page.
-class _GroupRows extends StatelessWidget {
-  const _GroupRows({required this.taken, required this.children, super.key});
-
-  final Taken taken;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      padding: const EdgeInsets.only(left: PasSpacing.compact),
-      decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(
-            color: context.aurum.protocols.withValues(alpha: 0.5),
-            width: 3,
-          ),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, child) in children.indexed) ...[
-            if (i > 0)
-              Text(
-                takenWord(taken).toUpperCase(),
-                style: PasTypography.caption.copyWith(
-                  color: colors.conclusionText,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            child,
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// "If" or "Later": what a box in a line is.
-class BoxTag extends StatelessWidget {
-  const BoxTag(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(
-        color: colors.systemTint,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: PasTypography.caption.copyWith(
-          color: colors.evidenceText,
-          fontWeight: FontWeight.w700,
         ),
       ),
     );

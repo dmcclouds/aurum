@@ -1,4 +1,5 @@
 import 'package:aurum/domain/protocol.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -132,8 +133,13 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('group-taken-mixed')));
     await tapAndSettle(tester, go);
     expect(find.byKey(const ValueKey('group-0-0-1')), findsOneWidget);
-    // The step can no longer be taken Mixed, as its group is.
-    expect(find.byKey(const ValueKey('join-mixed')), findsNothing);
+    // The step can no longer be taken Mixed, as its group is: the choice
+    // stays in view, greyed, with why.
+    final taken = tester.widget<CupertinoSlidingSegmentedControl<Taken>>(
+      find.byType(CupertinoSlidingSegmentedControl<Taken>),
+    );
+    expect(taken.disabledChildren, {Taken.mixed});
+    expect(find.text('Used by the group: Mixed.'), findsOneWidget);
     expect(find.byKey(const ValueKey('join-together')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
@@ -228,16 +234,24 @@ void main() {
     expect(find.byKey(const ValueKey('protocol-w')), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-o')), findsOneWidget);
 
-    // The source sits small above the title; at the bottom, Source with
-    // its Reference, a web address as a link.
+    // Under the title, once: the source, and its Reference, a web
+    // address as a link.
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-o')));
-    expect(find.text('Protocol · Dr Lee'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('protocol-title'))).data,
       'Flu',
     );
-    await reveal(tester, find.byKey(const ValueKey('source-view')));
-    expect(find.byKey(const ValueKey('source-text')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('source-text'))).data,
+      'Dr Lee',
+    );
+    expect(find.text('Dr Lee'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('source-view'))).dy,
+      greaterThan(
+        tester.getTopLeft(find.byKey(const ValueKey('protocol-title'))).dy,
+      ),
+    );
     expect(find.byKey(const ValueKey('reference-link')), findsOneWidget);
     expect(find.text('https://example.com/flu'), findsOneWidget);
     await app.close(tester);

@@ -216,7 +216,7 @@ class AurumColors extends ThemeExtension<AurumColors> {
   final Color toBuy;
 
   /// Another potency of a remedy is held, not the one asked for: amber,
-  /// always with ⇄ and the potency held in words.
+  /// always with ≈ and the potency held in words.
   final Color other;
   final Color otherTint;
 

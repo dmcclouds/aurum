@@ -81,7 +81,7 @@ void main() {
       '+ Or…',
       '+ If…',
       '+ Later…',
-      '+ Notes',
+      '+ Line note',
       'Try it',
       'Unlink',
     ]) {

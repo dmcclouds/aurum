@@ -9,11 +9,15 @@ import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import 'protocol_widgets.dart';
 
-/// A line's steps on the protocol page, each a card of its own: Remedies
-/// with a plum header, each If amber, each Later slate. A remedy is a full
+/// A line's steps on the protocol page, each a card: the line's own
+/// remedies first, with no heading, then each If and each Later under a
+/// band of its colour (amber, blue) with a matching edge, so each is told
+/// apart at a glance. How often, when one is for all, is bold at the right
+/// of the band, or at the top right of the first card. A remedy is a full
 /// row: its potency, its name, where it is or that it is missing, and a
-/// mark. How often goes in the header when it is one for all, under each
-/// remedy when each has its own.
+/// mark; its own How often under it when each has its own. Between
+/// remedies, how they are taken, in bold capitals; a group is a box of its
+/// own, saying how it is taken.
 class StepCards extends StatelessWidget {
   const StepCards({
     required this.line,
@@ -31,62 +35,146 @@ class StepCards extends StatelessWidget {
   final bool Function(StepRemedy) onToBuy;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (s, step) in line.steps.indexed)
-          Padding(
-            padding: EdgeInsets.only(top: s == 0 ? 0 : PasSpacing.standard),
-            child: _StepCard(
-              key: ValueKey('step-card-$s'),
-              step: step,
-              kind: step.onlyIf != null
-                  ? _Kind.ifThen
-                  : s == 0
-                  ? _Kind.main
-                  : _Kind.later,
-              checkOf: checkOf,
-              onTapRemedy: onTapRemedy,
-              onToBuy: onToBuy,
-            ),
-          ),
-        if (line.note case final note?)
-          Container(
-            key: const ValueKey('line-instructions'),
-            margin: const EdgeInsets.only(top: PasSpacing.standard),
-            padding: const EdgeInsets.all(PasSpacing.standard),
-            decoration: BoxDecoration(
-              color: colors.systemTint,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.sticky_note_2_outlined,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      // The line's note first, as it says how the line is used: when to
+      // move on.
+      if (line.note case final note?)
+        Padding(
+          key: const ValueKey('line-instructions'),
+          padding: const EdgeInsets.only(bottom: PasSpacing.standard),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(
+                  Icons.arrow_forward,
                   size: 18,
-                  color: colors.primaryAction,
+                  color: context.pasColors.primaryAction,
                 ),
-                const SizedBox(width: PasSpacing.compact),
-                Expanded(
-                  child: Text(
-                    note,
-                    style: PasTypography.bodyStandard.copyWith(
-                      color: colors.evidenceText,
-                    ),
+              ),
+              const SizedBox(width: PasSpacing.compact),
+              Expanded(
+                child: Text(
+                  note,
+                  style: PasTypography.bodyStandard.copyWith(
+                    color: context.pasColors.evidenceText,
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      for (final (s, step) in line.steps.indexed)
+        Padding(
+          padding: EdgeInsets.only(top: s == 0 ? 0 : PasSpacing.standard),
+          child: _StepCard(
+            key: ValueKey('step-card-$s'),
+            step: step,
+            kind: StepKind.of(step, s),
+            checkOf: checkOf,
+            onTapRemedy: onTapRemedy,
+            onToBuy: onToBuy,
+          ),
+        ),
+    ],
+  );
+}
+
+/// What a step is: the line's own remedies, an If or a Later.
+enum StepKind {
+  take,
+  ifThen,
+  later;
+
+  static StepKind of(ProtocolStep step, int index) => step.onlyIf != null
+      ? StepKind.ifThen
+      : index == 0 && step.after == null
+      ? StepKind.take
+      : StepKind.later;
+
+  /// Its ink and band: plum for the remedies, amber for If, blue for Later.
+  (Color ink, Color tint) colors(BuildContext context) {
+    final aurum = context.aurum;
+    return switch (this) {
+      StepKind.take => (aurum.protocols, aurum.protocolsTint),
+      StepKind.ifThen => (aurum.other, aurum.otherTint),
+      StepKind.later => (aurum.half, aurum.halfTint),
+    };
+  }
+
+  IconData get icon => switch (this) {
+    StepKind.take => Icons.medication_outlined,
+    StepKind.ifThen => Icons.subdirectory_arrow_right,
+    StepKind.later => Icons.arrow_forward,
+  };
+}
+
+/// A card with an edge of [rail]'s colour down its left, when given.
+class RailCard extends StatelessWidget {
+  const RailCard({required this.child, this.rail, super.key});
+
+  final Widget child;
+  final Color? rail;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: context.pasColors.primarySurface,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: rail == null
+        ? child
+        : IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(width: 4, color: rail),
+                Expanded(child: child),
               ],
             ),
           ),
-      ],
-    );
-  }
+  );
 }
 
-enum _Kind { main, ifThen, later }
+/// How often for all of a step: a clock and the user's words, bold, in
+/// the step's colour.
+class StepFrequency extends StatelessWidget {
+  const StepFrequency(this.text, {required this.ink, super.key});
+
+  final String text;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'How often: $text',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Icon(Icons.schedule, size: 16, color: ink),
+        ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            text,
+            textAlign: TextAlign.end,
+            style: PasTypography.bodyStandard.copyWith(
+              color: ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 class _StepCard extends StatelessWidget {
   const _StepCard({
@@ -99,146 +187,214 @@ class _StepCard extends StatelessWidget {
   });
 
   final ProtocolStep step;
-  final _Kind kind;
+  final StepKind kind;
   final RemedyCheck Function(StepRemedy) checkOf;
   final void Function(RemedyCheck) onTapRemedy;
   final bool Function(StepRemedy) onToBuy;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    final aurum = context.aurum;
-    final (Color tint, Color ink, Color? rail, String title) = switch (kind) {
-      _Kind.main => (aurum.protocolsTint, aurum.protocols, null, 'Remedies'),
-      _Kind.ifThen => (
-        aurum.otherTint,
-        aurum.other,
-        aurum.other,
-        step.onlyIf!.isEmpty ? 'If' : 'If ${step.onlyIf}',
-      ),
-      _Kind.later => (
-        aurum.halfTint,
-        aurum.half,
-        aurum.half,
-        step.after == null ? 'Later' : 'Later · ${step.after}',
-      ),
-    };
+    final (ink, tint) = kind.colors(context);
     final each = step.hasOwnFrequencies && step.remedies.length > 1;
-    final forAll = each ? '' : (step.frequency ?? '');
-    final header = Container(
-      color: tint,
-      padding: const EdgeInsets.symmetric(
-        horizontal: PasSpacing.standard,
-        vertical: 10,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (kind != _Kind.main) ...[
-            Icon(
-              kind == _Kind.ifThen
-                  ? Icons.subdirectory_arrow_right
-                  : Icons.arrow_forward,
-              size: 18,
-              color: ink,
+    final forAll = each ? null : step.frequency;
+    final frequency = forAll == null
+        ? null
+        : StepFrequency(
+            forAll,
+            ink: ink,
+            key: const ValueKey('step-frequency'),
+          );
+    final Widget header;
+    if (kind == StepKind.take) {
+      // No heading: the line's remedies simply come first. Read out as
+      // "Remedies"; How often at the top right.
+      header = Semantics(
+        key: const ValueKey('step-title'),
+        header: true,
+        label: 'Remedies',
+        child: frequency == null
+            ? const SizedBox(height: 4)
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.standard,
+                  10,
+                  PasSpacing.standard,
+                  0,
+                ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: frequency,
+                ),
+              ),
+      );
+    } else {
+      final when = kind == StepKind.ifThen
+          ? (step.onlyIf!.isEmpty ? null : step.onlyIf)
+          : step.after;
+      final shown = kind == StepKind.ifThen
+          ? ['If', ?when].join(' ')
+          : ['Later', ?when].join(' · ');
+      header = Container(
+        color: tint,
+        padding: const EdgeInsets.symmetric(
+          horizontal: PasSpacing.standard,
+          vertical: 10,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(kind.icon, size: 18, color: ink),
             ),
             const SizedBox(width: 6),
-          ],
-          Expanded(
-            flex: 3,
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
+            Expanded(
+              flex: 3,
+              child: Semantics(
                 key: const ValueKey('step-title'),
-                style: PasTypography.bodyLarge.copyWith(
-                  color: ink,
-                  fontWeight: FontWeight.w700,
+                header: true,
+                // "Later, after 3 days", read out without the dot.
+                label: kind == StepKind.ifThen
+                    ? shown
+                    : ['Later', ?when].join(', '),
+                excludeSemantics: true,
+                child: Text(
+                  shown,
+                  style: PasTypography.bodyLarge.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
-          ),
-          if (forAll.isNotEmpty) ...[
-            const SizedBox(width: PasSpacing.compact),
-            Flexible(
-              flex: 2,
-              child: Row(
-                key: const ValueKey('step-frequency'),
-                mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Icon(Icons.schedule, size: 15, color: ink),
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      forAll,
-                      textAlign: TextAlign.end,
-                      style: PasTypography.bodySmall.copyWith(
-                        color: ink,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+            if (frequency != null) ...[
+              const SizedBox(width: PasSpacing.compact),
+              Flexible(
+                flex: 2,
+                child: Align(
+                  alignment: AlignmentDirectional.topEnd,
+                  child: frequency,
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
+      );
+    }
+    Widget line(StepRemedy r, int i) => StepRemedyLine(
+      key: ValueKey('remedy-line-${r.key}'),
+      check: checkOf(r),
+      frequency: each ? step.frequencyOf(r) : null,
+      frequencyKey: ValueKey('frequency-of-$i'),
+      onToBuy: onToBuy(r),
+      onTap: () => onTapRemedy(checkOf(r)),
+    );
+    return RailCard(
+      rail: kind == StepKind.take ? null : ink,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            for (final (i, remedy) in step.remedies.indexed) ...[
+              if (i > 0) JoinRule(step.taken),
+              if (remedy.isGroup)
+                GroupBox(
+                  key: ValueKey('group-$i'),
+                  taken: remedy.groupTaken,
+                  count: remedy.parts.length,
+                  children: [
+                    for (final (p, part) in remedy.parts.indexed) ...[
+                      if (p > 0) JoinRule(remedy.groupTaken, inGroup: true),
+                      // The group's How often, under its first.
+                      StepRemedyLine(
+                        key: ValueKey('remedy-line-${part.key}'),
+                        check: checkOf(part),
+                        frequency: each && p == 0
+                            ? step.frequencyOf(remedy)
+                            : null,
+                        frequencyKey: ValueKey('frequency-of-$i'),
+                        onToBuy: onToBuy(part),
+                        onTap: () => onTapRemedy(checkOf(part)),
+                      ),
+                    ],
+                  ],
+                )
+              else
+                line(remedy, i),
+            ],
+          ],
+        ),
       ),
     );
+  }
+}
+
+/// A group of remedies inside a step: a box of its own, with a plum edge,
+/// headed by how they are taken (MIXED TOGETHER, BOTH, EITHER ONE,
+/// ALTERNATING), so the step's own join reads as joining the whole group.
+class GroupBox extends StatelessWidget {
+  const GroupBox({
+    required this.taken,
+    required this.count,
+    required this.children,
+    super.key,
+  });
+
+  final Taken taken;
+  final int count;
+  final List<Widget> children;
+
+  /// "Mixed together", "Both", "All of these", "Either one", "Any one",
+  /// "Alternating".
+  static String label(Taken taken, int count) => switch (taken) {
+    Taken.mixed => 'Mixed together',
+    Taken.together || Taken.unstated => count == 2 ? 'Both' : 'All of these',
+    Taken.either => count == 2 ? 'Either one' : 'Any one',
+    Taken.alternately => 'Alternating',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final aurum = context.aurum;
     return Container(
+      margin: const EdgeInsets.fromLTRB(10, 4, 10, 6),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: colors.primarySurface,
-        borderRadius: BorderRadius.circular(16),
+        color: aurum.protocolsTint.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: aurum.protocols.withValues(alpha: 0.35),
+          width: 1.5,
+        ),
       ),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (rail != null) Container(width: 5, color: rail),
+            Container(width: 4, color: aurum.protocols),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  header,
-                  for (final (i, remedy) in step.remedies.indexed) ...[
-                    if (i > 0) _Join(step.taken),
-                    if (remedy.isGroup)
-                      _Group(
-                        key: ValueKey('group-$i'),
-                        rail: ink,
-                        children: [
-                          for (final (p, part) in remedy.parts.indexed) ...[
-                            if (p > 0) _Join(remedy.groupTaken),
-                            StepRemedyLine(
-                              key: ValueKey('remedy-line-${part.key}'),
-                              check: checkOf(part),
-                              // The group's How often, under its first.
-                              frequency: each && p == 0
-                                  ? step.frequencyOf(remedy)
-                                  : null,
-                              frequencyKey: ValueKey('frequency-of-$i'),
-                              onToBuy: onToBuy(part),
-                              onTap: () => onTapRemedy(checkOf(part)),
-                            ),
-                          ],
-                        ],
-                      )
-                    else
-                      StepRemedyLine(
-                        key: ValueKey('remedy-line-${remedy.key}'),
-                        check: checkOf(remedy),
-                        frequency: each ? step.frequencyOf(remedy) : null,
-                        frequencyKey: ValueKey('frequency-of-$i'),
-                        onToBuy: onToBuy(remedy),
-                        onTap: () => onTapRemedy(checkOf(remedy)),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        label(taken, count).toUpperCase(),
+                        key: const ValueKey('group-label'),
+                        style: PasTypography.caption.copyWith(
+                          color: aurum.protocols,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
                       ),
+                    ),
+                    ...children,
                   ],
-                ],
+                ),
               ),
             ),
           ],
@@ -248,42 +404,28 @@ class _StepCard extends StatelessWidget {
   }
 }
 
-/// A group of remedies inside a step: set in, with a rail and its own
-/// MIXED, AND, OR or ALTERNATE between them, so the step's own join reads
-/// as joining the whole group.
-class _Group extends StatelessWidget {
-  const _Group({required this.rail, required this.children, super.key});
-
-  final Color rail;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(PasSpacing.standard, 4, 0, 4),
-    child: Container(
-      decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(color: rail.withValues(alpha: 0.5), width: 3),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
-    ),
-  );
-}
-
-/// Between two remedies: a rule with "AND", "ALTERNATE", "MIXED" or "OR".
-class _Join extends StatelessWidget {
-  const _Join(this.taken);
+/// Between two remedies, how they are taken, in bold capitals on a rule:
+/// AND, ALTERNATE WITH, MIXED WITH, OR. In a group, which says how
+/// already, mixed is a plain "+", and the words are in the group's plum.
+class JoinRule extends StatelessWidget {
+  const JoinRule(this.taken, {this.inGroup = false, super.key});
 
   final Taken taken;
+  final bool inGroup;
+
+  /// The words between two remedies of a step.
+  static String words(Taken taken, {bool inGroup = false}) => switch (taken) {
+    Taken.together || Taken.unstated => 'AND',
+    Taken.mixed => inGroup ? '+' : 'MIXED WITH',
+    Taken.alternately => 'ALTERNATE WITH',
+    Taken.either => 'OR',
+  };
 
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final word = takenWord(taken);
+    final ink = inGroup ? context.aurum.protocols : colors.conclusionText;
     Widget rule() => Expanded(child: Divider(height: 1, color: colors.divider));
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PasSpacing.standard),
@@ -291,15 +433,15 @@ class _Join extends StatelessWidget {
         children: [
           rule(),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
             child: Text(
-              word.toUpperCase(),
+              words(taken, inGroup: inGroup),
               key: ValueKey('join-$word'),
               semanticsLabel: word,
               style: PasTypography.caption.copyWith(
-                color: colors.conclusionText,
+                color: ink,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
+                letterSpacing: 0.8,
               ),
             ),
           ),
@@ -463,7 +605,7 @@ class StepRemedyLine extends ConsumerWidget {
   }
 }
 
-/// The mark at the end of a remedy's row: ✓ have it, ⇄ another potency,
+/// The mark at the end of a remedy's row: ✓ have it, ≈ another potency,
 /// + missing (dashed), ? to choose. A symbol as well as colour.
 class HoldingMark extends StatelessWidget {
   const HoldingMark({required this.holding, required this.ink, super.key});
@@ -475,11 +617,10 @@ class HoldingMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final aurum = context.aurum;
     final colors = context.pasColors;
-    final (IconData icon, Color? fill) = switch (holding) {
-      Holding.onHand => (Icons.check, aurum.heldTint),
-      Holding.otherPotency => (Icons.swap_horiz, aurum.otherTint),
-      Holding.notOnHand => (Icons.add, null),
-      Holding.unclear => (Icons.help_outline, null),
+    final fill = switch (holding) {
+      Holding.onHand => aurum.heldTint,
+      Holding.otherPotency => aurum.otherTint,
+      Holding.notOnHand || Holding.unclear => null,
     };
     return Container(
       width: 28,
@@ -491,7 +632,7 @@ class HoldingMark extends StatelessWidget {
             ? Border.all(color: colors.conclusionText, width: 1.5)
             : null,
       ),
-      child: Icon(icon, size: 16, color: ink),
+      child: Center(child: HoldingSymbol(holding, size: 16, color: ink)),
     );
   }
 }

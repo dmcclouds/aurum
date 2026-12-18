@@ -161,10 +161,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-c')));
     expect(find.byKey(const ValueKey('line-tab-0')), findsNothing);
     expect(find.byKey(const ValueKey('line-menu-button')), findsOneWidget);
-    expect(
-      find.text('1 of 5 · Tried in order: the next if no change.'),
-      findsOneWidget,
-    );
+    expect(find.text('1 of 5'), findsOneWidget);
     expect(remedyChip('Belladonna 30C', 'not on hand'), findsOneWidget);
 
     // › steps to the next line; ‹ back.
@@ -248,7 +245,6 @@ void main() {
     // Two lines: one at a time, 1st line first; the other a tap away.
     expect(find.byKey(const ValueKey('line-tab-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('line-tab-1')), findsOneWidget);
-    expect(find.text('Tried in order: the next if no change.'), findsOneWidget);
     expect(remedyChip('Arnica montana 200C', 'not on hand'), findsOneWidget);
     expect(remedyChip('Ruta graveolens 6C', 'not on hand'), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('line-tab-1')));
@@ -298,7 +294,7 @@ void main() {
       'Bryonia alba 30C',
       'Rhus toxicodendron 30C',
     ]);
-    expect(find.text('ALTERNATE'), findsOneWidget);
+    expect(find.text('ALTERNATE WITH'), findsOneWidget);
     expect(find.byKey(const ValueKey('join-alternate')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
@@ -482,7 +478,7 @@ void main() {
     // Remedies: one How often for all, in its header.
     expect(stepTitle('Remedies'), findsOneWidget);
     expect(inCard(0, find.text('Every 2 hours')), findsOneWidget);
-    expect(inCard(0, find.text('ALTERNATE')), findsOneWidget);
+    expect(inCard(0, find.text('ALTERNATE WITH')), findsOneWidget);
     // Where it is; another potency says which, and where.
     expect(
       find.descendant(
@@ -516,7 +512,7 @@ void main() {
     );
     // Later, with when, and the line's note last.
     await reveal(tester, find.byKey(const ValueKey('line-instructions')));
-    expect(stepTitle('Later · After 3 days'), findsOneWidget);
+    expect(stepTitle('Later, After 3 days'), findsOneWidget);
     expect(inCard(2, find.text('1D')), findsOneWidget);
     expect(find.text('Stop once the fever breaks.'), findsOneWidget);
     // No count of what is on hand: the rows say it.
@@ -695,7 +691,7 @@ void main() {
     expect(line.steps.last.frequency, '3 times daily');
     // The protocol page shows them as written: If pain, Later, notes.
     expect(stepTitle('If pain'), findsOneWidget);
-    expect(stepTitle('Later · After 3 days'), findsOneWidget);
+    expect(stepTitle('Later, After 3 days'), findsOneWidget);
     expect(find.text('Steam helps.'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);

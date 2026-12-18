@@ -245,7 +245,7 @@ void main() {
     expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
     expect(find.text('Croupy cough'), findsOneWidget);
     // The same cards as a protocol's page.
-    expect(find.text('ALTERNATE'), findsOneWidget);
+    expect(find.text('ALTERNATE WITH'), findsOneWidget);
     expect(find.byKey(const ValueKey('join-alternate')), findsOneWidget);
     expect(stepTitle('Remedies'), findsWidgets);
     expect(stepTitle('If pain'), findsOneWidget);

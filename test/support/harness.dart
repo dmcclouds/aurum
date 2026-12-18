@@ -291,8 +291,12 @@ Finder remedyOnPage(String label) => find.byWidgetPredicate(
   description: 'remedy row "$label"',
 );
 
-/// A step's card header on the protocol page: "Remedies", "If pain".
+/// A step's card header on the protocol page, as it is read out: "Take",
+/// "If pain", "Later, after 3 days".
 Finder stepTitle(String text) => find.byWidgetPredicate(
-  (w) => w is Text && w.key == const ValueKey('step-title') && w.data == text,
+  (w) =>
+      w is Semantics &&
+      w.key == const ValueKey('step-title') &&
+      w.properties.label == text,
   description: 'step title "$text"',
 );

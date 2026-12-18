@@ -35,38 +35,36 @@ String? whereShort(LocationTree tree, List<Product> products) {
       : '${places.first} +${places.length - 1}';
 }
 
-/// How a remedy's holding looks: its symbol, fill, outline and ink, and
-/// the words for it. Never colour alone: ✓ on hand (green), ⇄ another
-/// potency (amber, with the one held in words), + not on hand, ? a name to
-/// confirm.
-({IconData icon, Color fill, Color border, Color ink, String state})
-holdingLook(BuildContext context, Holding holding) {
+/// How a remedy's holding looks: its fill, outline and ink, and the words
+/// for it; [HoldingSymbol] draws its symbol. Never colour alone: ✓ on hand
+/// (green), ≈ another potency (amber, with the one held in words), + not on
+/// hand, ? a name to confirm.
+({Color fill, Color border, Color ink, String state}) holdingLook(
+  BuildContext context,
+  Holding holding,
+) {
   final colors = context.pasColors;
   final aurum = context.aurum;
   return switch (holding) {
     Holding.onHand => (
-      icon: Icons.check,
       fill: aurum.heldTint,
       border: aurum.held,
       ink: aurum.held,
       state: 'on hand',
     ),
     Holding.otherPotency => (
-      icon: Icons.swap_horiz,
       fill: aurum.otherTint,
       border: aurum.other,
       ink: aurum.other,
       state: 'other potency',
     ),
     Holding.notOnHand => (
-      icon: Icons.add,
       fill: colors.elevatedSurface,
       border: colors.divider,
       ink: colors.conclusionText,
       state: 'not on hand',
     ),
     Holding.unclear => (
-      icon: Icons.help_outline,
       fill: colors.elevatedSurface,
       border: colors.conclusionText,
       ink: colors.conclusionText,
@@ -99,12 +97,7 @@ class RemedyChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
     final look = holdingLook(context, check.holding);
-    final (icon, fill, border, state) = (
-      look.icon,
-      look.fill,
-      look.border,
-      look.state,
-    );
+    final (fill, border, state) = (look.fill, look.border, look.state);
     final under = holdingUnder(ref, check);
     return Semantics(
       container: true,
@@ -124,7 +117,7 @@ class RemedyChip extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 16, color: look.ink),
+                  HoldingSymbol(check.holding, size: 16, color: look.ink),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Column(
@@ -241,7 +234,11 @@ class RemedyRow extends ConsumerWidget {
                       ),
                       Row(
                         children: [
-                          Icon(look.icon, size: 14, color: look.ink),
+                          HoldingSymbol(
+                            check.holding,
+                            size: 14,
+                            color: look.ink,
+                          ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
@@ -852,4 +849,43 @@ class _AllTag extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A remedy's holding as a symbol: ✓ on hand, ≈ another potency (not ⇄,
+/// which means alternate), + not on hand, ? to choose.
+class HoldingSymbol extends StatelessWidget {
+  const HoldingSymbol(
+    this.holding, {
+    required this.size,
+    required this.color,
+    super.key,
+  });
+
+  final Holding holding;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => switch (holding) {
+    Holding.otherPotency => SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Text(
+          '≈',
+          key: const ValueKey('mark-other-potency'),
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(
+            fontSize: size * 1.15,
+            height: 1,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      ),
+    ),
+    Holding.onHand => Icon(Icons.check, size: size, color: color),
+    Holding.notOnHand => Icon(Icons.add, size: size, color: color),
+    Holding.unclear => Icon(Icons.help_outline, size: size, color: color),
+  };
 }
