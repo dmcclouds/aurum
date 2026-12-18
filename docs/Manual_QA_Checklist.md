@@ -105,7 +105,16 @@ before each release.
       `cloudkit.type` String, `cloudkit.thumbnailImageData` Bytes): Production never creates it, so add
       it in Development and deploy.
 - [ ] An edit on device A shows on B after B is opened. Deletes sync too.
-- [ ] Editing the same product on both while offline keeps the later edit on both devices.
+- [ ] Editing the same field of the same product on both while offline keeps the later edit on
+      both devices.
+- [ ] Offline on both, take one of the same product on each (− in Kitchen), then go online: both
+      show two fewer, not one. A note added on one and a count changed on the other both stay.
+- [ ] A location renamed on one and its type changed on the other, offline: the later edit wins
+      whole (only products merge field by field).
+- [ ] Install this build over the previous one with data in it: everything is there, and the
+      first sync uploads nothing that was not changed (the database moved to version 2).
+- [ ] Make a case smaller on one device while the other puts a product in a slot past the new
+      end: after syncing, it shows under Not in a slot on the case's page.
 - [ ] Signed out of iCloud: Settings says so, and the app keeps working locally.
 - [ ] Switching Apple ID re-uploads local data to the new account and leaves nothing behind.
 

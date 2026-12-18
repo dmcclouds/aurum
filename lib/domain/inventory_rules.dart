@@ -161,6 +161,15 @@ Map<int, List<Product>> slotOccupancy(
   return out;
 }
 
+/// Whether [stock] in [caseLocation] has no slot the case shows: none at
+/// all (from an older version, or a place deleted around it), or one past
+/// its last (when the case was made smaller on one device while another
+/// put something in a high slot). Listed as Not in a slot, so it is never
+/// hidden.
+bool outsideSlots(Location caseLocation, Stock stock) =>
+    stock.locationId == caseLocation.id &&
+    (stock.slot == null || stock.slot! > (caseLocation.slotCount ?? 0));
+
 /// The empty slots of [caseLocation], lowest first.
 List<int> freeSlots(Location caseLocation, Iterable<Product> products) {
   final taken = slotOccupancy(caseLocation, products).keys.toSet();

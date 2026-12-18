@@ -1,6 +1,7 @@
 import 'package:aurum/app/providers.dart';
 import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/features/common/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -254,6 +255,63 @@ void main() {
     await goBack(tester);
     await tapAndSettle(tester, find.text('Container 1'));
     expect(find.byKey(const ValueKey('slot-row-3')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a case made smaller on one device while another put something '
+      'in a slot past its new end: it shows under Not in a slot, in Grid '
+      'and List, and is not counted as taking a slot', (tester) async {
+    final app = TestApp.create();
+    final t = DateTime.utc(2026);
+    await app.repo.saveLocation(
+      Location(
+        id: 'c',
+        name: 'Case A',
+        slotCount: 24,
+        createdAt: t,
+        updatedAt: t,
+      ),
+    );
+    await app.repo.saveProducts([
+      testProduct('a', 'Aconitum napellus', locationId: 'c', slot: 1),
+      testProduct('s', 'Sepia', potency: '30C', locationId: 'c', slot: 28),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    expect(find.text('23 of 24 slots free'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Case A'));
+
+    expect(headerStat('23', 'slots free'), findsOneWidget);
+    // Below the grid.
+    final page = find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Not in a slot'),
+      300,
+      scrollable: page,
+    );
+    expect(find.widgetWithText(SectionLabel, 'Not in a slot'), findsOneWidget);
+    expect(productRow('Sepia 30C'), findsOneWidget);
+    // Aconitum is in its slot, not listed again.
+    expect(productRow('Aconitum napellus'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('case-as-list')),
+      -300,
+      scrollable: page,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('case-as-list')));
+    await tester.scrollUntilVisible(
+      find.text('Not in a slot'),
+      300,
+      scrollable: page,
+    );
+    expect(find.widgetWithText(SectionLabel, 'Not in a slot'), findsOneWidget);
+    expect(productRow('Sepia 30C'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

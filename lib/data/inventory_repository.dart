@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 
 import '../domain/barcode_entry.dart';
 import '../domain/guide.dart';
 import '../domain/location.dart';
 import '../domain/product.dart';
+import '../domain/product_merge.dart';
 import '../domain/protocol.dart';
 import '../domain/to_buy_item.dart';
 import 'database.dart';
@@ -271,14 +273,28 @@ class InventoryRepository {
               RecordsCompanion(
                 changeTag: Value(changeTag),
                 dirty: unchanged ? const Value(false) : const Value.absent(),
+                // iCloud now has what was sent, even if the row has
+                // changed again since.
+                basePayload: sent.deleted
+                    ? const Value.absent()
+                    : Value(sent.payload),
               ),
             );
       });
 
-  /// Applies a record fetched from iCloud. The most recent edit wins: a
-  /// local edit newer than the incoming one is kept (and stays dirty, so it
-  /// is uploaded next), but always takes iCloud's change tag so that upload
-  /// is accepted.
+  /// Applies a record fetched from iCloud. With no edit waiting here, it
+  /// replaces the row. With one, the two meet:
+  ///
+  /// * a product that both sides changed since the version both had is
+  ///   merged field by field ([mergeProductPayloads]): each side keeps what
+  ///   it changed, counts are combined, and the newer edit wins a field
+  ///   both changed. The result stays marked for upload, unless it is
+  ///   just what iCloud has;
+  /// * otherwise the most recent edit wins whole: a newer local edit is
+  ///   kept (and stays marked, so it is uploaded next).
+  ///
+  /// Either way the row takes iCloud's change tag, so the next upload is
+  /// accepted, and remembers [payload] as what iCloud has.
   Future<void> applyRemote({
     required RecordType type,
     required String id,
@@ -287,12 +303,40 @@ class InventoryRepository {
     required String? changeTag,
   }) => _db.transaction(() async {
     final local = await _row(type, id);
-    final localWins =
-        local != null && local.dirty && local.updatedAt.isAfter(updatedAt);
-    if (localWins) {
-      await (_db.update(_db.records)
-            ..where((r) => r.recordType.equals(type.name) & r.id.equals(id)))
-          .write(RecordsCompanion(changeTag: Value(changeTag)));
+    final pending = local != null && local.dirty;
+    final localIsNewer = pending && local.updatedAt.isAfter(updatedAt);
+    final base = local?.basePayload;
+    final merged =
+        pending && !local.deleted && type == RecordType.product && base != null
+        ? mergeProductPayloads(
+            base: base,
+            local: local.payload,
+            remote: payload,
+            localIsNewer: localIsNewer,
+          )
+        : null;
+    if (merged != null && !_sameJson(merged, payload)) {
+      await (_db.update(
+        _db.records,
+      )..where((r) => r.recordType.equals(type.name) & r.id.equals(id))).write(
+        RecordsCompanion(
+          payload: Value(merged),
+          updatedAt: Value(localIsNewer ? local.updatedAt : updatedAt),
+          changeTag: Value(changeTag),
+          basePayload: Value(payload),
+        ),
+      );
+      return;
+    }
+    if (merged == null && localIsNewer) {
+      await (_db.update(
+        _db.records,
+      )..where((r) => r.recordType.equals(type.name) & r.id.equals(id))).write(
+        RecordsCompanion(
+          changeTag: Value(changeTag),
+          basePayload: Value(payload),
+        ),
+      );
       return;
     }
     await _db
@@ -306,9 +350,22 @@ class InventoryRepository {
             deleted: const Value(false),
             dirty: const Value(false),
             changeTag: Value(changeTag),
+            basePayload: Value(payload),
           ),
         );
   });
+
+  static bool _sameJson(String a, String b) {
+    if (a == b) return true;
+    try {
+      return const DeepCollectionEquality().equals(
+        jsonDecode(a),
+        jsonDecode(b),
+      );
+    } on FormatException {
+      return false;
+    }
+  }
 
   /// Applies a deletion made on another device. A local edit not yet
   /// uploaded is dropped too: a deletion is deliberate and final.
@@ -322,7 +379,12 @@ class InventoryRepository {
     await _db
         .update(_db.records)
         .write(
-          const RecordsCompanion(changeTag: Value(null), dirty: Value(true)),
+          // What iCloud had is unknown now: a meeting edit wins whole.
+          const RecordsCompanion(
+            changeTag: Value(null),
+            dirty: Value(true),
+            basePayload: Value(null),
+          ),
         );
   }
 

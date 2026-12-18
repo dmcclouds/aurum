@@ -89,6 +89,17 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, RecordRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _basePayloadMeta = const VerificationMeta(
+    'basePayload',
+  );
+  @override
+  late final GeneratedColumn<String> basePayload = GeneratedColumn<String>(
+    'base_payload',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     recordType,
@@ -98,6 +109,7 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, RecordRow> {
     deleted,
     dirty,
     changeTag,
+    basePayload,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -158,6 +170,15 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, RecordRow> {
         changeTag.isAcceptableOrUnknown(data['change_tag']!, _changeTagMeta),
       );
     }
+    if (data.containsKey('base_payload')) {
+      context.handle(
+        _basePayloadMeta,
+        basePayload.isAcceptableOrUnknown(
+          data['base_payload']!,
+          _basePayloadMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -195,6 +216,10 @@ class $RecordsTable extends Records with TableInfo<$RecordsTable, RecordRow> {
         DriftSqlType.string,
         data['${effectivePrefix}change_tag'],
       ),
+      basePayload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_payload'],
+      ),
     );
   }
 
@@ -217,6 +242,12 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
   /// iCloud's opaque version marker for this record, sent back with the next
   /// save so iCloud can detect a conflicting edit.
   final String? changeTag;
+
+  /// The payload as iCloud last had it, to this device's knowledge: what
+  /// was last uploaded or fetched. When an edit here meets another made
+  /// elsewhere, each is compared with it to merge them (version 2). Null
+  /// until the record first syncs.
+  final String? basePayload;
   const RecordRow({
     required this.recordType,
     required this.id,
@@ -225,6 +256,7 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
     required this.deleted,
     required this.dirty,
     this.changeTag,
+    this.basePayload,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -237,6 +269,9 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
     map['dirty'] = Variable<bool>(dirty);
     if (!nullToAbsent || changeTag != null) {
       map['change_tag'] = Variable<String>(changeTag);
+    }
+    if (!nullToAbsent || basePayload != null) {
+      map['base_payload'] = Variable<String>(basePayload);
     }
     return map;
   }
@@ -252,6 +287,9 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
       changeTag: changeTag == null && nullToAbsent
           ? const Value.absent()
           : Value(changeTag),
+      basePayload: basePayload == null && nullToAbsent
+          ? const Value.absent()
+          : Value(basePayload),
     );
   }
 
@@ -268,6 +306,7 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       dirty: serializer.fromJson<bool>(json['dirty']),
       changeTag: serializer.fromJson<String?>(json['changeTag']),
+      basePayload: serializer.fromJson<String?>(json['basePayload']),
     );
   }
   @override
@@ -281,6 +320,7 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
       'deleted': serializer.toJson<bool>(deleted),
       'dirty': serializer.toJson<bool>(dirty),
       'changeTag': serializer.toJson<String?>(changeTag),
+      'basePayload': serializer.toJson<String?>(basePayload),
     };
   }
 
@@ -292,6 +332,7 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
     bool? deleted,
     bool? dirty,
     Value<String?> changeTag = const Value.absent(),
+    Value<String?> basePayload = const Value.absent(),
   }) => RecordRow(
     recordType: recordType ?? this.recordType,
     id: id ?? this.id,
@@ -300,6 +341,7 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
     deleted: deleted ?? this.deleted,
     dirty: dirty ?? this.dirty,
     changeTag: changeTag.present ? changeTag.value : this.changeTag,
+    basePayload: basePayload.present ? basePayload.value : this.basePayload,
   );
   RecordRow copyWithCompanion(RecordsCompanion data) {
     return RecordRow(
@@ -312,6 +354,9 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
       dirty: data.dirty.present ? data.dirty.value : this.dirty,
       changeTag: data.changeTag.present ? data.changeTag.value : this.changeTag,
+      basePayload: data.basePayload.present
+          ? data.basePayload.value
+          : this.basePayload,
     );
   }
 
@@ -324,7 +369,8 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deleted: $deleted, ')
           ..write('dirty: $dirty, ')
-          ..write('changeTag: $changeTag')
+          ..write('changeTag: $changeTag, ')
+          ..write('basePayload: $basePayload')
           ..write(')'))
         .toString();
   }
@@ -338,6 +384,7 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
     deleted,
     dirty,
     changeTag,
+    basePayload,
   );
   @override
   bool operator ==(Object other) =>
@@ -349,7 +396,8 @@ class RecordRow extends DataClass implements Insertable<RecordRow> {
           other.updatedAt == this.updatedAt &&
           other.deleted == this.deleted &&
           other.dirty == this.dirty &&
-          other.changeTag == this.changeTag);
+          other.changeTag == this.changeTag &&
+          other.basePayload == this.basePayload);
 }
 
 class RecordsCompanion extends UpdateCompanion<RecordRow> {
@@ -360,6 +408,7 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
   final Value<bool> deleted;
   final Value<bool> dirty;
   final Value<String?> changeTag;
+  final Value<String?> basePayload;
   final Value<int> rowid;
   const RecordsCompanion({
     this.recordType = const Value.absent(),
@@ -369,6 +418,7 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
     this.deleted = const Value.absent(),
     this.dirty = const Value.absent(),
     this.changeTag = const Value.absent(),
+    this.basePayload = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RecordsCompanion.insert({
@@ -379,6 +429,7 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
     this.deleted = const Value.absent(),
     this.dirty = const Value.absent(),
     this.changeTag = const Value.absent(),
+    this.basePayload = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : recordType = Value(recordType),
        id = Value(id),
@@ -392,6 +443,7 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
     Expression<bool>? deleted,
     Expression<bool>? dirty,
     Expression<String>? changeTag,
+    Expression<String>? basePayload,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -402,6 +454,7 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
       if (deleted != null) 'deleted': deleted,
       if (dirty != null) 'dirty': dirty,
       if (changeTag != null) 'change_tag': changeTag,
+      if (basePayload != null) 'base_payload': basePayload,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -414,6 +467,7 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
     Value<bool>? deleted,
     Value<bool>? dirty,
     Value<String?>? changeTag,
+    Value<String?>? basePayload,
     Value<int>? rowid,
   }) {
     return RecordsCompanion(
@@ -424,6 +478,7 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
       deleted: deleted ?? this.deleted,
       dirty: dirty ?? this.dirty,
       changeTag: changeTag ?? this.changeTag,
+      basePayload: basePayload ?? this.basePayload,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -452,6 +507,9 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
     if (changeTag.present) {
       map['change_tag'] = Variable<String>(changeTag.value);
     }
+    if (basePayload.present) {
+      map['base_payload'] = Variable<String>(basePayload.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -468,6 +526,7 @@ class RecordsCompanion extends UpdateCompanion<RecordRow> {
           ..write('deleted: $deleted, ')
           ..write('dirty: $dirty, ')
           ..write('changeTag: $changeTag, ')
+          ..write('basePayload: $basePayload, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -703,6 +762,7 @@ typedef $$RecordsTableCreateCompanionBuilder =
       Value<bool> deleted,
       Value<bool> dirty,
       Value<String?> changeTag,
+      Value<String?> basePayload,
       Value<int> rowid,
     });
 typedef $$RecordsTableUpdateCompanionBuilder =
@@ -714,6 +774,7 @@ typedef $$RecordsTableUpdateCompanionBuilder =
       Value<bool> deleted,
       Value<bool> dirty,
       Value<String?> changeTag,
+      Value<String?> basePayload,
       Value<int> rowid,
     });
 
@@ -758,6 +819,11 @@ class $$RecordsTableFilterComposer
 
   ColumnFilters<String> get changeTag => $composableBuilder(
     column: $table.changeTag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get basePayload => $composableBuilder(
+    column: $table.basePayload,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -805,6 +871,11 @@ class $$RecordsTableOrderingComposer
     column: $table.changeTag,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get basePayload => $composableBuilder(
+    column: $table.basePayload,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RecordsTableAnnotationComposer
@@ -838,6 +909,11 @@ class $$RecordsTableAnnotationComposer
 
   GeneratedColumn<String> get changeTag =>
       $composableBuilder(column: $table.changeTag, builder: (column) => column);
+
+  GeneratedColumn<String> get basePayload => $composableBuilder(
+    column: $table.basePayload,
+    builder: (column) => column,
+  );
 }
 
 class $$RecordsTableTableManager
@@ -878,6 +954,7 @@ class $$RecordsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<bool> dirty = const Value.absent(),
                 Value<String?> changeTag = const Value.absent(),
+                Value<String?> basePayload = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecordsCompanion(
                 recordType: recordType,
@@ -887,6 +964,7 @@ class $$RecordsTableTableManager
                 deleted: deleted,
                 dirty: dirty,
                 changeTag: changeTag,
+                basePayload: basePayload,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -898,6 +976,7 @@ class $$RecordsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<bool> dirty = const Value.absent(),
                 Value<String?> changeTag = const Value.absent(),
+                Value<String?> basePayload = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RecordsCompanion.insert(
                 recordType: recordType,
@@ -907,6 +986,7 @@ class $$RecordsTableTableManager
                 deleted: deleted,
                 dirty: dirty,
                 changeTag: changeTag,
+                basePayload: basePayload,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

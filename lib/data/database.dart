@@ -29,6 +29,12 @@ class Records extends Table {
   /// save so iCloud can detect a conflicting edit.
   TextColumn get changeTag => text().nullable()();
 
+  /// The payload as iCloud last had it, to this device's knowledge: what
+  /// was last uploaded or fetched. When an edit here meets another made
+  /// elsewhere, each is compared with it to merge them (version 2). Null
+  /// until the record first syncs.
+  TextColumn get basePayload => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {recordType, id};
 }
@@ -57,15 +63,24 @@ class AurumDatabase extends _$AurumDatabase {
     }),
   );
 
-  /// Version 1. Every later version must migrate step by step in
-  /// [migration] without losing a row, and gain a test in
+  /// Version 2 added [Records.basePayload]. Every version must migrate step
+  /// by step in [migration] without losing a row, and gain a test in
   /// test/data/migration_test.dart.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(records, records.basePayload);
+        // A row with nothing waiting to upload is what iCloud has.
+        await customStatement(
+          'UPDATE records SET base_payload = payload WHERE dirty = 0',
+        );
+      }
+    },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

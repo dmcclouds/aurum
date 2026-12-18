@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:aurum/application/inventory_service.dart';
 import 'package:aurum/application/sync_engine.dart';
 import 'package:aurum/data/inventory_repository.dart';
@@ -408,6 +410,273 @@ void main() {
         final second = FakeCloud()..accountId = 'account-2';
         await SyncEngine(second, repo).syncNow();
         expect(second.records.keys, ['Product:a']);
+      },
+    );
+  });
+
+  group('two people (or devices) editing one product before syncing', () {
+    late TestClock clock;
+    late FakeCloud cloud;
+    late InventoryRepository phone;
+    late InventoryRepository ipad;
+    late SyncEngine phoneSync;
+    late SyncEngine ipadSync;
+    late InventoryService onPhone;
+    late InventoryService onIpad;
+
+    setUp(() async {
+      clock = TestClock();
+      cloud = FakeCloud();
+      final (p, db1) = memoryRepository(clock);
+      final (i, db2) = memoryRepository(clock);
+      addTearDown(db1.close);
+      addTearDown(db2.close);
+      phone = p;
+      ipad = i;
+      phoneSync = SyncEngine(cloud, phone);
+      ipadSync = SyncEngine(cloud, ipad);
+      onPhone = InventoryService(phone, isPro: () => true);
+      onIpad = InventoryService(ipad, isPro: () => true);
+      await phone.saveProduct(
+        testProduct('a', 'Arnica montana', potency: '30C').copyWith(
+          places: const [
+            Stock(locationId: 'kitchen', count: 3),
+            Stock(locationId: 'case', slot: 4),
+          ],
+        ),
+      );
+      await phoneSync.syncNow();
+      await ipadSync.syncNow();
+    });
+
+    Future<void> syncAll() async {
+      await phoneSync.syncNow();
+      await ipadSync.syncNow();
+      await phoneSync.syncNow();
+    }
+
+    int kitchen(Product? p) =>
+        p!.places.firstWhere((s) => s.locationId == 'kitchen').count;
+
+    test(
+      'one taken on each: two fewer on both, nothing left to upload',
+      () async {
+        clock.advance();
+        await onPhone.removeOne(
+          (await phone.product('a'))!,
+          const Stock(locationId: 'kitchen'),
+        );
+        clock.advance();
+        await onIpad.removeOne(
+          (await ipad.product('a'))!,
+          const Stock(locationId: 'kitchen'),
+        );
+        await syncAll();
+
+        expect(kitchen(await phone.product('a')), 1);
+        expect(kitchen(await ipad.product('a')), 1);
+        expect(await phone.dirtyRecords(), isEmpty);
+        expect(await ipad.dirtyRecords(), isEmpty);
+      },
+    );
+
+    test('the same, in the other order of syncing', () async {
+      clock.advance();
+      await onIpad.removeOne(
+        (await ipad.product('a'))!,
+        const Stock(locationId: 'kitchen'),
+      );
+      clock.advance();
+      await onPhone.removeOne(
+        (await phone.product('a'))!,
+        const Stock(locationId: 'kitchen'),
+      );
+      await ipadSync.syncNow();
+      await phoneSync.syncNow();
+      await ipadSync.syncNow();
+
+      expect(kitchen(await phone.product('a')), 1);
+      expect(kitchen(await ipad.product('a')), 1);
+    });
+
+    test(
+      'a note on one and a count on the other: both kept, on both',
+      () async {
+        clock.advance();
+        await onPhone.updateProduct(
+          (await phone.product('a'))!.copyWith(notes: () => 'Blue tube'),
+        );
+        clock.advance();
+        await onIpad.addOne(
+          (await ipad.product('a'))!,
+          const Stock(locationId: 'kitchen'),
+        );
+        await syncAll();
+
+        for (final device in [phone, ipad]) {
+          final p = await device.product('a');
+          expect(p!.notes, 'Blue tube');
+          expect(kitchen(p), 4);
+        }
+      },
+    );
+
+    test('three rounds of edits on both, syncing between: the counts add '
+        'up every time', () async {
+      for (var round = 0; round < 3; round++) {
+        clock.advance();
+        await onPhone.removeOne(
+          (await phone.product('a'))!,
+          const Stock(locationId: 'kitchen'),
+        );
+        clock.advance();
+        await onIpad.addOne(
+          (await ipad.product('a'))!,
+          const Stock(locationId: 'kitchen'),
+        );
+        clock.advance();
+        await onIpad.addOne(
+          (await ipad.product('a'))!,
+          const Stock(locationId: 'kitchen'),
+        );
+        await syncAll();
+      }
+      expect(kitchen(await phone.product('a')), 6);
+      expect(kitchen(await ipad.product('a')), 6);
+    });
+
+    test('a deletion still wins over an edit made elsewhere', () async {
+      clock.advance();
+      await ipad.deleteProducts(['a']);
+      clock.advance();
+      await onPhone.updateProduct(
+        (await phone.product('a'))!.copyWith(notes: () => 'late edit'),
+      );
+      await ipadSync.syncNow();
+      await phoneSync.syncNow();
+      await ipadSync.syncNow();
+      expect(await phone.product('a'), isNull);
+      expect(await ipad.product('a'), isNull);
+    });
+
+    test(
+      'a location is still the newer edit whole (only products merge)',
+      () async {
+        final kit = Location(
+          id: 'k',
+          name: 'Kitchen',
+          createdAt: clock.now,
+          updatedAt: clock.now,
+        );
+        await phone.saveLocation(kit);
+        await phoneSync.syncNow();
+        await ipadSync.syncNow();
+
+        clock.advance();
+        await phone.saveLocation(kit.copyWith(name: 'Galley'));
+        clock.advance();
+        await ipad.saveLocation(kit.copyWith(type: () => LocationType.place));
+        await syncAll();
+
+        final onBoth = [
+          (await phone.locations()).single,
+          (await ipad.locations()).single,
+        ];
+        for (final l in onBoth) {
+          expect((l.name, l.type), ('Kitchen', LocationType.place));
+        }
+      },
+    );
+  });
+
+  group('repository: what iCloud last had', () {
+    test('an edit never uploaded meets one from iCloud: the newer wins whole, '
+        'as there is nothing to merge from', () async {
+      final clock = TestClock();
+      final (repo, db) = memoryRepository(clock);
+      addTearDown(db.close);
+      final mine = testProduct('a', 'Sepia').copyWith(notes: () => 'mine');
+      await repo.saveProduct(mine);
+      final theirs = testProduct('a', 'Sepia').copyWith(maker: () => 'Boiron');
+      await repo.applyRemote(
+        type: RecordType.product,
+        id: 'a',
+        payload: jsonEncode(theirs.toJson()),
+        updatedAt: clock.now.add(const Duration(minutes: 1)),
+        changeTag: 't1',
+      );
+      expect(await repo.product('a'), theirs);
+      expect(await repo.dirtyRecords(), isEmpty);
+    });
+
+    test('this device’s own upload come back while marked for upload (its '
+        'reply lost) is taken as is: nothing counted twice', () async {
+      final clock = TestClock();
+      final (repo, db) = memoryRepository(clock);
+      addTearDown(db.close);
+      final synced = testProduct('a', 'Sepia', count: 3);
+      await repo.applyRemote(
+        type: RecordType.product,
+        id: 'a',
+        payload: jsonEncode(synced.toJson()),
+        updatedAt: clock.now,
+        changeTag: 't1',
+      );
+      clock.advance();
+      final mine = synced.copyWith(
+        places: const [Stock(count: 2)],
+        updatedAt: clock.now,
+      );
+      await repo.saveProduct(mine);
+      // The upload landed but its reply never came: the row is still marked,
+      // and the next fetch brings back exactly what was sent.
+      await repo.applyRemote(
+        type: RecordType.product,
+        id: 'a',
+        payload: (await repo.dirtyRecords()).single.payload,
+        updatedAt: clock.now,
+        changeTag: 't2',
+      );
+      expect((await repo.product('a'))!.places.single.count, 2);
+      expect(await repo.dirtyRecords(), isEmpty);
+    });
+
+    test(
+      'saving here keeps what iCloud last had; an upload replaces it',
+      () async {
+        final cloud = FakeCloud();
+        final clock = TestClock();
+        final (repo, db) = memoryRepository(clock);
+        addTearDown(db.close);
+        final engine = SyncEngine(cloud, repo);
+        final v1 = testProduct('a', 'Sepia', count: 3);
+        await repo.saveProduct(v1);
+        await engine.syncNow();
+        clock.advance();
+        await repo.saveProduct(
+          v1.copyWith(places: const [Stock(count: 2)], updatedAt: clock.now),
+        );
+        // iCloud is told of a third edit made elsewhere: one more.
+        clock.advance();
+        final elsewhere = v1.copyWith(
+          places: const [Stock(count: 4)],
+          updatedAt: clock.now,
+        );
+        await repo.applyRemote(
+          type: RecordType.product,
+          id: 'a',
+          payload: jsonEncode(elsewhere.toJson()),
+          updatedAt: clock.now,
+          changeTag: cloud.records['Product:a']!.changeTag,
+        );
+        expect(
+          (await repo.product('a'))!.places.single.count,
+          3,
+          reason: '3, one fewer here, one more there',
+        );
+        expect(await repo.dirtyRecords(), hasLength(1));
+        await engine.syncNow();
+        expect(await repo.dirtyRecords(), isEmpty);
       },
     );
   });

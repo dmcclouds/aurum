@@ -435,12 +435,11 @@ class LocationScreen extends ConsumerWidget {
           ..sort(
             (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
           );
-    // In a case everything has a slot; something left without one (from
-    // an older version, or a place deleted around it) still shows.
+    // In a case everything has a slot; something without one the grid
+    // shows still shows (see outsideSlots).
     final unslotted = [
       for (final p in here)
-        if (!location.isCase ||
-            p.places.any((s) => s.locationId == location.id && s.slot == null))
+        if (!location.isCase || p.places.any((s) => outsideSlots(location, s)))
           p,
     ];
     final children = tree.childrenOf(location.id);
@@ -454,9 +453,7 @@ class LocationScreen extends ConsumerWidget {
     final parentLabel = path.length > 1
         ? path.sublist(0, path.length - 1).map((l) => l.name).join(' › ')
         : null;
-    final free = location.isCase
-        ? (location.slotCount! - slotOccupancy(location, products).length)
-        : 0;
+    final free = location.isCase ? freeSlots(location, products).length : 0;
 
     return Scaffold(
       backgroundColor: colors.pageGround,
