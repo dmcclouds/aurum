@@ -230,6 +230,9 @@ void main() {
     // The group's ⋯ opens its sheet, which offers Separate.
     await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
     await tapAndSettle(tester, find.byKey(const ValueKey('group-menu-0-0-1')));
+    // Its How often is the group's, and says so.
+    expect(find.text('Type to give the group its own'), findsOneWidget);
+    expect(find.text('Type to give each remedy its own'), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('ungroup')));
     expect(find.byKey(const ValueKey('group-0-0-1')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));

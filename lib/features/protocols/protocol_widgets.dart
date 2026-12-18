@@ -817,7 +817,12 @@ class _RemedySheetState extends State<_RemedySheet> {
                     decoration: InputDecoration(
                       labelText: 'How often',
                       hintText: group ?? 'e.g. 2D',
-                      helperText: group == null
+                      // A group's How often is the group's: say so.
+                      helperText: widget.remedy.isGroup
+                          ? (group == null
+                                ? 'For this group only'
+                                : 'Type to give the group its own')
+                          : group == null
                           ? 'For this remedy only'
                           : 'Type to give each remedy its own',
                       suffixIcon: _frequency.text.isEmpty && group != null
