@@ -99,13 +99,16 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Settings › Backup & Export offers a backup and the inventory '
-      'as CSV', (tester) async {
+  testWidgets('Settings › Backup & Export offers a backup, the inventory '
+      'as CSV and the protocols as text', (tester) async {
     final app = TestApp.create();
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
     await reveal(tester, find.byKey(const ValueKey('backup-export-row')));
-    expect(find.text('Everything, or your inventory as CSV'), findsOneWidget);
+    expect(
+      find.text('Everything, or your inventory or protocols'),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('backup-export-row')));
 
     expect(find.text('Everything in Aurum, in one file'), findsOneWidget);
@@ -113,6 +116,8 @@ void main() {
     expect(find.text('Restores everything in Aurum.'), findsOneWidget);
     expect(find.byKey(const ValueKey('export-inventory')), findsOneWidget);
     expect(find.text('CSV, for spreadsheets'), findsOneWidget);
+    expect(find.byKey(const ValueKey('export-protocols')), findsOneWidget);
+    expect(find.text('Text, to read or change anywhere'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

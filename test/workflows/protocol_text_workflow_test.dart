@@ -1,0 +1,175 @@
+import 'dart:io';
+
+import 'package:aurum/domain/protocol.dart';
+import 'package:aurum/domain/protocol_text.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/file_picker_fake.dart';
+import '../support/harness.dart';
+import 'protocols_workflow_test.dart' show launchWithProtocols;
+
+/// Records what is shared; returns the paths of the files.
+List<Map<Object?, Object?>> _recordShares(WidgetTester tester) {
+  final sent = <Map<Object?, Object?>>[];
+  const channel = MethodChannel('dev.fluttercommunity.plus/share');
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+    call,
+  ) async {
+    sent.add(call.arguments as Map<Object?, Object?>);
+    return 'dev.fluttercommunity.plus/share/unavailable';
+  });
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      null,
+    ),
+  );
+  return sent;
+}
+
+String _sharedText(Map<Object?, Object?> share) =>
+    File((share['paths']! as List).single as String).readAsStringSync();
+
+Future<void> _openImport(WidgetTester tester) async {
+  await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+  await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
+}
+
+Future<void> _choose(WidgetTester tester, String name, String text) async {
+  FilePickerPlatform.instance = FakePicker(FakeFile(name, text));
+  await tapAndSettle(tester, find.byKey(const ValueKey('choose-file')));
+}
+
+void main() {
+  testWidgets('protocols as text: every line to fix is listed and nothing '
+      'is added; numbers alone read as C when the user says; a clean file '
+      'goes on to choosing, and Import adds them', (tester) async {
+    final app = TestApp.create(pro: true);
+    await app.launch(tester);
+    await _openImport(tester);
+
+    await _choose(
+      tester,
+      'Protocols.txt',
+      'CONDITION: Burns\n'
+          'Thuja 30C # (Cantharis 200 + Arsenicum album 200)\n'
+          '  FREQUENCY: e3H\n'
+          'IF\n'
+          '  Urtica urens 30C\n'
+          '---\n'
+          'CONDITION: Cough\n'
+          'Drosera 30C and Bryonia 30C\n',
+    );
+    final issues = find.byKey(const ValueKey('protocol-issues'));
+    expect(find.text('3 TO FIX'), findsOneWidget);
+    for (final line in ['Line 2', 'Line 4', 'Line 8']) {
+      expect(
+        find.descendant(of: issues, matching: find.text(line)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Say when, after IF: e.g. IF pain.'), findsOneWidget);
+    expect(find.textContaining('Nothing has been added'), findsOneWidget);
+    expect(await app.repo.protocols(), isEmpty);
+
+    // Numbers alone: the user says they are C; that line reads now.
+    await tapAndSettle(tester, find.byKey(const ValueKey('numbers-are-c')));
+    expect(find.text('2 TO FIX'), findsOneWidget);
+    expect(
+      find.descendant(of: issues, matching: find.text('Line 2')),
+      findsNothing,
+    );
+
+    // Fixed in the file and chosen again, numbers still read as C: on to
+    // choosing which to add.
+    FilePickerPlatform.instance = FakePicker(
+      FakeFile(
+        'Protocols.txt',
+        'CONDITION: Burns\n'
+            'Thuja 30C # (Cantharis 200 + Arsenicum album 200)\n'
+            '  FREQUENCY: e3H\n'
+            'IF blisters\n'
+            '  Urtica urens 30C\n'
+            '---\n'
+            'CONDITION: Cough\n'
+            'Drosera 30C AND Bryonia 30C\n',
+      ),
+    );
+    await tapAndSettle(tester, find.text('Choose again'));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect(find.text('Imported 2 protocols.'), findsOneWidget);
+    final saved = await app.repo.protocols();
+    final burns = saved.firstWhere((p) => p.condition == 'Burns');
+    final step = burns.lines.single.steps.first;
+    expect(step.taken, Taken.alternately);
+    expect(step.remedies.last.groupTaken, Taken.mixed);
+    expect(step.remedies.last.label, 'Cantharis 200C + Arsenicum album 200C');
+    expect(burns.lines.single.steps.last.onlyIf, 'blisters');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Export › Protocols writes every protocol as text that reads '
+      'back the same; Import offers the template, which reads cleanly', (
+    tester,
+  ) async {
+    final sent = _recordShares(tester);
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'b',
+          conditions: const ['Burns'],
+          source: 'My notes',
+          reference: 'p. 12',
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.alternately,
+                  frequency: 'e3H',
+                  remedies: [
+                    StepRemedy.read('Thuja 30C'),
+                    StepRemedy.read(
+                      'Cantharis 200C',
+                    ).groupWith([StepRemedy.read('Ledum 30C')], Taken.either),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('backup-export-row')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('export-protocols')));
+    final path = (sent.single['paths']! as List).single as String;
+    expect(path, endsWith('.txt'));
+    final text = _sharedText(sent.single);
+    expect(
+      text,
+      contains(
+        'Thuja occidentalis 30C # (Cantharis 200C OR Ledum palustre '
+        '30C)',
+      ),
+    );
+    final back = readProtocolText(text, newId: () => 'n', now: DateTime.now());
+    expect(back.issues, isEmpty);
+    expect(back.protocols.single.reference, 'p. 12');
+
+    await tapAndSettle(tester, find.byType(BackButton).first);
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-template')));
+    expect(sent, hasLength(2));
+    expect(_sharedText(sent.last), protocolTextTemplate);
+    await app.close(tester);
+  }, variant: ios);
+}

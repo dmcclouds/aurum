@@ -15,9 +15,12 @@ import '../../domain/backup.dart';
 import '../../domain/csv_codec.dart';
 import '../../domain/free_limit.dart';
 import '../../domain/product.dart';
+import '../../domain/protocol_share.dart';
+import '../../domain/protocol_text.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
+import '../protocols/protocol_files.dart';
 import 'backup_export.dart';
 
 /// Writes the whole inventory to a CSV file and opens the share
@@ -59,23 +62,69 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   /// What the import did, when it left notes to read.
   String? _summary;
 
+  /// Protocols written as text that did not read cleanly: what to fix.
+  ProtocolTextRead? _protocols;
+  String? _text;
+  bool _numbersAreC = false;
+
+  /// One button for every kind: the file says what it is.
   Future<void> _pick() async {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['csv', 'txt', backupExtension],
+      allowedExtensions: const [
+        'csv',
+        protocolTextExtension,
+        backupExtension,
+        sharedFileExtension,
+      ],
     );
     final file = picked.singleOrNull;
     if (file == null) return;
     final bytes = await file.readAsBytes();
-    if (file.name.toLowerCase().endsWith('.$backupExtension')) {
-      if (mounted) await restoreBackup(context, ref, bytes);
+    if (!mounted) return;
+    final name = file.name.toLowerCase();
+    if (name.endsWith('.$backupExtension')) {
+      await restoreBackup(context, ref, bytes);
       return;
     }
     var text = utf8.decode(bytes, allowMalformed: true);
-    if (text.startsWith('﻿')) text = text.substring(1);
+    if (text.startsWith('\uFEFF')) text = text.substring(1);
+    if (name.endsWith('.$sharedFileExtension')) {
+      await receiveAurumFile(context, ref, text);
+      return;
+    }
+    if (name.endsWith('.$protocolTextExtension') &&
+        looksLikeProtocolText(text)) {
+      // Read "200" as 200C stays as the user set it, for the file fixed.
+      await _readProtocols(file.name, text);
+      return;
+    }
     setState(() {
       _fileName = file.name;
       _result = parseProductsCsv(text);
+      _summary = null;
+      _protocols = null;
+    });
+  }
+
+  /// Reads protocols written as text: when they read cleanly, on to
+  /// choosing which to add; else every line to fix, and nothing added.
+  Future<void> _readProtocols(String fileName, String text) async {
+    if (!canAdd(context, ref)) return;
+    final read = readProtocolsFile(ref, text, numbersAreC: _numbersAreC);
+    if (read.ok) {
+      if (read.protocols.isEmpty) {
+        showMessage(context, 'That file has no protocols.');
+        return;
+      }
+      context.pushReplacement('/protocols-import', extra: read.protocols);
+      return;
+    }
+    setState(() {
+      _fileName = fileName;
+      _text = text;
+      _protocols = read;
+      _result = null;
       _summary = null;
     });
   }
@@ -201,59 +250,66 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         padding: const EdgeInsets.only(bottom: PasSpacing.section),
         children: [
           if (_fileName == null) ...[
-            // What it is for, then what it reads.
-            const SizedBox(height: PasSpacing.compact),
-            CardList(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(PasSpacing.generous),
-                  child: Column(
-                    children: [
-                      IconTile.gold(
-                        context,
-                        Icons.file_download_outlined,
-                        size: 52,
-                      ),
-                      const SizedBox(height: PasSpacing.standard),
-                      Text(
-                        'Products from a spreadsheet',
-                        textAlign: TextAlign.center,
-                        style: PasTypography.bodyLarge.copyWith(
-                          color: colors.evidenceText,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: PasSpacing.tight),
-                      Text(
-                        'Save it as a CSV file. Only a Name column is needed.',
-                        textAlign: TextAlign.center,
-                        style: PasTypography.bodyStandard.copyWith(
-                          color: colors.conclusionText,
-                        ),
-                      ),
-                    ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PasSpacing.page,
+                PasSpacing.compact,
+                PasSpacing.page,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MainButton(
+                    key: const ValueKey('choose-file'),
+                    onPressed: _busy ? null : _pick,
+                    child: const Text('Choose a file'),
                   ),
-                ),
-              ],
+                  const SizedBox(height: PasSpacing.tight),
+                  Text(
+                    'Aurum tells what kind it is.',
+                    textAlign: TextAlign.center,
+                    style: caption,
+                  ),
+                ],
+              ),
             ),
             FormSection(
-              key: const ValueKey('import-columns'),
-              title: 'Columns Aurum reads',
+              key: const ValueKey('import-kinds'),
+              title: 'Aurum reads',
               rows: [
-                for (final (column, example) in _mainColumns)
-                  FormRow(
-                    label: column,
-                    child: Text(
-                      example,
-                      style: PasTypography.bodyLarge.copyWith(
-                        color: colors.conclusionText,
-                      ),
-                    ),
+                PasListRow(
+                  leading: IconTile.gold(context, Icons.restore),
+                  title: 'Backups',
+                  subtitle: 'Replace everything, after a warning',
+                  showChevron: false,
+                ),
+                PasListRow(
+                  leading: IconTile.plum(
+                    context,
+                    Icons.insert_drive_file_outlined,
                   ),
+                  title: 'Aurum files',
+                  subtitle: 'Protocols and guides sent to you',
+                  showChevron: false,
+                ),
+                PasListRow(
+                  key: const ValueKey('protocol-template'),
+                  leading: IconTile.plum(context, Icons.notes),
+                  title: 'Protocols as text',
+                  subtitle: 'Get the template',
+                  subtitleColor: colors.primaryAction,
+                  onTap: shareProtocolTemplate,
+                ),
+                PasListRow(
+                  leading: IconTile.teal(context, Icons.table_chart_outlined),
+                  title: 'Products from a spreadsheet',
+                  subtitle: 'CSV, with a Name column',
+                  showChevron: false,
+                ),
               ],
               footer: Text(
-                'Also ${_otherColumns.join(', ')}. '
-                'Export writes these same columns.',
+                'Help › Import and export says how each is written.',
                 style: caption,
               ),
             ),
@@ -269,11 +325,55 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                       : TextButton(
                           key: const ValueKey('choose-file'),
                           onPressed: _busy ? null : _pick,
-                          child: const Text('Change'),
+                          child: Text(
+                            _protocols != null ? 'Choose again' : 'Change',
+                          ),
                         ),
                 ),
               ],
             ),
+          if (_protocols case final read?) ...[
+            FormSection(
+              key: const ValueKey('protocol-issues'),
+              title: read.issues.length == 1
+                  ? '1 to fix'
+                  : '${read.issues.length} to fix',
+              rows: [
+                for (final issue in read.issues)
+                  _ImportRow(
+                    title: 'Line ${issue.line}',
+                    subtitle: issue.message,
+                  ),
+              ],
+              footer: Text(
+                'Fix them in the file and choose it again. Nothing has been '
+                'added.',
+                style: caption,
+              ),
+            ),
+            if (read.numbersAlone > 0 || _numbersAreC)
+              FormSection(
+                title: 'Numbers alone',
+                rows: [
+                  PasListRow(
+                    title: 'Read “200” as 200C',
+                    showChevron: false,
+                    trailing: Switch.adaptive(
+                      key: const ValueKey('numbers-are-c'),
+                      value: _numbersAreC,
+                      onChanged: (on) {
+                        _numbersAreC = on;
+                        _readProtocols(_fileName!, _text!);
+                      },
+                    ),
+                  ),
+                ],
+                footer: Text(
+                  'Turn on if your file writes C potencies as numbers.',
+                  style: caption,
+                ),
+              ),
+          ],
           if (_summary case final summary?)
             FormSection(
               title: 'Imported',
@@ -323,11 +423,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                     child: const Text('Done'),
                   )
                 : _fileName == null
-                ? MainButton(
-                    key: const ValueKey('choose-file'),
-                    onPressed: _busy ? null : _pick,
-                    child: const Text('Choose file'),
-                  )
+                ? const SizedBox.shrink()
+                : _protocols != null
+                ? const SizedBox.shrink()
                 : rows.isEmpty
                 ? const SizedBox.shrink()
                 : MainButton(
@@ -364,20 +462,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
 
   /// Rows shown before "and N more".
   static const _shown = 4;
-
-  /// The columns worth naming, with what goes in each.
-  static const _mainColumns = [
-    ('Name', 'Required'),
-    ('Potency', 'e.g. 30C'),
-    ('Maker', 'e.g. Boiron'),
-    ('Quantity', 'How many'),
-    ('Location', 'e.g. Home > Kitchen'),
-  ];
-
-  static final _otherColumns = [
-    for (final column in csvColumns)
-      if (!_mainColumns.any((c) => c.$1 == column)) column,
-  ];
 
   String _title(ImportedRow row) => row.fields['name']! as String;
 

@@ -283,6 +283,22 @@ of its own.
 - [ ] An exported CSV opens correctly in Numbers and Excel, accents included, with one row per
       location a product is in, and imports back with no changes.
 
+## Protocols as text
+- [ ] Settings › Import › Protocols as text: the share sheet offers "Aurum protocol template.txt".
+      Save it to Files, open it in Notes or TextEdit: the indents and capitals look as in Help.
+- [ ] Choose the template unchanged in Settings › Import: it goes straight to choosing, with two
+      protocols (Fever with three lines, Cough), and Import adds them. Check the Fever page: the
+      group in LINE 2, the either-potency Arnica in LINE 3, IF and LATER in LINE 1.
+- [ ] Break a copy in Files (lowercase "if", "LINE 3" written as "LINE 4", "Arnica 200", a ","
+      between remedies) and choose it: every problem is listed with its line, nothing is added.
+      Read "200" as 200C fixes only the number; Choose again with the file fixed goes on.
+- [ ] A file written on Windows (CRLF line ends) and one saved by Notes as .txt both read.
+- [ ] Settings › Backup & Export › Protocols: the share sheet offers "Aurum protocols <date>.txt";
+      choosing that file in Import shows every protocol as "Already in your …", unticked.
+- [ ] Help › Protocols as text: the examples sit in a fixed-width box that scrolls sideways when a
+      line is long, in light and dark and at the largest Dynamic Type.
+- [ ] Choose a .aurum file and a backup in Settings › Import: they open as when tapped in Files.
+
 ## Backup and restore
 - [ ] Settings › Backup & Export › Back up opens the share sheet with "Aurum backup <date>.aurumbackup".
       Save to Files: it shows Aurum's name and icon, not a blank one.

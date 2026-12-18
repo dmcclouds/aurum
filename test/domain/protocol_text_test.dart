@@ -1,0 +1,428 @@
+import 'package:aurum/domain/protocol.dart';
+import 'package:aurum/domain/protocol_reimport.dart';
+import 'package:aurum/domain/protocol_text.dart';
+import 'package:aurum/domain/remedy_catalog.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+var _n = 0;
+final _now = DateTime.utc(2026, 12, 18);
+
+ProtocolTextRead _read(String text, {bool numbersAreC = false}) =>
+    readProtocolText(
+      text,
+      newId: () => 'p${_n++}',
+      now: _now,
+      numbersAreC: numbersAreC,
+    );
+
+List<Protocol> _ok(String text) {
+  final read = _read(text);
+  expect(read.issues, isEmpty, reason: read.issues.join('\n'));
+  return read.protocols;
+}
+
+/// The issues, as "line: message start".
+List<int> _lines(String text) => [for (final i in _read(text).issues) i.line];
+
+String _messages(String text) => _read(text).issues.join('\n');
+
+ProtocolStep _only(Protocol p) => p.lines.single.steps.single;
+
+void main() {
+  group('reads', () {
+    test('the template, cleanly: two protocols, every part', () {
+      final ps = _ok(protocolTextTemplate);
+      expect(ps, hasLength(2));
+      final fever = ps.first;
+      expect(fever.conditions, ['Fever', 'Chills']);
+      expect(fever.alsoCalled, ['Pyrexia']);
+      expect(fever.source, 'My notes');
+      expect(fever.reference, 'p. 60');
+      expect(fever.tags, ['Acute', 'Kids']);
+      expect(fever.notes, 'Watch closely.');
+      expect(fever.isMultiLine, isTrue);
+      expect(fever.lines, hasLength(3));
+      final first = fever.lines.first;
+      expect(first.note, 'Next line if no change in 2 days');
+      expect(first.steps, hasLength(3));
+      expect(first.steps[0].taken, Taken.alternately);
+      expect(first.steps[0].frequency, 'every 2 hours');
+      expect(first.steps[1].onlyIf, 'restless');
+      expect(first.steps[1].frequency, 'as needed');
+      expect(first.steps[2].after, 'after 3 days');
+      final group = fever.lines[1].steps.single.remedies.last;
+      expect(group.isGroup, isTrue);
+      expect(group.groupTaken, Taken.mixed);
+      final either = fever.lines[2].steps.single;
+      expect(either.taken, Taken.either);
+      expect(either.remedies.map((r) => r.frequency), ['2D', 'e3H']);
+      expect(either.remedies.last.eitherPotency, isTrue);
+      final cough = ps.last;
+      expect(cough.isMultiLine, isFalse);
+      expect(cough.notes, 'Steam in the bathroom helps.');
+      expect(_only(cough).frequency, '3 times a day');
+    });
+
+    test('each join, and a group of three taken its own way', () {
+      Taken taken(String row) => _only(_ok('CONDITION: X\n$row').single).taken;
+      expect(taken('Arnica 30C AND Bellis perennis 30C'), Taken.together);
+      expect(taken('Arnica 30C OR Bellis perennis 30C'), Taken.either);
+      expect(taken('Arnica 30C + Bellis perennis 30C'), Taken.mixed);
+      expect(taken('Arnica 30C # Bellis perennis 30C'), Taken.alternately);
+      final step = _only(
+        _ok(
+          'CONDITION: X\n'
+          'Sulphur 30C # (Nux vomica 30C AND Lycopodium 30C AND Sepia 30C)',
+        ).single,
+      );
+      final group = step.remedies.last;
+      expect(group.groupTaken, Taken.together);
+      expect(group.parts, hasLength(3));
+      final either = _only(
+        _ok('CONDITION: X\nArnica 30C AND (Hypericum 30C OR Ledum 30C)').single,
+      );
+      expect(either.remedies.last.groupTaken, Taken.either);
+    });
+
+    test('notes keep their line breaks; a SOS protocol is an IF alone', () {
+      final p = _ok(
+        'CONDITION: Fever\n'
+        'NOTES: First paragraph.\n'
+        '  Still the notes.\n'
+        '\n'
+        '  Another paragraph.\n'
+        '\n'
+        'IF high fever\n'
+        '  Belladonna 200C\n'
+        '    FREQUENCY: as needed\n',
+      ).single;
+      expect(
+        p.notes,
+        'First paragraph.\nStill the notes.\n\nAnother paragraph.',
+      );
+      expect(_only(p).onlyIf, 'high fever');
+      expect(_only(p).frequency, 'as needed');
+    });
+
+    test('LINE 1 alone is a multi-line protocol; no LINE is one line', () {
+      expect(
+        _ok('CONDITION: X\nLINE 1\n  Arnica 30C').single.isMultiLine,
+        isTrue,
+      );
+      expect(_ok('CONDITION: X\nArnica 30C').single.isMultiLine, isFalse);
+    });
+
+    test('a number alone is a potency only when the user says it is C', () {
+      final read = _read('CONDITION: X\nArnica 200 # Calc carb 6');
+      expect(read.ok, isFalse);
+      expect(read.numbersAlone, 2);
+      final c = _read(
+        'CONDITION: X\nArnica 200 # Calc carb 6',
+        numbersAreC: true,
+      );
+      expect(c.issues, isEmpty);
+      expect(_only(c.protocols.single).remedies.map((r) => r.potencyText), [
+        '200C',
+        '6C',
+      ]);
+    });
+
+    test('a blank file, Windows line ends and a byte-order mark', () {
+      expect(_messages(''), contains('empty'));
+      expect(_ok('﻿CONDITION: X\r\nArnica 30C\r\n'), hasLength(1));
+    });
+  });
+
+  group('refuses, by line, and adds nothing', () {
+    test('every problem at once, in line order', () {
+      final read = _read(
+        'CONDITION: X\n'
+        'Arnica 30C AND Bryonia 30C # Belladonna 30C\n'
+        '---\n'
+        'CONDITION: Y\n'
+        'Arnica 200\n',
+      );
+      expect(read.protocols, isEmpty);
+      expect([for (final i in read.issues) i.line], [2, 5]);
+    });
+
+    test('keywords: capitals, known, at the top, once', () {
+      expect(_messages('Condition: X\nArnica 30C'), contains('capitals'));
+      expect(_messages('CONDITION: X\nFREQUENCEY: 2D'), contains('spelling'));
+      expect(_messages('NAME: X\nArnica 30C'), contains('CONDITION:'));
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nSOURCE: Me'),
+        contains('goes at the top'),
+      );
+      expect(
+        _messages('CONDITION: X\nSOURCE: A\nSOURCE: B'),
+        contains('twice'),
+      );
+      expect(_messages('CONDITION: X\nFAVORITE: maybe'), contains('yes'));
+      expect(_messages('CONDITION:\nArnica 30C'), contains('what it is for'));
+      expect(_messages('CONDITION: X\nDose: 2 pellets'), contains('NOTE'));
+    });
+
+    test('lines: numbered in order, LINE in capitals, nothing after its '
+        'number, nothing before LINE 1', () {
+      expect(
+        _messages('CONDITION: X\nLINE 2\n  Arnica 30C'),
+        contains('LINE 1'),
+      );
+      expect(
+        _messages('CONDITION: X\nLine 1\n  Arnica 30C'),
+        contains('capitals'),
+      );
+      expect(
+        _messages('CONDITION: X\nLINE 1 Acute\n  Arnica 30C'),
+        contains('Nothing goes after'),
+      );
+      expect(_messages('CONDITION: X\nLINE\n  Arnica 30C'), contains('number'));
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nLINE 1\n  Bryonia 30C'),
+        contains('under LINE 1'),
+      );
+      expect(
+        _lines('CONDITION: X\nLINE 1\n  Arnica 30C\nLINE 3\n  Bryonia 30C'),
+        [4],
+      );
+    });
+
+    test('joins: one kind in a step, in capitals; a small "or" only '
+        'between potencies; no commas', () {
+      expect(
+        _messages('CONDITION: X\nArnica 30C AND Bryonia 30C OR Sepia 30C'),
+        contains('one of AND, OR, + or #'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C and Bryonia 30C'),
+        contains('AND in capitals'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C or Bryonia 30C'),
+        contains('OR in capitals'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C, Bryonia 30C'),
+        contains('not a comma'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C OR 200C'),
+        contains('no remedy name'),
+      );
+      expect(_messages('CONDITION: X\nArnica 30C AND'), contains('missing'));
+    });
+
+    test('groups: one level, one join, never the step\'s own', () {
+      expect(
+        _messages('CONDITION: X\nA 30C # (B 30C + (C 30C AND D 30C))'),
+        contains('One level'),
+      );
+      expect(
+        _messages('CONDITION: X\nThuja 30C # (Cantharis 200C # Sepia 30C)'),
+        contains('can’t alternate'),
+      );
+      expect(
+        _messages('CONDITION: X\nThuja 30C AND (Cantharis 200C AND Sepia 30C)'),
+        contains('leave out the brackets'),
+      );
+      expect(
+        _messages(
+          'CONDITION: X\nThuja 30C # (Cantharis 200C + Sepia 30C OR '
+          'Ledum 30C)',
+        ),
+        contains('one of AND'),
+      );
+      expect(
+        _messages('CONDITION: X\n(Cantharis 200C + Sepia 30C)'),
+        contains('beside other remedies'),
+      );
+      expect(
+        _messages('CONDITION: X\nThuja 30C # (Sepia 30C'),
+        contains('not closed'),
+      );
+      expect(
+        _messages('CONDITION: X\nThuja (30C) # Sepia 30C'),
+        contains('whole group'),
+      );
+    });
+
+    test('IF and LATER: one level, in capitals, with what to take', () {
+      expect(
+        _messages(
+          'CONDITION: X\nArnica 30C\nIF pain\n  IF worse\n    Sepia 30C',
+        ),
+        contains('one level only'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nif pain\n  Sepia 30C'),
+        contains('IF in capitals'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nIF\n  Sepia 30C'),
+        contains('Say when'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nIF pain'),
+        contains('under IF'),
+      );
+      expect(
+        _messages('CONDITION: X\nIF pain\n  Sepia 30C\nArnica 30C'),
+        contains('before its first IF'),
+      );
+    });
+
+    test('FREQUENCY: indented under its remedies, once', () {
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nFREQUENCY: 2D'),
+        contains('Indent FREQUENCY'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C\n  FREQUENCY: 2D\n  FREQUENCY: 3D'),
+        contains('twice'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C\n  FREQUENCY:'),
+        contains('how often'),
+      );
+    });
+
+    test('remedies on lines of their own: each starts with the same join, '
+        'one remedy each', () {
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nBryonia 30C'),
+        contains('start it with AND, OR, + or #'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nOR Bryonia 30C\nAND Sepia 30C'),
+        contains('the same one'),
+      );
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nOR Bryonia 30C # Sepia 30C'),
+        contains('one on each line'),
+      );
+      expect(
+        _messages('CONDITION: X\nOR Arnica 30C'),
+        contains('Start with a remedy'),
+      );
+    });
+
+    test('NOTE: last in its line, lined up with its remedies', () {
+      expect(
+        _messages('CONDITION: X\nArnica 30C\nNOTE: hi\nIF pain\n  Sepia 30C'),
+        contains('goes last'),
+      );
+    });
+  });
+
+  group('writes what it reads', () {
+    Protocol p(List<ProtocolLine> lines, {bool multiLine = false}) => Protocol(
+      id: 'x',
+      conditions: const ['Fever', 'Chills'],
+      alsoCalled: const ['Pyrexia'],
+      source: 'Banerji',
+      reference: 'https://example.com/fever',
+      tags: const ['Kids'],
+      notes: 'One.\n\nTwo.',
+      favorite: true,
+      multiLine: multiLine,
+      lines: lines,
+      createdAt: _now,
+      updatedAt: _now,
+    );
+    final thuja = StepRemedy.read('Thuja 30C');
+    final canth = StepRemedy.read('Cantharis 200C');
+    final ars = StepRemedy.read('Arsenicum album 200C');
+
+    void roundTrips(Protocol protocol) {
+      final text = writeProtocolText([protocol]);
+      final back = _ok(text).single;
+      expect(contentKey(back), contentKey(protocol), reason: text);
+      expect(back.favorite, protocol.favorite, reason: text);
+      expect(writeProtocolText([back]), text);
+    }
+
+    test('every shape the editor makes', () {
+      for (final taken in [
+        Taken.together,
+        Taken.either,
+        Taken.mixed,
+        Taken.alternately,
+      ]) {
+        for (final groupTaken in Taken.values.where(
+          (t) => t != taken && t != Taken.unstated,
+        )) {
+          roundTrips(
+            p([
+              ProtocolLine(
+                note: 'Next line if no change',
+                steps: [
+                  ProtocolStep(
+                    taken: taken,
+                    frequency: 'e3H',
+                    remedies: [
+                      thuja,
+                      canth.groupWith([ars], groupTaken),
+                    ],
+                  ),
+                  ProtocolStep(
+                    onlyIf: 'restless',
+                    remedies: [StepRemedy.read('Arnica 30C or 200C')],
+                  ),
+                  ProtocolStep(
+                    after: 'after 3 days',
+                    remedies: [StepRemedy.read('Sulphur 1M')],
+                  ),
+                ],
+              ),
+              ProtocolLine(
+                steps: [
+                  ProtocolStep(
+                    taken: Taken.either,
+                    remedies: [
+                      StepRemedy.read('Hepar sulph 200C').withFrequency('2D'),
+                      canth.groupWith([ars], Taken.mixed).withFrequency('e14D'),
+                    ],
+                  ),
+                ],
+              ),
+            ]),
+          );
+        }
+      }
+      // One line, with no LINE; and LINE 1 alone.
+      final one = [
+        ProtocolLine(
+          steps: [
+            ProtocolStep(remedies: [thuja]),
+          ],
+        ),
+      ];
+      roundTrips(p(one));
+      roundTrips(p(one, multiLine: true));
+    });
+
+    test('every remedy Aurum knows reads back as itself', () {
+      for (final name in remedyCatalog) {
+        final r = StepRemedy.read('$name 30C');
+        if (!r.isSettled) continue;
+        final text = writeProtocolText([
+          p([
+            ProtocolLine(
+              steps: [
+                ProtocolStep(remedies: [r, StepRemedy.read('Thuja 30C')]),
+              ],
+            ),
+          ]),
+        ]);
+        final read = _read(text);
+        expect(read.issues, isEmpty, reason: '$name\n${read.issues}');
+        expect(
+          _only(read.protocols.single).remedies.first.name,
+          r.name,
+          reason: name,
+        );
+      }
+    });
+  });
+}

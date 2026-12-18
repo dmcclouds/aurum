@@ -97,8 +97,10 @@ bool _shareCondition(Protocol a, Protocol b) {
 }
 
 /// What a protocol says, ignoring case and spacing, and ignoring what only
-/// the user adds in Aurum (tags, favorites, Multi-line) and how
-/// a written name was settled. Notes and other names count when [notes]
+/// the user adds in Aurum (tags, favorites, Multi-line) and how a remedy
+/// was written: "bry 30" is Bryonia alba 30C. Names settled while
+/// importing are settled before comparing, so a file imported again
+/// matches. Notes and other names count when [notes]
 /// and [alsoCalled] are true: a file without them says nothing about the
 /// user's own.
 String contentKey(Protocol p, {bool notes = true, bool alsoCalled = true}) => [
@@ -113,8 +115,8 @@ String contentKey(Protocol p, {bool notes = true, bool alsoCalled = true}) => [
       for (final step in line.steps)
         [
           for (final r in step.remedies)
-            '${[for (final part in r.parts) _norm(part.written)].join('+')}'
-                '@${_norm(r.frequency ?? '')}',
+            // Its remedy and potency; a group's, with how they are taken.
+            '${_norm(r.key)}@${_norm(r.frequency ?? '')}',
           step.taken.name,
           _norm(step.frequency ?? ''),
           _norm(step.onlyIf ?? ''),

@@ -31,7 +31,7 @@ const helpGroups = <(String, List<String>)>[
       'Changing and deleting',
     ],
   ),
-  ('Protocols and guides', ['Protocols', 'Guides']),
+  ('Protocols and guides', ['Protocols', 'Protocols as text', 'Guides']),
   (
     'Your data',
     ['iCloud', 'Sharing with family', 'Import and export', 'Privacy'],
@@ -51,13 +51,24 @@ const helpRelated = <String, List<String>>{
   'To Buy': ['How many, and where'],
   'Finding things': ['Changing and deleting'],
   'Changing and deleting': ['Finding things'],
-  'Protocols': ['Guides'],
+  'Protocols': ['Protocols as text', 'Guides'],
+  'Protocols as text': ['Protocols', 'Import and export'],
   'Guides': ['Protocols'],
   'iCloud': ['Sharing with family', 'Privacy'],
   'Sharing with family': ['iCloud'],
-  'Import and export': ['iCloud'],
+  'Import and export': ['Protocols as text', 'iCloud'],
   'Privacy': ['iCloud'],
 };
+
+/// The text of an example as written in a file, when [paragraph] is one
+/// (between ``` lines); else null.
+String? helpExample(String paragraph) {
+  const fence = '```';
+  if (!paragraph.startsWith('$fence\n') || !paragraph.endsWith('\n$fence')) {
+    return null;
+  }
+  return paragraph.substring(4, paragraph.length - 4);
+}
 
 /// The section with [title], or null.
 HelpSection? helpSection(String title) {
@@ -394,6 +405,8 @@ const helpSections = <HelpSection>[
         'To Buy or add it to your inventory.',
     'Nothing is ever called missing: a protocol may list a remedy only '
         'in case.',
+    'To bring in protocols you have written down, write them as text '
+        'and choose the file in Settings › Import: see Protocols as text.',
     'Importing only ever adds. A protocol for a condition you already '
         'have shows Adds to your Fever and goes beside yours, never in '
         'place of one; untick it if you did not mean to. One that is word '
@@ -405,6 +418,53 @@ const helpSections = <HelpSection>[
         'added: choose the remedy, search every remedy with Choose another '
         'remedy, or keep the name as written. A name you settle is settled '
         'the same way next time.',
+  ]),
+  HelpSection('Protocols as text', [
+    'Have protocols in notes, a document or on paper? Write them as text '
+        'and import them all at once, or enter each one in the editor (+ on '
+        'the Protocols tab). Either way they are the same protocols.',
+    'Get the template in Settings › Import › Protocols as text. It is a '
+        'filled-in example: change it in Notes or any app that saves plain '
+        'text (.txt), then choose it in Settings › Import.',
+    'Each protocol starts with CONDITION: and ends at --- on a line of its '
+        'own. Keywords are in capitals, one word each. Only CONDITION: is '
+        'needed; the others are AKA: (other names), SOURCE: (who or what it '
+        'came from), REFERENCE: (a page or a web address), TAGS:, NOTES: '
+        'and FAVORITE: yes. Separate several with ";". More lines of notes '
+        'go indented under NOTES:.',
+    '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: Winter\nNOTES: Rest.\n  Keep warm.\n```',
+    'Write each remedy with its potency: Arnica 30C. Between remedies, AND '
+        'means both, OR either one, + mixed together and # alternating: one '
+        'kind in a step. FREQUENCY:, indented under the remedies, says how '
+        'often.',
+    '```\nBryonia 30C # Rhus tox 30C\n  FREQUENCY: e2H\n```',
+    'A small "or" between potencies means either will do: Arnica 30C or '
+        '200C. A number alone, like 200, is read as 200C only if you turn '
+        'that on when importing.',
+    'To give each remedy its own frequency, put each on a line of its own, '
+        'starting with the join:',
+    '```\nHepar sulph 200C\n  FREQUENCY: 2D\nOR Baryta carb 30C\n  FREQUENCY: e7D\n```',
+    'Brackets make a group taken its own way, one level deep: Thuja, '
+        'alternating with Cantharis and Arsenicum mixed together. A group '
+        'is never joined the same way as the remedies around it.',
+    '```\nThuja 30C # (Cantharis 200C + Arsenicum album 200C)\n  FREQUENCY: e3H\n```',
+    'IF, with when, is what to take if something applies; LATER, with when '
+        'if you like, is what comes after. Their remedies go indented under '
+        'them.',
+    '```\nSepia 200C\n  FREQUENCY: e7D\nIF acute\n  Belladonna 30C\n    FREQUENCY: as needed\nLATER after 3 weeks\n  Sulphur 1M\n```',
+    'For lines tried in order, write LINE 1, LINE 2 and so on, with what '
+        'is in each line indented under it and NOTE: last for its note. '
+        'Leave LINE out for a protocol of one line.',
+    '```\nLINE 1\n  Belladonna 30C\n    FREQUENCY: e2H\n  NOTE: Next line if no change in 2 days\nLINE 2\n  Bryonia 30C\n    FREQUENCY: 3D\n```',
+    'From notes: a nickname ("Burn mix") becomes the remedies it stands '
+        'for. Words that are not remedies ("warm salt water gargle") go in '
+        'NOTES:. A choice between two groups becomes two protocols for the '
+        'condition, each with its own SOURCE:.',
+    'Aurum reads every line before adding anything. What it cannot read is '
+        'listed by line number, in plain words: fix those lines and choose '
+        'the file again. Names Aurum is unsure of are yours to confirm.',
+    'Export › Protocols in Settings › Backup & Export writes all your '
+        'protocols this way, to read, print or change anywhere.',
   ]),
   HelpSection('Guides', [
     'A guide is your own questions, leading to the remedies or protocols '
@@ -472,7 +532,12 @@ const helpSections = <HelpSection>[
     'Export › Inventory saves your inventory as a CSV file: a row for each '
         'place a product is in, then one for each location, empty ones too. '
         'Importing it brings everything back as it was.',
-    'Settings › Import reads a CSV file. Only a Name column is needed. '
+    'Settings › Import has one button, Choose a file, and tells what '
+        'kind it is: a backup, an Aurum file someone sent, protocols as text '
+        '(see Protocols as text), or products from a CSV file.',
+    'Export › Protocols saves your protocols as text, which Import reads '
+        'back.',
+    'For products, Import reads a CSV file. Only a Name column is needed. '
         'Locations are matched by name, or created; write nested ones as '
         '"Office > Cabinet".',
     'Before importing, Aurum lists the products the file will add, and a '

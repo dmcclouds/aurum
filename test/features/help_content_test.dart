@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:aurum/domain/free_limit.dart';
 import 'package:aurum/domain/guide.dart';
+import 'package:aurum/domain/protocol_text.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
 import 'package:aurum/features/help/help_content.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,7 +100,9 @@ void main() {
     for (final gone in [
       'Level',
       'Expir',
-      'template',
+      // Case templates; the protocol template is another thing.
+      'as a template',
+      'from a template',
       'Ordered',
       'as a view',
       'Swipe a product',
@@ -177,6 +180,53 @@ void main() {
     expect(
       helpSection('Guides')!.paragraphs.join(' '),
       contains('Source, Reference and Tags'),
+    );
+  });
+
+  test('every example in Protocols as text reads cleanly, as written', () {
+    final section = helpSection('Protocols as text')!;
+    final examples = [for (final p in section.paragraphs) ?helpExample(p)];
+    expect(examples, hasLength(6));
+    for (final example in examples) {
+      final text = example.startsWith('CONDITION:')
+          ? '$example\nArnica 30C'
+          : 'CONDITION: X\n$example';
+      final read = readProtocolText(
+        text,
+        newId: () => 'x',
+        now: DateTime.utc(2026),
+      );
+      expect(read.issues, isEmpty, reason: '$example\n${read.issues}');
+    }
+    // What it says is what the parser and the screens do.
+    final words = section.paragraphs.join(' ');
+    for (final keyword in [
+      'CONDITION:',
+      'AKA:',
+      'SOURCE:',
+      'REFERENCE:',
+      'TAGS:',
+      'NOTES:',
+      'FAVORITE: yes',
+      'FREQUENCY:',
+      'IF',
+      'LATER',
+      'LINE 1',
+      'NOTE:',
+      '---',
+    ]) {
+      expect(words, contains(keyword), reason: keyword);
+    }
+    expect(words, contains('Settings › Import › Protocols as text'));
+    expect(words, contains('Export › Protocols'));
+    expect(
+      readProtocolText(
+        'CONDITION: X\nArnica 200',
+        newId: () => 'x',
+        now: DateTime.utc(2026),
+      ).numbersAlone,
+      1,
+      reason: 'a number alone is asked, as Help says',
     );
   });
 }

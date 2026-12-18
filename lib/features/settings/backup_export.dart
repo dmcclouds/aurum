@@ -11,6 +11,7 @@ import '../../app/providers.dart';
 import '../../domain/backup.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
+import '../protocols/protocol_files.dart';
 import 'import_export.dart';
 
 /// Settings › Backup & Export: everything in one file, or the inventory
@@ -73,6 +74,14 @@ class BackupExportScreen extends ConsumerWidget {
                 subtitle: 'CSV, for spreadsheets',
                 onTap: () => exportInventory(context, ref),
               ),
+              if (ref.watch(protocolsOnProvider).value ?? true)
+                PasListRow(
+                  key: const ValueKey('export-protocols'),
+                  leading: IconTile.plum(context, Icons.notes),
+                  title: 'Protocols',
+                  subtitle: 'Text, to read or change anywhere',
+                  onTap: () => exportProtocolsText(context, ref),
+                ),
             ],
           ),
         ],

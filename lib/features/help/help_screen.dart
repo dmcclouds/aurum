@@ -99,7 +99,7 @@ class _HelpScreenState extends State<HelpScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            paragraph,
+                            helpExample(paragraph) ?? paragraph,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: PasTypography.bodyStandard.copyWith(
@@ -134,6 +134,7 @@ Widget _topicTile(BuildContext context, String title) => switch (title) {
   'Changing and deleting' => IconTile.gold(context, Icons.edit_note),
   'Protocols' => IconTile.plum(context, Icons.menu_book_outlined),
   'Guides' => IconTile.plum(context, Icons.alt_route),
+  'Protocols as text' => IconTile.plum(context, Icons.notes),
   'iCloud' => IconTile.teal(context, Icons.cloud_outlined),
   'Sharing with family' => IconTile.teal(context, Icons.people_outline),
   'Import and export' => IconTile.gold(context, Icons.file_download_outlined),
@@ -200,21 +201,24 @@ class HelpTopicScreen extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: PasSpacing.section),
         children: [
           for (final paragraph in section?.paragraphs ?? const <String>[])
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                PasSpacing.page,
-                PasSpacing.compact,
-                PasSpacing.page,
-                PasSpacing.tight,
-              ),
-              child: Text(
-                paragraph,
-                style: PasTypography.bodyLarge.copyWith(
-                  color: colors.evidenceText,
-                  height: 1.45,
+            if (helpExample(paragraph) case final example?)
+              _Example(example)
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.compact,
+                  PasSpacing.page,
+                  PasSpacing.tight,
+                ),
+                child: Text(
+                  paragraph,
+                  style: PasTypography.bodyLarge.copyWith(
+                    color: colors.evidenceText,
+                    height: 1.45,
+                  ),
                 ),
               ),
-            ),
           if (related.isNotEmpty)
             FormSection(
               title: 'Related',
@@ -224,6 +228,47 @@ class HelpTopicScreen extends StatelessWidget {
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// An example as it is written in a file: in a fixed-width face, on a
+/// tinted card, scrolling sideways when a line is long.
+class _Example extends StatelessWidget {
+  const _Example(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        PasSpacing.page,
+        PasSpacing.tight,
+        PasSpacing.page,
+        PasSpacing.compact,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.primarySurface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.divider),
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.all(PasSpacing.standard),
+          child: Text(
+            text,
+            style: PasTypography.bodyStandard.copyWith(
+              color: colors.evidenceText,
+              fontFamily: 'Menlo',
+              fontFamilyFallback: const ['Courier', 'monospace'],
+              height: 1.5,
+            ),
+          ),
+        ),
       ),
     );
   }

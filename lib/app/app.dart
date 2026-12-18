@@ -5,9 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../application/sharing.dart';
-import '../domain/protocol_share.dart';
 import '../features/common/widgets.dart';
-import '../features/guides/guide_widgets.dart';
+import '../features/protocols/protocol_files.dart';
 import '../features/settings/backup_export.dart';
 import '../features/settings/join_shared.dart';
 import 'providers.dart';
@@ -78,41 +77,9 @@ class _AurumAppState extends ConsumerState<AurumApp>
         await restoreBackup(context, ref, file.bytes);
         continue;
       }
-      final text = file.text;
-      var n = 0;
-      final stamp = DateTime.now().microsecondsSinceEpoch;
-      final items = decodeShared(
-        text,
-        newId: () => 'shared-$stamp-${n++}',
-        now: ref.read(clockProvider)().toUtc(),
-      );
       final context = _router.routerDelegate.navigatorKey.currentContext;
       if (context == null || !context.mounted) return;
-      if (items == null || (items.protocols.isEmpty && items.guides.isEmpty)) {
-        showMessage(context, 'That file has nothing Aurum can read.');
-        continue;
-      }
-      if (ref.read(viewOnlyProvider)) {
-        showMessage(
-          context,
-          'This inventory is view only, so nothing can be added.',
-        );
-        continue;
-      }
-      // A guide comes whole, with the protocols it opens; protocols sent
-      // alone go through the import, to tick which to keep.
-      if (items.guides.isNotEmpty) {
-        await receiveGuides(
-          context,
-          ref,
-          items.guides,
-          protocols: items.protocols,
-        );
-        continue;
-      }
-      if (items.protocols.isNotEmpty) {
-        await _router.push('/protocols-import', extra: items.protocols);
-      }
+      await receiveAurumFile(context, ref, file.text);
     }
   }
 

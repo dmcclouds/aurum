@@ -126,16 +126,19 @@ void main() {
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
     await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
-    // Before a file: what it is for, and the columns it reads.
-    expect(find.text('Products from a spreadsheet'), findsOneWidget);
-    final columns = find.byKey(const ValueKey('import-columns'));
-    for (final column in ['Name', 'Potency', 'Maker', 'Quantity', 'Location']) {
+    // Before a file: one button, and every kind of file it reads.
+    final kinds = find.byKey(const ValueKey('import-kinds'));
+    for (final kind in [
+      'Backups',
+      'Aurum files',
+      'Protocols as text',
+      'Products from a spreadsheet',
+    ]) {
       expect(
-        find.descendant(of: columns, matching: find.text(column)),
+        find.descendant(of: kinds, matching: find.text(kind)),
         findsOneWidget,
       );
     }
-    expect(find.textContaining('Also Type, Ingredients'), findsOneWidget);
     expect(find.byKey(const ValueKey('import')), findsNothing);
 
     FilePickerPlatform.instance = FakePicker(
@@ -154,7 +157,7 @@ void main() {
     // The file is a row, with Change; the columns go.
     expect(find.text('stock.csv'), findsOneWidget);
     expect(find.text('Change'), findsOneWidget);
-    expect(find.byKey(const ValueKey('import-columns')), findsNothing);
+    expect(find.byKey(const ValueKey('import-kinds')), findsNothing);
     // What will come in: four rows, then the rest counted.
     final rows = find.byKey(const ValueKey('import-rows'));
     expect(find.text('IN THIS FILE · 5 PRODUCTS'), findsOneWidget);

@@ -1,0 +1,974 @@
+import 'package:collection/collection.dart';
+import 'package:meta/meta.dart';
+
+import 'potency.dart';
+import 'protocol.dart';
+
+/// Protocols as plain text: what Export writes and Import reads, so a
+/// protocol can be written in any app. Every rule is strict and every
+/// problem is reported with its line: nothing is guessed.
+///
+/// ```
+/// CONDITION: Fever; Chills
+/// AKA: Pyrexia
+/// SOURCE: Banerji
+/// REFERENCE: p. 60
+/// TAGS: Acute; Kids
+/// NOTES: Watch closely.
+///
+/// LINE 1
+///   Belladonna 30C # (Cantharis 200C + Arsenicum album 200C)
+///     FREQUENCY: every 2 hours
+///   IF restless
+///     Chamomilla 30C
+///       FREQUENCY: as needed
+///   LATER after 3 days
+///     Sulphur 200C
+///   NOTE: Next line if no change in 2 days
+/// LINE 2
+///   Bryonia 30C
+/// ---
+/// CONDITION: Cough
+/// ...
+/// ```
+///
+/// Keywords are capitals, one word each. Lines are numbered in order, or
+/// left out for a protocol of one line. Between remedies, AND (both), OR
+/// (either), + (mixed) or # (alternating): one kind in a step. Brackets
+/// make a group taken its own way, one level deep. A small "or" goes only
+/// between potencies: "Arnica 30C or 200C".
+
+/// A problem in the text: the line it is on, counted from 1, and what is
+/// wrong, in plain words.
+@immutable
+class TextIssue {
+  const TextIssue(this.line, this.message);
+
+  final int line;
+  final String message;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TextIssue && other.line == line && other.message == message;
+
+  @override
+  int get hashCode => Object.hash(line, message);
+
+  @override
+  String toString() => 'Line $line: $message';
+}
+
+/// What reading a text found: its protocols, when [issues] is empty; else
+/// every problem, and no protocols, so nothing is added from a file that
+/// does not read cleanly.
+@immutable
+class ProtocolTextRead {
+  const ProtocolTextRead(this.protocols, this.issues, {this.numbersAlone = 0});
+
+  final List<Protocol> protocols;
+  final List<TextIssue> issues;
+
+  /// How many issues are a potency written as a number alone ("200"): the
+  /// user may say their file writes C potencies that way.
+  final int numbersAlone;
+
+  bool get ok => issues.isEmpty;
+}
+
+const _headerKeys = [
+  'CONDITION',
+  'AKA',
+  'SOURCE',
+  'REFERENCE',
+  'TAGS',
+  'NOTES',
+  'FAVORITE',
+];
+const _bodyKeys = ['FREQUENCY', 'NOTE'];
+
+/// The extension a protocols text file is written with.
+const protocolTextExtension = 'txt';
+
+/// Whether [text] is meant as protocols: its first words are a keyword
+/// (CONDITION:, in any case), not a spreadsheet's header.
+bool looksLikeProtocolText(String text) {
+  final first = text
+      .replaceFirst('﻿', '')
+      .split(RegExp(r'\r\n|\r|\n'))
+      .map((l) => l.trim())
+      .firstWhereOrNull((l) => l.isNotEmpty);
+  if (first == null) return false;
+  return RegExp(r'^condition\s*:', caseSensitive: false).hasMatch(first) ||
+      !RegExp(r'[,;\t]').hasMatch(first);
+}
+
+/// Reads the protocols in [text]. A potency written as a number alone is
+/// an issue, unless [numbersAreC] says the file writes C potencies that
+/// way ("200" for 200C).
+ProtocolTextRead readProtocolText(
+  String text, {
+  required String Function() newId,
+  required DateTime now,
+  bool numbersAreC = false,
+}) {
+  final reader = _Reader(numbersAreC: numbersAreC);
+  final protocols = reader.read(text, newId, now);
+  // In line order; each problem once.
+  final issues = reader.issues.toSet().toList();
+  mergeSort(issues, compare: (a, b) => a.line.compareTo(b.line));
+  return ProtocolTextRead(
+    issues.isEmpty ? protocols : const [],
+    issues,
+    numbersAlone: reader.numbersAlone,
+  );
+}
+
+class _Row {
+  _Row(this.number, this.raw) : indent = _indentOf(raw), text = raw.trim();
+
+  final int number;
+  final String raw;
+  final int indent;
+  final String text;
+
+  bool get blank => text.isEmpty;
+
+  static int _indentOf(String raw) {
+    var n = 0;
+    for (final c in raw.runes) {
+      if (c == 0x20) {
+        n += 1;
+      } else if (c == 0x09) {
+        n += 4;
+      } else {
+        break;
+      }
+    }
+    return n;
+  }
+}
+
+/// A line of remedies as written, with the FREQUENCY under it.
+class _RemedyRow {
+  _RemedyRow(this.row, this.joiner, this.text);
+
+  final _Row row;
+
+  /// The join it starts with ("OR Baryta carb 30C"), for the second row of
+  /// a step and on.
+  final Taken? joiner;
+  final String text;
+  String? frequency;
+}
+
+class _StepDraft {
+  _StepDraft({this.onlyIf, this.after, this.isLater = false, this.at});
+
+  final String? onlyIf;
+  final String? after;
+  final bool isLater;
+
+  /// The IF or LATER row; null for the line's own remedies.
+  final _Row? at;
+  final rows = <_RemedyRow>[];
+
+  /// The indent of its remedy rows, once known.
+  int? rowIndent;
+}
+
+class _Reader {
+  _Reader({required this.numbersAreC});
+
+  final bool numbersAreC;
+  final issues = <TextIssue>[];
+  var numbersAlone = 0;
+
+  void _issue(_Row row, String message) =>
+      issues.add(TextIssue(row.number, message));
+
+  List<Protocol> read(String text, String Function() newId, DateTime now) {
+    final lines = text.replaceFirst('﻿', '').split(RegExp(r'\r\n|\r|\n'));
+    final rows = [for (final (i, l) in lines.indexed) _Row(i + 1, l)];
+    if (rows.every((r) => r.blank)) {
+      issues.add(const TextIssue(1, 'The file is empty.'));
+      return const [];
+    }
+    // Protocols are separated by --- on a line of its own.
+    final chunks = <List<_Row>>[[]];
+    for (final row in rows) {
+      if (row.raw.trimRight() == '---') {
+        if (chunks.last.every((r) => r.blank)) {
+          _issue(row, 'Nothing comes before this ---.');
+        }
+        chunks.add([]);
+      } else {
+        chunks.last.add(row);
+      }
+    }
+    // A --- at the very end is allowed.
+    if (chunks.length > 1 && chunks.last.every((r) => r.blank)) {
+      chunks.removeLast();
+    }
+    return [
+      for (final chunk in chunks)
+        if (chunk.any((r) => !r.blank))
+          ?_protocol(chunk.where((r) => !r.blank).first, chunk, newId, now),
+    ];
+  }
+
+  /// A keyword with a colon at the start of [row]: (as written, as
+  /// capitals, what follows), or null.
+  (String, String, String)? _keyword(_Row row) {
+    final m = RegExp(r'^([A-Za-z]+)\s*:(.*)$').firstMatch(row.text);
+    if (m == null) return null;
+    return (m[1]!, m[1]!.toUpperCase(), m[2]!.trim());
+  }
+
+  /// Text that follows a keyword on rows indented under [at]: kept with
+  /// its own line breaks. Returns the text and the index after it.
+  (String, int) _continued(String first, List<_Row> rows, int start, int at) {
+    final out = <String>[if (first.isNotEmpty) first];
+    var i = start;
+    int? strip;
+    final pending = <String>[];
+    while (i < rows.length) {
+      final row = rows[i];
+      if (row.blank) {
+        pending.add('');
+        i++;
+        continue;
+      }
+      if (row.indent <= at) break;
+      strip ??= row.indent;
+      if (out.isNotEmpty) out.addAll(pending);
+      pending.clear();
+      out.add(_dropIndent(row.raw, strip).trimRight());
+      i++;
+    }
+    // Blank rows not followed by more belong to what comes next.
+    return (out.join('\n'), i - pending.length);
+  }
+
+  static String _dropIndent(String raw, int n) {
+    var i = 0;
+    var seen = 0;
+    while (i < raw.length && seen < n) {
+      final c = raw[i];
+      if (c == ' ') {
+        seen += 1;
+      } else if (c == '\t') {
+        seen += 4;
+      } else {
+        break;
+      }
+      i++;
+    }
+    return raw.substring(i);
+  }
+
+  static List<String> _list(String value) => [
+    for (final part in value.split(';'))
+      if (part.trim().isNotEmpty) part.trim(),
+  ];
+
+  Protocol? _protocol(
+    _Row first,
+    List<_Row> rows,
+    String Function() newId,
+    DateTime now,
+  ) {
+    final before = issues.length;
+    final header = <String, String>{};
+    var i = 0;
+    // The header: CONDITION first, then any of the others.
+    while (i < rows.length) {
+      final row = rows[i];
+      if (row.blank) {
+        i++;
+        continue;
+      }
+      final key = _keyword(row);
+      if (key == null || !_headerKeys.contains(key.$2)) break;
+      final (written, upper, value) = key;
+      if (written != upper) _issue(row, 'Write $upper: in capitals.');
+      if (header.isEmpty && upper != 'CONDITION') {
+        _issue(row, 'Start each protocol with CONDITION:.');
+      }
+      if (header.containsKey(upper)) {
+        _issue(row, '$upper: is given twice.');
+      }
+      if (row.indent > 0) {
+        _issue(row, 'Start $upper: at the start of the line.');
+      }
+      if (upper == 'NOTES') {
+        final (notes, next) = _continued(value, rows, i + 1, row.indent);
+        header[upper] = notes;
+        i = next;
+        continue;
+      }
+      header[upper] = value;
+      if (upper == 'CONDITION' && _list(value).isEmpty) {
+        _issue(row, 'Say what it is for after CONDITION:.');
+      }
+      if (upper == 'FAVORITE' && !['yes', 'no'].contains(value.toLowerCase())) {
+        _issue(row, 'Write FAVORITE: yes, or leave it out.');
+      }
+      i++;
+    }
+    if (!header.containsKey('CONDITION')) {
+      if (header.isEmpty) _issue(first, 'Start each protocol with CONDITION:.');
+    }
+    final body = rows.sublist(i);
+    final lines = _lines(body);
+    if (issues.length > before) return null;
+    String? text(String key) {
+      final v = header[key]?.trim();
+      return v == null || v.isEmpty ? null : v;
+    }
+
+    return Protocol(
+      id: newId(),
+      conditions: _list(header['CONDITION'] ?? ''),
+      alsoCalled: _list(header['AKA'] ?? ''),
+      source: text('SOURCE'),
+      reference: text('REFERENCE'),
+      tags: _list(header['TAGS'] ?? ''),
+      notes: text('NOTES'),
+      favorite: header['FAVORITE']?.toLowerCase() == 'yes',
+      multiLine: lines.$2,
+      lines: lines.$1.isEmpty ? const [ProtocolLine(steps: [])] : lines.$1,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  /// The protocol's lines, and whether they were numbered (LINE 1…).
+  (List<ProtocolLine>, bool) _lines(List<_Row> body) {
+    final lineRe = RegExp(r'^line\b(.*)$', caseSensitive: false);
+    final starts = <int>[];
+    for (final (i, row) in body.indexed) {
+      if (!row.blank && lineRe.hasMatch(row.text)) starts.add(i);
+    }
+    if (starts.isEmpty) {
+      final rows = body.where((r) => !r.blank).toList();
+      if (rows.isEmpty) return (const [], false);
+      return ([?_line(body, 0, body.length, rows.first.indent)], false);
+    }
+    final firstContent = body.indexWhere((r) => !r.blank);
+    if (firstContent < starts.first) {
+      _issue(body[firstContent], 'Put this under LINE 1.');
+    }
+    final lines = <ProtocolLine>[];
+    for (final (n, start) in starts.indexed) {
+      final row = body[start];
+      final m = lineRe.firstMatch(row.text)!;
+      final rest = m[1]!.trim();
+      final number = n + 1;
+      if (!row.text.startsWith('LINE')) {
+        _issue(row, 'Write LINE in capitals.');
+      }
+      if (row.indent > 0) {
+        _issue(row, 'Start LINE $number at the start of the line.');
+      }
+      final numeral = RegExp(r'^(\d+)(.*)$').firstMatch(rest);
+      if (numeral == null) {
+        _issue(row, 'LINE needs its number: LINE $number.');
+      } else {
+        if (int.parse(numeral[1]!) != number) {
+          _issue(
+            row,
+            'This is line $number: write LINE $number. Lines are numbered '
+            'in order.',
+          );
+        }
+        if (numeral[2]!.trim().isNotEmpty) {
+          _issue(row, 'Nothing goes after LINE $number. Use NOTE: for words.');
+        }
+      }
+      final end = n + 1 < starts.length ? starts[n + 1] : body.length;
+      final content = body.sublist(start + 1, end).where((r) => !r.blank);
+      if (content.isEmpty) {
+        lines.add(const ProtocolLine(steps: []));
+        continue;
+      }
+      final base = content.first.indent;
+      if (base <= row.indent) {
+        _issue(content.first, 'Indent this under LINE $number.');
+      }
+      final line = _line(body, start + 1, end, base);
+      if (line != null) lines.add(line);
+    }
+    return (lines, true);
+  }
+
+  /// One line from body[from, to), its own rows at [base] indent.
+  ProtocolLine? _line(List<_Row> body, int from, int to, int base) {
+    final steps = <_StepDraft>[];
+    String? note;
+    _Row? noteRow;
+    var i = from;
+    while (i < to) {
+      final row = body[i];
+      if (row.blank) {
+        i++;
+        continue;
+      }
+      final key = _keyword(row);
+      if (key != null) {
+        final (written, upper, value) = key;
+        if (_headerKeys.contains(upper)) {
+          _issue(row, '$upper: goes at the top, before the remedies.');
+          i++;
+          continue;
+        }
+        if (!_bodyKeys.contains(upper)) {
+          _issue(
+            row,
+            upper == written
+                ? 'Aurum doesn’t know $written:. Check the spelling.'
+                : 'Aurum doesn’t know “$written:”. Put words in NOTE: or '
+                      'NOTES:.',
+          );
+          i++;
+          continue;
+        }
+        if (written != upper) _issue(row, 'Write $upper: in capitals.');
+        if (upper == 'NOTE') {
+          if (row.indent != base) {
+            _issue(row, 'Line NOTE: up with the line’s remedies.');
+          }
+          if (noteRow != null) _issue(row, 'NOTE: is given twice.');
+          noteRow = row;
+          final (text, next) = _continued(value, body, i + 1, row.indent);
+          note = text;
+          i = next.clamp(i + 1, to);
+          continue;
+        }
+        // FREQUENCY: under the last remedy row.
+        final step = steps.lastOrNull;
+        final last = step?.rows.lastOrNull;
+        if (last == null || row.indent <= last.row.indent) {
+          _issue(row, 'Indent FREQUENCY: under the remedies it is for.');
+        } else if (value.isEmpty) {
+          _issue(row, 'Say how often after FREQUENCY:.');
+        } else if (last.frequency != null) {
+          _issue(row, 'FREQUENCY: is given twice for these remedies.');
+        } else if (!identical(last, _lastRowOverall(steps))) {
+          _issue(row, 'Indent FREQUENCY: under the remedies it is for.');
+        } else {
+          last.frequency = value;
+        }
+        i++;
+        continue;
+      }
+
+      final word = RegExp(r'^(\S+)(.*)$').firstMatch(row.text)!;
+      final head = word[1]!;
+      final rest = word[2]!.trim();
+      final upperHead = head.toUpperCase();
+      if (upperHead == 'IF' || upperHead == 'LATER') {
+        if (head != upperHead) _issue(row, 'Write $upperHead in capitals.');
+        if (row.indent != base) {
+          _issue(
+            row,
+            row.indent > base
+                ? '$upperHead can’t go inside another: one level only. '
+                      'Line it up with the line’s remedies.'
+                : 'Line $upperHead up with the line’s remedies.',
+          );
+        }
+        if (upperHead == 'IF' && rest.isEmpty) {
+          _issue(row, 'Say when, after IF: e.g. IF pain.');
+        }
+        if (noteRow != null) {
+          _issue(noteRow, 'NOTE: goes last in its line.');
+          noteRow = null;
+        }
+        steps.add(
+          upperHead == 'IF'
+              ? _StepDraft(onlyIf: rest, at: row)
+              : _StepDraft(
+                  after: rest.isEmpty ? null : rest,
+                  isLater: true,
+                  at: row,
+                ),
+        );
+        i++;
+        continue;
+      }
+
+      // A remedy row, perhaps starting with its join.
+      Taken? joiner;
+      var text = row.text;
+      final lead = RegExp(r'^(AND|OR|\+|#)(\s+|(?=\())(.*)$').firstMatch(text);
+      final lowerLead = RegExp(
+        r'^(and|or)\s+(.*)$',
+        caseSensitive: false,
+      ).firstMatch(text);
+      if (lead != null) {
+        joiner = _joinOf(lead[1]!);
+        text = lead[3]!.trim();
+      } else if (lowerLead != null) {
+        _issue(row, 'Write ${lowerLead[1]!.toUpperCase()} in capitals.');
+        joiner = _joinOf(lowerLead[1]!.toUpperCase());
+        text = lowerLead[2]!.trim();
+      }
+      if (noteRow != null) {
+        _issue(noteRow, 'NOTE: goes last in its line.');
+        noteRow = null;
+      }
+      final current = steps.lastOrNull;
+      if (row.indent == base) {
+        // The line's own remedies, before any IF or LATER.
+        if (current != null && current.at != null) {
+          _issue(
+            row,
+            'The line’s own remedies go before its first IF or LATER. '
+            'Indent remedies under the IF or LATER they belong to.',
+          );
+        } else {
+          final step = current ?? (_StepDraft()..rowIndent = base);
+          if (current == null) steps.add(step);
+          _addRow(step, row, joiner, text);
+        }
+      } else if (row.indent < base) {
+        _issue(row, 'Line this up with the line’s remedies.');
+      } else if (current == null || current.at == null) {
+        _issue(
+          row,
+          'This is indented more than the remedies above it. Put '
+          'FREQUENCY: under them, or line it up.',
+        );
+      } else {
+        current.rowIndent ??= row.indent;
+        if (row.indent != current.rowIndent) {
+          _issue(
+            row,
+            'Line this up with the remedies above it under '
+            '${current.onlyIf != null ? 'IF' : 'LATER'}.',
+          );
+        } else {
+          _addRow(current, row, joiner, text);
+        }
+      }
+      i++;
+    }
+    final built = <ProtocolStep>[];
+    for (final step in steps) {
+      // A LATER may say only when; an IF needs what to take.
+      if (step.onlyIf != null && step.rows.isEmpty) {
+        _issue(step.at!, 'Indent the remedies to take under IF.');
+        continue;
+      }
+      final s = _step(step);
+      if (s != null) built.add(s);
+    }
+    return ProtocolLine(
+      note: note == null || note.isEmpty ? null : note,
+      steps: built,
+    );
+  }
+
+  static _RemedyRow? _lastRowOverall(List<_StepDraft> steps) {
+    for (final step in steps.reversed) {
+      if (step.rows.isNotEmpty) return step.rows.last;
+      if (step.at != null) return null;
+    }
+    return null;
+  }
+
+  void _addRow(_StepDraft step, _Row row, Taken? joiner, String text) {
+    if (step.rows.isEmpty && joiner != null) {
+      _issue(row, 'Start with a remedy, not ${_joinWord(joiner)}.');
+      joiner = null;
+    }
+    if (step.rows.isNotEmpty && joiner == null) {
+      _issue(
+        row,
+        'Join this to the remedies above: start it with AND, OR, + or #, '
+        'or write it on the same line.',
+      );
+      return;
+    }
+    step.rows.add(_RemedyRow(row, joiner, text));
+  }
+
+  static Taken _joinOf(String word) => switch (word) {
+    'AND' => Taken.together,
+    'OR' => Taken.either,
+    '+' => Taken.mixed,
+    _ => Taken.alternately,
+  };
+
+  static String _joinWord(Taken taken) => switch (taken) {
+    Taken.together || Taken.unstated => 'AND',
+    Taken.either => 'OR',
+    Taken.mixed => '+',
+    Taken.alternately => '#',
+  };
+
+  ProtocolStep? _step(_StepDraft draft) {
+    final before = issues.length;
+    final rows = draft.rows;
+    if (rows.isEmpty) {
+      return ProtocolStep(remedies: const [], after: draft.after);
+    }
+    Taken taken;
+    String? frequency;
+    final remedies = <StepRemedy>[];
+    if (rows.length == 1) {
+      final row = rows.single;
+      final split = _split(row.row, row.text, nested: false);
+      if (split == null) return null;
+      final (items, join) = split;
+      taken = join ?? Taken.together;
+      frequency = row.frequency;
+      for (final item in items) {
+        final r = _item(row.row, item, outer: join);
+        if (r != null) remedies.add(r);
+      }
+      if (items.length == 1 && items.single.startsWith('(')) {
+        _issue(
+          row.row,
+          'Brackets are for a group beside other remedies. Leave them out '
+          'here.',
+        );
+      }
+    } else {
+      final joins = {for (final r in rows.skip(1)) r.joiner!};
+      taken = rows[1].joiner!;
+      if (joins.length > 1) {
+        _issue(
+          rows.firstWhere((r) => r.joiner != taken).row,
+          'Start these lines with the same one of AND, OR, + or #. For '
+          'another, group remedies in brackets.',
+        );
+      }
+      for (final row in rows) {
+        final split = _split(row.row, row.text, nested: false);
+        if (split == null) continue;
+        final (items, _) = split;
+        if (items.length > 1) {
+          _issue(
+            row.row,
+            'With remedies on lines of their own, put one on each line, or '
+            'a group in brackets.',
+          );
+          continue;
+        }
+        final r = _item(row.row, items.single, outer: taken);
+        if (r != null) remedies.add(r.withFrequency(row.frequency));
+      }
+    }
+    if (issues.length > before) return null;
+    return ProtocolStep(
+      remedies: remedies,
+      taken: taken,
+      frequency: frequency,
+      onlyIf: draft.onlyIf,
+      after: draft.after,
+    );
+  }
+
+  /// [text] split at its joins outside brackets: the parts, and the one
+  /// join between them (null for one part). Null when it cannot be read.
+  (List<String>, Taken?)? _split(
+    _Row row,
+    String text, {
+    required bool nested,
+  }) {
+    final parts = <String>[];
+    final joins = <Taken>{};
+    var depth = 0;
+    var start = 0;
+    var ok = true;
+    bool boundary(int at) =>
+        at < 0 ||
+        at >= text.length ||
+        text[at] == ' ' ||
+        text[at] == '(' ||
+        text[at] == ')';
+    var i = 0;
+    while (i < text.length) {
+      final c = text[i];
+      if (c == '(') {
+        depth++;
+        if (depth > 1 || nested) {
+          _issue(
+            row,
+            'One level of brackets only: a group can’t hold a group.',
+          );
+          return null;
+        }
+      } else if (c == ')') {
+        depth--;
+        if (depth < 0) {
+          _issue(row, 'A ) has no ( before it.');
+          return null;
+        }
+      } else if (depth == 0) {
+        Taken? join;
+        var width = 1;
+        if (c == '+' || c == '#') {
+          join = _joinOf(c);
+        } else if (boundary(i - 1)) {
+          for (final word in const ['AND', 'OR']) {
+            if (text.startsWith(word, i) && boundary(i + word.length)) {
+              join = _joinOf(word);
+              width = word.length;
+            }
+          }
+        }
+        if (join != null) {
+          parts.add(text.substring(start, i).trim());
+          joins.add(join);
+          i += width;
+          start = i;
+          continue;
+        }
+      }
+      i++;
+    }
+    if (depth > 0) {
+      _issue(row, 'A ( is not closed.');
+      return null;
+    }
+    parts.add(text.substring(start).trim());
+    if (parts.any((p) => p.isEmpty)) {
+      _issue(
+        row,
+        joins.isEmpty
+            ? 'A remedy is missing here.'
+            : 'A remedy is missing beside ${joins.map(_joinWord).join(' or ')}.',
+      );
+      ok = false;
+    }
+    if (joins.length > 1) {
+      _issue(
+        row,
+        'Use one of AND, OR, + or # between these remedies. For another, '
+        'group some in brackets: A # (B + C).',
+      );
+      ok = false;
+    }
+    return ok ? (parts, joins.singleOrNull) : null;
+  }
+
+  /// One item of a step: a remedy, or a group in brackets.
+  StepRemedy? _item(_Row row, String text, {required Taken? outer}) {
+    if (text.startsWith('(') && text.endsWith(')')) {
+      final inner = text.substring(1, text.length - 1);
+      final split = _split(row, inner, nested: true);
+      if (split == null) return null;
+      final (items, join) = split;
+      if (join == null) {
+        _issue(row, 'A group needs two remedies or more: (A + B).');
+        return null;
+      }
+      if (join == outer) {
+        _issue(
+          row,
+          join == Taken.alternately
+              ? 'A group can’t alternate inside remedies that alternate.'
+              : 'This group is joined like the remedies around it: leave '
+                    'out the brackets.',
+        );
+        return null;
+      }
+      final remedies = [for (final item in items) ?_remedy(row, item)];
+      if (remedies.length != items.length) return null;
+      return remedies.first.groupWith(remedies.skip(1).toList(), join);
+    }
+    if (text.contains('(') || text.contains(')')) {
+      _issue(row, 'Brackets go around a whole group: A # (B + C).');
+      return null;
+    }
+    return _remedy(row, text);
+  }
+
+  StepRemedy? _remedy(_Row row, String text) {
+    if (text.contains(':')) {
+      _issue(row, 'Aurum doesn’t read “:” in a remedy. Put words in NOTE:.');
+      return null;
+    }
+    if (text.contains(',') || text.contains(';')) {
+      _issue(row, 'Put AND, OR, + or # between remedies, not a comma.');
+      return null;
+    }
+    final words = text.split(RegExp(r'\s+'));
+    if (words.any((w) => w.toLowerCase() == 'and')) {
+      _issue(row, 'Write AND in capitals between remedies.');
+      return null;
+    }
+    for (final (i, w) in words.indexed) {
+      if (w == 'or') {
+        final next = i + 1 < words.length ? words[i + 1] : '';
+        if (!_isPotencyWord(next)) {
+          _issue(
+            row,
+            'Write OR in capitals between remedies. A small “or” goes only '
+            'between potencies: Arnica 30C or 200C.',
+          );
+          return null;
+        }
+      } else if (w.toLowerCase() == 'or') {
+        _issue(row, 'Write OR in capitals, or a small “or” between potencies.');
+        return null;
+      }
+    }
+    if (_isPotencyWord(words.first)) {
+      _issue(
+        row,
+        '“$text” has no remedy name. For either potency, write a small '
+        '“or”: Arnica 30C or 200C.',
+      );
+      return null;
+    }
+    var written = text;
+    final numbers = [
+      for (final w in words.skip(1))
+        if (RegExp(r'^\d+$').hasMatch(w)) w,
+    ];
+    if (numbers.isNotEmpty) {
+      if (numbersAreC) {
+        written = words
+            .mapIndexed(
+              (i, w) => i > 0 && RegExp(r'^\d+$').hasMatch(w) ? '${w}C' : w,
+            )
+            .join(' ');
+      } else {
+        numbersAlone++;
+        _issue(
+          row,
+          '“${numbers.first}” needs a scale: ${numbers.first}C or '
+          '${numbers.first}X?',
+        );
+        return null;
+      }
+    }
+    return StepRemedy.read(written);
+  }
+
+  static bool _isPotencyWord(String word) =>
+      RegExp(r'^\d+$').hasMatch(word) || Potency.tryParse(word) != null;
+}
+
+/// [protocols] as text, as [readProtocolText] reads them.
+String writeProtocolText(List<Protocol> protocols) =>
+    protocols.map(_writeProtocol).join('\n---\n\n');
+
+String _writeProtocol(Protocol p) {
+  final out = StringBuffer();
+  void keyed(String key, String? value, [int indent = 0]) {
+    if (value == null || value.trim().isEmpty) return;
+    final pad = ' ' * indent;
+    final lines = value.trim().split('\n');
+    out.writeln('$pad$key: ${lines.first}');
+    for (final l in lines.skip(1)) {
+      out.writeln(l.trim().isEmpty ? '' : '$pad  $l');
+    }
+  }
+
+  keyed('CONDITION', p.conditions.join('; '));
+  keyed('AKA', p.alsoCalled.join('; '));
+  keyed('SOURCE', p.source);
+  keyed('REFERENCE', p.reference);
+  keyed('TAGS', p.tags.join('; '));
+  keyed('NOTES', p.notes);
+  if (p.favorite) out.writeln('FAVORITE: yes');
+
+  final numbered = p.isMultiLine;
+  for (final (n, line) in p.lines.indexed) {
+    if (line.steps.isEmpty && line.note == null && !numbered) continue;
+    out.writeln();
+    final base = numbered ? 2 : 0;
+    if (numbered) out.writeln('LINE ${n + 1}');
+    for (final (s, step) in line.steps.indexed) {
+      final pad = ' ' * base;
+      var rows = base;
+      if (step.onlyIf != null) {
+        out.writeln('${pad}IF ${step.onlyIf}');
+        rows = base + 2;
+      } else if (s > 0 || step.after != null) {
+        out.writeln('${pad}LATER${step.after == null ? '' : ' ${step.after}'}');
+        rows = base + 2;
+      }
+      _writeStep(out, step, rows);
+    }
+    keyed('NOTE', line.note, base);
+  }
+  return out.toString();
+}
+
+void _writeStep(StringBuffer out, ProtocolStep step, int indent) {
+  final pad = ' ' * indent;
+  final join = switch (step.taken) {
+    Taken.together || Taken.unstated => 'AND',
+    Taken.either => 'OR',
+    Taken.mixed => '+',
+    Taken.alternately => '#',
+  };
+  String item(StepRemedy r) {
+    String one(StepRemedy x) => x.potencyToConfirm ? x.written : x.label;
+    if (!r.isGroup) return one(r);
+    final inner = switch (r.groupTaken) {
+      Taken.together || Taken.unstated => ' AND ',
+      Taken.either => ' OR ',
+      Taken.mixed => ' + ',
+      Taken.alternately => ' # ',
+    };
+    final parts = r.parts.map(one).join(inner);
+    return step.remedies.length > 1 ? '($parts)' : parts;
+  }
+
+  if (step.remedies.length > 1 && step.hasOwnFrequencies) {
+    for (final (i, r) in step.remedies.indexed) {
+      out.writeln('$pad${i == 0 ? '' : '$join '}${item(r)}');
+      final f = step.frequencyOf(r);
+      if (f != null) out.writeln('$pad  FREQUENCY: $f');
+    }
+    return;
+  }
+  if (step.remedies.isEmpty) return;
+  out.writeln('$pad${step.remedies.map(item).join(' $join ')}');
+  if (step.frequency != null) out.writeln('$pad  FREQUENCY: ${step.frequency}');
+}
+
+/// A filled-in example, to start a file from: every part of the format,
+/// with made-up protocols. It reads cleanly (a test checks).
+const protocolTextTemplate = """CONDITION: Fever; Chills
+AKA: Pyrexia
+SOURCE: My notes
+REFERENCE: p. 60
+TAGS: Acute; Kids
+NOTES: Watch closely.
+
+LINE 1
+  Belladonna 30C # Aconitum napellus 200C
+    FREQUENCY: every 2 hours
+  IF restless
+    Chamomilla 30C
+      FREQUENCY: as needed
+  LATER after 3 days
+    Sulphur 200C
+      FREQUENCY: eoD
+  NOTE: Next line if no change in 2 days
+
+LINE 2
+  Thuja 30C # (Cantharis 200C + Arsenicum album 200C)
+    FREQUENCY: e3H
+
+LINE 3
+  Hepar sulph 200C
+    FREQUENCY: 2D
+  OR Arnica 30C or 200C
+    FREQUENCY: e3H
+
+---
+
+CONDITION: Cough
+NOTES: Steam in the bathroom helps.
+
+Drosera 30C
+  FREQUENCY: 3 times a day
+""";

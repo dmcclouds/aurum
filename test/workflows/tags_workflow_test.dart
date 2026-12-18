@@ -211,7 +211,7 @@ void main() {
       find.byKey(const ValueKey('empty-import-protocols')),
     );
     // Import is Settings' one Import.
-    expect(find.byKey(const ValueKey('import-columns')), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-kinds')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }
