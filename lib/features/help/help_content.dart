@@ -453,7 +453,9 @@ const helpSections = <HelpSection>[
         'came from), REFERENCE: (a page or a web address), TAGS:, NOTE: '
         'and FAVORITE: yes. Separate several with ";". More lines of notes '
         'go indented under NOTE:. NOTE: is the one word for notes: at the '
-        'top it is the protocol’s Notes, in a line that line’s note.',
+        'top it is the protocol note, and last in a LINE, that line’s note. '
+        'A protocol of one line has one NOTE:, at the top or after its '
+        'remedies; both is an error.',
     '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: Winter\nNOTE: Rest.\n  Keep warm.\n```',
     'Write each remedy with its potency: Arnica 30C. Between remedies, the '
         'words of Taken in the editor: AND (each, separately), OR (any one), '

@@ -697,6 +697,8 @@ void main() {
     expect(stepTitle('If pain'), findsOneWidget);
     expect(stepTitle('Later, After 3 days'), findsOneWidget);
     expect(find.text('Steam helps.'), findsOneWidget);
+    // Named for its level, as in the editor.
+    expect(find.text('Protocol note'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

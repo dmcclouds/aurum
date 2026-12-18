@@ -218,7 +218,8 @@ class ProtocolScreen extends ConsumerWidget {
             ),
           ],
           if (protocol.notes != null) ...[
-            const SectionLabel('Notes'),
+            // Named for its level, as in the editor: a line has its own.
+            const SectionLabel('Protocol note'),
             CardList(
               children: [
                 Container(

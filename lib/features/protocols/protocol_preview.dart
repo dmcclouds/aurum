@@ -126,7 +126,10 @@ class _Card extends StatelessWidget {
           ],
           if (p.notes case final notes?) ...[
             const SizedBox(height: PasSpacing.standard),
-            Text('Notes', style: small.copyWith(fontWeight: FontWeight.w600)),
+            Text(
+              'Protocol note',
+              style: small.copyWith(fontWeight: FontWeight.w600),
+            ),
             Text(notes, style: body),
           ],
         ],
