@@ -335,10 +335,11 @@ of its own.
 - [ ] Protocol page: 2–4 lines show as tabs; 5+ lines show a menu button with ‹ ›, "2 of 5" in
       the caption; the menu ticks the line shown. A line's ⋯ in Edit moves or removes it; there is
       no Rename.
-- [ ] Mix with…: in a step of Thuja, Cantharis and Arsenicum (Alternate), tap Cantharis › Mix
-      with… › Arsenicum. In Edit and on the page the two sit set in with a rail and MIXED between,
-      ALTERNATE above them; light, dark, largest Dynamic Type and VoiceOver all read it clearly.
-      Tap the mix › Separate: three remedies again.
+- [ ] Group with…: in a step of Thuja, Cantharis and Arsenicum (Alternate), tap Cantharis › Group
+      with…, tick Arsenicum, choose Mixed, Group. In Edit and on the page the two sit set in with a
+      rail and MIXED between, ALTERNATE above them; Taken no longer offers Mixed. Try And and Or
+      groups too, and a group of three in a step of four. Check the sheet and the group in light,
+      dark, the largest Dynamic Type and VoiceOver. Tap the group › Separate: three remedies again.
 - [ ] Reference: "p. 60" shows small under Source at the bottom of the protocol; a web address
       shows as a link with ↗ and opens in Safari. A guide's Source and Reference show under its
       first question, the same way.

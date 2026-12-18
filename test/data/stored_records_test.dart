@@ -154,7 +154,8 @@ void main() {
                   'written': 'Cantharis 200C',
                   'name': 'Cantharis',
                   'potency': '200C',
-                  'mixedWith': [
+                  'groupTaken': 'mixed',
+                  'group': [
                     {
                       'written': 'Ars 200C',
                       'name': 'Arsenicum album',
@@ -192,7 +193,7 @@ void main() {
     final step = p.lines.first.steps.single;
     expect(step.taken, Taken.alternately);
     expect(step.remedies.last.label, 'Cantharis 200C + Arsenicum album 200C');
-    expect(step.remedies.last.mixedWith.single.written, 'Ars 200C');
+    expect(step.remedies.last.grouped.single.written, 'Ars 200C');
     expect(p.remedies.map((r) => r.name), [
       'Thuja occidentalis',
       'Cantharis',
@@ -209,20 +210,23 @@ void main() {
     expect(one.toJson().containsKey('multiLine'), isFalse);
   });
 
-  test('a mix inside a mix is never kept: one level only', () {
+  test('a group inside a group is never kept: one level only; a group '
+      'says how it is taken', () {
     final r = StepRemedy.fromJson({
       'written': 'A 30C',
-      'mixedWith': [
+      'groupTaken': 'either',
+      'group': [
         {
           'written': 'B 30C',
-          'mixedWith': [
+          'group': [
             {'written': 'C 30C'},
           ],
         },
       ],
     });
-    expect(r.mixedWith.single.written, 'B 30C');
-    expect(r.mixedWith.single.isMix, isFalse);
+    expect(r.grouped.single.written, 'B 30C');
+    expect(r.grouped.single.isGroup, isFalse);
+    expect(r.groupTaken, Taken.either);
   });
 
   test('a guide: Source and Reference, and an ending opening conditions and '

@@ -304,10 +304,13 @@ const helpSections = <HelpSection>[
         'or more, Taken says how: And, Alternate, Mixed, or Or (either one '
         'will do). How often takes any words, an amount too ("2D, 10 '
         'drops"); with several remedies it is for them all.',
-    'To mix two remedies beside another (Thuja, alternating with '
-        'Cantharis and Arsenicum mixed), add all three, tap one, choose Mix '
-        'with… and pick the other. A mix holds remedies, never another mix. '
-        'Tap a mix and choose Separate to take it apart.',
+    'Some remedies in a step can be taken their own way: Thuja, '
+        'alternating with Cantharis and Arsenicum mixed. Add all three, tap '
+        'Cantharis, choose Group with…, tick Arsenicum and choose Mixed. A '
+        'group can be And, Mixed, Or or Alternate, but never the same as '
+        'its step, and one remedy stays outside it. A group holds remedies, '
+        'never another group. Tap a group and choose Separate to take it '
+        'apart.',
     'How often is one for all the remedies, or each its own. Tap a remedy '
         'and type one to give each its own: the others keep the one for all '
         'as theirs. One How often for all goes back.',

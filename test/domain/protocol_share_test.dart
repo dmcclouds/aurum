@@ -28,7 +28,7 @@ Protocol _fever() => Protocol(
             StepRemedy.read('Thuja 30C'),
             StepRemedy.read(
               'Cantharis 200C',
-            ).mixWith([StepRemedy.read('Arsenicum album 200C')]),
+            ).groupWith([StepRemedy.read('Arsenicum album 200C')]),
           ],
         ),
       ],
@@ -62,7 +62,7 @@ void main() {
     expect(got.remedies.first.label, 'Belladonna 30C');
     // A mix arrives a mix, inside its step.
     final mix = got.lines.last.steps.single.remedies.last;
-    expect(mix.isMix, isTrue);
+    expect(mix.isGroup, isTrue);
     expect(mix.parts.map((r) => r.written), [
       'Cantharis 200C',
       'Arsenicum album 200C',

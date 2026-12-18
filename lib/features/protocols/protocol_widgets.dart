@@ -654,9 +654,9 @@ Future<StepRemedy?> editRemedy(
   StepRemedy remedy, {
   bool ownFrequency = false,
   String? groupFrequency,
-  bool canMix = false,
+  bool canGroup = false,
 }) async {
-  if (!remedy.isMix && remedy.needsConfirming) {
+  if (!remedy.isGroup && remedy.needsConfirming) {
     return confirmRemedy(context, ref, remedy, canRemove: true);
   }
   // What is typed, kept as the sheet closes however it closes.
@@ -668,7 +668,7 @@ Future<StepRemedy?> editRemedy(
       ownFrequency: ownFrequency,
       groupFrequency: groupFrequency,
       typed: typedFrequency,
-      canMix: canMix,
+      canGroup: canGroup,
     ),
   );
   final typed = typedFrequency.first.trim();
@@ -687,19 +687,19 @@ Future<StepRemedy?> editRemedy(
       return await askPotency(context, base) ??
           (identical(base, remedy) ? null : base);
     case 'mix':
-      return mixRequested;
+      return groupRequested;
     case 'separate':
-      return separateRequested;
+      return ungroupRequested;
     default:
       return notARemedy;
   }
 }
 
 /// What [editRemedy] returns for Mix with…: the caller asks which remedy.
-const mixRequested = StepRemedy(written: 'mix');
+const groupRequested = StepRemedy(written: 'mix');
 
 /// What [editRemedy] returns for Separate: the mix becomes its remedies.
-const separateRequested = StepRemedy(written: 'separate');
+const ungroupRequested = StepRemedy(written: 'separate');
 
 /// The sheet [editRemedy] shows: its own How often, then what can be done.
 /// What is typed goes into [typed] as it is typed.
@@ -709,11 +709,11 @@ class _RemedySheet extends StatefulWidget {
     required this.ownFrequency,
     required this.groupFrequency,
     required this.typed,
-    required this.canMix,
+    required this.canGroup,
   });
 
   final StepRemedy remedy;
-  final bool canMix;
+  final bool canGroup;
   final bool ownFrequency;
   final String? groupFrequency;
   final List<String> typed;
@@ -781,9 +781,9 @@ class _RemedySheetState extends State<_RemedySheet> {
                     ),
                   ),
                 ),
-              if (widget.remedy.isMix)
+              if (widget.remedy.isGroup)
                 ListTile(
-                  key: const ValueKey('separate-mix'),
+                  key: const ValueKey('ungroup'),
                   leading: const Icon(Icons.call_split),
                   title: const Text('Separate'),
                   subtitle: const Text('Each remedy on its own again'),
@@ -802,12 +802,14 @@ class _RemedySheetState extends State<_RemedySheet> {
                   title: const Text('Change potency…'),
                   onTap: () => Navigator.pop(context, 'potency'),
                 ),
-                if (widget.canMix)
+                if (widget.canGroup)
                   ListTile(
-                    key: const ValueKey('mix-with'),
+                    key: const ValueKey('group-with'),
                     leading: const Icon(Icons.merge),
-                    title: const Text('Mix with…'),
-                    subtitle: const Text('Mixed together with another here'),
+                    title: const Text('Group with…'),
+                    subtitle: const Text(
+                      'Taken their own way, inside this step',
+                    ),
                     onTap: () => Navigator.pop(context, 'mix'),
                   ),
               ],

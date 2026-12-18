@@ -207,17 +207,17 @@ class _StepCard extends StatelessWidget {
                   header,
                   for (final (i, remedy) in step.remedies.indexed) ...[
                     if (i > 0) _Join(step.taken),
-                    if (remedy.isMix)
-                      _Mix(
-                        key: ValueKey('mix-$i'),
+                    if (remedy.isGroup)
+                      _Group(
+                        key: ValueKey('group-$i'),
                         rail: ink,
                         children: [
                           for (final (p, part) in remedy.parts.indexed) ...[
-                            if (p > 0) const _Join(Taken.mixed),
+                            if (p > 0) _Join(remedy.groupTaken),
                             StepRemedyLine(
                               key: ValueKey('remedy-line-${part.key}'),
                               check: checkOf(part),
-                              // The mix's How often, under its first.
+                              // The group's How often, under its first.
                               frequency: each && p == 0
                                   ? step.frequencyOf(remedy)
                                   : null,
@@ -248,10 +248,11 @@ class _StepCard extends StatelessWidget {
   }
 }
 
-/// Remedies mixed in one dose, inside a step: set in, with a rail, so the
-/// step's own AND, ALTERNATE or OR reads as joining the whole mix.
-class _Mix extends StatelessWidget {
-  const _Mix({required this.rail, required this.children, super.key});
+/// A group of remedies inside a step: set in, with a rail and its own
+/// MIXED, AND, OR or ALTERNATE between them, so the step's own join reads
+/// as joining the whole group.
+class _Group extends StatelessWidget {
+  const _Group({required this.rail, required this.children, super.key});
 
   final Color rail;
   final List<Widget> children;
@@ -282,12 +283,7 @@ class _Join extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final word = switch (taken) {
-      Taken.together || Taken.unstated => 'and',
-      Taken.mixed => 'mixed',
-      Taken.alternately => 'alternate',
-      Taken.either => 'or',
-    };
+    final word = takenWord(taken);
     Widget rule() => Expanded(child: Divider(height: 1, color: colors.divider));
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PasSpacing.standard),

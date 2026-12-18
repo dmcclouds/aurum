@@ -74,9 +74,9 @@ StepRemedy _settled(StepRemedy r, Map<String, String> choices) {
       !part.isSettled && choices[part.writtenName.toLowerCase()] != null
       ? part.settle(choices[part.writtenName.toLowerCase()]!)
       : part;
-  if (!r.isMix) return one(r);
+  if (!r.isGroup) return one(r);
   final parts = r.parts;
-  return one(
-    parts.first,
-  ).withFrequency(r.frequency).mixWith([for (final p in parts.skip(1)) one(p)]);
+  return one(parts.first).withFrequency(r.frequency).groupWith([
+    for (final p in parts.skip(1)) one(p),
+  ]);
 }

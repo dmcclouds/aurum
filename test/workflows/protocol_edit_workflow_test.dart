@@ -87,10 +87,9 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Mix with…: two of three remedies in one dose, alternating '
-      'with the third; shown as a mix, and Separate takes it apart', (
-    tester,
-  ) async {
+  testWidgets('Group with…: two of three remedies mixed, alternating with '
+      'the third; the group set in with its own join; a group is never '
+      'taken as its step is; Separate takes it apart', (tester) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [
@@ -119,28 +118,40 @@ void main() {
     );
     await _edit(tester, 'm');
     await tapAndSettle(tester, remedyRow('Cantharis 200C'));
-    await tapAndSettle(tester, find.byKey(const ValueKey('mix-with')));
-    expect(find.text('Mix Cantharis 200C with'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('mix-choice-2')));
-    expect(find.byKey(const ValueKey('mix-0-0-1')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-with')));
+    expect(find.text('Group Cantharis 200C with'), findsOneWidget);
+    // The step alternates: a group alternating inside it is refused.
+    expect(find.byKey(const ValueKey('group-taken-alternately')), findsNothing);
+    final go = find.byKey(const ValueKey('group-go'));
+    expect(tester.widget<FilledButton>(go).onPressed, isNull);
+    // All the others ticked: one must stay outside.
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-2')));
+    expect(find.byKey(const ValueKey('group-too-many')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-taken-mixed')));
+    await tapAndSettle(tester, go);
+    expect(find.byKey(const ValueKey('group-0-0-1')), findsOneWidget);
+    // The step can no longer be taken Mixed, as its group is.
+    expect(find.byKey(const ValueKey('join-mixed')), findsNothing);
+    expect(find.byKey(const ValueKey('join-together')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     final step = (await app.repo.protocol('m'))!.lines.single.steps.single;
     expect(step.taken, Taken.alternately);
     expect(step.remedies, hasLength(2));
-    expect(step.remedies.last.isMix, isTrue);
+    expect(step.remedies.last.isGroup, isTrue);
     expect(step.remedies.last.label, 'Cantharis 200C + Arsenicum album 200C');
-    // The page: the mix set in, MIXED between its remedies.
-    expect(find.byKey(const ValueKey('mix-1')), findsOneWidget);
+    // The page: the group set in, MIXED between its remedies.
+    expect(find.byKey(const ValueKey('group-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('join-mixed')), findsOneWidget);
     expect(find.byKey(const ValueKey('join-alternate')), findsOneWidget);
 
-    // Mixing is offered only with three or more: Separate, and it is
-    // offered no more with the two left after mixing.
+    // A group's sheet offers Separate.
     await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
     await tapAndSettle(tester, remedyRow('Arsenicum album 200C'));
-    await tapAndSettle(tester, find.byKey(const ValueKey('separate-mix')));
-    expect(find.byKey(const ValueKey('mix-0-0-1')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('ungroup')));
+    expect(find.byKey(const ValueKey('group-0-0-1')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     final apart = (await app.repo.protocol('m'))!.lines.single.steps.single;
     expect(apart.remedies.map((r) => r.label), [

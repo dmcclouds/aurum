@@ -166,7 +166,8 @@ void main() {
   test('Help describes mixes, numbered lines and Reference as the editor '
       'has them', () {
     final text = helpSection('Protocols')!.paragraphs.join(' ');
-    expect(text, contains('Mix with…'));
+    expect(text, contains('Group with…'));
+    expect(text, contains('never the same as its step'));
     expect(text, contains('Separate'));
     expect(text, contains('Reference says exactly where'));
     expect(text, contains('Lines are numbered'));

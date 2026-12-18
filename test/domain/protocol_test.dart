@@ -617,15 +617,15 @@ void main() {
     expect(two.lineHeading(1), '2nd line');
   });
 
-  group('mixes, one level', () {
+  group('groups, one level', () {
     final thuja = StepRemedy.read('Thuja 30C');
     final canth = StepRemedy.read('Cantharis 200C');
     final ars = StepRemedy.read('Arsenicum album 200C');
 
-    test('a mix is one item of its step, with its parts each once in the '
-        'protocol; its label joins them with +', () {
-      final mix = canth.mixWith([ars]).withFrequency('e3H');
-      expect(mix.isMix, isTrue);
+    test('a group is one item of its step, with its parts each once in the '
+        'protocol; a mix (the default) joins them with +', () {
+      final mix = canth.groupWith([ars]).withFrequency('e3H');
+      expect(mix.isGroup, isTrue);
       expect(mix.label, 'Cantharis 200C + Arsenicum album 200C');
       expect(mix.parts.map((r) => r.frequency), [null, null]);
       final step = ProtocolStep(
@@ -645,20 +645,21 @@ void main() {
       expect(p.remedies, hasLength(3));
     });
 
-    test('mixing a mix in adds its parts: never a mix inside a mix', () {
-      final mix = thuja.mixWith([
-        canth.mixWith([ars]),
+    test('grouping a group in adds its parts: never a group inside a '
+        'group', () {
+      final mix = thuja.groupWith([
+        canth.groupWith([ars]),
       ]);
-      expect(mix.mixedWith.map((r) => r.written), [
+      expect(mix.grouped.map((r) => r.written), [
         'Cantharis 200C',
         'Arsenicum album 200C',
       ]);
-      expect(mix.mixedWith.every((r) => !r.isMix), isTrue);
+      expect(mix.grouped.every((r) => !r.isGroup), isTrue);
     });
 
     test('separating gives the remedies back, the first keeping the How '
-        'often of the mix', () {
-      final apart = canth.mixWith([ars]).withFrequency('e3H').unmix();
+        'often of the group', () {
+      final apart = canth.groupWith([ars]).withFrequency('e3H').ungroup();
       expect(apart.map((r) => r.written), [
         'Cantharis 200C',
         'Arsenicum album 200C',
@@ -668,9 +669,24 @@ void main() {
 
     test('tidied: a mix alone is its remedies taken mixed; in a step taken '
         'mixed, a mix joins the rest', () {
+      // And the same for And and Or; never for Alternate.
+      final andInAnd = ProtocolStep(
+        remedies: [
+          thuja,
+          canth.groupWith([ars], Taken.together),
+        ],
+      ).tidied;
+      expect(andInAnd.remedies, hasLength(3));
+      final orAlone = ProtocolStep(
+        remedies: [
+          canth.groupWith([ars], Taken.either),
+        ],
+      ).tidied;
+      expect(orAlone.taken, Taken.either);
+      expect(orAlone.remedies, hasLength(2));
       final alone = ProtocolStep(
         remedies: [
-          canth.mixWith([ars]),
+          canth.groupWith([ars]),
         ],
       ).tidied;
       expect(alone.taken, Taken.mixed);
@@ -679,21 +695,57 @@ void main() {
         taken: Taken.mixed,
         remedies: [
           thuja,
-          canth.mixWith([ars]),
+          canth.groupWith([ars]),
         ],
       ).tidied;
-      expect(inMixed.remedies.map((r) => r.isMix), [false, false, false]);
+      expect(inMixed.remedies.map((r) => r.isGroup), [false, false, false]);
       final kept = ProtocolStep(
         taken: Taken.either,
         remedies: [
           thuja,
-          canth.mixWith([ars]),
+          canth.groupWith([ars]),
         ],
       );
       expect(identical(kept.tidied, kept), isTrue);
     });
 
-    test('replacing a remedy reaches inside a mix', () {
+    test('a group is taken its own way: its label, its key and its stored '
+        'form say how', () {
+      for (final (taken, label) in [
+        (Taken.together, 'Cantharis 200C and Arsenicum album 200C'),
+        (Taken.either, 'Cantharis 200C or Arsenicum album 200C'),
+        (Taken.alternately, 'Cantharis 200C ⇄ Arsenicum album 200C'),
+        (Taken.mixed, 'Cantharis 200C + Arsenicum album 200C'),
+      ]) {
+        final group = canth.groupWith([ars], taken);
+        expect(group.groupTaken, taken);
+        expect(group.label, label);
+        final back = StepRemedy.fromJson(group.toJson());
+        expect(back.groupTaken, taken);
+        expect(back.label, label);
+      }
+      expect(
+        canth.groupWith([ars], Taken.together).key,
+        isNot(canth.groupWith([ars], Taken.either).key),
+      );
+      // More than two, one way.
+      final three = canth.groupWith([ars, thuja], Taken.together);
+      expect(three.parts, hasLength(3));
+      expect(three.label, contains(' and Thuja occidentalis 30C'));
+    });
+
+    test('a step is never taken as one of its groups is', () {
+      final step = ProtocolStep(
+        remedies: [
+          thuja,
+          canth.groupWith([ars], Taken.alternately),
+        ],
+      );
+      expect(step.takenChoices, {Taken.together, Taken.mixed, Taken.either});
+      expect(ProtocolStep(remedies: [thuja, ars]).takenChoices, hasLength(4));
+    });
+
+    test('replacing a remedy reaches inside a group', () {
       final settled = StepRemedy.read(
         'Arsenicum album 200C',
       ).settle('Arsenicum iodatum');
@@ -703,7 +755,7 @@ void main() {
             steps: [
               ProtocolStep(
                 remedies: [
-                  canth.mixWith([ars]),
+                  canth.groupWith([ars]),
                 ],
               ),
             ],
@@ -711,7 +763,7 @@ void main() {
         ],
       ).replaceRemedy(ars, settled);
       expect(
-        p.lines.single.steps.single.remedies.single.mixedWith.single.name,
+        p.lines.single.steps.single.remedies.single.grouped.single.name,
         'Arsenicum iodatum',
       );
     });

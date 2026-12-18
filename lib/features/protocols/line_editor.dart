@@ -440,54 +440,51 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       remedy,
       ownFrequency: several,
       groupFrequency: orNull(step.frequency.text),
-      // Mixing two leaves one: that is Taken › Mixed.
-      canMix: step.remedies.length > 2 && step.taken != Taken.mixed,
+      // A group needs one remedy left outside it: grouping them all is
+      // Taken. One level: a group joins no other.
+      canGroup:
+          step.remedies.where((o) => !o.isGroup).length > 2 && !remedy.isGroup,
     );
     if (changed == null || !mounted) return;
-    if (identical(changed, mixRequested)) {
+    if (identical(changed, groupRequested)) {
       final others = [
         for (final (i, o) in step.remedies.indexed)
-          if (i != r) (i, o),
+          if (i != r && !o.isGroup) (i, o),
       ];
-      final chosen = await showSheet<int>(
+      final chosen = await showSheet<(Set<int>, Taken)>(
         context: context,
-        builder: (context) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(PasSpacing.comfortable),
-                child: Text(
-                  'Mix ${remedy.label} with',
-                  textAlign: TextAlign.center,
-                  style: PasTypography.title.copyWith(
-                    color: context.pasColors.evidenceText,
-                  ),
-                ),
-              ),
-              for (final (i, o) in others)
-                ListTile(
-                  key: ValueKey('mix-choice-$i'),
-                  title: Text(o.label),
-                  onTap: () => Navigator.pop(context, i),
-                ),
-            ],
-          ),
+        builder: (context) => _GroupSheet(
+          remedy: remedy,
+          others: others,
+          // Never as the step is: that is no group (or, for Alternate,
+          // another thing), and the step keeps its join.
+          choices: {
+            Taken.mixed,
+            Taken.together,
+            Taken.either,
+            Taken.alternately,
+          }.difference({step.taken}),
+          // One must stay outside.
+          most: step.remedies.length - 2,
         ),
       );
       if (chosen == null || !mounted) return;
+      final (picked, taken) = chosen;
       _change(() {
-        final other = step.remedies[chosen];
-        step.remedies[r] = remedy.mixWith([other]);
-        step.remedies.removeAt(chosen);
+        step.remedies[r] = remedy.groupWith([
+          for (final i in picked) step.remedies[i],
+        ], taken);
+        for (final i in picked.toList()..sort((a, b) => b - a)) {
+          step.remedies.removeAt(i);
+        }
       });
       return;
     }
     _change(() {
-      if (identical(changed, separateRequested)) {
+      if (identical(changed, ungroupRequested)) {
         step.remedies
           ..removeAt(r)
-          ..insertAll(r, remedy.unmix());
+          ..insertAll(r, remedy.ungroup());
       } else if (identical(changed, notARemedy)) {
         step.remedies.removeAt(r);
       } else {
@@ -509,9 +506,10 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       children: [
         for (final (r, remedy) in step.remedies.indexed) ...[
           if (r > 0) Divider(height: 1, indent: 64, color: colors.divider),
-          if (remedy.isMix)
-            _MixRows(
-              key: ValueKey('mix-$id-$r'),
+          if (remedy.isGroup)
+            _GroupRows(
+              key: ValueKey('group-$id-$r'),
+              taken: remedy.groupTaken,
               children: [
                 for (final (p, part) in remedy.parts.indexed)
                   RemedyRow(
@@ -569,6 +567,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
                     groupValue: step.taken == Taken.unstated
                         ? null
                         : step.taken,
+                    // A group's own join is not the step's.
                     children: {
                       for (final (taken, label, key) in const [
                         (Taken.together, 'And', 'join-together'),
@@ -576,15 +575,16 @@ class _LineEditorState extends ConsumerState<LineEditor> {
                         (Taken.mixed, 'Mixed', 'join-mixed'),
                         (Taken.either, 'Or', 'join-either'),
                       ])
-                        taken: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            key: ValueKey(key),
-                            maxLines: 1,
-                            softWrap: false,
+                        if (step.build().takenChoices.contains(taken))
+                          taken: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              key: ValueKey(key),
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
                           ),
-                        ),
                     },
                     onValueChanged: (taken) {
                       if (taken != null) _change(() => step.taken = taken);
@@ -618,11 +618,117 @@ class _LineEditorState extends ConsumerState<LineEditor> {
   }
 }
 
-/// A mix's remedies in the editor: set in with a rail, "MIXED" between,
-/// as on the protocol's page.
-class _MixRows extends StatelessWidget {
-  const _MixRows({required this.children, super.key});
+/// Group with…: tick the remedies to group with [remedy] and say how they
+/// are taken. Returns the ticked indexes and the way, or null.
+class _GroupSheet extends StatefulWidget {
+  const _GroupSheet({
+    required this.remedy,
+    required this.others,
+    required this.choices,
+    required this.most,
+  });
 
+  final StepRemedy remedy;
+  final List<(int, StepRemedy)> others;
+  final Set<Taken> choices;
+  final int most;
+
+  @override
+  State<_GroupSheet> createState() => _GroupSheetState();
+}
+
+class _GroupSheetState extends State<_GroupSheet> {
+  final _picked = <int>{};
+  Taken? _taken;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final tooMany = _picked.length > widget.most;
+    final ready = _picked.isNotEmpty && !tooMany && _taken != null;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(PasSpacing.comfortable),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Group ${widget.remedy.label} with',
+              textAlign: TextAlign.center,
+              style: PasTypography.title.copyWith(color: colors.evidenceText),
+            ),
+            const SizedBox(height: PasSpacing.compact),
+            for (final (i, o) in widget.others)
+              CheckboxListTile(
+                key: ValueKey('group-choice-$i'),
+                value: _picked.contains(i),
+                title: Text(o.label),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                onChanged: (on) =>
+                    setState(() => on! ? _picked.add(i) : _picked.remove(i)),
+              ),
+            if (tooMany)
+              Text(
+                'Leave one outside the group. For all of them, use Taken.',
+                key: const ValueKey('group-too-many'),
+                style: PasTypography.bodySmall.copyWith(
+                  color: colors.conclusionText,
+                ),
+              ),
+            const SizedBox(height: PasSpacing.standard),
+            Text(
+              'Taken in the group',
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+            const SizedBox(height: PasSpacing.tight),
+            CupertinoSlidingSegmentedControl<Taken>(
+              key: const ValueKey('group-taken'),
+              groupValue: _taken,
+              children: {
+                for (final (taken, label) in const [
+                  (Taken.together, 'And'),
+                  (Taken.alternately, 'Alternate'),
+                  (Taken.mixed, 'Mixed'),
+                  (Taken.either, 'Or'),
+                ])
+                  if (widget.choices.contains(taken))
+                    taken: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        key: ValueKey('group-taken-${taken.name}'),
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
+              },
+              onValueChanged: (taken) => setState(() => _taken = taken),
+            ),
+            const SizedBox(height: PasSpacing.comfortable),
+            FilledButton(
+              key: const ValueKey('group-go'),
+              onPressed: ready
+                  ? () => Navigator.pop(context, (_picked, _taken!))
+                  : null,
+              child: const Text('Group'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A group's remedies in the editor: set in with a rail, its join (MIXED,
+/// AND, OR, ALTERNATE) between them, as on the protocol's page.
+class _GroupRows extends StatelessWidget {
+  const _GroupRows({required this.taken, required this.children, super.key});
+
+  final Taken taken;
   final List<Widget> children;
 
   @override
@@ -645,7 +751,7 @@ class _MixRows extends StatelessWidget {
           for (final (i, child) in children.indexed) ...[
             if (i > 0)
               Text(
-                'MIXED',
+                takenWord(taken).toUpperCase(),
                 style: PasTypography.caption.copyWith(
                   color: colors.conclusionText,
                   fontWeight: FontWeight.w700,

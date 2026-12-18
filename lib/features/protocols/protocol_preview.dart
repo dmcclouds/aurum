@@ -135,12 +135,12 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// A step as one line of text: its remedies and how. A mix beside other
+/// A step as one line of text: its remedies and how. A group beside other
 /// remedies is in brackets: "Thuja 30C ⇄ (Cantharis 200C + Arsenicum
 /// album 200C)".
 String stepText(ProtocolStep step) {
   String shown(StepRemedy r) =>
-      r.isMix && step.remedies.length > 1 ? '(${r.label})' : r.label;
+      r.isGroup && step.remedies.length > 1 ? '(${r.label})' : r.label;
   return [
     ?step.after,
     step.remedies.map((r) => [shown(r), ?r.frequency].join(' ')).join(

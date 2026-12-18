@@ -73,7 +73,7 @@ void main() {
               remedies: [
                 StepRemedy.read(
                   'Cantharis 200C',
-                ).mixWith([StepRemedy.read(second)]),
+                ).groupWith([StepRemedy.read(second)]),
               ],
             ),
           ],
