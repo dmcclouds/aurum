@@ -268,6 +268,8 @@ class _LineEditorState extends ConsumerState<LineEditor> {
         for (final (s, step) in line.steps.indexed)
           if (s == 0 && !step.isIf)
             _card(
+              // Plum, as on the protocol's page: the line's anchor.
+              rail: StepKind.take.colors(context).$1,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   PasSpacing.comfortable,

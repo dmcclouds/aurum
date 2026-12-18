@@ -422,7 +422,7 @@ of its own.
 
 ## Protocol page cards
 
-- [ ] A protocol page: the line's remedies first in a plain card with no heading; each If (amber
+- [ ] A protocol page: the line's remedies first in a card with a plum edge and no heading; each If (amber
       band and edge, "↳ If blisters") and each Later (blue band and edge, "→ Later · after 3
       days") in its own card. Light and dark mode, at large text sizes; no "X of Y on hand" line.
 - [ ] Under the title, once: Source · Reference (a web address is a link that opens Safari); no
@@ -432,9 +432,9 @@ of its own.
       (long text wraps, never clips, never drifts to the middle); each its own shows a clock line
       under each remedy and nothing at the top.
 - [ ] Between remedies, bold capitals: AND, ALTERNATE WITH, MIXED WITH, OR. A group is a box with a
-      plum edge headed MIXED TOGETHER (or BOTH, EITHER ONE, ALTERNATING), with + between mixed
+      plum border (no bar) headed MIXED TOGETHER (or BOTH, EITHER ONE, ALTERNATING), with + between mixed
       remedies. VoiceOver reads the join as a word.
-- [ ] The editor matches: If and Later cards with the same bands and edges, "then take" under an
+- [ ] The editor matches: the first card's plum edge, If and Later cards with the same bands and edges, "then take" under an
       If, ✕ in the band; "Line note" in its own card; + If… + Later… + Line note under the cards.
 - [ ] In a step with a Mixed group, Taken shows Mixed greyed, with "Used by the group: Mixed.";
       ticking every remedy in Group with… says "Leave at least one remedy out of the group."

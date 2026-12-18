@@ -9,8 +9,8 @@ import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import 'protocol_widgets.dart';
 
-/// A line's steps on the protocol page, each a card: the line's own
-/// remedies first, with no heading, then each If and each Later under a
+/// A line's steps on the protocol page, each a card with an edge of its
+/// colour: the line's own remedies first, plum, with no heading, then each If and each Later under a
 /// band of its colour (amber, blue) with a matching edge, so each is told
 /// apart at a glance. How often, when one is for all, is bold at the right
 /// of the band, or at the top right of the first card. A remedy is a full
@@ -289,8 +289,10 @@ class _StepCard extends StatelessWidget {
       onToBuy: onToBuy(r),
       onTap: () => onTapRemedy(checkOf(r)),
     );
+    // Every card has an edge of its colour: plum for the line's own
+    // remedies, the anchor of the line.
     return RailCard(
-      rail: kind == StepKind.take ? null : ink,
+      rail: ink,
       child: Padding(
         padding: const EdgeInsets.only(bottom: 4),
         child: Column(
@@ -331,8 +333,8 @@ class _StepCard extends StatelessWidget {
   }
 }
 
-/// A group of remedies inside a step: a box of its own, with a plum edge,
-/// headed by how they are taken (MIXED TOGETHER, BOTH, EITHER ONE,
+/// A group of remedies inside a step: a box of its own, with a plum
+/// border (no bar, as its card has one), headed by how they are taken (MIXED TOGETHER, BOTH, EITHER ONE,
 /// ALTERNATING), so the step's own join reads as joining the whole group.
 class GroupBox extends StatelessWidget {
   const GroupBox({
@@ -360,45 +362,32 @@ class GroupBox extends StatelessWidget {
     final aurum = context.aurum;
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 4, 10, 6),
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.only(top: 9),
       decoration: BoxDecoration(
         color: aurum.protocolsTint.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: aurum.protocols.withValues(alpha: 0.35),
+          color: aurum.protocols.withValues(alpha: 0.45),
           width: 1.5,
         ),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 4, color: aurum.protocols),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 9),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        label(taken, count).toUpperCase(),
-                        key: const ValueKey('group-label'),
-                        style: PasTypography.caption.copyWith(
-                          color: aurum.protocols,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ),
-                    ...children,
-                  ],
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              label(taken, count).toUpperCase(),
+              key: const ValueKey('group-label'),
+              style: PasTypography.caption.copyWith(
+                color: aurum.protocols,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
               ),
             ),
-          ],
-        ),
+          ),
+          ...children,
+        ],
       ),
     );
   }
