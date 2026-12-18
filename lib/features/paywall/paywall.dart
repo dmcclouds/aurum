@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../application/inventory_service.dart';
 import '../../domain/product.dart';
 import '../../infrastructure/purchases.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 
 enum PaywallResult { unlocked, addAllowedOnly, dismissed }
@@ -115,19 +116,13 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // A gold star: what Pro adds, not one feature of it.
               Center(
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: colors.systemTint,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.inventory_2_outlined,
-                    color: colors.primaryAction,
-                    size: 28,
-                  ),
+                child: IconTile.gold(
+                  context,
+                  Icons.star_rounded,
+                  size: 56,
+                  key: const ValueKey('paywall-icon'),
                 ),
               ),
               const SizedBox(height: PasSpacing.comfortable),

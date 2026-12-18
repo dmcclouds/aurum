@@ -516,3 +516,4 @@ of its own.
       protocols with Select all beside it); gold tick circles, never blue boxes; the eye opens one.
 - [ ] A tag's page counts only what it has (never "0 products"); protocols read Condition · Source,
       without the tag again.
+- [ ] The Aurum Pro sheet is led by a gold star in a rounded square, as Unlock Pro in Settings.

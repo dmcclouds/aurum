@@ -185,6 +185,14 @@ void main() {
 
     expect(find.text('Aurum Pro'), findsOneWidget);
     expect(find.text(r'Unlock Pro for $9.99'), findsOneWidget);
+    // Led by a gold star, as Unlock Pro is in Settings.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('paywall-icon')),
+        matching: find.byIcon(Icons.star_rounded),
+      ),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('paywall-buy')));
 
     expect(app.purchases.isPro, isTrue);
