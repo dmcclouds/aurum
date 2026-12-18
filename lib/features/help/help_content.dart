@@ -351,7 +351,8 @@ const helpSections = <HelpSection>[
         'Change potency.',
     'When more than one potency will do, tap the remedy in Edit and choose '
         'Or another potency…: Hypericum perforatum 30C or 200C. One potency '
-        'only… goes back to one.',
+        'only… goes back to one. Adding one like that to To Buy asks Which '
+        'potency to buy?, and to the inventory which to add.',
     'Source says who or what a protocol came from (Banerji, a book, My '
         'notes) and tells protocols for one condition apart; it suggests the '
         'ones you have used. Reference says exactly where: a page, a lesson '

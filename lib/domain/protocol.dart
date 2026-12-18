@@ -655,6 +655,11 @@ class StepRemedy {
     eitherPotency: false,
   );
 
+  /// The potencies that would do: each of "30C or 200C", otherwise its
+  /// own (none when it has none).
+  List<Potency?> get potenciesThatDo =>
+      eitherPotency ? potencyChoices : [potency];
+
   /// The same remedy at its potency or [another]: either will do ("30C or
   /// 200C"), as the text format writes it. Written anew, as potencies
   /// joined by "or" are read from what is written.

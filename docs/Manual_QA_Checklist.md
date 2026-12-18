@@ -374,6 +374,9 @@ of its own.
       dark, the largest Dynamic Type and VoiceOver. The group's ⋯ › Separate: three remedies again.
 - [ ] Tap a remedy in Edit › Or another potency… › 200C: the row reads "30C or 200C"; the sheet
       then offers One potency only…. The prompt's button says Add.
+- [ ] On a protocol's page, tap a missing "30C or 200C" remedy › Add to To Buy: "Which potency
+      to buy?" lists both; the one picked goes on To Buy with its potency and the row reads
+      "Missing · On To Buy". Add to inventory… asks the same way. Same from a guide's ending.
 - [ ] Tap into a step's How often with two or more remedies: "To give one remedy its own, tap
       it." shows under it, and goes when you leave the field. Never with one remedy.
 - [ ] Type "Cuprum met 6C", "Aurum met 200C", "Argentum nit 200C": each reads at once, no ?.

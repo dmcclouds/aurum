@@ -250,9 +250,10 @@ class ProtocolScreen extends ConsumerWidget {
   ];
 
   static bool _onToBuy(WidgetRef ref, StepRemedy remedy) {
-    final key = toBuyKey(remedy.name ?? remedy.writtenName, remedy.potency);
-    return (ref.read(toBuyItemsProvider).value ?? const <ToBuyItem>[]).any(
-      (item) => item.key == key,
+    return anyOnToBuy(
+      ref.read(toBuyItemsProvider).value ?? const <ToBuyItem>[],
+      remedy.name ?? remedy.writtenName,
+      remedy.potenciesThatDo,
     );
   }
 
@@ -462,18 +463,28 @@ class ProtocolScreen extends ConsumerWidget {
             .read(protocolServiceProvider)
             .save(protocol.replaceRemedy(remedy, changed));
       case 'buy':
-        await ref
-            .read(inventoryServiceProvider)
-            .addToBuy(remedy.name!, remedy.potency);
+        final buy = await potencyToGet(
+          context,
+          remedy,
+          title: 'Which potency to buy?',
+        );
+        if (buy == null) return;
+        await ref.read(inventoryServiceProvider).addToBuy(remedy.name!, buy.$1);
         if (context.mounted) showMessage(context, 'Added to To Buy');
       case 'add':
+        final add = await potencyToGet(
+          context,
+          remedy,
+          title: 'Which potency to add?',
+        );
+        if (add == null || !context.mounted) return;
         await context.push(
           '/add',
           extra: AddRequest(
             draft: ProductDraft(
               kind: ProductKind.single,
               name: remedy.name ?? remedy.writtenName,
-              potency: remedy.potency,
+              potency: add.$1,
             ),
           ),
         );

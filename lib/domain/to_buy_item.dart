@@ -84,5 +84,16 @@ class ToBuyItem {
   }
 }
 
+/// Whether [items] hold [name] at any of [potencies]: one for most
+/// remedies, each of "30C or 200C" when either will do.
+bool anyOnToBuy(
+  Iterable<ToBuyItem> items,
+  String name,
+  Iterable<Potency?> potencies,
+) {
+  final keys = {for (final p in potencies) toBuyKey(name, p)};
+  return items.any((item) => keys.contains(item.key));
+}
+
 String toBuyKey(String name, Potency? potency) =>
     '${compactKey(name)}|${potency?.label}';

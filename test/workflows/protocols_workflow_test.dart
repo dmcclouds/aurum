@@ -875,6 +875,44 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('"30C or 200C" missing: To Buy asks which potency, and the '
+      'one chosen counts as on the list', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('e', 'Bruises', [
+          ['Arnica 30C or 200C'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-e')));
+    final row = remedyOnPage('Arnica montana 30C or 200C');
+
+    // Cancelling the question adds nothing.
+    await tapAndSettle(tester, row);
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-to-buy')));
+    expect(find.text('Which potency to buy?'), findsOneWidget);
+    expect(find.byKey(const ValueKey('get-potency-30C')), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+    expect(await app.repo.toBuyItems(), isEmpty);
+
+    await tapAndSettle(tester, row);
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-to-buy')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('get-potency-200C')));
+    expect(find.text('Added to To Buy'), findsOneWidget);
+    final items = await app.repo.toBuyItems();
+    expect(items.map((i) => (i.name, i.potency?.label)), [
+      ('Arnica montana', '200C'),
+    ]);
+    expect(
+      find.descendant(of: row, matching: find.text('Missing · On To Buy')),
+      findsOneWidget,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('remedies not kept go on To Buy from a protocol; Received '
       'adds the product and takes the entry off', (tester) async {
     final app = await launchWithProtocols(

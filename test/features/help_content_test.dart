@@ -74,6 +74,7 @@ void main() {
     final editor = [
       'lib/features/guides/guide_editor_screen.dart',
       'lib/features/protocols/line_editor.dart',
+      'lib/features/protocols/protocol_screen.dart',
       'lib/features/protocols/protocol_widgets.dart',
     ].map((f) => File(f).readAsStringSync()).join();
     for (final label in [
@@ -85,6 +86,7 @@ void main() {
       'Later…',
       'Note for these remedies',
       'Or another potency…',
+      'Which potency to buy?',
       'One potency only…',
       'Note for this ending',
       'Group…',

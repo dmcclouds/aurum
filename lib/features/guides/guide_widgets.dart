@@ -16,6 +16,7 @@ import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../product/product_form_screen.dart';
+import '../protocols/protocol_widgets.dart' show potencyToGet;
 import '../protocols/step_cards.dart';
 
 /// The mark a guide carries in lists: a route between two points.
@@ -273,9 +274,11 @@ Future<void> tapGuideRemedy(
     case Holding.otherPotency || Holding.notOnHand:
       break;
   }
-  final key = toBuyKey(remedy.name ?? remedy.writtenName, remedy.potency);
-  final onList = (ref.read(toBuyItemsProvider).value ?? const <ToBuyItem>[])
-      .any((item) => item.key == key);
+  final onList = anyOnToBuy(
+    ref.read(toBuyItemsProvider).value ?? const <ToBuyItem>[],
+    remedy.name ?? remedy.writtenName,
+    remedy.potenciesThatDo,
+  );
   if (!context.mounted) return;
   final action = await showSheet<String>(
     context: context,
@@ -322,18 +325,30 @@ Future<void> tapGuideRemedy(
   if (!context.mounted) return;
   switch (action) {
     case 'buy':
+      final buy = await potencyToGet(
+        context,
+        remedy,
+        title: 'Which potency to buy?',
+      );
+      if (buy == null) return;
       await ref
           .read(inventoryServiceProvider)
-          .addToBuy(remedy.name ?? remedy.writtenName, remedy.potency);
+          .addToBuy(remedy.name ?? remedy.writtenName, buy.$1);
       if (context.mounted) showMessage(context, 'Added to To Buy');
     case 'add':
+      final add = await potencyToGet(
+        context,
+        remedy,
+        title: 'Which potency to add?',
+      );
+      if (add == null || !context.mounted) return;
       await context.push(
         '/add',
         extra: AddRequest(
           draft: ProductDraft(
             kind: ProductKind.single,
             name: remedy.name ?? remedy.writtenName,
-            potency: remedy.potency,
+            potency: add.$1,
           ),
         ),
       );
@@ -362,10 +377,8 @@ class GuideGroupView extends ConsumerWidget {
         line: group,
         checkOf: (r) => checkRemedy(r, products),
         onTapRemedy: (check) => tapGuideRemedy(context, ref, check),
-        onToBuy: (r) {
-          final key = toBuyKey(r.name ?? r.writtenName, r.potency);
-          return toBuy.any((item) => item.key == key);
-        },
+        onToBuy: (r) =>
+            anyOnToBuy(toBuy, r.name ?? r.writtenName, r.potenciesThatDo),
       ),
     );
   }

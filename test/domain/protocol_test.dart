@@ -8,6 +8,7 @@ import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:aurum/domain/protocol.dart';
 import 'package:aurum/domain/protocol_check.dart';
+import 'package:aurum/domain/to_buy_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
@@ -378,6 +379,28 @@ void main() {
     );
     expect(either.orPotency(Potency.tryParse('30C')!), same(either));
     expect(either.withPotency(Potency.tryParse('1M')).potencyText, '1M');
+  });
+
+  test('the potencies that would do, and whether any is on To Buy', () {
+    final either = StepRemedy.read('Arnica 30C or 200C');
+    expect(either.potenciesThatDo.map((p) => p?.label), ['30C', '200C']);
+    expect(StepRemedy.read('Arnica 6C').potenciesThatDo.single?.label, '6C');
+    expect(StepRemedy.read('Arnica').potenciesThatDo, [null]);
+    final item = ToBuyItem(
+      id: 'b',
+      name: 'Arnica montana',
+      potency: Potency.tryParse('200C'),
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    expect(
+      anyOnToBuy([item], 'Arnica montana', either.potenciesThatDo),
+      isTrue,
+    );
+    expect(
+      anyOnToBuy([item], 'Arnica montana', [Potency.tryParse('30C')]),
+      isFalse,
+    );
   });
 
   test('a group without one of its remedies, or with one changed; one '

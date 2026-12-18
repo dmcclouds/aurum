@@ -293,6 +293,57 @@ Future<StepRemedy?> askPotency(BuildContext context, StepRemedy remedy) async {
   return potency == null ? null : remedy.withPotency(potency);
 }
 
+/// The potency of [remedy] to buy or add: its own, or for "30C or 200C"
+/// the one chosen, asked under [title]. A record, so that no potency at all
+/// differs from cancelling, which is null.
+Future<(Potency?,)?> potencyToGet(
+  BuildContext context,
+  StepRemedy remedy, {
+  required String title,
+}) async {
+  final choices = remedy.potenciesThatDo;
+  if (choices.length < 2) return (remedy.potency,);
+  final chosen = await showSheet<Potency>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(PasSpacing.comfortable),
+            child: Column(
+              children: [
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: PasTypography.title.copyWith(
+                    color: context.pasColors.evidenceText,
+                  ),
+                ),
+                const SizedBox(height: PasSpacing.tight),
+                Text(
+                  '${remedy.label}: either will do.',
+                  textAlign: TextAlign.center,
+                  style: PasTypography.bodySmall.copyWith(
+                    color: context.pasColors.conclusionText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final p in choices.nonNulls)
+            ListTile(
+              key: ValueKey('get-potency-${p.label}'),
+              title: Text('${remedy.name ?? remedy.writtenName} ${p.label}'),
+              onTap: () => Navigator.pop(context, p),
+            ),
+        ],
+      ),
+    ),
+  );
+  return chosen == null ? null : (chosen,);
+}
+
 /// Asks for one more potency of [remedy], any of which will do: "30C or
 /// 200C". Null when cancelled.
 Future<StepRemedy?> askOrPotency(
