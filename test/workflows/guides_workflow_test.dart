@@ -741,6 +741,37 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a guide sent with a protocol the user has word for word opens '
+      'theirs, not one never added', (tester) async {
+    // Someone else's copy: same words, another id.
+    final theirs = protocol('theirs', 'Fever', [
+      ['Belladonna 30C'],
+    ]);
+    final mine = protocol('mine', 'Fever', [
+      ['Belladonna 30C'],
+    ]);
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Hot',
+      newId: () => 'q',
+      now: DateTime.utc(2026, 12, 18),
+      question: 'Burning hot?',
+    ).addAfter('q', 0, const GuideEnding(id: 'e', protocolIds: ['theirs']));
+    final app = TestApp.create(pro: true);
+    await app.repo.setSetting(protocolsOnKey, 'true');
+    await app.repo.saveProtocol(mine);
+    (app.services.openedFiles as FakeOpenedFiles).waitAtLaunch(
+      encodeShared(protocols: [theirs], guides: [guide]),
+    );
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add'));
+    expect(find.text('Added Hot'), findsOneWidget);
+    expect((await app.repo.protocols()).single.id, 'mine');
+    final ending = (await app.repo.guides()).single.endings.single;
+    expect(ending.protocolIds, ['mine']);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a second guide sent, past the free one: Not now adds nothing', (
     tester,
   ) async {

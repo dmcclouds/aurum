@@ -31,11 +31,21 @@ String encodeShared({
     ..remove('favorite')
     ..remove('createdAt')
     ..remove('updatedAt');
+  final refs = {for (final (i, p) in protocols.indexed) p.id: '$i'};
   return const JsonEncoder.withIndent(' ').convert({
     'kind': _kind,
     'version': _version,
-    'protocols': [for (final p in protocols) bare(p.toJson())],
-    if (guides.isNotEmpty) 'guides': [for (final g in guides) bare(g.toJson())],
+    // Each protocol is numbered, so a guide's endings can say which they
+    // open without the sender's ids; the other phone gives each a new id.
+    'protocols': [
+      for (final (i, p) in protocols.indexed)
+        {...bare(p.toJson()), 'ref': '$i'},
+    ],
+    if (guides.isNotEmpty)
+      'guides': [
+        for (final g in guides)
+          bare(g.withProtocolIds(refs, keepOthers: false).toJson()),
+      ],
   });
 }
 
@@ -49,7 +59,13 @@ SharedItems? decodeShared(
   required String Function() newId,
   required DateTime now,
 }) {
-  final protocols = decodeSharedProtocols(text, newId: newId, now: now);
+  final refs = <String, String>{};
+  final protocols = decodeSharedProtocols(
+    text,
+    newId: newId,
+    now: now,
+    refs: refs,
+  );
   if (protocols == null) return null;
   final json = jsonDecode(text) as Map<String, Object?>;
   final stamp = now.toUtc().toIso8601String();
@@ -67,7 +83,8 @@ SharedItems? decodeShared(
           'createdAt': stamp,
           'updatedAt': stamp,
         });
-        if (g.title.isNotEmpty) guides.add(g);
+        // Its endings open the protocols by their new ids.
+        if (g.title.isNotEmpty) guides.add(g.withProtocolIds(refs));
       } on Object {
         continue;
       }
@@ -81,10 +98,13 @@ SharedItems? decodeShared(
 ///
 /// Lenient as [Protocol.fromJson] is: a newer version's file still reads,
 /// without what this version does not know.
+///
+/// [refs] gets each protocol's id in the file and the new one it was given.
 List<Protocol>? decodeSharedProtocols(
   String text, {
   required String Function() newId,
   required DateTime now,
+  Map<String, String>? refs,
 }) {
   Object? json;
   try {
@@ -108,7 +128,10 @@ List<Protocol>? decodeSharedProtocols(
         'createdAt': stamp,
         'updatedAt': stamp,
       });
-      if (p.conditions.isNotEmpty) protocols.add(p);
+      if (p.conditions.isNotEmpty) {
+        protocols.add(p);
+        if (item['ref'] case final String ref) refs?[ref] = p.id;
+      }
     } on Object {
       // One protocol that does not read is left out; the rest still come.
       continue;

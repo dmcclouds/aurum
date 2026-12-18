@@ -260,6 +260,25 @@ class Guide {
     updatedAt: updatedAt ?? this.updatedAt,
   );
 
+  /// The same guide with its endings' protocols renamed by [ids] (a
+  /// protocol's id in a file → the one it was saved as). Others are kept
+  /// as they are, or with [keepOthers] false left out.
+  Guide withProtocolIds(Map<String, String> ids, {bool keepOthers = true}) =>
+      copyWith(
+        nodes: {
+          for (final e in nodes.entries)
+            e.key: switch (e.value) {
+              final GuideEnding end => end.copyWith(
+                protocolIds: [
+                  for (final id in end.protocolIds)
+                    ?(ids[id] ?? (keepOthers ? id : null)),
+                ],
+              ),
+              final node => node,
+            },
+        },
+      );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'title': title,

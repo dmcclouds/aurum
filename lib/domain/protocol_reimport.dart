@@ -29,6 +29,19 @@ class MatchedProtocol {
   /// The user's protocols under the same heading, to show beside it.
   final List<Protocol> existing;
 
+  /// For [ImportKind.same]: the user's protocol saying the same, which
+  /// anything pointing at the file's one (a guide) points at instead.
+  Protocol? get same {
+    if (kind != ImportKind.same) return null;
+    final notes = protocol.notes != null;
+    final alsoCalled = protocol.alsoCalled.isNotEmpty;
+    final key = contentKey(protocol, notes: notes, alsoCalled: alsoCalled);
+    for (final e in existing) {
+      if (contentKey(e, notes: notes, alsoCalled: alsoCalled) == key) return e;
+    }
+    return null;
+  }
+
   /// The heading it goes under, as the user wrote it ("Colds").
   String get heading {
     final names = {

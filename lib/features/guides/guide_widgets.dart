@@ -445,10 +445,18 @@ Future<bool> receiveGuides(
     for (final p in protocols) ...splitOptions(p, () => 'shared-$stamp-${n++}'),
   ];
   final kept = await repo.protocols();
+  final matched = matchExisting(incoming, kept);
   final fresh = [
-    for (final m in matchExisting(incoming, kept))
+    for (final m in matched)
       if (m.kind != ImportKind.same) m.protocol,
   ];
+  // One the user has word for word is not added again: the guide opens
+  // theirs.
+  final theirs = {
+    for (final m in matched)
+      if (m.same case final kept?) m.protocol.id: kept.id,
+  };
+  guides = [for (final g in guides) g.withProtocolIds(theirs)];
   if (!context.mounted) return false;
   final names = guides.map((g) => g.title).join(', ');
   final includes = switch (incoming.length) {

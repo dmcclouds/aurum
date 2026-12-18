@@ -1,3 +1,4 @@
+import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/protocol.dart';
 import 'package:aurum/domain/protocol_share.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +66,24 @@ void main() {
     expect(got.createdAt, now);
     expect(got.lines.first.steps.single.text, 'Belladonna 30C every hour');
     expect(got.remedies.first.label, 'Belladonna 30C');
+  });
+
+  test('a guide opens the protocols sent with it, by their new ids, never '
+      "the sender's", () {
+    final fever = _fever();
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Hot',
+      newId: () => 'q',
+      now: now,
+    ).addAfter('q', 0, GuideEnding(id: 'e', protocolIds: [fever.id, 'gone']));
+    final file = encodeShared(protocols: [fever], guides: [guide]);
+    expect(file, isNot(contains(fever.id)));
+    expect(file, isNot(contains('gone')));
+    final got = decodeShared(file, newId: newId, now: now)!;
+    expect(got.guides.single.endings.single.protocolIds, [
+      got.protocols.single.id,
+    ]);
   });
 
   test('anything else is not read as protocols', () {
