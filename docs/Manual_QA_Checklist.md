@@ -517,3 +517,15 @@ of its own.
 - [ ] A tag's page counts only what it has (never "0 products"); protocols read Condition · Source,
       without the tag again.
 - [ ] The Aurum Pro sheet is led by a gold star in a rounded square, as Unlock Pro in Settings.
+
+## Filters and the guide editor
+- [ ] Inventory › Filter: small uppercase headings; From and To are rows in a card; Location is a
+      row with › (Anywhere, or the place with "Includes locations inside it.").
+- [ ] Protocols › Filter: Clear · Tags · Done at the top, "For protocols and guides.", no big button.
+- [ ] A protocol's ⋯ menu has no "Add missing to To Buy…"; each missing remedy's own sheet adds it.
+- [ ] Guide editor: Title, then the question and its answers in one card; tapping an answer's
+      words renames it, › opens what follows; Add an answer and Add a hint are rows; Tags opens the
+      tag sheet; Try it and Map are outlined buttons.
+- [ ] Guide "Leads to": Protocols/Remedies and Title in one card; the protocols under their name
+      with Change beside it; Remedies keeps its lines and "+ Or…"; a shared ending still offers
+      Unlink; Note is a row.

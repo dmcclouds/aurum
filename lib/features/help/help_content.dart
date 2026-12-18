@@ -381,8 +381,7 @@ const helpSections = <HelpSection>[
     'Where it is shows under its name (Case B · Slot 14), and +1 when it '
         'is in more than one place.',
     'Tap a remedy you have to open it. Tap one you do not have to put it on '
-        'To Buy or add it to your inventory. ⋯ › Add missing to To Buy… '
-        'lets you tick several at once.',
+        'To Buy or add it to your inventory.',
     'Nothing is ever called missing: a protocol may list a remedy only '
         'in case.',
     'To import, tap + on the Protocols tab, choose Import and pick a '

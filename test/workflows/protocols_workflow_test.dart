@@ -899,28 +899,17 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
-    // Nothing is ticked: a protocol may list a remedy only in case.
-    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('choose-to-buy')));
-    expect(find.text('Which to buy?'), findsOneWidget);
-    final add = find.byKey(const ValueKey('buy-picked'));
-    expect(tester.widget<FilledButton>(add).onPressed, isNull);
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('buy-pick-rhus toxicodendron|30C')),
-    );
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('buy-pick-belladonna|30C')),
-    );
-    expect(find.text('Add 2 to To Buy'), findsOneWidget);
-    await tapAndSettle(tester, add);
-    expect(find.text('Added 2 to To Buy'), findsOneWidget);
-    // Nothing is missing now: the menu no longer offers it.
+    // One at a time, from each remedy's own sheet: the menu has no
+    // bulk add.
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
     expect(find.byKey(const ValueKey('choose-to-buy')), findsNothing);
     await tester.tapAt(const Offset(20, 20));
     await settle(tester);
+    for (final remedy in ['Rhus toxicodendron 30C', 'Belladonna 30C']) {
+      await tapAndSettle(tester, remedyOnPage(remedy));
+      await tapAndSettle(tester, find.byKey(const ValueKey('remedy-to-buy')));
+      expect(find.text('Added to To Buy'), findsOneWidget);
+    }
 
     // Once on the list, the row and its sheet say so.
     expect(

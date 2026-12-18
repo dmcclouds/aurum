@@ -80,20 +80,44 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setSheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(PasSpacing.comfortable),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Tags',
-                style: PasTypography.title.copyWith(
-                  color: context.pasColors.evidenceText,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The same top as the Inventory filter.
+            PasSheetHeader(
+              title: 'Tags',
+              leadingLabel: 'Clear',
+              onLeading: () {
+                setState(_tags.clear);
+                setSheet(() {});
+              },
+              trailingLabel: 'Done',
+              onTrailing: () => Navigator.pop(context),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PasSpacing.page,
+                0,
+                PasSpacing.page,
+                PasSpacing.standard,
+              ),
+              child: Text(
+                'For protocols and guides.',
+                textAlign: TextAlign.center,
+                style: PasTypography.bodySmall.copyWith(
+                  color: context.pasColors.conclusionText,
                 ),
               ),
-              const SizedBox(height: PasSpacing.standard),
-              Wrap(
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                PasSpacing.page,
+                0,
+                PasSpacing.page,
+                PasSpacing.section,
+              ),
+              child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
@@ -109,14 +133,8 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: PasSpacing.comfortable),
-              MainButton(
-                key: const ValueKey('protocol-filter-done'),
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Done'),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),

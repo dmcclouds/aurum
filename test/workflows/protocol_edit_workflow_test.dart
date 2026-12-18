@@ -275,10 +275,8 @@ void main() {
       tester,
       find.byKey(const ValueKey('protocol-tag-travel')),
     );
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('protocol-filter-done')),
-    );
+    expect(find.text('For protocols and guides.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Done'));
     expect(find.text('Filter · 1'), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-a')), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-b')), findsNothing);
@@ -286,6 +284,18 @@ void main() {
       tester,
       find.byKey(const ValueKey('protocol-filter-clear')),
     );
+    expect(find.byKey(const ValueKey('protocol-b')), findsOneWidget);
+
+    // Clear in the sheet takes every tag off.
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-filter')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('protocol-tag-travel')),
+    );
+    // The sheet's Clear, over the list's own.
+    await tapAndSettle(tester, find.text('Clear').last);
+    await tapAndSettle(tester, find.text('Done'));
+    expect(find.text('Filter'), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-b')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);

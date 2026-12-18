@@ -408,7 +408,9 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('picker-done')));
 
     // The editor shows the cards under their conditions.
-    expect(find.text('Chest cold, Croup'), findsOneWidget);
+    // Named over its cards, with how many, and Change beside it.
+    expect(sectionHeading('Chest cold, Croup · 2'), findsOneWidget);
+    expect(find.text('Change'), findsOneWidget);
     expect(find.byKey(const ValueKey('ending-protocol-a')), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
 
@@ -704,6 +706,49 @@ void main() {
     final saved = (await app.repo.guides()).single;
     expect(saved.questions, hasLength(1), reason: 'After midnight went too');
     expect(saved.endings.map((e) => e.id), ['chesty']);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the guide editor in rows: an answer renamed in place, a '
+      'hint added, tags from the Tags row; all kept on Save', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(
+      Guide.start(
+        id: 'g',
+        title: 'Cold',
+        newId: () => 'q',
+        now: DateTime.utc(2026, 12, 18),
+        question: 'On the chest?',
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    expect(sectionHeading('Starts by asking'), findsOneWidget);
+
+    await enter(tester, _startsWith('answer-label-q-0-'), 'Yes, dry');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-hint')));
+    expect(find.byKey(const ValueKey('add-hint')), findsNothing);
+    await enter(tester, _startsWith('question-hint-'), 'Listen first.');
+
+    await reveal(tester, find.byKey(const ValueKey('guide-tags')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-tags')));
+    await enter(tester, fieldIn(const ValueKey('guide-tag-input')), 'winter');
+    await tapAndSettle(tester, find.byTooltip('Add tag'));
+    await tapAndSettle(tester, find.text('Done'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('guide-tags')),
+        matching: find.text('winter'),
+      ),
+      findsOneWidget,
+    );
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+    final saved = (await app.repo.guide('g'))!;
+    expect(saved.root!.answers.first.label, 'Yes, dry');
+    expect(saved.root!.hint, 'Listen first.');
+    expect(saved.tags, ['winter']);
     await app.close(tester);
   }, variant: ios);
 }

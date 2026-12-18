@@ -252,11 +252,11 @@ Finder sectionHeading(String text) => find.byElementPredicate((element) {
       element.findAncestorWidgetOfExactType<SectionLabel>() != null) {
     return true;
   }
-  // A FormSection's title: in capitals, marked as a heading.
+  // A FormCaption (a FormSection's title): in capitals, a heading.
   final heading = element.findAncestorWidgetOfExactType<Semantics>();
   return widget.data == text.toUpperCase() &&
       (heading?.properties.header ?? false) &&
-      element.findAncestorWidgetOfExactType<FormSection>() != null;
+      element.findAncestorWidgetOfExactType<FormCaption>() != null;
 }, description: 'section heading "$text"');
 
 /// A remedy in the protocol editor, by its label ("Belladonna 30C").

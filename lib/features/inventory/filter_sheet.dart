@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../places/location_picker.dart';
 
@@ -119,7 +120,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               shrinkWrap: true,
               padding: const EdgeInsets.only(bottom: PasSpacing.page),
               children: [
-                const SectionLabel('Status'),
+                const FormCaption('Status'),
                 _pad(
                   chips(
                     StatusFacet.values,
@@ -132,7 +133,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     ),
                   ),
                 ),
-                const SectionLabel('Type'),
+                const FormCaption('Type'),
                 _pad(
                   chips(
                     ProductKind.values,
@@ -145,7 +146,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     ),
                   ),
                 ),
-                const SectionLabel('Potency'),
+                const FormCaption('Potency'),
                 _pad(
                   chips(
                     PotencyScale.values,
@@ -158,66 +159,78 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     ),
                   ),
                 ),
-                _pad(
-                  Padding(
-                    padding: const EdgeInsets.only(top: PasSpacing.standard),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: PasTextField(
-                            controller: _min,
-                            label: 'From',
-                            hintText: '6C',
-                            textCapitalization: TextCapitalization.characters,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                        const SizedBox(width: PasSpacing.compact),
-                        Expanded(
-                          child: PasTextField(
-                            controller: _max,
-                            label: 'To',
-                            hintText: '200C',
-                            textCapitalization: TextCapitalization.characters,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SectionLabel('Location'),
-                _pad(
-                  PasListSection(
-                    backgroundColor: context.pasColors.elevatedSurface,
-                    children: [
-                      PasListRow(
-                        title: _filter.locationId == null
-                            ? 'Anywhere'
-                            : tree.label(_filter.locationId),
-                        subtitle: _filter.locationId == null
-                            ? null
-                            : 'Includes locations inside it',
-                        onTap: () async {
-                          final choice = await pickLocation(
-                            context,
-                            current: _filter.locationId,
-                            title: 'Location',
-                          );
-                          if (choice != null) {
-                            setState(
-                              () => _filter = _filter.copyWith(
-                                locationId: () => choice.locationId,
-                              ),
-                            );
-                          }
-                        },
+                // A range as form rows: From, To.
+                FormSection(
+                  rows: [
+                    FormRow(
+                      label: 'From',
+                      child: RowTextField(
+                        key: const ValueKey('filter-from'),
+                        controller: _min,
+                        placeholder: 'e.g. 6C',
+                        textCapitalization: TextCapitalization.characters,
+                        autocorrect: false,
+                        onChanged: (_) => setState(() {}),
                       ),
-                    ],
-                  ),
+                    ),
+                    FormRow(
+                      label: 'To',
+                      child: RowTextField(
+                        key: const ValueKey('filter-to'),
+                        controller: _max,
+                        placeholder: 'e.g. 200C',
+                        textCapitalization: TextCapitalization.characters,
+                        autocorrect: false,
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  ],
+                ),
+                FormSection(
+                  title: 'Location',
+                  footer: _filter.locationId == null
+                      ? null
+                      : Text(
+                          'Includes locations inside it.',
+                          style: PasTypography.bodySmall.copyWith(
+                            color: context.pasColors.conclusionText,
+                          ),
+                        ),
+                  rows: [
+                    InkWell(
+                      key: const ValueKey('filter-location'),
+                      onTap: () async {
+                        final choice = await pickLocation(
+                          context,
+                          current: _filter.locationId,
+                          title: 'Location',
+                        );
+                        if (choice != null) {
+                          setState(
+                            () => _filter = _filter.copyWith(
+                              locationId: () => choice.locationId,
+                            ),
+                          );
+                        }
+                      },
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: PasSpacing.comfortable,
+                          ),
+                          child: RowValue(
+                            _filter.locationId == null
+                                ? 'Anywhere'
+                                : tree.label(_filter.locationId),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (makers.isNotEmpty) ...[
-                  const SectionLabel('Maker'),
+                  const FormCaption('Maker'),
                   _pad(
                     chips(
                       makers,
@@ -232,7 +245,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                   ),
                 ],
                 if (forms.isNotEmpty) ...[
-                  const SectionLabel('Form'),
+                  const FormCaption('Form'),
                   _pad(
                     chips(
                       forms,
@@ -247,7 +260,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                   ),
                 ],
                 if (tags.isNotEmpty) ...[
-                  const SectionLabel('Tags'),
+                  const FormCaption('Tags'),
                   _pad(
                     chips(
                       tags,

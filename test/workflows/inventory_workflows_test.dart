@@ -410,6 +410,36 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('the filter: a potency range typed in From and To, and a '
+      'location chosen in its row', (tester) async {
+    final app = TestApp.create();
+    final kit = await app.services.inventory.createLocation(name: 'Kit');
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', potency: '6C', locationId: kit.id),
+      testProduct('b', 'Belladonna', potency: '30C', locationId: kit.id),
+      testProduct('c', 'Sepia', potency: '1M'),
+    ]);
+    await app.launch(tester);
+    await showProducts(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('filters')));
+    expect(sectionHeading('Potency'), findsOneWidget);
+    await enter(tester, fieldIn(const ValueKey('filter-from')), '30c');
+    await enter(tester, fieldIn(const ValueKey('filter-to')), '1m');
+    expect(find.text('Show 2 products'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('filter-location')));
+    expect(find.text('Anywhere'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('filter-location')));
+    await tapAndSettle(tester, find.text('Kit').last);
+    expect(find.text('Includes locations inside it.'), findsOneWidget);
+    expect(find.text('Show 1 product'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('filter-show')));
+    expect(find.byKey(const ValueKey('product-b')), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-a')), findsNothing);
+    expect(find.byKey(const ValueKey('product-c')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('tapping a tag on a product page shows everything with it', (
     tester,
   ) async {

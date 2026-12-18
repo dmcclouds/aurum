@@ -30,39 +30,11 @@ class FormSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.pasColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (title case final title?)
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              PasSpacing.page + PasSpacing.comfortable,
-              PasSpacing.comfortable,
-              trailing == null
-                  ? PasSpacing.page
-                  : PasSpacing.page - PasSpacing.compact,
-              PasSpacing.tight,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  // A heading to VoiceOver, as iOS reads a group's title.
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title.toUpperCase(),
-                      style: PasTypography.caption.copyWith(
-                        color: colors.conclusionText,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                  ),
-                ),
-                ?trailing,
-              ],
-            ),
-          )
+          FormCaption(title, trailing: trailing)
         else
           const SizedBox(height: PasSpacing.comfortable),
         card ?? CardList(children: rows),
@@ -77,6 +49,48 @@ class FormSection extends StatelessWidget {
             child: footer,
           ),
       ],
+    );
+  }
+}
+
+/// A [FormSection]'s heading, also used alone over chips: small capitals,
+/// read as a heading by VoiceOver, with an action beside it if any.
+class FormCaption extends StatelessWidget {
+  const FormCaption(this.title, {this.trailing, super.key});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        PasSpacing.page + PasSpacing.comfortable,
+        PasSpacing.comfortable,
+        trailing == null
+            ? PasSpacing.page
+            : PasSpacing.page - PasSpacing.compact,
+        PasSpacing.tight,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            // A heading to VoiceOver, as iOS reads a group's title.
+            child: Semantics(
+              header: true,
+              child: Text(
+                title.toUpperCase(),
+                style: PasTypography.caption.copyWith(
+                  color: colors.conclusionText,
+                  letterSpacing: 0.3,
+                ),
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
     );
   }
 }

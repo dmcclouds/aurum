@@ -86,8 +86,7 @@ class ProtocolScreen extends ConsumerWidget {
               key: const ValueKey('protocol-menu'),
               tooltip: 'More',
               icon: const Icon(Icons.more_horiz),
-              onPressed: () =>
-                  _menu(context, ref, protocol, _notHeld(ref, check)),
+              onPressed: () => _menu(context, ref, protocol),
             ),
           ],
         ],
@@ -373,100 +372,10 @@ class ProtocolScreen extends ConsumerWidget {
     );
   }
 
-  /// Settled remedies not on hand at their potency and not on To Buy yet.
-  static List<StepRemedy> _notHeld(WidgetRef ref, ProtocolCheck check) => [
-    for (final c in check.remedies)
-      if ((c.holding == Holding.notOnHand ||
-              c.holding == Holding.otherPotency) &&
-          !_onToBuy(ref, c.remedy))
-        c.remedy,
-  ];
-
-  /// Lets the user pick which remedies to buy: a protocol may list some only
-  /// in case ("SOS if pain"), so none is ticked for them.
-  Future<void> _chooseToBuy(
-    BuildContext context,
-    WidgetRef ref,
-    List<StepRemedy> remedies,
-  ) async {
-    final picked = await showSheet<List<StepRemedy>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        final chosen = <String>{};
-        return StatefulBuilder(
-          builder: (context, setState) => SafeArea(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(PasSpacing.comfortable),
-                    child: Text(
-                      'Which to buy?',
-                      style: PasTypography.title.copyWith(
-                        color: context.pasColors.evidenceText,
-                      ),
-                    ),
-                  ),
-                  for (final remedy in remedies)
-                    CheckboxListTile.adaptive(
-                      key: ValueKey('buy-pick-${remedy.key}'),
-                      value: chosen.contains(remedy.key),
-                      title: Text(remedy.label),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      onChanged: (on) => setState(() {
-                        if (on ?? false) {
-                          chosen.add(remedy.key);
-                        } else {
-                          chosen.remove(remedy.key);
-                        }
-                      }),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.all(PasSpacing.comfortable),
-                    child: FilledButton(
-                      key: const ValueKey('buy-picked'),
-                      onPressed: chosen.isEmpty
-                          ? null
-                          : () => Navigator.pop(context, [
-                              for (final r in remedies)
-                                if (chosen.contains(r.key)) r,
-                            ]),
-                      child: Text(
-                        chosen.isEmpty
-                            ? 'Add to To Buy'
-                            : 'Add ${chosen.length} to To Buy',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-    if (picked == null || picked.isEmpty) return;
-    final service = ref.read(inventoryServiceProvider);
-    for (final remedy in picked) {
-      await service.addToBuy(remedy.name!, remedy.potency);
-    }
-    if (context.mounted) {
-      showMessage(
-        context,
-        picked.length == 1
-            ? 'Added ${picked.single.label} to To Buy'
-            : 'Added ${picked.length} to To Buy',
-      );
-    }
-  }
-
   Future<void> _menu(
     BuildContext context,
     WidgetRef ref,
     Protocol protocol,
-    List<StepRemedy> notHeld,
   ) async {
     final choice = await showSheet<String>(
       context: context,
@@ -487,14 +396,6 @@ class ProtocolScreen extends ConsumerWidget {
               subtitle: const Text('A copy to change, saved when you tap Save'),
               onTap: () => Navigator.pop(context, 'duplicate'),
             ),
-            // Every remedy missing at once; each row also offers its own.
-            if (notHeld.isNotEmpty)
-              ListTile(
-                key: const ValueKey('choose-to-buy'),
-                leading: const Icon(Icons.shopping_basket_outlined),
-                title: const Text('Add missing to To Buy…'),
-                onTap: () => Navigator.pop(context, 'buy'),
-              ),
             ListTile(
               key: const ValueKey('share-protocol'),
               leading: const Icon(Icons.ios_share),
@@ -519,10 +420,6 @@ class ProtocolScreen extends ConsumerWidget {
       ),
     );
     if (choice == null || !context.mounted) return;
-    if (choice == 'buy') {
-      await _chooseToBuy(context, ref, notHeld);
-      return;
-    }
     if (choice == 'another') {
       await startNewProtocol(context, ref, condition: protocol.condition);
       return;

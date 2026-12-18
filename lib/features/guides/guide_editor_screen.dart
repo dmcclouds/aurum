@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../application/guide_service.dart';
 import '../../domain/guide.dart';
 import '../../domain/protocol.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../protocols/line_editor.dart';
@@ -381,130 +382,118 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isRoot) ...[
-          _field(
-            key: const ValueKey('guide-title'),
-            label: 'Title',
-            initial: draft.title,
-            hint: 'e.g. Cough',
-            onChanged: (v) => _update((g) => g.copyWith(title: v)),
-          ),
-        ],
-        SectionLabel(
-          isRoot
-              ? 'Starts by asking'
-              : 'Question ${_stack.where((id) => draft.node(id) is GuideQuestion).length}',
-        ),
-        _field(
-          key: ValueKey('question-text-${q.id}'),
-          label: 'Question',
-          initial: q.text,
-          hint: 'e.g. What is the cough like?',
-          onChanged: (v) => _update((g) => g.withNode(q.copyWith(text: v))),
-        ),
-        if (q.hint != null || _opened.contains('hint-${q.id}'))
-          _field(
-            key: ValueKey('question-hint-${q.id}'),
-            label: 'Hint (optional)',
-            initial: q.hint ?? '',
-            onChanged: (v) => _update(
-              (g) => g.withNode(
-                (g.node(q.id)! as GuideQuestion).copyWith(
-                  hint: () => v.trim().isEmpty ? null : v,
+        // As the protocol editor: rows in cards under small headings.
+        if (isRoot)
+          FormSection(
+            rows: [
+              FormRow(
+                label: 'Title',
+                child: _RowField(
+                  key: const ValueKey('guide-title'),
+                  initial: draft.title,
+                  placeholder: 'e.g. Cough',
+                  onChanged: (v) => _update((g) => g.copyWith(title: v)),
                 ),
               ),
-            ),
+            ],
           ),
-        CardList(
-          children: [
-            for (final (i, a) in q.answers.indexed)
-              _answerRow(draft, (draft.node(q.id)! as GuideQuestion), i, a),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: PasSpacing.compact),
-          child: Wrap(
-            children: [
-              if (q.canAddAnswer)
-                TextButton(
-                  key: const ValueKey('add-answer'),
-                  onPressed: () => _update(
+        FormSection(
+          title: isRoot
+              ? 'Starts by asking'
+              : 'Question ${_stack.where((id) => draft.node(id) is GuideQuestion).length}',
+          footer: isRoot && draft.unfinished > 0
+              ? Text(
+                  draft.unfinished == 1
+                      ? '1 answer still to fill in'
+                      : '${draft.unfinished} answers still to fill in',
+                  key: const ValueKey('guide-unfinished'),
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.primaryAction,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              : null,
+          rows: [
+            FormRow(
+              label: 'Question',
+              child: _RowField(
+                key: ValueKey('question-text-${q.id}'),
+                initial: q.text,
+                placeholder: 'e.g. What is the cough like?',
+                maxLines: 4,
+                onChanged: (v) =>
+                    _update((g) => g.withNode(q.copyWith(text: v))),
+              ),
+            ),
+            if (q.hint != null || _opened.contains('hint-${q.id}'))
+              FormRow(
+                label: 'Hint',
+                child: _RowField(
+                  key: ValueKey('question-hint-${q.id}'),
+                  initial: q.hint ?? '',
+                  placeholder: 'Optional',
+                  maxLines: 4,
+                  autofocus: q.hint == null,
+                  onChanged: (v) => _update(
                     (g) => g.withNode(
-                      q.copyWith(
-                        answers: [
-                          ...q.answers,
-                          GuideAnswer(label: 'Answer ${q.answers.length + 1}'),
-                        ],
+                      (g.node(q.id)! as GuideQuestion).copyWith(
+                        hint: () => v.trim().isEmpty ? null : v,
                       ),
                     ),
                   ),
-                  child: const Text('+ Add an answer'),
                 ),
-              if (q.hint == null && !_opened.contains('hint-${q.id}'))
-                TextButton(
-                  key: const ValueKey('add-hint'),
-                  onPressed: () => setState(() => _opened.add('hint-${q.id}')),
-                  child: const Text('+ Add a hint'),
+              ),
+            for (final (i, a) in q.answers.indexed)
+              _answerRow(draft, (draft.node(q.id)! as GuideQuestion), i, a),
+            if (q.canAddAnswer)
+              AddRow(
+                key: const ValueKey('add-answer'),
+                label: 'Add an answer',
+                onTap: () => _update(
+                  (g) => g.withNode(
+                    q.copyWith(
+                      answers: [
+                        ...q.answers,
+                        GuideAnswer(label: 'Answer ${q.answers.length + 1}'),
+                      ],
+                    ),
+                  ),
                 ),
+              ),
+            if (q.hint == null && !_opened.contains('hint-${q.id}'))
+              AddRow(
+                key: const ValueKey('add-hint'),
+                label: 'Add a hint',
+                onTap: () => setState(() => _opened.add('hint-${q.id}')),
+              ),
+          ],
+        ),
+        // Tags last, in a sheet as on protocols: the questions are what
+        // this screen is for.
+        if (isRoot)
+          FormSection(
+            rows: [
+              FormRow(
+                key: const ValueKey('guide-tags'),
+                label: 'Tags',
+                onTap: () => _editTags(allTags),
+                child: RowValue(
+                  draft.tags.isEmpty ? null : draft.tags.join(', '),
+                ),
+              ),
             ],
           ),
-        ),
-        if (isRoot && draft.unfinished > 0)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PasSpacing.page,
-              0,
-              PasSpacing.page,
-              PasSpacing.compact,
-            ),
-            child: Text(
-              draft.unfinished == 1
-                  ? '1 answer still to fill in'
-                  : '${draft.unfinished} answers still to fill in',
-              key: const ValueKey('guide-unfinished'),
-              style: PasTypography.bodySmall.copyWith(
-                color: colors.primaryAction,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        // Tags last: the questions are what this screen is for.
-        if (isRoot) ...[
-          const SectionLabel('Tags'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-            child: PasTagInput(
-              key: const ValueKey('guide-tags'),
-              selected: draft.tags,
-              suggestions: [
-                for (final t in allTags)
-                  if (!draft.tags.contains(t)) t,
-              ],
-              onAdd: (tag) => _update(
-                (g) => g.copyWith(
-                  tags: {
-                    ...g.tags,
-                    for (final t in tag.split(RegExp('[,;]')))
-                      if (t.trim().isNotEmpty) t.trim(),
-                  }.toList(),
-                ),
-              ),
-              onRemove: (tag) =>
-                  _update((g) => g.copyWith(tags: [...g.tags]..remove(tag))),
-            ),
-          ),
-        ],
         Padding(
           padding: const EdgeInsets.fromLTRB(
             PasSpacing.page,
-            PasSpacing.compact,
+            PasSpacing.generous,
             PasSpacing.page,
             0,
           ),
           child: Row(
             children: [
               Expanded(
-                child: OutlinedButton(
+                child: PasOutlinedButton.icon(
                   key: const ValueKey('guide-try'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -516,15 +505,17 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                       ),
                     ),
                   ),
-                  child: const Text('Try it'),
+                  icon: Icons.play_arrow_rounded,
+                  label: 'Try it',
                 ),
               ),
               const SizedBox(width: PasSpacing.standard),
               Expanded(
-                child: OutlinedButton(
+                child: PasOutlinedButton.icon(
                   key: const ValueKey('guide-map-button'),
                   onPressed: _openMap,
-                  child: const Text('Map'),
+                  icon: Icons.account_tree_outlined,
+                  label: 'Map',
                 ),
               ),
             ],
@@ -533,6 +524,26 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       ],
     );
   }
+
+  Future<void> _editTags(List<String> allTags) => showTagSheet(
+    context,
+    title: 'Tags',
+    inputKey: const ValueKey('guide-tag-input'),
+    selected: () => _draft!.tags,
+    suggestions: allTags,
+    hint: 'e.g. kids, travel',
+    onAdd: (tag) => _update(
+      (g) => g.copyWith(
+        tags: {
+          ...g.tags,
+          for (final t in tag.split(RegExp('[,;]')))
+            if (t.trim().isNotEmpty) t.trim(),
+        }.toList(),
+      ),
+    ),
+    onRemove: (tag) =>
+        _update((g) => g.copyWith(tags: [...g.tags]..remove(tag))),
+  );
 
   Future<void> _openMap() async {
     final target = await Navigator.of(context).push<String>(
@@ -601,7 +612,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     };
     return Padding(
       key: ValueKey('answer-row-$i'),
-      padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+      padding: const EdgeInsets.fromLTRB(PasSpacing.comfortable, 4, 0, 4),
       child: Row(
         children: [
           // Where it leads, by icon and colour, as on the map.
@@ -623,23 +634,12 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextFormField(
+                // The answer's words, renamed in place by tapping them, as
+                // a row's value is in a form.
+                _RowField(
                   key: ValueKey('answer-label-${q.id}-$i-${q.answers.length}'),
-                  initialValue: a.label,
-                  style: PasTypography.bodyLarge.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.evidenceText,
-                  ),
-                  // Looks like a field: answers are the author's words.
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'Answer',
-                    suffixIcon: Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      color: colors.conclusionText,
-                    ),
-                  ),
+                  initial: a.label,
+                  placeholder: 'Answer',
                   onChanged: (v) => _update(
                     (g) => g.withNode(
                       (g.node(q.id)! as GuideQuestion).withAnswer(
@@ -653,7 +653,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                   key: ValueKey('answer-follows-$i'),
                   onTap: () => _openAnswer(q, i),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.only(bottom: 4),
                     child: Row(
                       children: [
                         if (shared)
@@ -1045,67 +1045,75 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               ],
             ),
           ),
-        const SectionLabel('Leads to'),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-          child: CupertinoSlidingSegmentedControl<bool>(
-            key: const ValueKey('ending-kind'),
-            children: const {
-              true: Text('Protocols', key: ValueKey('ending-kind-protocols')),
-              false: Text('Remedies', key: ValueKey('ending-kind-remedies')),
-            },
-            groupValue: e.leadsToProtocols,
-            onValueChanged: (value) async {
-              if (value == null || value == e.leadsToProtocols) return;
-              if (value) {
-                await _chooseProtocols(e);
-              } else {
-                _setGroups(e.id, [LineDraft()]);
-                _setEnding(
-                  (n) => n.copyWith(
-                    conditions: const [],
-                    protocolIds: const [],
-                    olderCondition: () => null,
-                  ),
-                );
-                _syncGroups(e.id);
-              }
-            },
-          ),
-        ),
-        const SizedBox(height: PasSpacing.standard),
-        _field(
-          key: ValueKey('ending-title-${e.id}'),
-          label: 'Title (optional)',
-          initial: e.title ?? '',
-          hint: 'e.g. Croupy cough',
-          onChanged: (v) =>
-              _setEnding((n) => n.copyWith(title: () => _orNull(v))),
-        ),
-        if (e.leadsToProtocols) ...[
-          const SizedBox(height: PasSpacing.standard),
-          CardList(
-            children: [
-              Material(
-                type: MaterialType.transparency,
-                child: ListTile(
-                  key: const ValueKey('ending-protocols'),
-                  title: Text(
-                    endingName(e.copyWith(title: () => null), _protocols),
-                  ),
-                  subtitle: Text(() {
-                    final n = endingProtocols(e, _protocols).length;
-                    return n == 0
-                        ? 'None yet'
-                        : n == 1
-                        ? '1 protocol'
-                        : '$n protocols';
-                  }()),
-                  trailing: const Text('Change ›'),
-                  onTap: () => _chooseProtocols(e),
+        FormSection(
+          title: 'Leads to',
+          rows: [
+            Padding(
+              padding: const EdgeInsets.all(PasSpacing.compact),
+              child: SizedBox(
+                width: double.infinity,
+                child: CupertinoSlidingSegmentedControl<bool>(
+                  key: const ValueKey('ending-kind'),
+                  children: const {
+                    true: Text(
+                      'Protocols',
+                      key: ValueKey('ending-kind-protocols'),
+                    ),
+                    false: Text(
+                      'Remedies',
+                      key: ValueKey('ending-kind-remedies'),
+                    ),
+                  },
+                  groupValue: e.leadsToProtocols,
+                  onValueChanged: (value) async {
+                    if (value == null || value == e.leadsToProtocols) return;
+                    if (value) {
+                      await _chooseProtocols(e);
+                    } else {
+                      _setGroups(e.id, [LineDraft()]);
+                      _setEnding(
+                        (n) => n.copyWith(
+                          conditions: const [],
+                          protocolIds: const [],
+                          olderCondition: () => null,
+                        ),
+                      );
+                      _syncGroups(e.id);
+                    }
+                  },
                 ),
               ),
-            ],
+            ),
+            FormRow(
+              label: 'Title',
+              child: _RowField(
+                key: ValueKey('ending-title-${e.id}'),
+                initial: e.title ?? '',
+                placeholder: 'Optional, e.g. Croupy cough',
+                onChanged: (v) =>
+                    _setEnding((n) => n.copyWith(title: () => _orNull(v))),
+              ),
+            ),
+          ],
+        ),
+        if (e.leadsToProtocols) ...[
+          // Its protocols under a heading, Change beside it.
+          FormCaption(
+            () {
+              final n = endingProtocols(e, _protocols).length;
+              final name = endingName(
+                e.copyWith(title: () => null),
+                _protocols,
+              );
+              return n == 0 ? 'No protocols yet' : '$name · $n';
+            }(),
+            trailing: TextButton(
+              key: const ValueKey('ending-protocols'),
+              onPressed: () => _chooseProtocols(e),
+              child: Text(
+                endingProtocols(e, _protocols).isEmpty ? 'Choose' : 'Change',
+              ),
+            ),
           ),
           EndingProtocolCards(
             ending: e,
@@ -1145,18 +1153,27 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
             ),
           ),
         ],
-        const SizedBox(height: PasSpacing.compact),
-        _field(
-          key: ValueKey('ending-note-${e.id}'),
-          label: hasRemedies
-              ? 'Note for the whole ending (optional)'
-              : e.leadsToProtocols
-              ? 'Note (which to start with)'
-              : 'Note',
-          initial: e.note ?? '',
-          maxLines: null,
-          onChanged: (v) =>
-              _setEnding((n) => n.copyWith(note: () => _orNull(v))),
+        FormSection(
+          title: 'Note',
+          rows: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: PasSpacing.comfortable,
+              ),
+              child: _RowField(
+                key: ValueKey('ending-note-${e.id}'),
+                initial: e.note ?? '',
+                placeholder: hasRemedies
+                    ? 'Optional, for the whole ending'
+                    : e.leadsToProtocols
+                    ? 'Optional, e.g. which to start with'
+                    : 'What to do',
+                maxLines: 8,
+                onChanged: (v) =>
+                    _setEnding((n) => n.copyWith(note: () => _orNull(v))),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -1197,29 +1214,52 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     _setGroups(e.id, []);
     _setEnding((n) => withProtocols(n, choice, _protocols));
   }
+}
 
-  Widget _field({
-    required Key key,
-    required String label,
-    required String initial,
-    required ValueChanged<String> onChanged,
-    String? hint,
-    int? maxLines = 1,
-  }) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      PasSpacing.page,
-      0,
-      PasSpacing.page,
-      PasSpacing.standard,
-    ),
-    child: TextFormField(
-      key: key,
-      initialValue: initial,
-      maxLines: maxLines,
-      decoration: InputDecoration(labelText: label, hintText: hint),
-      onChanged: onChanged,
-    ),
-  );
+/// A [RowTextField] that keeps its own controller, from [initial]: the
+/// editor holds the guide, not the controllers. Keyed by what it edits,
+/// so it starts afresh for another node.
+class _RowField extends StatefulWidget {
+  const _RowField({
+    required this.initial,
+    required this.onChanged,
+    this.placeholder,
+    this.maxLines = 1,
+    this.autofocus = false,
+    super.key,
+  });
+
+  final String initial;
+  final ValueChanged<String> onChanged;
+  final String? placeholder;
+  final int maxLines;
+  final bool autofocus;
+
+  @override
+  State<_RowField> createState() => _RowFieldState();
+}
+
+class _RowFieldState extends State<_RowField> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RowTextField(
+      controller: _controller,
+      placeholder: widget.placeholder,
+      minLines: 1,
+      maxLines: widget.maxLines,
+      autofocus: widget.autofocus,
+      textCapitalization: TextCapitalization.sentences,
+      onChanged: widget.onChanged,
+    );
+  }
 }
 
 String? _orNull(String v) => v.trim().isEmpty ? null : v.trim();
