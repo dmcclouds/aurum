@@ -287,9 +287,9 @@ of its own.
 - [ ] Settings › Import › Protocols as text: the share sheet offers "Aurum protocol template.txt".
       Save it to Files, open it in Notes or TextEdit: the indents and capitals look as in Help.
 - [ ] Choose the template unchanged in Settings › Import: it goes straight to choosing, with two
-      protocols (Fever with three lines, Cough), and Import adds them. Check the Fever page: the
-      group in LINE 2 (Gelsemium MIXED Bryonia, alternating with Ferrum phos), the either-potency
-      Arsenicum in LINE 3, IF and LATER in LINE 1. No remedy in the template shows "?".
+      protocols (Muscle pain with three lines, Cough), and Import adds them. Check the Muscle pain
+      page: the group in LINE 2 (Rhus tox MIXED Ruta, alternating with Arnica), the either-potency
+      Hypericum in LINE 3, IF and LATER in LINE 1. No remedy in the template shows "?".
 - [ ] Joins as words: a file with ALTERNATE and MIXED reads; an older export with # and + reads the
       same; Export writes the words. "Thuja 30C then Cantharis 200C" is refused on its line ("isn't a
       join"), never added as one unknown remedy. Two protocols with no --- between them both read.

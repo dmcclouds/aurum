@@ -17,7 +17,7 @@ import 'protocol.dart';
 /// NOTES: Watch closely.
 ///
 /// LINE 1
-///   Belladonna 30C ALTERNATE (Cantharis 200C MIXED Arsenicum album 200C)
+///   Arnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta graveolens 30C)
 ///     FREQUENCY: every 2 hours
 ///   IF restless
 ///     Chamomilla 30C
@@ -984,32 +984,32 @@ void _writeStep(StringBuffer out, ProtocolStep step, int indent) {
 
 /// A filled-in example, to start a file from: every part of the format,
 /// with made-up protocols. It reads cleanly (a test checks).
-const protocolTextTemplate = """CONDITION: Fever; Chills
-AKA: Pyrexia
+const protocolTextTemplate = """CONDITION: Muscle pain; Stiffness
+AKA: Myalgia
 SOURCE: My notes
 REFERENCE: p. 60
-TAGS: Acute; Kids
-NOTES: Watch closely.
+TAGS: Injury; Sport
+NOTES: After overexertion or a strain.
 
 LINE 1
-  Belladonna 30C ALTERNATE Aconitum napellus 30C
+  Arnica montana 30C ALTERNATE Rhus toxicodendron 30C
     FREQUENCY: every 2 hours
-  IF restless
-    Chamomilla 30C
+  IF worse from any movement
+    Bryonia alba 30C
       FREQUENCY: as needed
   LATER after 3 days
-    Sulphur 30C
-      FREQUENCY: once a day
+    Ruta graveolens 6C
+      FREQUENCY: 3 times a day
   NOTE: Next line if no change in 2 days
 
 LINE 2
-  Ferrum phosphoricum 6X ALTERNATE (Gelsemium 30C MIXED Bryonia alba 30C)
+  Arnica montana 200C ALTERNATE (Rhus toxicodendron 30C MIXED Ruta graveolens 30C)
     FREQUENCY: e3H
 
 LINE 3
-  Pulsatilla nigricans 30C
+  Bellis perennis 30C
     FREQUENCY: 3 times a day
-  OR Arsenicum album 30C or 200C
+  OR Hypericum perforatum 30C or 200C
     FREQUENCY: e4H
 
 ---
@@ -1017,6 +1017,6 @@ LINE 3
 CONDITION: Cough
 NOTES: Steam in the bathroom helps.
 
-Drosera 30C
+Drosera rotundifolia 30C
   FREQUENCY: 3 times a day
 """;

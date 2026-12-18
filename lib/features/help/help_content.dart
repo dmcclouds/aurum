@@ -316,10 +316,10 @@ const helpSections = <HelpSection>[
         'then the other), Mixed (together, in one dose) or Or (any one will '
         'do); ⓘ beside it says the same. How often takes any words, an amount too ("2D, 10 '
         'drops"); with several remedies it is for them all.',
-    'Some remedies in a step can be taken their own way: Thuja, '
-        'alternating with Cantharis and Arsenicum mixed. Add all three, tap '
-        'Group…, tick Cantharis and Arsenicum, choose Mixed and tap Group '
-        '(or tap Cantharis and choose Group with…). A '
+    'Some remedies in a step can be taken their own way: Arnica, '
+        'alternating with Rhus tox and Ruta mixed. Add all three, tap '
+        'Group…, tick Rhus tox and Ruta, choose Mixed and tap Group '
+        '(or tap Rhus tox and choose Group with…). A '
         'group can be And, Mixed, Or or Alternate, but never the same as '
         'its step, and at least one remedy stays outside it. A group holds remedies, '
         'never another group. Tap a group and choose Separate to take it '
@@ -328,7 +328,8 @@ const helpSections = <HelpSection>[
         'and type one to give each its own: the others keep the one for all '
         'as theirs. One How often for all goes back.',
     'Under the remedies: + If… adds what to take if something applies '
-        '(If pain, then take Belladonna 30C); it needs both. + Later… adds '
+        '(If worse from any movement, then take Bryonia alba 30C); it '
+        'needs both. + Later… adds '
         'what comes after, with when it starts if you like (after 3 days). '
         '+ Line note says when to move on (Next line if no change in 2 '
         'days), or anything else about that line.',
@@ -452,19 +453,19 @@ const helpSections = <HelpSection>[
     'To give each remedy its own frequency, put each on a line of its own, '
         'starting with the join:',
     '```\nPulsatilla nigricans 30C\n  FREQUENCY: 3 times a day\nOR Kali bichromicum 30C\n  FREQUENCY: e4H\n```',
-    'Brackets make a group taken its own way, one level deep: Thuja, '
-        'alternating with Cantharis and Arsenicum mixed together. A group '
+    'Brackets make a group taken its own way, one level deep: Arnica, '
+        'alternating with Rhus tox and Ruta mixed together. A group '
         'is never joined the same way as the remedies around it.',
-    '```\nThuja 30C ALTERNATE (Cantharis 200C MIXED Arsenicum album 200C)\n  FREQUENCY: e3H\n```',
+    '```\nArnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta graveolens 30C)\n  FREQUENCY: e3H\n```',
     'IF, with when, is what to take if something applies; LATER, with when '
         'if you like, is what comes after. Their remedies go indented under '
         'them.',
-    '```\nSepia 200C\n  FREQUENCY: e7D\nIF acute\n  Belladonna 30C\n    FREQUENCY: as needed\nLATER after 3 weeks\n  Sulphur 1M\n```',
+    '```\nRhus tox 30C\n  FREQUENCY: 3 times a day\nIF worse from any movement\n  Bryonia alba 30C\n    FREQUENCY: as needed\nLATER after 2 weeks\n  Calcarea fluorica 6X\n    FREQUENCY: twice a day\n```',
     'For lines tried in order, write LINE 1, LINE 2 and so on, with what '
         'is in each line indented under it and NOTE: last for its note. '
         'Leave LINE out for a protocol of one line.',
-    '```\nLINE 1\n  Belladonna 30C\n    FREQUENCY: e2H\n  NOTE: Next line if no change in 2 days\nLINE 2\n  Bryonia 30C\n    FREQUENCY: 3D\n```',
-    'From notes: a nickname ("Burn mix") becomes the remedies it stands '
+    '```\nLINE 1\n  Aconitum napellus 30C\n    FREQUENCY: e2H\n  NOTE: Next line if no change in a day\nLINE 2\n  Spongia tosta 30C\n    FREQUENCY: 3 times a day\n```',
+    'From notes: a nickname ("Sprain mix") becomes the remedies it stands '
         'for. Words that are not remedies ("warm salt water gargle") go in '
         'NOTES:. A choice between two groups becomes two protocols for the '
         'condition, each with its own SOURCE:.',
