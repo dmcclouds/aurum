@@ -57,6 +57,12 @@ commit. Changes to `pas` go on a branch and are never merged without review.
 - **Existing data is never locked.** The free limits (20 products; 2 protocols; 1 guide without Pro) only gate *adding*.
 - **Help stays current.** `lib/features/help/help_content.dart` is tested against the code
   (`test/features/help_content_test.dart`). Update both when behaviour changes.
+- **The protocol editor and the text format change together.** Anything the editor can make
+  (`lib/features/protocols/line_editor.dart`, `lib/domain/protocol.dart`) must be written and
+  read back the same by `lib/domain/protocol_text.dart`, with a round-trip test in
+  `test/domain/protocol_text_test.dart`. Anything the text format can say must be makeable and
+  shown in the editor. Update Help's "Protocols as text" examples and the template with it. Never
+  let the two drift.
 - **Frictionless and uncluttered UI.** Copy is plain and short. Text meets WCAG AA contrast
   (`test/app/theme_contrast_test.dart`).
 - **Tests for every workflow and screen.** Workflow tests live in `test/workflows/`. Fix causes,
