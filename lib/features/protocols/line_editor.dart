@@ -523,37 +523,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
     );
     if (changed == null || !mounted) return;
     if (identical(changed, groupRequested)) {
-      final others = [
-        for (final (i, o) in step.remedies.indexed)
-          if (i != r && !o.isGroup) (i, o),
-      ];
-      final chosen = await showSheet<(Set<int>, Taken)>(
-        context: context,
-        builder: (context) => _GroupSheet(
-          remedy: remedy,
-          others: others,
-          // Never as the step is: that is no group (or, for Alternate,
-          // another thing), and the step keeps its join.
-          choices: {
-            Taken.mixed,
-            Taken.together,
-            Taken.either,
-            Taken.alternately,
-          }.difference({step.taken}),
-          // One must stay outside.
-          most: step.remedies.length - 2,
-        ),
-      );
-      if (chosen == null || !mounted) return;
-      final (picked, taken) = chosen;
-      _change(() {
-        step.remedies[r] = remedy.groupWith([
-          for (final i in picked) step.remedies[i],
-        ], taken);
-        for (final i in picked.toList()..sort((a, b) => b - a)) {
-          step.remedies.removeAt(i);
-        }
-      });
+      await _group(step, from: r);
       return;
     }
     _change(() {
@@ -565,6 +535,50 @@ class _LineEditorState extends ConsumerState<LineEditor> {
         step.remedies.removeAt(r);
       } else {
         step.remedies[r] = changed;
+      }
+    });
+  }
+
+  /// Whether some of [step]'s remedies can be grouped: two or more, with
+  /// one left outside (grouping them all is Taken), none a group already
+  /// (one level).
+  static bool _canGroup(StepDraft step) =>
+      step.remedies.where((o) => !o.isGroup).length > 2;
+
+  /// Group with…: from remedy [from] (tapped), or, from "Group…", any of
+  /// the step's remedies; then how the group is taken.
+  Future<void> _group(StepDraft step, {int? from}) async {
+    final others = [
+      for (final (i, o) in step.remedies.indexed)
+        if (i != from && !o.isGroup) (i, o),
+    ];
+    final chosen = await showSheet<(Set<int>, Taken)>(
+      context: context,
+      builder: (context) => _GroupSheet(
+        remedy: from == null ? null : step.remedies[from],
+        others: others,
+        // Never as the step is: that is no group (or, for Alternate,
+        // another thing), and the step keeps its join.
+        choices: {
+          Taken.mixed,
+          Taken.together,
+          Taken.either,
+          Taken.alternately,
+        }.difference({step.taken}),
+        // At least one must stay outside.
+        most: step.remedies.length - (from == null ? 1 : 2),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    final (picked, taken) = chosen;
+    final first = from ?? (picked.toList()..sort()).first;
+    final rest = {...picked}..remove(first);
+    _change(() {
+      step.remedies[first] = step.remedies[first].groupWith([
+        for (final i in rest.toList()..sort()) step.remedies[i],
+      ], taken);
+      for (final i in rest.toList()..sort((a, b) => b - a)) {
+        step.remedies.removeAt(i);
       }
     });
   }
@@ -624,6 +638,15 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             }),
           ),
         ),
+        // In view, so grouping is found without tapping a remedy first.
+        if (_canGroup(step))
+          AddRow(
+            key: ValueKey('group-open-$id'),
+            label: 'Group…',
+            icon: Icons.group_work_outlined,
+            inset: 0,
+            onTap: () => _group(step),
+          ),
         if (joins && several)
           Padding(
             padding: const EdgeInsets.only(top: PasSpacing.standard),
@@ -632,13 +655,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Taken',
-                  style: PasTypography.bodySmall.copyWith(
-                    color: colors.conclusionText,
-                  ),
-                ),
-                const SizedBox(height: PasSpacing.tight),
+                TakenLabel('Taken', key: ValueKey('taken-label-$id')),
                 SizedBox(
                   width: double.infinity,
                   // None chosen while the source did not say how.
@@ -714,6 +731,105 @@ class _LineEditorState extends ConsumerState<LineEditor> {
   }
 }
 
+/// "Taken" over its choices, with ⓘ: tapped, a sheet says what each
+/// way of taking means. The icon is small; its tap area is full size.
+class TakenLabel extends StatelessWidget {
+  const TakenLabel(this.text, {super.key});
+
+  final String text;
+
+  /// Each way, in a few plain words.
+  static const meanings = [
+    ('And', 'Take each one, separately.'),
+    ('Alternate', 'Take one, then the other, in turn.'),
+    ('Mixed', 'Take them together, in one dose.'),
+    ('Or', 'Any one of them will do.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Row(
+      children: [
+        Text(
+          text,
+          style: PasTypography.bodySmall.copyWith(color: colors.conclusionText),
+        ),
+        IconButton(
+          key: const ValueKey('taken-info'),
+          tooltip: 'What these mean',
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          icon: Icon(Icons.info_outline, size: 18, color: colors.primaryAction),
+          onPressed: () => showSheet<void>(
+            context: context,
+            builder: (context) => const _TakenMeanings(),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TakenMeanings extends StatelessWidget {
+  const _TakenMeanings();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return SafeArea(
+      child: Padding(
+        key: const ValueKey('taken-meanings'),
+        padding: const EdgeInsets.all(PasSpacing.comfortable),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Taken',
+              textAlign: TextAlign.center,
+              style: PasTypography.title.copyWith(color: colors.evidenceText),
+            ),
+            const SizedBox(height: PasSpacing.standard),
+            for (final (word, meaning) in TakenLabel.meanings)
+              Padding(
+                padding: const EdgeInsets.only(bottom: PasSpacing.standard),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 96,
+                      child: Text(
+                        word,
+                        style: PasTypography.bodyLarge.copyWith(
+                          color: colors.evidenceText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        meaning,
+                        style: PasTypography.bodyLarge.copyWith(
+                          color: colors.evidenceText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            FilledButton(
+              key: const ValueKey('taken-meanings-done'),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Group with…: tick the remedies to group with [remedy] and say how they
 /// are taken. Returns the ticked indexes and the way, or null.
 class _GroupSheet extends StatefulWidget {
@@ -724,7 +840,9 @@ class _GroupSheet extends StatefulWidget {
     required this.most,
   });
 
-  final StepRemedy remedy;
+  /// The remedy tapped, grouped with those ticked; null from "Group…",
+  /// where two or more are ticked.
+  final StepRemedy? remedy;
   final List<(int, StepRemedy)> others;
   final Set<Taken> choices;
   final int most;
@@ -741,7 +859,8 @@ class _GroupSheetState extends State<_GroupSheet> {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final tooMany = _picked.length > widget.most;
-    final ready = _picked.isNotEmpty && !tooMany && _taken != null;
+    final least = widget.remedy == null ? 2 : 1;
+    final ready = _picked.length >= least && !tooMany && _taken != null;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(PasSpacing.comfortable),
@@ -750,7 +869,9 @@ class _GroupSheetState extends State<_GroupSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Group ${widget.remedy.label} with',
+              widget.remedy == null
+                  ? 'Group remedies'
+                  : 'Group ${widget.remedy!.label} with',
               textAlign: TextAlign.center,
               style: PasTypography.title.copyWith(color: colors.evidenceText),
             ),
@@ -774,13 +895,10 @@ class _GroupSheetState extends State<_GroupSheet> {
                 ),
               ),
             const SizedBox(height: PasSpacing.standard),
-            Text(
+            const TakenLabel(
               'Taken in the group',
-              style: PasTypography.bodySmall.copyWith(
-                color: colors.conclusionText,
-              ),
+              key: ValueKey('group-taken-label'),
             ),
-            const SizedBox(height: PasSpacing.tight),
             CupertinoSlidingSegmentedControl<Taken>(
               key: const ValueKey('group-taken'),
               groupValue: _taken,

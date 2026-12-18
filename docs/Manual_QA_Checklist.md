@@ -438,6 +438,10 @@ of its own.
       If, ✕ in the band; "Line note" in its own card; + If… + Later… + Line note under the cards.
 - [ ] In a step with a Mixed group, Taken shows Mixed greyed, with "Used by the group: Mixed.";
       ticking every remedy in Group with… says "Leave at least one remedy out of the group."
+- [ ] ⓘ beside Taken (and beside "Taken in the group") is easy to tap and opens a sheet: And, Alternate,
+      Mixed, Or, each in a few words; Done closes it. VoiceOver reads it as "What these mean".
+- [ ] With three or more ungrouped remedies in a step, "Group…" shows under + Add a remedy; it opens
+      "Group remedies", needs two ticked and one left out, and goes once nothing more can be grouped.
 - [ ] Rows: potency badge, name, then 📍 where it is; Have 200C · 📍 where; Missing, or
       Missing · On To Buy; ? to choose. Tapping a missing remedy offers Add to To Buy.
 - [ ] VoiceOver reads each card's title as a heading, and each row with its state and where.

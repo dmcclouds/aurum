@@ -168,6 +168,85 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Group… is in view with three remedies or more: two or more '
+      'ticked, at least one left out; ⓘ by Taken says what each way means', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'm',
+          conditions: const ['Burns'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.alternately,
+                  frequency: 'e3H',
+                  remedies: [
+                    StepRemedy.read('Thuja 30C'),
+                    StepRemedy.read('Cantharis 200C'),
+                    StepRemedy.read('Arsenicum album 200C'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await _edit(tester, 'm');
+
+    // What each way of taking means, a tap away.
+    final info = find.byKey(const ValueKey('taken-info'));
+    await reveal(tester, info);
+    await tapAndSettle(tester, info);
+    expect(find.byKey(const ValueKey('taken-meanings')), findsOneWidget);
+    expect(find.text('Take each one, separately.'), findsOneWidget);
+    expect(find.text('Take one, then the other, in turn.'), findsOneWidget);
+    expect(find.text('Take them together, in one dose.'), findsOneWidget);
+    expect(find.text('Any one of them will do.'), findsOneWidget);
+    expect(tester.getSize(info).height, greaterThanOrEqualTo(44));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('taken-meanings-done')),
+    );
+    expect(find.byKey(const ValueKey('taken-meanings')), findsNothing);
+
+    // Group…, in view: pick any of the step's remedies.
+    final open = find.byKey(const ValueKey('group-open-0-0'));
+    await reveal(tester, open);
+    await tapAndSettle(tester, open);
+    expect(find.text('Group remedies'), findsOneWidget);
+    final go = find.byKey(const ValueKey('group-go'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-taken-mixed')));
+    // One alone is no group.
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-1')));
+    expect(tester.widget<FilledButton>(go).onPressed, isNull);
+    // All three leave none outside.
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-2')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-0')));
+    expect(find.byKey(const ValueKey('group-too-many')), findsOneWidget);
+    expect(tester.widget<FilledButton>(go).onPressed, isNull);
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-0')));
+    await tapAndSettle(tester, go);
+    expect(find.byKey(const ValueKey('group-0-0-1')), findsOneWidget);
+    // Nothing left to group: Group… goes.
+    expect(open, findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final step = (await app.repo.protocol('m'))!.lines.single.steps.single;
+    expect(step.remedies.map((r) => r.label), [
+      'Thuja occidentalis 30C',
+      'Cantharis 200C + Arsenicum album 200C',
+    ]);
+    expect(step.remedies.last.groupTaken, Taken.mixed);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Also called: other names added like tags, under More '
       'details; shown small on the protocol, shared by every protocol for the '
       'condition, found by search, never headings of their own', (

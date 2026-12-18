@@ -467,11 +467,15 @@ class AddRow extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.inset = PasSpacing.comfortable,
+    this.icon = Icons.add,
     super.key,
   });
 
   final String label;
   final VoidCallback onTap;
+
+  /// Its symbol: + to add, or another for another action ("Group…").
+  final IconData icon;
 
   /// Its left and right padding: none inside a card that pads its own.
   final double inset;
@@ -488,7 +492,7 @@ class AddRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.add, size: 20, color: colors.primaryAction),
+            Icon(icon, size: 20, color: colors.primaryAction),
             const SizedBox(width: PasSpacing.compact),
             Text(
               label,
