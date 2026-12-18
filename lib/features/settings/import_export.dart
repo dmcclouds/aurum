@@ -238,7 +238,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final result = _result;
     final rows = result?.rows ?? const <ImportedRow>[];
     final notes = result?.skipped ?? const <String>[];
-    final pro = ref.watch(isProProvider).value ?? true;
+    final pro = ref.watch(proSourceProvider).value?.unlocked ?? true;
     final caption = PasTypography.bodySmall.copyWith(
       color: colors.conclusionText,
     );

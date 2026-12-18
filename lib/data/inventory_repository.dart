@@ -20,11 +20,20 @@ enum RecordType {
   barcode('Barcode'),
   protocol('Protocol'),
   toBuy('ToBuyItem'),
-  guide('Guide');
+  guide('Guide'),
+
+  /// Whether the inventory's owner has Pro: one record, [planId], written
+  /// by the owner's devices only, so the people they share it with follow
+  /// the owner's limits. Not the user's data: never backed up, carried
+  /// into a shared inventory or counted.
+  plan('Plan');
 
   const RecordType(this.cloudName);
 
   final String cloudName;
+
+  /// The user's own data: everything but [plan].
+  static const content = [product, location, barcode, protocol, toBuy, guide];
 
   static RecordType? fromCloudName(String name) {
     for (final type in values) {
@@ -33,6 +42,9 @@ enum RecordType {
     return null;
   }
 }
+
+/// The one [RecordType.plan] record's id.
+const planId = 'owner';
 
 /// A write refused because this device shows a shared inventory as View
 /// only. The screens hide editing for view-only members; this is the last
@@ -218,7 +230,7 @@ class InventoryRepository {
   Future<void> replaceAll(
     Map<RecordType, List<(String, Map<String, Object?>)>> records,
   ) => _db.transaction(() async {
-    await deleteAllOf(RecordType.values);
+    await deleteAllOf(RecordType.content);
     for (final MapEntry(key: type, value: rows) in records.entries) {
       for (final (id, payload) in rows) {
         await _put(type, id, payload);
@@ -234,6 +246,34 @@ class InventoryRepository {
   /// Fires after any change to synced records, local or from iCloud.
   Stream<void> get changes =>
       _db.tableUpdates(TableUpdateQuery.onTable(_db.records)).map((_) {});
+
+  // ----------------------------------------------------------------- plan
+
+  /// Whether the owner of the inventory held here has Pro, as their
+  /// devices last wrote it; null when none has (yet, or an older version).
+  Future<bool?> ownerPro() async =>
+      _planPro(await _liveQuery(RecordType.plan).get());
+
+  Stream<bool?> watchOwnerPro() =>
+      _liveQuery(RecordType.plan).watch().map(_planPro);
+
+  static bool? _planPro(List<RecordRow> rows) {
+    final row = rows.firstWhereOrNull((r) => r.id == planId);
+    if (row == null) return null;
+    try {
+      final pro = (jsonDecode(row.payload) as Map)['pro'];
+      return pro is bool ? pro : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Records whether the user, as owner of this inventory, has Pro. Only
+  /// written when it changes, so syncing uploads nothing new otherwise.
+  Future<void> setOwnerPro(bool pro) async {
+    if (await ownerPro() == pro) return;
+    await _put(RecordType.plan, planId, {'pro': pro});
+  }
 
   // ------------------------------------------------------------- settings
 
@@ -414,11 +454,16 @@ class InventoryRepository {
   }
 
   /// Every live record, for carrying into a shared inventory.
+  /// The user's own data held here, to carry into a shared inventory. Not
+  /// the [RecordType.plan]: that is about whose inventory this is.
   Future<List<StoredRecord>> liveRecords() async {
     final rows = await (_db.select(
       _db.records,
     )..where((r) => r.deleted.equals(false) & _knownType)).get();
-    return rows.map(StoredRecord._fromRow).toList();
+    return [
+      for (final row in rows)
+        if (row.recordType != RecordType.plan.name) StoredRecord._fromRow(row),
+    ];
   }
 
   /// Replaces every record on this device with [keep], each marked for

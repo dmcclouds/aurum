@@ -24,17 +24,29 @@ class _Family {
   static Future<_Family> create(
     WidgetTester tester, {
     bool withGuide = false,
+    bool ownerPro = false,
+    bool memberPro = false,
+    int ownerExtra = 0,
   }) async {
     final world = FakeICloud();
     final owner = FakeCloud(world: world, accountId: 'alex');
     final app = TestApp.create(
       cloud: FakeCloud(world: world, accountId: 'sam'),
+      pro: memberPro,
     );
     late SyncEngine ownerSync;
     await tester.runAsync(() async {
       final (InventoryRepository repo, _) = memoryRepository(app.clock);
-      ownerSync = SyncEngine(owner, repo, sharing: owner);
+      ownerSync = SyncEngine(
+        owner,
+        repo,
+        sharing: owner,
+        ownPro: () => ownerPro,
+      );
       await repo.saveProduct(testProduct('a', 'Arnica montana'));
+      await repo.saveProducts([
+        for (var i = 0; i < ownerExtra; i++) testProduct('x$i', 'Remedy $i'),
+      ]);
       if (withGuide) {
         await repo.saveProtocol(
           protocol('f', 'Fever', [
@@ -94,6 +106,75 @@ void main() {
     await goBack(tester);
     expect(find.text('Sepia'), findsOneWidget);
     expect(find.text('Arnica montana'), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets("the owner's Pro covers a member: they add past the free "
+      'limit, and Settings says whose Pro it is', (tester) async {
+    final family = await _Family.create(tester, ownerPro: true, ownerExtra: 19);
+    final app = family.app;
+    await app.launch(tester);
+    await family.invite(tester, SharePermission.readWrite);
+    await tapAndSettle(tester, find.byKey(const ValueKey('join')));
+    expect(await app.repo.productCount(), 20);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
+    expect(find.byKey(const ValueKey('paywall-buy')), findsNothing);
+    expect(await app.repo.productCount(), 21);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    expect(find.text("Covered by Alex's Pro"), findsOneWidget);
+    expect(find.byKey(const ValueKey('unlock-pro')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets("in a shared inventory without the owner's Pro, the limit "
+      "is the owner's to lift: nothing is offered for sale, even to a "
+      'member who bought Pro', (tester) async {
+    final family = await _Family.create(
+      tester,
+      memberPro: true,
+      ownerExtra: 19,
+    );
+    final app = family.app;
+    await app.launch(tester);
+    await family.invite(tester, SharePermission.readWrite);
+    await tapAndSettle(tester, find.byKey(const ValueKey('join')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
+    expect(find.byKey(const ValueKey('owners-limit')), findsOneWidget);
+    expect(
+      find.text(
+        "Alex's inventory is at its free limit. When Alex unlocks Pro, "
+        'everyone sharing it can add more.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('paywall-buy')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('owners-limit-ok')));
+    expect(await app.repo.productCount(), 20);
+    // Back on the form, as after Not now: nothing typed is lost.
+    expect(fieldWithText('Sepia'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets("Settings says whose Pro decides in a shared inventory "
+      "without the owner's", (tester) async {
+    final family = await _Family.create(tester, memberPro: true);
+    final app = family.app;
+    await app.launch(tester);
+    await family.invite(tester, SharePermission.readWrite);
+    await tapAndSettle(tester, find.byKey(const ValueKey('join')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    expect(find.text('Free version'), findsOneWidget);
+    expect(find.text("In Alex's inventory, their Pro decides"), findsOneWidget);
+    expect(find.byKey(const ValueKey('unlock-pro')), findsNothing);
     await app.close(tester);
   }, variant: ios);
 

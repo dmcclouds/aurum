@@ -6,6 +6,7 @@ import 'package:veralume_domain/domain/sync/sync_transport.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../application/pro_access.dart';
 import '../../application/sharing.dart';
 import '../../application/sync_engine.dart';
 import '../../domain/free_limit.dart';
@@ -19,10 +20,12 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
-    final isPro = ref.watch(isProProvider).value ?? false;
+    final isPro = ref.watch(isProProvider);
+    final source = ref.watch(proSourceProvider).value;
     final count = ref.watch(productsProvider).value?.length ?? 0;
     final sync = ref.watch(syncStateProvider).value;
     final member = ref.watch(membershipProvider).value;
+    final owner = member?.ownerDisplayName;
     final viewOnly = ref.watch(viewOnlyProvider);
     final shareEnded = ref.watch(shareEndedProvider).value ?? false;
     final customerId = ref.watch(customerIdProvider).value;
@@ -51,7 +54,26 @@ class SettingsScreen extends ConsumerWidget {
             backgroundColor: context.pasColors.pageGround,
             header: 'Aurum Pro',
             children: [
-              if (isPro)
+              // In a shared inventory its owner's Pro decides.
+              if (source == ProSource.owner)
+                PasListRow(
+                  key: const ValueKey('pro-from-owner'),
+                  leading: IconTile.gold(context, Icons.star_outline),
+                  title: 'Pro unlocked',
+                  subtitle: "Covered by ${owner ?? 'the owner'}'s Pro",
+                  showChevron: false,
+                )
+              else if (source == ProSource.ownerFree)
+                PasListRow(
+                  key: const ValueKey('pro-owner-free'),
+                  leading: IconTile.gold(context, Icons.star_outline),
+                  title: 'Free version',
+                  subtitle: owner == null
+                      ? "In a shared inventory, its owner's Pro decides"
+                      : "In $owner's inventory, their Pro decides",
+                  showChevron: false,
+                )
+              else if (isPro)
                 PasListRow(
                   leading: IconTile.gold(context, Icons.star_outline),
                   title: 'Pro unlocked',

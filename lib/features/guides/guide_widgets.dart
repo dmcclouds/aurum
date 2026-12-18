@@ -465,7 +465,7 @@ Future<bool> receiveGuides(
     action: 'Add',
   );
   if (!add || !context.mounted) return false;
-  final pro = ref.read(appServicesProvider).purchases.isPro;
+  final pro = ref.read(appServicesProvider).pro.unlocked;
   final guideCount = await repo.guideCount();
   // Everything must fit, or Pro is offered first: never a guide without
   // its protocols.

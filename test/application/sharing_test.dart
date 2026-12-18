@@ -7,17 +7,18 @@ import '../support/fakes.dart';
 
 /// One iPhone: its own database, its own iCloud account, one shared iCloud.
 class _Device {
-  factory _Device(FakeICloud world, String account, TestClock clock) {
-    final cloud = FakeCloud(world: world, accountId: account);
-    final (repo, _) = memoryRepository(clock);
-    return _Device._(cloud, repo, SyncEngine(cloud, repo, sharing: cloud));
+  _Device(FakeICloud world, String account, TestClock clock)
+    : cloud = FakeCloud(world: world, accountId: account),
+      repo = memoryRepository(clock).$1 {
+    sync = SyncEngine(cloud, repo, sharing: cloud, ownPro: () => pro);
   }
-
-  _Device._(this.cloud, this.repo, this.sync);
 
   final FakeCloud cloud;
   final InventoryRepository repo;
-  final SyncEngine sync;
+  late final SyncEngine sync;
+
+  /// Whether this user bought Pro.
+  bool pro = false;
 
   Future<List<String>> names() async =>
       [for (final p in await repo.products()) p.name]..sort();
@@ -68,6 +69,48 @@ void main() {
 
     await owner.sync.syncNow();
     expect(await owner.names(), ['Arnica montana', 'Sepia']);
+  });
+
+  test("the owner's Pro reaches the people they share with, and so does "
+      "losing it; a member's own never goes into the owner's", () async {
+    owner.pro = true;
+    await owner.sync.syncNow();
+    owner.cloud.invite(member.cloud, SharePermission.readWrite);
+    member.pro = true;
+    await member.sync.syncNow();
+    // The member's own inventory says the member has Pro.
+    expect(world.zones['sam']!.records.keys, contains('Plan:owner'));
+    await member.sync.join(await member.accepted(), bringMine: true);
+    expect(await member.repo.ownerPro(), isTrue);
+
+    owner.pro = false;
+    await owner.sync.syncNow();
+    member.pro = true;
+    await member.sync.syncNow();
+    // Joining carried the member's products, not their Pro, and their
+    // devices never write it into the owner's inventory.
+    expect(await member.repo.ownerPro(), isFalse);
+    expect(await member.names(), ['Arnica montana', 'Sepia']);
+    await owner.sync.syncNow();
+    expect(await owner.repo.ownerPro(), isFalse);
+
+    // Back in their own inventory, their own Pro again.
+    await member.sync.leave();
+    expect(await member.repo.ownerPro(), isTrue);
+  });
+
+  test('iCloud refusing the Pro record (its type not set up yet) never '
+      'fails a sync: everything else still goes up', () async {
+    owner.cloud.refusedTypes.add('Plan');
+    owner.pro = true;
+    await owner.repo.saveProduct(testProduct('b', 'Bryonia alba'));
+    await owner.sync.syncNow();
+    expect(owner.sync.state, isA<SyncIdle>());
+    expect(world.zones['alex']!.records.keys, contains('Product:b'));
+    // Kept, and sent once iCloud takes it.
+    owner.cloud.refusedTypes.clear();
+    await owner.sync.syncNow();
+    expect(world.zones['alex']!.records.keys, contains('Plan:owner'));
   });
 
   test('with Can make changes, edits go both ways', () async {
@@ -175,6 +218,8 @@ void main() {
 
   test("signing into another iCloud account leaves the shared inventory "
       "without uploading the owner's data to it", () async {
+    owner.pro = true;
+    await owner.sync.syncNow();
     owner.cloud.invite(member.cloud, SharePermission.readWrite);
     await member.sync.join(await member.accepted(), bringMine: false);
 
@@ -182,7 +227,11 @@ void main() {
     await member.sync.syncNow();
 
     expect(await member.sync.membership(), isNull);
-    expect(world.zones['other']?.records ?? const {}, isEmpty);
+    // Only the new account's own Pro record: it has not bought Pro, though
+    // the owner whose inventory this device showed has.
+    final records = world.zones['other']?.records ?? const {};
+    expect(records.keys, ['Plan:owner']);
+    expect(records['Plan:owner']!.fields['data'], '{"pro":false}');
   });
 
   test("the owner's status counts the people it is shared with", () async {

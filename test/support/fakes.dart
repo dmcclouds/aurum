@@ -116,6 +116,10 @@ class FakeCloud implements SyncTransport, SharingPlatform {
   bool failSaves = false;
   bool expireTokens = false;
 
+  /// Record types iCloud refuses, as Production does for a type whose
+  /// schema was never deployed.
+  final refusedTypes = <String>{};
+
   /// The owner whose shared zone sync reaches, or null for this account's.
   String? target;
   AcceptedShare? _accepted;
@@ -149,6 +153,9 @@ class FakeCloud implements SyncTransport, SharingPlatform {
 
   SyncSaveOutcome _save(SyncRecord record) {
     if (failSaves) return SyncSaveFailed(record.recordName, 'offline');
+    if (refusedTypes.contains(record.recordType)) {
+      return SyncSaveFailed(record.recordName, 'Cannot create new type');
+    }
     if (_gone || _permission == SharePermission.readOnly) {
       return SyncSaveFailed(record.recordName, 'permission failure');
     }

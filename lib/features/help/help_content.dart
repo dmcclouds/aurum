@@ -301,6 +301,8 @@ const helpSections = <HelpSection>[
         'tap that to open Settings.',
     "To change someone's permission or stop sharing, open Share with family "
         'again. To leave an inventory shared with you, tap it in Settings.',
+    'Your Pro covers everyone you share with: with Can make changes, they '
+        'add as many products, protocols and guides as you can.',
   ]),
   HelpSection('Protocols', [
     'Protocols and guides have their own tab. Not using them? Turn them '
@@ -524,6 +526,10 @@ const helpSections = <HelpSection>[
     'The free version holds $freeProductLimit products, with every feature. '
         'Pro is a single payment that removes the limit, on all your devices '
         'and for your Family Sharing group.',
+    "In an inventory shared with you, its owner's Pro decides, for "
+        'everyone in it: when they have Pro, you add freely; when they '
+        "don't, its free limits apply, whatever you bought. Your own "
+        'inventory goes by your own.',
     'A product counts once, however many you have. Deleted products do not '
         'count. Ones that are out do, because they are still in your '
         'inventory and on your list.',

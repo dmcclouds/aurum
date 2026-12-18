@@ -29,7 +29,7 @@ class BackupService {
   Future<Backup> current() async => Backup(
     created: _repo.now().toUtc(),
     records: {
-      for (final type in RecordType.values)
+      for (final type in RecordType.content)
         type.name: [
           for (final (id, payload) in await _repo.payloads(type))
             BackupRecord(id, payload),
@@ -72,7 +72,7 @@ class BackupService {
   /// limits: it is the user's own data coming back.
   Future<void> restore(Backup backup) async {
     await _repo.replaceAll({
-      for (final type in RecordType.values)
+      for (final type in RecordType.content)
         type: [
           for (final r in backup.records[type.name] ?? const <BackupRecord>[])
             (r.id, r.payload),

@@ -5,6 +5,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../application/inventory_service.dart';
+import '../../application/pro_access.dart';
 import '../../domain/product.dart';
 import '../../infrastructure/purchases.dart';
 import '../common/form_rows.dart';
@@ -102,6 +103,14 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
     final colors = context.pasColors;
     final aurum = context.aurum;
     final someFit = widget.allowed > 0 && widget.allowed < widget.requested;
+    // In a shared inventory its owner's Pro decides: buying here would not
+    // lift the limit, so it is not offered.
+    if (ref.watch(proSourceProvider).value == ProSource.ownerFree) {
+      return _OwnersLimit(
+        owner: ref.watch(membershipProvider).value?.ownerDisplayName,
+        allowed: someFit ? widget.allowed : null,
+      );
+    }
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -146,6 +155,7 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
                 'Add as many products and protocols as you like.',
                 'One payment. No subscription.',
                 'On all your devices, and shared with Family Sharing.',
+                'For everyone you share your inventory with.',
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: PasSpacing.compact),
@@ -212,6 +222,74 @@ class _PaywallSheetState extends ConsumerState<PaywallSheet> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The limit in a shared inventory whose owner has not unlocked Pro: only
+/// they can lift it.
+class _OwnersLimit extends StatelessWidget {
+  const _OwnersLimit({required this.owner, required this.allowed});
+
+  final String? owner;
+
+  /// How many still fit, when some do.
+  final int? allowed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final allowed = this.allowed;
+    return SafeArea(
+      child: Padding(
+        key: const ValueKey('owners-limit'),
+        padding: const EdgeInsets.fromLTRB(
+          PasSpacing.page,
+          PasSpacing.compact,
+          PasSpacing.page,
+          PasSpacing.page,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: IconTile.gold(context, Icons.star_rounded, size: 56)),
+            const SizedBox(height: PasSpacing.comfortable),
+            Text(
+              'Free version',
+              textAlign: TextAlign.center,
+              style: PasTypography.headline.copyWith(
+                color: colors.evidenceText,
+              ),
+            ),
+            const SizedBox(height: PasSpacing.compact),
+            Text(
+              '${owner == null ? 'This inventory' : "$owner's inventory"} is '
+              'at its free limit. When ${owner ?? 'its owner'} unlocks Pro, '
+              'everyone sharing it can add more.',
+              textAlign: TextAlign.center,
+              style: PasTypography.bodyStandard.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+            const SizedBox(height: PasSpacing.generous),
+            if (allowed != null) ...[
+              MainButton(
+                key: const ValueKey('paywall-partial'),
+                onPressed: () =>
+                    Navigator.pop(context, PaywallResult.addAllowedOnly),
+                child: Text('Add the first $allowed only'),
+              ),
+              const SizedBox(height: PasSpacing.compact),
+            ],
+            TextButton(
+              key: const ValueKey('owners-limit-ok'),
+              onPressed: () => Navigator.pop(context, PaywallResult.dismissed),
+              child: Text(allowed == null ? 'OK' : 'Not now'),
+            ),
+          ],
         ),
       ),
     );

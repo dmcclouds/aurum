@@ -71,11 +71,15 @@ class SyncFailed extends SyncState {
 /// and only a confirmed upload of that exact content clears it, so nothing
 /// is lost if the app closes mid-sync; the next run picks it up.
 class SyncEngine {
-  SyncEngine(this._transport, this._repo, {this._sharing});
+  SyncEngine(this._transport, this._repo, {this._sharing, this._ownPro});
 
   final SyncTransport _transport;
   final InventoryRepository _repo;
   final SharingPlatform? _sharing;
+
+  /// Whether the user's own purchase unlocks Pro. Written into their own
+  /// inventory, so the people they share it with follow it.
+  final bool Function()? _ownPro;
 
   final _states = StreamController<SyncState>.broadcast();
   SyncState _state = const SyncIdle(null);
@@ -179,6 +183,12 @@ class SyncEngine {
       await _checkAccount();
       final member = await _refreshMembership();
       await _pull();
+      // The user's own inventory says whether its owner has Pro. Only the
+      // owner's devices write it; a member's never do.
+      final ownPro = _ownPro;
+      if (member == null && ownPro != null) {
+        await _repo.setOwnerPro(ownPro());
+      }
       // A view-only member has nothing to upload: the repository refuses
       // their writes, and iCloud would too.
       if (!(member?.viewOnly ?? false)) {
@@ -434,7 +444,9 @@ class SyncEngine {
             await _applyRemote(serverRecord);
             conflicted = true;
           case SyncSaveFailed(:final message):
-            failure ??= message;
+            // The plan is retried with the rest, but never fails a sync on
+            // its own: iCloud refuses it until its record type is set up.
+            if (sent.type != RecordType.plan) failure ??= message;
         }
       }
     }

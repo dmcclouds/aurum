@@ -4,6 +4,7 @@ import 'package:veralume_domain/domain/sync/sync_transport.dart';
 
 import '../application/guide_service.dart';
 import '../application/inventory_service.dart';
+import '../application/pro_access.dart';
 import '../application/protocol_service.dart';
 import '../application/sharing.dart';
 import '../application/sync_engine.dart';
@@ -32,10 +33,21 @@ class AppServices {
     this.sharing,
     this.meaning = const AppleMeaningRanker(),
     this.openedFiles = const AppleOpenedFiles(),
-  }) : inventory = InventoryService(repository, isPro: () => purchases.isPro),
-       protocols = ProtocolService(repository, unlocked: () => purchases.isPro),
-       guides = GuideService(repository, unlocked: () => purchases.isPro),
-       sync = SyncEngine(transport, repository, sharing: sharing);
+  }) : pro = ProAccess(
+         repository,
+         ownPro: () => purchases.isPro,
+         ownChanges: purchases.proChanges,
+       ),
+       sync = SyncEngine(
+         transport,
+         repository,
+         sharing: sharing,
+         ownPro: () => purchases.isPro,
+       ) {
+    inventory = InventoryService(repository, isPro: () => pro.unlocked);
+    protocols = ProtocolService(repository, unlocked: () => pro.unlocked);
+    guides = GuideService(repository, unlocked: () => pro.unlocked);
+  }
 
   final AurumDatabase database;
   final InventoryRepository repository;
@@ -53,18 +65,27 @@ class AppServices {
   /// Aurum files the user opens in Aurum: protocols someone sent them.
   final OpenedFiles openedFiles;
   final SummaryWriter summaryWriter;
-  final InventoryService inventory;
-  final ProtocolService protocols;
-  final GuideService guides;
+  late final InventoryService inventory;
+  late final ProtocolService protocols;
+  late final GuideService guides;
   final SyncEngine sync;
 
+  /// Whether adding is free of the limits: the user's own purchase, or in
+  /// a shared inventory its owner's.
+  final ProAccess pro;
+
   StreamSubscription<void>? _summarySubscription;
+  StreamSubscription<bool>? _proSubscription;
   Timer? _summaryDebounce;
 
   /// Starts background work: iCloud sync and the VeraLume summary. None is awaited by launch; each fails quietly and retries
   /// on the next change.
   void startBackgroundWork({bool sync = true}) {
     if (sync) unawaited(this.sync.start());
+    // A purchase or refund reaches the people the user shares with.
+    _proSubscription = purchases.proChanges.listen(
+      (_) => unawaited(this.sync.syncNow()),
+    );
     _summarySubscription = repository.changes.listen((_) {
       _summaryDebounce?.cancel();
       _summaryDebounce = Timer(
@@ -94,6 +115,8 @@ class AppServices {
   Future<void> dispose() async {
     _summaryDebounce?.cancel();
     await _summarySubscription?.cancel();
+    await _proSubscription?.cancel();
+    await pro.dispose();
     await sync.dispose();
     await purchases.dispose();
     openFda.close();

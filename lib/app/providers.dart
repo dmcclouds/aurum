@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/backup_service.dart';
 import '../application/guide_service.dart';
 import '../application/inventory_service.dart';
+import '../application/pro_access.dart';
 import '../application/protocol_service.dart';
 import '../application/sharing.dart';
 import '../application/sync_engine.dart';
@@ -140,10 +141,17 @@ final locationTreeProvider = Provider<LocationTree>(
   (ref) => LocationTree(ref.watch(locationsProvider).value ?? const []),
 );
 
-final isProProvider = StreamProvider<bool>((ref) async* {
-  final purchases = ref.watch(appServicesProvider).purchases;
-  yield purchases.isPro;
-  yield* purchases.proChanges;
+/// Whether adding is free of the limits on this device now.
+final isProProvider = Provider<bool>(
+  (ref) => ref.watch(proSourceProvider).value?.unlocked ?? false,
+);
+
+/// Where Pro comes from: the user's own purchase, or in a shared inventory
+/// its owner's.
+final proSourceProvider = StreamProvider<ProSource>((ref) async* {
+  final pro = ref.watch(appServicesProvider).pro;
+  yield pro.source;
+  yield* pro.changes;
 });
 
 final syncStateProvider = StreamProvider<SyncState>((ref) async* {

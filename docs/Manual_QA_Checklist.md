@@ -96,9 +96,10 @@ before each release.
 
 ## Sync (two devices, same Apple ID)
 - [ ] Check the CloudKit Console's **Production** environment, not Development: it lists Product,
-      Location, Barcode, Protocol, ToBuyItem and Guide, each with a `payloadJSON` String field.
-      Protocol, ToBuyItem and Guide are new: deploy them to Production before a build with them
-      reaches TestFlight. (CaseTemplate and SavedView
+      Location, Barcode, Protocol, ToBuyItem, Guide and Plan, each with a `payloadJSON` String field.
+      Protocol, ToBuyItem, Guide and Plan are new: deploy them to Production before a build with them
+      reaches TestFlight. (Plan alone missing doesn't fail sync, but members can't see the owner's
+      Pro until it's deployed.) (CaseTemplate and SavedView
       from earlier builds can stay; nothing uses them.) If
       any is missing, every save of that type fails with "Cannot create new type X in production
       schema". Family sharing also needs `cloudkit.share` (fields `cloudkit.title`,
@@ -136,6 +137,14 @@ of its own.
 - [ ] B: Settings › the shared row › Leave. B's own inventory returns unchanged; A's is untouched
   and A's row shows one fewer person.
 - [ ] A stops sharing: B goes back to its own inventory and Settings says "Sharing ended".
+- [ ] A has Pro (sandbox), B doesn't: B, joined with Can make changes, adds past 20 products with
+      no paywall; Settings on B reads "Pro unlocked · Covered by A's Pro". After B leaves, B's own
+      inventory is back on the free limits.
+- [ ] A without Pro, B with Pro, A's inventory at 20 products: B's Add shows "Free version … When
+      A unlocks Pro, everyone sharing it can add more", with nothing to buy; Settings on B reads
+      "Free version · In A's inventory, their Pro decides". A buys Pro: after both sync, B adds
+      freely.
+- [ ] A on the previous build (writes no Plan): B's own purchase still decides, as before.
 - [ ] A: Delete all data warns it deletes for the people it is shared with.
 - [ ] B signs out of iCloud / into another Apple ID while a member: B shows that account's own
   inventory; nothing of A's is uploaded to it.

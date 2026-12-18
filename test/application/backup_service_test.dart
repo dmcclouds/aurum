@@ -18,7 +18,7 @@ import '../support/fakes.dart';
 
 /// Every live record, by kind and id, exactly as stored.
 Future<Map<String, String>> _everything(InventoryRepository repo) async => {
-  for (final type in RecordType.values)
+  for (final type in RecordType.content)
     for (final (id, payload) in await repo.payloads(type))
       '${type.name}/$id': jsonEncode(payload),
 };
@@ -88,13 +88,16 @@ void main() {
       await repo.setSetting('sync.changeToken', 'abc');
       await repo.setSetting('sharing.member', '{}');
       await repo.setSetting(viewsTipKey, 'seen');
+      await repo.setOwnerPro(true);
 
       final service = BackupService(repo);
       final backup = service.decode(service.encode(await service.current()));
 
-      for (final type in RecordType.values) {
+      for (final type in RecordType.content) {
         expect(backup.count(type.name), 1, reason: type.name);
       }
+      // Whether the owner has Pro is about this inventory, not the data.
+      expect(backup.count(RecordType.plan.name), 0);
       expect(backup.settings, {
         appearanceKey: 'dark',
         protocolsOnKey: 'true',
@@ -155,13 +158,22 @@ void main() {
       final (repo, db) = memoryRepository(clock);
       addTearDown(db.close);
       await _fill(repo, clock, 'b');
+      await repo.setOwnerPro(true);
+      await repo.markUploaded(
+        (await repo.dirtyRecords()).firstWhere(
+          (r) => r.type == RecordType.plan,
+        ),
+        'tag',
+      );
       final service = BackupService(repo);
       await service.restore(
         Backup(created: clock.now, records: const {}, settings: const {}),
       );
       final dirty = await repo.dirtyRecords();
-      expect(dirty, hasLength(RecordType.values.length));
+      expect(dirty, hasLength(RecordType.content.length));
       expect(dirty.every((r) => r.deleted), isTrue);
+      // A backup leaves whether the owner has Pro as it is.
+      expect(await repo.ownerPro(), isTrue);
     },
   );
 

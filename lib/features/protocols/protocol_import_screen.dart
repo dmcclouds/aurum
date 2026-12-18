@@ -482,7 +482,7 @@ class _FreeLimitNote extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pro = ref.watch(isProProvider).value ?? false;
+    final pro = ref.watch(isProProvider);
     final have = ref.watch(protocolsProvider).value?.length ?? 0;
     final allowed = protocolsAllowedToAdd(
       currentCount: have,
