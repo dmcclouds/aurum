@@ -7,6 +7,7 @@ import 'package:aurum/app/services.dart';
 import 'package:aurum/data/inventory_repository.dart';
 import 'package:aurum/domain/protocol_share.dart';
 import 'package:aurum/features/capture/capture.dart';
+import 'package:aurum/features/common/form_rows.dart';
 import 'package:aurum/features/common/widgets.dart';
 import 'package:aurum/features/protocols/protocol_sharing.dart';
 import 'package:aurum/features/protocols/step_cards.dart';
@@ -244,8 +245,19 @@ Finder remedyChip(String label, String state) => find.bySemanticsLabel(
 );
 
 /// A section heading on a page, such as a condition on the Protocols tab.
-Finder sectionHeading(String text) =>
-    find.descendant(of: find.byType(SectionLabel), matching: find.text(text));
+Finder sectionHeading(String text) => find.byElementPredicate((element) {
+  final widget = element.widget;
+  if (widget is! Text) return false;
+  if (widget.data == text &&
+      element.findAncestorWidgetOfExactType<SectionLabel>() != null) {
+    return true;
+  }
+  // A FormSection's title: in capitals, marked as a heading.
+  final heading = element.findAncestorWidgetOfExactType<Semantics>();
+  return widget.data == text.toUpperCase() &&
+      (heading?.properties.header ?? false) &&
+      element.findAncestorWidgetOfExactType<FormSection>() != null;
+}, description: 'section heading "$text"');
 
 /// A remedy in the protocol editor, by its label ("Belladonna 30C").
 Finder remedyRow(String label) =>

@@ -154,4 +154,76 @@ void main() {
     expect(find.byKey(const ValueKey('protocol-f')), findsNothing);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('a tag only protocols have: the page counts only what it has, '
+      'each protocol led by its condition, without the tag again', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('w', 'Chest cold', [
+          ['Bryonia 30C'],
+        ], name: 'Banerji').copyWith(tags: const ['winter']),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-w')));
+    await reveal(tester, find.byKey(const ValueKey('tag-winter')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tag-winter')));
+    expect(find.byKey(const ValueKey('tag-screen')), findsOneWidget);
+    expect(find.text('1 protocol'), findsOneWidget);
+    expect(find.textContaining('0 products'), findsNothing);
+    expect(sectionHeading('Protocols'), findsOneWidget);
+    expect(sectionHeading('Products'), findsNothing);
+    final row = find.byKey(const ValueKey('protocol-w'));
+    expect(
+      find.descendant(of: row, matching: find.text('Chest cold · Banerji')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.textContaining('winter')),
+      findsNothing,
+    );
+    await tapAndSettle(tester, row);
+    expect(find.byKey(const ValueKey('tag-screen')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('empty To Buy and empty Protocols say what goes there', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
+    expect(find.text('Nothing to buy'), findsOneWidget);
+    expect(
+      find.text(
+        'Tap Add to To Buy at the bottom of a product, or To Buy when the '
+        'last one goes.',
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.text('No protocols yet'), findsOneWidget);
+    expect(find.byIcon(Icons.menu_book_outlined), findsWidgets);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('empty-import-protocols')),
+    );
+    // Import protocols starts with what it reads.
+    final columns = find.byKey(const ValueKey('protocol-import-columns'));
+    for (final column in ['Condition', 'Remedies', 'Line']) {
+      expect(
+        find.descendant(of: columns, matching: find.text(column)),
+        findsOneWidget,
+      );
+    }
+    expect(
+      find.textContaining('Also Name, Potency, Notes, Tags, Source'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('choose-protocol-file')), findsOneWidget);
+    expect(find.byKey(const ValueKey('paste-protocols')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 }

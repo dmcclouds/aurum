@@ -43,6 +43,23 @@ enum ProtocolField {
   final String label;
 }
 
+/// The columns Import protocols names first, with what goes in each.
+const protocolImportMainColumns = <(ProtocolField, String)>[
+  (ProtocolField.condition, 'Required, e.g. Fever'),
+  (ProtocolField.remedies, 'e.g. Belladonna 30C'),
+  (ProtocolField.line, 'e.g. 1st line, 2nd line'),
+];
+
+/// The other columns it reads, named in one line under those.
+const protocolImportOtherColumns = <ProtocolField>[
+  ProtocolField.name,
+  ProtocolField.potency,
+  ProtocolField.notes,
+  ProtocolField.tags,
+  ProtocolField.source,
+  ProtocolField.alsoCalled,
+];
+
 /// Usual column names for each field, compared after [compactKey]. Only a
 /// guess the user sees and can change before anything is imported.
 const _aliases = <ProtocolField, List<String>>{

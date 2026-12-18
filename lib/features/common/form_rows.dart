@@ -13,10 +13,14 @@ class FormSection extends StatelessWidget {
     this.card,
     this.title,
     this.footer,
+    this.trailing,
     super.key,
   });
 
   final String? title;
+
+  /// Beside the title, at the right: a small action such as Select all.
+  final Widget? trailing;
   final List<Widget> rows;
 
   /// A card of its own in place of [rows]: one that is already a
@@ -32,18 +36,31 @@ class FormSection extends StatelessWidget {
       children: [
         if (title case final title?)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               PasSpacing.page + PasSpacing.comfortable,
               PasSpacing.comfortable,
-              PasSpacing.page,
+              trailing == null
+                  ? PasSpacing.page
+                  : PasSpacing.page - PasSpacing.compact,
               PasSpacing.tight,
             ),
-            child: Text(
-              title.toUpperCase(),
-              style: PasTypography.caption.copyWith(
-                color: colors.conclusionText,
-                letterSpacing: 0.3,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  // A heading to VoiceOver, as iOS reads a group's title.
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title.toUpperCase(),
+                      style: PasTypography.caption.copyWith(
+                        color: colors.conclusionText,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                ),
+                ?trailing,
+              ],
             ),
           )
         else

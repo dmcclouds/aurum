@@ -280,7 +280,7 @@ void main() {
       findsNothing,
       reason: 'clear columns go straight to the preview',
     );
-    expect(find.text('Columns matched'), findsOneWidget);
+    expect(find.text('Matched'), findsOneWidget);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('import-protocols-go')),

@@ -9,6 +9,7 @@ import '../../domain/inventory_filter.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../guides/guide_widgets.dart';
 import '../inventory/remedy_list.dart' show productsLabel;
@@ -61,10 +62,11 @@ class TagScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: PasSpacing.tight),
+                // Only what the tag has: no "0 products".
                 Text(
                   [
-                    productsLabel(products.length),
-                    if (protocolsOn)
+                    if (products.isNotEmpty) productsLabel(products.length),
+                    if (protocols.isNotEmpty)
                       protocols.length == 1
                           ? '1 protocol'
                           : '${protocols.length} protocols',
@@ -80,25 +82,32 @@ class TagScreen extends ConsumerWidget {
               ],
             ),
           ),
-          if (guides.isNotEmpty) ...[
-            const SectionLabel('Guides'),
-            CardList(children: [for (final g in guides) GuideRow(guide: g)]),
-          ],
-          if (protocols.isNotEmpty) ...[
-            const SectionLabel('Protocols'),
-            CardList(
-              children: [
+          if (guides.isNotEmpty)
+            FormSection(
+              title: 'Guides',
+              rows: [for (final g in guides) GuideRow(guide: g)],
+            ),
+          if (protocols.isNotEmpty)
+            FormSection(
+              title: 'Protocols',
+              rows: [
+                // Led by the condition, as on guide cards: "Chest cold ·
+                // Banerji".
                 for (final protocol in protocols)
-                  ProtocolRow(
-                    protocol: protocol,
-                    check: checkProtocol(protocol, all),
+                  KeyedSubtree(
+                    key: ValueKey('protocol-${protocol.id}'),
+                    child: ProtocolRow(
+                      protocol: protocol,
+                      check: checkProtocol(protocol, all),
+                      withCondition: true,
+                      showTags: false,
+                    ),
                   ),
               ],
             ),
-          ],
-          if (products.isNotEmpty) ...[
-            SectionLabel(
-              'Products',
+          if (products.isNotEmpty)
+            FormSection(
+              title: 'Products',
               trailing: TextButton(
                 key: const ValueKey('tag-in-inventory'),
                 onPressed: () {
@@ -109,27 +118,16 @@ class TagScreen extends ConsumerWidget {
                 },
                 child: const Text('Show in Inventory'),
               ),
+              rows: [
+                for (final product in products)
+                  ProductRow(
+                    key: ValueKey('tag-product-${product.id}'),
+                    product: product,
+                    locations: tree,
+                    onTap: () => context.push('/product/${product.id}'),
+                  ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-              child: PasCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (final (i, product) in products.indexed) ...[
-                      if (i > 0) Divider(height: 1, color: colors.divider),
-                      ProductRow(
-                        key: ValueKey('tag-product-${product.id}'),
-                        product: product,
-                        locations: tree,
-                        onTap: () => context.push('/product/${product.id}'),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

@@ -15,6 +15,7 @@ import '../../domain/potency.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_import.dart';
 import '../../domain/protocol_reimport.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import 'protocol_preview.dart';
@@ -351,8 +352,12 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
+        // The start has a large title, as product Import does.
+        bottom: _stage == _Stage.file
+            ? largeTitle(context, 'Import protocols')
+            : null,
         title: Text(switch (_stage) {
-          _Stage.file => 'Import protocols',
+          _Stage.file => '',
           _Stage.paste => 'Paste protocols',
           _Stage.columns => 'Match your columns',
           _Stage.preview => 'Import',
@@ -379,32 +384,83 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   Widget _file(BuildContext context) {
     final colors = context.pasColors;
     return ListView(
-      padding: const EdgeInsets.all(PasSpacing.page),
+      padding: const EdgeInsets.only(bottom: PasSpacing.section),
       children: [
-        Text(
-          'Choose an Excel or CSV file.',
-          style: PasTypography.bodyStandard.copyWith(
-            color: colors.evidenceText,
+        // What it is for, then what it reads, as product Import.
+        const SizedBox(height: PasSpacing.compact),
+        CardList(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(PasSpacing.generous),
+              child: Column(
+                children: [
+                  IconTile.plum(context, Icons.menu_book_outlined, size: 52),
+                  const SizedBox(height: PasSpacing.standard),
+                  Text(
+                    'Protocols from a spreadsheet',
+                    textAlign: TextAlign.center,
+                    style: PasTypography.bodyLarge.copyWith(
+                      color: colors.evidenceText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: PasSpacing.tight),
+                  Text(
+                    'Excel or CSV. Your text is kept as written; Aurum only '
+                    'finds the remedies in it.',
+                    textAlign: TextAlign.center,
+                    style: PasTypography.bodyStandard.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        FormSection(
+          key: const ValueKey('protocol-import-columns'),
+          title: 'Columns Aurum reads',
+          rows: [
+            for (final (field, example) in protocolImportMainColumns)
+              FormRow(
+                label: field.label,
+                child: Text(
+                  example,
+                  style: PasTypography.bodyLarge.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              ),
+          ],
+          footer: Text(
+            'Also ${protocolImportOtherColumns.map((f) => f.label).join(', ')}. '
+            'You can check each column before anything is imported.',
+            style: PasTypography.bodySmall.copyWith(
+              color: colors.conclusionText,
+            ),
           ),
         ),
-        const SizedBox(height: PasSpacing.standard),
-        Text(
-          'Your text is kept as written.',
-          style: PasTypography.bodySmall.copyWith(color: colors.conclusionText),
-        ),
-        const SizedBox(height: PasSpacing.comfortable),
-        MainButton.icon(
-          key: const ValueKey('choose-protocol-file'),
-          onPressed: _pick,
-          icon: Icons.file_open_outlined,
-          label: 'Choose a file',
-        ),
-        const SizedBox(height: PasSpacing.compact),
-        OutlinedButton.icon(
-          key: const ValueKey('paste-protocols'),
-          onPressed: () => setState(() => _stage = _Stage.paste),
-          icon: const Icon(Icons.content_paste),
-          label: const Text('Paste text instead'),
+        const SizedBox(height: PasSpacing.generous),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MainButton(
+                key: const ValueKey('choose-protocol-file'),
+                onPressed: _pick,
+                child: const Text('Choose a file'),
+              ),
+              const SizedBox(height: PasSpacing.compact),
+              PasOutlinedButton.icon(
+                key: const ValueKey('paste-protocols'),
+                onPressed: () => setState(() => _stage = _Stage.paste),
+                icon: Icons.content_paste,
+                label: 'Paste text instead',
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -630,10 +686,10 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   ),
                 ),
               ),
-              if (!_pasted && !_fromShare) ...[
-                const SizedBox(height: PasSpacing.standard),
-                CardList(
-                  children: [
+              if (!_pasted && !_fromShare)
+                FormSection(
+                  title: 'Columns',
+                  rows: [
                     Padding(
                       key: const ValueKey('columns-summary'),
                       padding: const EdgeInsets.only(
@@ -647,7 +703,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Columns matched',
+                                  'Matched',
                                   style: PasTypography.bodyStandard.copyWith(
                                     color: colors.evidenceText,
                                   ),
@@ -673,11 +729,10 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                     ),
                   ],
                 ),
-              ],
-              const SizedBox(height: PasSpacing.compact),
-              CardList(
+              FormSection(
                 key: const ValueKey('import-counts'),
-                children: [
+                title: 'Found',
+                rows: [
                   count('$remedies', 'remedies found', 'Shown under your text'),
                   if (names.isNotEmpty)
                     count(
@@ -711,10 +766,16 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                     ),
                 ],
               ),
-              if (preview.numbersOnly > 0) ...[
-                const SectionLabel('Numbers with no scale'),
-                CardList(
-                  children: [
+              if (preview.numbersOnly > 0)
+                FormSection(
+                  title: 'Numbers with no scale',
+                  footer: Text(
+                    'Change any one later by tapping it.',
+                    style: PasTypography.bodySmall.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                  rows: [
                     Padding(
                       padding: const EdgeInsets.all(PasSpacing.comfortable),
                       child: Column(
@@ -756,72 +817,55 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                               },
                             ),
                           ),
-                          const SizedBox(height: PasSpacing.compact),
-                          Text(
-                            'Change any one later by tapping it.',
-                            style: PasTypography.caption.copyWith(
-                              color: colors.conclusionText,
-                            ),
-                          ),
                         ],
                       ),
                     ),
                   ],
                 ),
-              ],
-              ...[
-                SectionLabel(
-                  '${_selected.length} of ${offered.length} '
-                  'protocols',
-                  trailing: TextButton(
-                    key: ValueKey(all ? 'select-none' : 'select-all'),
-                    onPressed: () => setState(() {
-                      if (all) {
-                        _selected.clear();
-                      } else {
-                        _selected.addAll(offered);
-                      }
-                    }),
-                    child: Text(all ? 'Select none' : 'Select all'),
-                  ),
+              FormSection(
+                title: '${_selected.length} of ${offered.length} protocols',
+                trailing: TextButton(
+                  key: ValueKey(all ? 'select-none' : 'select-all'),
+                  onPressed: () => setState(() {
+                    if (all) {
+                      _selected.clear();
+                    } else {
+                      _selected.addAll(offered);
+                    }
+                  }),
+                  child: Text(all ? 'Select none' : 'Select all'),
                 ),
-                CardList(
-                  children: [
-                    for (final i in offered)
-                      if (_matches[i].protocol case final p)
-                        _Tiles(
-                          child: CheckboxListTile.adaptive(
-                            key: ValueKey('pick-protocol-$i'),
-                            value: _selected.contains(i),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            title: Text(
-                              [p.conditions.join(', '), ?p.name].join(' · '),
-                            ),
-                            subtitle: Text(
-                              [
-                                ?_matchNote(_matches[i]),
-                                protocolShape(p),
-                              ].join(' · '),
-                            ),
-                            secondary: IconButton(
-                              key: ValueKey('preview-protocol-$i'),
-                              tooltip: 'Preview',
-                              icon: const Icon(Icons.visibility_outlined),
-                              onPressed: () =>
-                                  showImportPreview(context, _matches[i]),
-                            ),
-                            onChanged: (on) => setState(() {
-                              if (on ?? false) {
-                                _selected.add(i);
-                              } else {
-                                _selected.remove(i);
-                              }
-                            }),
+                rows: [
+                  for (final i in offered)
+                    if (_matches[i].protocol case final p)
+                      _PickRow(
+                        key: ValueKey('pick-protocol-$i'),
+                        picked: _selected.contains(i),
+                        title: [p.conditions.join(', '), ?p.name].join(' · '),
+                        subtitle: [
+                          ?_matchNote(_matches[i]),
+                          protocolShape(p),
+                        ].join(' · '),
+                        onChanged: (on) => setState(() {
+                          if (on) {
+                            _selected.add(i);
+                          } else {
+                            _selected.remove(i);
+                          }
+                        }),
+                        preview: IconButton(
+                          key: ValueKey('preview-protocol-$i'),
+                          tooltip: 'Preview',
+                          icon: Icon(
+                            Icons.visibility_outlined,
+                            color: colors.conclusionText,
                           ),
+                          onPressed: () =>
+                              showImportPreview(context, _matches[i]),
                         ),
-                  ],
-                ),
-              ],
+                      ),
+                ],
+              ),
               const SizedBox(height: PasSpacing.comfortable),
             ],
           ),
@@ -1022,4 +1066,70 @@ class _Tiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Material(type: MaterialType.transparency, child: child);
+}
+
+/// A protocol to tick in the import: a gold tick circle, as in Share
+/// several, its title and shape, and the eye to see it in full.
+class _PickRow extends StatelessWidget {
+  const _PickRow({
+    required this.picked,
+    required this.title,
+    required this.subtitle,
+    required this.onChanged,
+    required this.preview,
+    super.key,
+  });
+
+  final bool picked;
+  final String title;
+  final String subtitle;
+  final ValueChanged<bool> onChanged;
+  final Widget preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Semantics(
+      checked: picked,
+      child: InkWell(
+        onTap: () => onChanged(!picked),
+        child: Padding(
+          padding: const EdgeInsets.only(
+            left: PasSpacing.comfortable,
+            top: PasSpacing.compact,
+            bottom: PasSpacing.compact,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                picked ? Icons.check_circle : Icons.circle_outlined,
+                color: picked ? colors.primaryAction : colors.conclusionText,
+              ),
+              const SizedBox(width: PasSpacing.standard),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              preview,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

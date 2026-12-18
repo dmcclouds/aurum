@@ -506,3 +506,13 @@ of its own.
       own page with Related at the end. Searching "barcode" lists each paragraph, under its topic.
 - [ ] **[REGRESSION]** Any sheet (Tags, Form, a remedy's actions, the paywall) sits on the bottom
       edge, over the tab bar; a message like "Saved" never covers its last option.
+
+## Empty tabs, protocol import and tag pages
+- [ ] Empty Protocols: a book icon, No protocols yet, a rounded Add a protocol button, then Make a
+      guide and Import. Empty To Buy: a basket icon, Nothing to buy, and how things get there.
+- [ ] Import protocols starts like product Import: what it is for, Columns Aurum reads (Condition,
+      Remedies, Line), Choose a file, and Paste text instead below it.
+- [ ] The import preview: small uppercase headings (Columns, Found, Numbers with no scale, N of N
+      protocols with Select all beside it); gold tick circles, never blue boxes; the eye opens one.
+- [ ] A tag's page counts only what it has (never "0 products"); protocols read Condition · Source,
+      without the tag again.

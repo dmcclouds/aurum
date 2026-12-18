@@ -50,13 +50,16 @@ class ReorderScreen extends ConsumerWidget {
         ],
       ),
       body: empty
-          ? Padding(
-              padding: const EdgeInsets.all(PasSpacing.section),
-              child: Text(
-                'Nothing to buy.',
-                textAlign: TextAlign.center,
-                style: PasTypography.bodyStandard.copyWith(
-                  color: colors.conclusionText,
+          // Nothing to tap: the list fills from products and protocols.
+          ? const Center(
+              child: SingleChildScrollView(
+                child: PasEmptyState(
+                  key: ValueKey('reorder-empty'),
+                  icon: Icons.shopping_basket_outlined,
+                  title: 'Nothing to buy',
+                  message:
+                      'Tap Add to To Buy at the bottom of a product, or To '
+                      'Buy when the last one goes.',
                 ),
               ),
             )

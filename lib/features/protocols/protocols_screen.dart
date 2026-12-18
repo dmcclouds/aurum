@@ -485,11 +485,15 @@ class ProtocolRow extends StatelessWidget {
     required this.protocol,
     required this.check,
     this.withCondition = false,
+    this.showTags = true,
     super.key,
   });
 
   final Protocol protocol;
   final ProtocolCheck check;
+
+  /// Off on a tag's page, where the tag is the heading.
+  final bool showTags;
 
   /// Led by its conditions, where no heading says them.
   final bool withCondition;
@@ -500,7 +504,7 @@ class ProtocolRow extends StatelessWidget {
     final aurum = context.aurum;
     final detail = [
       protocolShape(protocol),
-      ...protocol.tags,
+      if (showTags) ...protocol.tags,
       ?check.toConfirm,
     ].join(' · ');
     return InkWell(
@@ -566,14 +570,23 @@ class _Empty extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.pasColors;
+    // As PasEmptyState lays it out (Inventory, Locations), with keyed
+    // buttons of its own.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(PasSpacing.section),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(
+              Icons.menu_book_outlined,
+              size: 40,
+              color: colors.secondaryAction,
+            ),
+            const SizedBox(height: PasSpacing.comfortable),
             Text(
               'No protocols yet',
+              textAlign: TextAlign.center,
               style: PasTypography.title.copyWith(color: colors.evidenceText),
             ),
             const SizedBox(height: PasSpacing.compact),
@@ -582,12 +595,12 @@ class _Empty extends ConsumerWidget {
               'inventory.',
               textAlign: TextAlign.center,
               style: PasTypography.bodyStandard.copyWith(
-                color: colors.conclusionText,
+                color: colors.secondaryAction,
               ),
             ),
             if (!viewOnly) ...[
               const SizedBox(height: PasSpacing.comfortable),
-              MainButton(
+              FilledButton(
                 key: const ValueKey('empty-add-protocol'),
                 onPressed: () => startNewProtocol(context, ref),
                 child: const Text('Add a protocol'),
