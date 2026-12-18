@@ -1,19 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../application/protocol_service.dart';
-import '../../application/xlsx_reader.dart';
 import '../../domain/free_limit.dart';
-import '../../domain/potency.dart';
+import '../../domain/name_choices.dart';
 import '../../domain/protocol.dart';
-import '../../domain/protocol_import.dart';
 import '../../domain/protocol_reimport.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
@@ -22,20 +18,15 @@ import 'protocol_preview.dart';
 import 'protocol_widgets.dart';
 import 'protocols_screen.dart';
 
-/// How a number alone ("200") is read for the whole file.
-enum NumbersAs { c, x, ask }
+enum _Stage { preview, names }
 
-enum _Stage { file, paste, columns, preview, names }
-
-/// Imports protocols from a spreadsheet: choose the file, say what each
-/// column is, see what was found and pick which protocols to import, then
-/// settle the names Aurum is not sure of (or leave them for later).
+/// Adds protocols someone sent, or read from a file: see what came, tick
+/// which to add, and settle any remedy name Aurum is not sure of. Nothing
+/// is added with a name left unsettled.
 class ProtocolImportScreen extends ConsumerStatefulWidget {
-  const ProtocolImportScreen({this.shared, super.key});
+  const ProtocolImportScreen({required this.protocols, super.key});
 
-  /// Protocols someone sent, from an Aurum file opened in Aurum: shown
-  /// straight away to choose from, with no file to pick or columns to set.
-  final List<Protocol>? shared;
+  final List<Protocol> protocols;
 
   @override
   ConsumerState<ProtocolImportScreen> createState() =>
@@ -43,35 +34,22 @@ class ProtocolImportScreen extends ConsumerStatefulWidget {
 }
 
 class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
-  var _stage = _Stage.file;
-  String? _fileName;
-  SheetTable? _table;
-  Map<int, ProtocolField> _columns = {};
-  var _numbers = NumbersAs.c;
+  var _stage = _Stage.preview;
+  var _loaded = false;
 
-  /// Whether the file's lines are options to choose between.
-  /// Pasted text wrote its lines as options ("Option 1:"): each becomes a
-  /// protocol of its own.
-  var _options = false;
-  ProtocolImportPreview? _preview;
-
-  /// The preview's protocols matched with the user's for the same
-  /// condition: each is added beside them, never replacing one.
+  /// The protocols matched with the user's for the same condition: each is
+  /// added beside them, never replacing one.
   List<MatchedProtocol> _matches = const [];
 
-  /// Indexes into the preview's protocols; all to begin with.
+  /// Indexes into [_matches]; all but those the user has word for word.
   final _selected = <int>{};
 
-  /// The remedy chosen for each unsure name; absent means decide later.
+  /// The remedy chosen for each unsure name.
   final _choices = <String, String>{};
   var _busy = false;
 
   /// Names settled from the user's choices in earlier imports.
   var _remembered = 0;
-
-  /// The protocols came from pasted text, not a file.
-  var _pasted = false;
-  final _pasteText = TextEditingController();
 
   @override
   void initState() {
@@ -80,35 +58,28 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
     });
-    if (widget.shared case final shared?) {
-      _stage = _Stage.preview;
-      unawaited(_readShared(shared));
-    }
+    unawaited(_read());
   }
 
-  bool get _fromShare => widget.shared != null;
-
-  /// Protocols someone sent: matched with the user's, then the preview.
-  Future<void> _readShared(List<Protocol> shared) async {
-    final kept = await ref.read(repositoryProvider).protocols();
-    // From an earlier version, options to choose between: one each.
-    var n = 0;
-    final stamp = DateTime.now().microsecondsSinceEpoch;
-    shared = [
-      for (final p in shared) ...splitOptions(p, () => 'shared-$stamp-${n++}'),
-    ];
-    final matches = matchExisting(shared, kept);
+  /// Matched with the user's, with names settled as they chose before.
+  Future<void> _read() async {
+    final repo = ref.read(repositoryProvider);
+    final kept = await repo.protocols();
+    final remembered = _decodeChoices(await repo.setting(nameChoicesKey));
+    final unsure = {
+      for (final p in widget.protocols)
+        for (final r in p.remedies)
+          if (!r.isSettled) r.writtenName.toLowerCase(),
+    };
+    final protocols = applyNameChoices(widget.protocols, remembered);
+    final matches = matchExisting(protocols, kept);
     if (!mounted) return;
     setState(() {
-      _preview = ProtocolImportPreview(
-        protocols: shared,
-        names: const [],
-        potenciesToConfirm: 0,
-        numbersOnly: 0,
-        rowsAsText: 0,
-        skippedEmpty: 0,
-      );
+      _loaded = true;
       _matches = matches;
+      _remembered = remembered.keys
+          .where((k) => unsure.contains(k.toLowerCase()))
+          .length;
       _selected
         ..clear()
         ..addAll(_offered)
@@ -116,120 +87,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     });
   }
 
-  @override
-  void dispose() {
-    _pasteText.dispose();
-    super.dispose();
-  }
-
-  Future<void> _readPasted() async {
-    final sheet = pastedSheet(_pasteText.text);
-    if (sheet.table.rows.isEmpty) return;
-    setState(() {
-      _pasted = true;
-      _fileName = null;
-      _table = sheet.table;
-      _columns = sheet.columns;
-      _options = sheet.options;
-      _preview = null;
-    });
-    await _read();
-  }
-
-  Future<void> _pick() async {
-    final picked = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['csv', 'txt', 'tsv', 'xlsx'],
-    );
-    final file = picked.singleOrNull;
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    final table = file.name.toLowerCase().endsWith('.xlsx')
-        ? readXlsx(bytes)
-        : SheetTable.parse(utf8.decode(bytes, allowMalformed: true));
-    if (!mounted) return;
-    if (table == null) {
-      showMessage(
-        context,
-        'Aurum could not read that workbook. Save it as CSV and try again.',
-      );
-      return;
-    }
-    if (table.header.isEmpty) {
-      showMessage(context, 'That file is empty.');
-      return;
-    }
-    final columns = guessColumns(table.header);
-    setState(() {
-      _pasted = false;
-      _preview = null;
-      _fileName = file.name;
-      _table = table;
-      _columns = columns;
-      _stage = _Stage.columns;
-    });
-    // Columns Aurum is sure of go straight to the preview; Change there.
-    if (columnsAreClear(table.header, columns)) await _read();
-  }
-
-  Future<void> _read() async {
-    final table = _table!;
-    final repo = ref.read(repositoryProvider);
-    final kept = await repo.protocols();
-    final remembered = _decodeChoices(await repo.setting(nameChoicesKey));
-    var n = 0;
-    final stamp = DateTime.now().microsecondsSinceEpoch;
-    final read = readProtocols(
-      table,
-      columns: _columns,
-      newId: () => 'import-$stamp-${n++}',
-      now: ref.read(clockProvider)().toUtc(),
-      numbersAs: switch (_numbers) {
-        NumbersAs.c => PotencyScale.centesimal,
-        NumbersAs.x => PotencyScale.decimal,
-        NumbersAs.ask => null,
-      },
-      owned: ref.read(ownNamesProvider),
-      separateRows: _pasted,
-    );
-    // Written as options: each its own protocol for the same condition.
-    final preview = _options
-        ? read.withProtocols([
-            for (final p in read.protocols)
-              ...splitLines(p, () => 'import-$stamp-${n++}'),
-          ])
-        : read;
-    // Names the user settled before are settled the same way again.
-    final unsure = {
-      for (final p in preview.protocols)
-        for (final r in p.remedies)
-          if (!r.isSettled) r.writtenName,
-    };
-    final protocols = applyNameChoices(preview.protocols, remembered);
-    final matches = matchExisting(protocols, kept);
-    final first = _preview == null;
-    if (!mounted) return;
-    setState(() {
-      _preview = preview;
-      _matches = matches;
-      _remembered = countNames(unsure)
-          .where(
-            (n) => remembered.keys.any(
-              (k) => k.toLowerCase() == n.written.toLowerCase(),
-            ),
-          )
-          .length;
-      if (first || _selected.length > preview.protocols.length) {
-        _selected
-          ..clear()
-          ..addAll(_offered);
-      }
-      _selected.removeWhere((i) => matches[i].kind == ImportKind.same);
-      _stage = _Stage.preview;
-    });
-  }
-
-  /// Indexes of every protocol in the file.
+  /// Indexes of every protocol offered.
   List<int> get _offered => [for (var i = 0; i < _matches.length; i++) i];
 
   List<Protocol> get _chosen => [
@@ -243,7 +101,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     for (final p in _chosen) {
       for (final line in p.lines) {
         for (final step in line.steps) {
-          for (final r in step.remedies) {
+          for (final r in step.allRemedies) {
             if (!r.isSettled) {
               counts[r.writtenName] = (counts[r.writtenName] ?? 0) + 1;
             }
@@ -317,30 +175,13 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     }
   }
 
-  /// "Condition → For · 1st Line → A line · Rating → Text".
-  /// Columns Aurum did not place, each kept with the text: "Rating: kept
-  /// with the text". Empty when every column was matched.
-  List<String> _unplacedColumns() => [
-    for (final (i, title) in _table!.header.indexed)
-      if ((_columns[i] ?? ProtocolField.text) == ProtocolField.text)
-        '${title.isEmpty ? 'Column ${i + 1}' : title}: kept with the text',
-  ];
-
   static String? _matchNote(MatchedProtocol m) => switch (m.kind) {
     ImportKind.add => null,
     ImportKind.addsTo => 'Adds to your ${m.heading}',
     ImportKind.same => 'Already in your ${m.heading}',
   };
 
-  void _back() {
-    setState(() {
-      _stage = switch (_stage) {
-        _Stage.file || _Stage.columns || _Stage.paste => _Stage.file,
-        _Stage.preview => _pasted ? _Stage.paste : _Stage.columns,
-        _Stage.names => _Stage.preview,
-      };
-    });
-  }
+  void _back() => setState(() => _stage = _Stage.preview);
 
   @override
   Widget build(BuildContext context) {
@@ -348,273 +189,29 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        // The start has a large title, as product Import does.
-        bottom: _stage == _Stage.file
-            ? largeTitle(context, 'Import protocols')
-            : null,
         title: Text(switch (_stage) {
-          _Stage.file => '',
-          _Stage.paste => 'Paste protocols',
-          _Stage.columns => 'Match your columns',
           _Stage.preview => 'Import',
           _Stage.names => 'Confirm remedies',
         }),
-        leading:
-            _stage == _Stage.file || (_fromShare && _stage == _Stage.preview)
+        leading: _stage == _Stage.preview
             ? CloseButton(onPressed: () => Navigator.of(context).pop())
             : BackButton(onPressed: _back),
       ),
       body: SafeArea(
-        child: switch (_stage) {
-          _Stage.file => _file(context),
-          _Stage.paste => _pasteView(context),
-          _Stage.columns => _columnsView(context),
-          _Stage.preview =>
-            _preview == null ? const SizedBox.shrink() : _previewView(context),
-          _Stage.names => _namesView(context),
-        },
+        child: !_loaded
+            ? const SizedBox.shrink()
+            : switch (_stage) {
+                _Stage.preview => _previewView(context),
+                _Stage.names => _namesView(context),
+              },
       ),
-    );
-  }
-
-  Widget _file(BuildContext context) {
-    final colors = context.pasColors;
-    return ListView(
-      padding: const EdgeInsets.only(bottom: PasSpacing.section),
-      children: [
-        // What it is for, then what it reads, as product Import.
-        const SizedBox(height: PasSpacing.compact),
-        CardList(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(PasSpacing.generous),
-              child: Column(
-                children: [
-                  IconTile.plum(context, Icons.menu_book_outlined, size: 52),
-                  const SizedBox(height: PasSpacing.standard),
-                  Text(
-                    'Protocols from a spreadsheet',
-                    textAlign: TextAlign.center,
-                    style: PasTypography.bodyLarge.copyWith(
-                      color: colors.evidenceText,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: PasSpacing.tight),
-                  Text(
-                    'Excel or CSV. Your text is kept as written; Aurum only '
-                    'finds the remedies in it.',
-                    textAlign: TextAlign.center,
-                    style: PasTypography.bodyStandard.copyWith(
-                      color: colors.conclusionText,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        FormSection(
-          key: const ValueKey('protocol-import-columns'),
-          title: 'Columns Aurum reads',
-          rows: [
-            for (final (field, example) in protocolImportMainColumns)
-              FormRow(
-                label: field.label,
-                child: Text(
-                  example,
-                  style: PasTypography.bodyLarge.copyWith(
-                    color: colors.conclusionText,
-                  ),
-                ),
-              ),
-          ],
-          footer: Text(
-            'Also ${protocolImportOtherColumns.map((f) => f.label).join(', ')}. '
-            'You can check each column before anything is imported.',
-            style: PasTypography.bodySmall.copyWith(
-              color: colors.conclusionText,
-            ),
-          ),
-        ),
-        const SizedBox(height: PasSpacing.generous),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              MainButton(
-                key: const ValueKey('choose-protocol-file'),
-                onPressed: _pick,
-                child: const Text('Choose a file'),
-              ),
-              const SizedBox(height: PasSpacing.compact),
-              PasOutlinedButton.icon(
-                key: const ValueKey('paste-protocols'),
-                onPressed: () => setState(() => _stage = _Stage.paste),
-                icon: Icons.content_paste,
-                label: 'Paste text instead',
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _pasteView(BuildContext context) {
-    final colors = context.pasColors;
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(PasSpacing.page),
-            children: [
-              Text(
-                'Paste from Notes, an email or a document. Leave a blank '
-                'line between protocols; each one’s first line says what it '
-                'is for.',
-                style: PasTypography.bodySmall.copyWith(
-                  color: colors.conclusionText,
-                ),
-              ),
-              const SizedBox(height: PasSpacing.standard),
-              TextField(
-                key: const ValueKey('paste-text'),
-                controller: _pasteText,
-                minLines: 10,
-                maxLines: null,
-                onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  hintText:
-                      'Fever – Banerji\n'
-                      '1st line: Belladonna 30C 3D\n'
-                      '2nd line: Aconite 200C\n'
-                      '\n'
-                      'Bruises: Arnica 200C',
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(PasSpacing.page),
-          child: MainButton(
-            key: const ValueKey('paste-next'),
-            onPressed: _pasteText.text.trim().isEmpty ? null : _readPasted,
-            child: const Text('Next'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _columnsView(BuildContext context) {
-    final colors = context.pasColors;
-    final table = _table!;
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  PasSpacing.page,
-                  PasSpacing.compact,
-                  PasSpacing.page,
-                  0,
-                ),
-                child: Text(
-                  '${_fileName ?? 'File'} · ${table.rows.length} rows. '
-                  'Anything not matched is kept as text.',
-                  style: PasTypography.bodySmall.copyWith(
-                    color: colors.conclusionText,
-                  ),
-                ),
-              ),
-              const SizedBox(height: PasSpacing.compact),
-              CardList(
-                children: [
-                  for (final (i, title) in table.header.indexed)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PasSpacing.comfortable,
-                        vertical: PasSpacing.compact,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  title.isEmpty ? 'Column ${i + 1}' : title,
-                                  style: PasTypography.bodyLarge.copyWith(
-                                    color: colors.evidenceText,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  (_columns[i] ?? ProtocolField.text)
-                                      .description,
-                                  style: PasTypography.caption.copyWith(
-                                    color: colors.conclusionText,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                                Text(
-                                  table.samples(i).join(' · '),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: PasTypography.caption.copyWith(
-                                    color: colors.conclusionText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: PasSpacing.compact),
-                          PickButton(
-                            key: ValueKey('column-$i'),
-                            label: (_columns[i] ?? ProtocolField.text).label,
-                            onTap: () async {
-                              final field = await pickOne(
-                                context,
-                                title: table.header[i],
-                                options: ProtocolField.values,
-                                selected: _columns[i] ?? ProtocolField.text,
-                                label: (f) => f.label,
-                              );
-                              if (field == null || !mounted) return;
-                              setState(() => _columns[i] = field);
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(PasSpacing.page),
-          child: MainButton(
-            key: const ValueKey('columns-next'),
-            onPressed: _read,
-            child: const Text('Next'),
-          ),
-        ),
-      ],
     );
   }
 
   Widget _previewView(BuildContext context) {
     final colors = context.pasColors;
-    final preview = _preview!;
     final chosen = _chosen;
     final names = _names;
-    final remedies = chosen.fold(0, (sum, p) => sum + p.remedies.length);
     final offered = _offered;
     final all = _selected.length == offered.length;
     final same = _matches.where((m) => m.kind == ImportKind.same).length;
@@ -664,158 +261,33 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
         Expanded(
           child: ListView(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  PasSpacing.page,
-                  PasSpacing.compact,
-                  PasSpacing.page,
-                  0,
-                ),
-                child: Text(
-                  _fromShare
-                      ? 'Sent to you as a file. Tap the eye to see one in '
-                            'full.'
-                      : 'Your text is kept exactly as written. Aurum only '
-                            'finds the remedies in it.',
-                  style: PasTypography.bodySmall.copyWith(
-                    color: colors.conclusionText,
-                  ),
-                ),
-              ),
-              if (!_pasted && !_fromShare)
+              if (names.isNotEmpty || _remembered > 0 || same > 0)
                 FormSection(
-                  title: 'Columns',
+                  key: const ValueKey('import-counts'),
+                  title: 'Found',
                   rows: [
-                    Padding(
-                      key: const ValueKey('columns-summary'),
-                      padding: const EdgeInsets.only(
-                        left: PasSpacing.comfortable,
-                        right: PasSpacing.compact,
+                    if (names.isNotEmpty)
+                      count(
+                        '${names.length}',
+                        names.length == 1
+                            ? 'remedy to confirm'
+                            : 'remedies to confirm',
+                        'Aurum asks rather than guesses',
                       ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Matched',
-                                  style: PasTypography.bodyStandard.copyWith(
-                                    color: colors.evidenceText,
-                                  ),
-                                ),
-                                for (final line in _unplacedColumns())
-                                  Text(
-                                    line,
-                                    style: PasTypography.caption.copyWith(
-                                      color: colors.conclusionText,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          TextButton(
-                            key: const ValueKey('change-columns'),
-                            onPressed: () =>
-                                setState(() => _stage = _Stage.columns),
-                            child: const Text('Change'),
-                          ),
-                        ],
+                    if (_remembered > 0)
+                      count(
+                        '$_remembered',
+                        _remembered == 1
+                            ? 'name settled as before'
+                            : 'names settled as before',
+                        'As you chose last time',
                       ),
-                    ),
-                  ],
-                ),
-              FormSection(
-                key: const ValueKey('import-counts'),
-                title: 'Found',
-                rows: [
-                  count('$remedies', 'remedies found', 'Shown under your text'),
-                  if (names.isNotEmpty)
-                    count(
-                      '${names.length}',
-                      names.length == 1
-                          ? 'remedy to confirm'
-                          : 'remedies to confirm',
-                      'Aurum asks rather than guesses',
-                    ),
-                  if (_remembered > 0)
-                    count(
-                      '$_remembered',
-                      _remembered == 1
-                          ? 'name settled as before'
-                          : 'names settled as before',
-                      'As you chose last time. Tap a remedy to change it.',
-                    ),
-                  if (same > 0)
-                    count(
-                      '$same',
-                      'already in Aurum',
-                      'Word for word, so left unticked',
-                    ),
-                  if (preview.rowsAsText > 0)
-                    count(
-                      '${preview.rowsAsText}',
-                      preview.rowsAsText == 1
-                          ? 'row with no remedy'
-                          : 'rows with no remedy',
-                      'Kept as text',
-                    ),
-                ],
-              ),
-              if (preview.numbersOnly > 0)
-                FormSection(
-                  title: 'Numbers with no scale',
-                  footer: Text(
-                    'Change any one later by tapping it.',
-                    style: PasTypography.bodySmall.copyWith(
-                      color: colors.conclusionText,
-                    ),
-                  ),
-                  rows: [
-                    Padding(
-                      padding: const EdgeInsets.all(PasSpacing.comfortable),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            preview.numbersOnly == 1
-                                ? '1 potency is a number alone ("200").'
-                                : '${preview.numbersOnly} potencies are a '
-                                      'number alone ("30", "200").',
-                            style: PasTypography.bodyStandard.copyWith(
-                              color: colors.evidenceText,
-                            ),
-                          ),
-                          const SizedBox(height: PasSpacing.compact),
-                          SizedBox(
-                            width: double.infinity,
-                            child: CupertinoSlidingSegmentedControl<NumbersAs>(
-                              key: const ValueKey('numbers-as'),
-                              groupValue: _numbers,
-                              children: const {
-                                NumbersAs.c: Text(
-                                  'Read as C',
-                                  key: ValueKey('numbers-as-c'),
-                                ),
-                                NumbersAs.x: Text(
-                                  'Read as X',
-                                  key: ValueKey('numbers-as-x'),
-                                ),
-                                NumbersAs.ask: Text(
-                                  'Ask each',
-                                  key: ValueKey('numbers-as-ask'),
-                                ),
-                              },
-                              onValueChanged: (value) {
-                                if (value == null) return;
-                                _numbers = value;
-                                _read();
-                              },
-                            ),
-                          ),
-                        ],
+                    if (same > 0)
+                      count(
+                        '$same',
+                        'already in Aurum',
+                        'Word for word, so left unticked',
                       ),
-                    ),
                   ],
                 ),
               FormSection(
@@ -837,7 +309,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                       _PickRow(
                         key: ValueKey('pick-protocol-$i'),
                         picked: _selected.contains(i),
-                        title: [p.conditions.join(', '), ?p.name].join(' · '),
+                        title: [p.conditions.join(', '), ?p.source].join(' · '),
                         subtitle: [
                           ?_matchNote(_matches[i]),
                           protocolShape(p),
@@ -872,7 +344,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _FreeLimitNote(requested: chosen.length),
-              if (names.isNotEmpty) ...[
+              if (names.isNotEmpty)
                 MainButton(
                   key: const ValueKey('check-names'),
                   onPressed: chosen.isEmpty
@@ -883,14 +355,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                         ? 'Confirm 1 remedy'
                         : 'Confirm ${names.length} remedies',
                   ),
-                ),
-                const SizedBox(height: PasSpacing.compact),
-                TextButton(
-                  key: const ValueKey('import-later'),
-                  onPressed: chosen.isEmpty || _busy ? null : _import,
-                  child: const Text('Import now, decide later'),
-                ),
-              ] else
+                )
+              else
                 MainButton(
                   key: const ValueKey('import-protocols-go'),
                   onPressed: chosen.isEmpty || _busy ? null : _import,
@@ -920,8 +386,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   0,
                 ),
                 child: Text(
-                  'Each choice applies everywhere the name is written. '
-                  'Leave any for later: it shows as ? on its protocol.',
+                  'Each choice applies everywhere the name is written.',
                   style: PasTypography.bodySmall.copyWith(
                     color: colors.conclusionText,
                   ),
@@ -951,16 +416,16 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                                 written: name.written,
                               ).choices(owned: owned),
                               ?_choices[name.written],
-                            })
+                            }.where((c) => c != name.written))
                               RadioListTile<String>(
                                 key: ValueKey('name-${name.written}-$choice'),
                                 value: choice,
                                 title: Text(choice),
                               ),
                             RadioListTile<String>(
-                              key: ValueKey('name-${name.written}-later'),
-                              value: '',
-                              title: const Text('Decide later'),
+                              key: ValueKey('name-${name.written}-as-written'),
+                              value: name.written,
+                              title: Text('Keep “${name.written}” as written'),
                             ),
                           ],
                         ),
@@ -995,7 +460,11 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
           padding: const EdgeInsets.all(PasSpacing.page),
           child: MainButton(
             key: const ValueKey('import-protocols-go'),
-            onPressed: _busy ? null : _import,
+            // Every name settled first: nothing is added unsure.
+            onPressed:
+                _busy || names.any((n) => !_choices.containsKey(n.written))
+                ? null
+                : _import,
             child: Text(_importLabel(_chosen.length)),
           ),
         ),

@@ -124,7 +124,7 @@ class _StepCard extends StatelessWidget {
       ),
     };
     final each = step.hasOwnFrequencies && step.remedies.length > 1;
-    final forAll = [if (!each) ?step.frequency, ?step.dose].join(' · ');
+    final forAll = each ? '' : (step.frequency ?? '');
     final header = Container(
       color: tint,
       padding: const EdgeInsets.symmetric(
@@ -207,30 +207,37 @@ class _StepCard extends StatelessWidget {
                   header,
                   for (final (i, remedy) in step.remedies.indexed) ...[
                     if (i > 0) _Join(step.taken),
-                    StepRemedyLine(
-                      key: ValueKey('remedy-line-${remedy.key}'),
-                      check: checkOf(remedy),
-                      frequency: each ? step.frequencyOf(remedy) : null,
-                      frequencyKey: ValueKey('frequency-of-$i'),
-                      onToBuy: onToBuy(remedy),
-                      onTap: () => onTapRemedy(checkOf(remedy)),
-                    ),
+                    if (remedy.isMix)
+                      _Mix(
+                        key: ValueKey('mix-$i'),
+                        rail: ink,
+                        children: [
+                          for (final (p, part) in remedy.parts.indexed) ...[
+                            if (p > 0) const _Join(Taken.mixed),
+                            StepRemedyLine(
+                              key: ValueKey('remedy-line-${part.key}'),
+                              check: checkOf(part),
+                              // The mix's How often, under its first.
+                              frequency: each && p == 0
+                                  ? step.frequencyOf(remedy)
+                                  : null,
+                              frequencyKey: ValueKey('frequency-of-$i'),
+                              onToBuy: onToBuy(part),
+                              onTap: () => onTapRemedy(checkOf(part)),
+                            ),
+                          ],
+                        ],
+                      )
+                    else
+                      StepRemedyLine(
+                        key: ValueKey('remedy-line-${remedy.key}'),
+                        check: checkOf(remedy),
+                        frequency: each ? step.frequencyOf(remedy) : null,
+                        frequencyKey: ValueKey('frequency-of-$i'),
+                        onToBuy: onToBuy(remedy),
+                        onTap: () => onTapRemedy(checkOf(remedy)),
+                      ),
                   ],
-                  if (step.note case final note?)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        PasSpacing.standard,
-                        0,
-                        PasSpacing.standard,
-                        PasSpacing.standard,
-                      ),
-                      child: Text(
-                        note,
-                        style: PasTypography.bodySmall.copyWith(
-                          color: colors.conclusionText,
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -239,6 +246,31 @@ class _StepCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Remedies mixed in one dose, inside a step: set in, with a rail, so the
+/// step's own AND, ALTERNATE or OR reads as joining the whole mix.
+class _Mix extends StatelessWidget {
+  const _Mix({required this.rail, required this.children, super.key});
+
+  final Color rail;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(PasSpacing.standard, 4, 0, 4),
+    child: Container(
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: rail.withValues(alpha: 0.5), width: 3),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
 }
 
 /// Between two remedies: a rule with "AND", "ALTERNATE", "MIXED" or "OR".

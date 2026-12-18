@@ -179,7 +179,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
               key: const ValueKey('import-protocols'),
               leading: const Icon(Icons.file_download_outlined),
               title: const Text('Import'),
-              subtitle: const Text('A spreadsheet or pasted text'),
+              subtitle: const Text('Protocols written as text'),
               onTap: () => Navigator.pop(context, 'import'),
             ),
           ],
@@ -193,7 +193,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
       case 'guide':
         await startNewGuide(context, ref);
       case 'import':
-        await context.push('/protocols-import');
+        await context.push('/settings/import');
     }
   }
 
@@ -466,11 +466,11 @@ List<(String, List<Protocol>)> groupByCondition(List<Protocol> protocols) {
   ];
 }
 
-/// What a protocol's row is called under its condition: its name, else
-/// its source, else its first remedies ("Belladonna, Aconite…"), so
+/// What a protocol's row is called under its condition: its source, else
+/// its first remedies ("Belladonna, Aconite…"), so
 /// several for one condition can be told apart.
 String protocolTitle(Protocol p) {
-  if (p.name ?? p.source case final title?) return title;
+  if (p.source case final title?) return title;
   final names = [for (final r in p.remedies) r.name ?? r.writtenName];
   if (names.isEmpty) return 'Protocol';
   return names.length > 2 ? '${names.take(2).join(', ')}…' : names.join(', ');
@@ -478,7 +478,7 @@ String protocolTitle(Protocol p) {
 
 /// A favorite's row says what it is for too: "Fever · Banerji".
 String favoriteTitle(Protocol p) =>
-    [p.conditions.join(', '), ?(p.name ?? p.source)].join(' · ');
+    [p.conditions.join(', '), ?p.source].join(' · ');
 
 /// "3 lines · 6 remedies", or "2 remedies" for one line.
 String protocolShape(Protocol p) {
@@ -631,7 +631,7 @@ class _Empty extends ConsumerWidget {
               ),
               TextButton(
                 key: const ValueKey('empty-import-protocols'),
-                onPressed: () => context.push('/protocols-import'),
+                onPressed: () => context.push('/settings/import'),
                 child: const Text('Import'),
               ),
             ],

@@ -12,11 +12,11 @@ Protocol protocol(
   String id,
   String condition,
   List<List<String>> lines, {
-  String? name,
+  String? source,
 }) => Protocol(
   id: id,
   conditions: [condition],
-  name: name,
+  source: source,
   lines: [
     for (final line in lines)
       ProtocolLine(
@@ -203,26 +203,13 @@ void main() {
     expect(find.byKey(const ValueKey('line-tab-3')), findsOneWidget);
     expect(find.byKey(const ValueKey('line-menu-button')), findsNothing);
 
-    // Two lines: tabs; a long name turns them into the menu too.
+    // Two lines: tabs.
     await app.repo.saveProtocol(
       five.copyWith(lines: five.lines.take(2).toList()),
     );
     await settle(tester);
     expect(find.byKey(const ValueKey('line-tab-1')), findsOneWidget);
-    final two = (await app.repo.protocol('c'))!;
-    await app.repo.saveProtocol(
-      two.copyWith(
-        lines: [
-          two.lines.first,
-          two.lines.last.copyWith(
-            label: () => 'Acute flare-up, first 48 hours',
-          ),
-        ],
-      ),
-    );
-    await settle(tester);
-    expect(find.byKey(const ValueKey('line-tab-1')), findsNothing);
-    expect(find.byKey(const ValueKey('line-menu-button')), findsOneWidget);
+    expect(find.byKey(const ValueKey('line-menu-button')), findsNothing);
     await app.close(tester);
   }, variant: ios);
 
@@ -543,7 +530,7 @@ void main() {
   ) async {
     final original = protocol('f', 'Fever', [
       ['Belladonna 30C'],
-    ], name: 'Materia medica notes').copyWith(favorite: true);
+    ], source: 'Materia medica notes').copyWith(favorite: true);
     final app = await launchWithProtocols(tester, protocols: [original]);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
@@ -564,7 +551,7 @@ void main() {
     expect(all, hasLength(2));
     final copy = all.firstWhere((p) => p.id != 'f');
     expect(copy.conditions, ['Fever']);
-    expect(copy.name, 'Materia medica notes');
+    expect(copy.source, 'Materia medica notes');
     expect(copy.lines.single.steps.single.remedies.map((r) => r.label), [
       'Belladonna 30C',
     ]);
@@ -876,7 +863,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
     await enter(tester, fieldIn(const ValueKey('protocol-name')), 'Mine');
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
-    expect((await app.repo.protocol('a'))!.name, 'Mine');
+    expect((await app.repo.protocol('a'))!.source, 'Mine');
 
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-menu')));
     await tapAndSettle(tester, find.byKey(const ValueKey('delete-protocol')));
@@ -1123,7 +1110,7 @@ void main() {
         protocol('b', 'Chest cold', [
           ['Aconite 30C'],
           ['Bryonia 30C'],
-        ], name: 'Banerji'),
+        ], source: 'Banerji'),
       ],
     );
     await app.repo.saveProduct(

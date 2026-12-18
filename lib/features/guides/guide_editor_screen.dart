@@ -468,11 +468,31 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               ),
           ],
         ),
-        // Tags last, in a sheet as on protocols: the questions are what
-        // this screen is for.
+        // Where it came from, and tags last, in a sheet as on protocols:
+        // the questions are what this screen is for.
         if (isRoot)
           FormSection(
             rows: [
+              FormRow(
+                label: 'Source',
+                child: _RowField(
+                  key: const ValueKey('guide-source'),
+                  initial: draft.source ?? '',
+                  placeholder: 'Optional, e.g. a book or course',
+                  onChanged: (v) =>
+                      _update((g) => g.copyWith(source: () => _orNull(v))),
+                ),
+              ),
+              FormRow(
+                label: 'Reference',
+                child: _RowField(
+                  key: const ValueKey('guide-reference'),
+                  initial: draft.reference ?? '',
+                  placeholder: 'Optional, e.g. p. 60 or a link',
+                  onChanged: (v) =>
+                      _update((g) => g.copyWith(reference: () => _orNull(v))),
+                ),
+              ),
               FormRow(
                 key: const ValueKey('guide-tags'),
                 label: 'Tags',
@@ -875,11 +895,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       case 'follow-protocols':
         final choice = await pickProtocols(context, protocols: _protocols);
         if (choice == null || !mounted) return;
-        final node = withProtocols(
-          GuideEnding(id: _newId()),
-          choice,
-          _protocols,
-        );
+        final node = withProtocols(GuideEnding(id: _newId()), choice);
         _update((g) => g.addAfter(q.id, i, node));
         _goInto(node.id);
       case 'follow-note':
@@ -1075,7 +1091,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                         (n) => n.copyWith(
                           conditions: const [],
                           protocolIds: const [],
-                          olderCondition: () => null,
                         ),
                       );
                       _syncGroups(e.id);
@@ -1212,7 +1227,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     );
     if (choice == null || !mounted) return;
     _setGroups(e.id, []);
-    _setEnding((n) => withProtocols(n, choice, _protocols));
+    _setEnding((n) => withProtocols(n, choice));
   }
 }
 

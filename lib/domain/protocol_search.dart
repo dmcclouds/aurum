@@ -140,15 +140,14 @@ List<String> guideWords(Guide g) => wordsOf(
 }
 
 /// What [p] is about, briefly, for comparing meaning on the device: what
-/// it is for, its name and tags, line headings, and the start of its notes.
+/// it is for, its name and tags, and the start of its notes.
 String meaningText(Protocol p, {List<String>? alsoCalled}) {
   final notes = p.notes ?? '';
   return [
     p.conditions.join(', '),
     ...alsoCalled ?? p.alsoCalled,
-    ?p.name,
+    ?p.source,
     ...p.tags,
-    for (final line in p.lines) ?line.label,
     if (notes.isNotEmpty) notes.length > 160 ? notes.substring(0, 160) : notes,
   ].join('. ');
 }
@@ -203,19 +202,20 @@ List<String> _wordsOf(Protocol p, List<String> alsoCalled) => wordsOf(
   [
     ...p.conditions,
     ...alsoCalled,
-    ?p.name,
     ?p.source,
+    ?p.reference,
     ...p.tags,
     ?p.notes,
     for (final line in p.lines) ...[
-      ?line.label,
       ?line.note,
       for (final step in line.steps) ...[
         ?step.frequency,
-        ?step.dose,
         ?step.onlyIf,
-        ?step.note,
-        for (final remedy in step.remedies) ...[remedy.label, remedy.written],
+        ?step.after,
+        for (final remedy in step.allRemedies) ...[
+          remedy.label,
+          remedy.written,
+        ],
       ],
     ],
   ].join(' '),

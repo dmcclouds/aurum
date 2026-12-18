@@ -162,4 +162,20 @@ void main() {
       expect(text, contains(kept));
     }
   });
+
+  test('Help describes mixes, numbered lines and Reference as the editor '
+      'has them', () {
+    final text = helpSection('Protocols')!.paragraphs.join(' ');
+    expect(text, contains('Mix with…'));
+    expect(text, contains('Separate'));
+    expect(text, contains('Reference says exactly where'));
+    expect(text, contains('Lines are numbered'));
+    expect(text, isNot(contains('renames')));
+    expect(text, isNot(contains('spreadsheet')));
+    expect(text, isNot(contains('decide later')));
+    expect(
+      helpSection('Guides')!.paragraphs.join(' '),
+      contains('Source, Reference and Tags'),
+    );
+  });
 }

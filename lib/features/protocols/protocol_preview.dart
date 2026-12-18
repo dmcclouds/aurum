@@ -103,7 +103,7 @@ class _Card extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  [?p.name, ?p.source].join(' · ').ifEmpty('Protocol'),
+                  p.source ?? 'Protocol',
                   style: body.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -135,27 +135,24 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// A step as one line of text: as written, or its remedies and how.
+/// A step as one line of text: its remedies and how. A mix beside other
+/// remedies is in brackets: "Thuja 30C ⇄ (Cantharis 200C + Arsenicum
+/// album 200C)".
 String stepText(ProtocolStep step) {
-  if (step.text case final text?) return text;
+  String shown(StepRemedy r) =>
+      r.isMix && step.remedies.length > 1 ? '(${r.label})' : r.label;
   return [
     ?step.after,
-    step.remedies.map((r) => [r.label, ?r.frequency].join(' ')).join(
+    step.remedies.map((r) => [shown(r), ?r.frequency].join(' ')).join(
       switch (step.taken) {
         Taken.alternately => ' ⇄ ',
-        Taken.mixed => ' mixed with ',
+        Taken.mixed => ' + ',
         Taken.together => ' and ',
         Taken.either => ' or ',
         Taken.unstated => ', ',
       },
     ),
     ?step.frequency,
-    ?step.dose,
     if (step.onlyIf case final onlyIf?) 'if $onlyIf',
-    ?step.note,
   ].join(' · ');
-}
-
-extension on String {
-  String ifEmpty(String other) => isEmpty ? other : this;
 }

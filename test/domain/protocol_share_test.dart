@@ -6,21 +6,33 @@ import 'package:flutter_test/flutter_test.dart';
 Protocol _fever() => Protocol(
   id: 'mine-1',
   conditions: const ['Fever'],
-  name: 'Banerji',
-  source: 'The Banerji Protocols',
+  source: 'Banerji',
+  reference: 'p. 60',
   tags: const ['kids'],
   notes: 'Repeat as needed',
   favorite: true,
   lines: [
     ProtocolLine(
       steps: [
-        ProtocolStep.written(
-          'Belladonna 30C every hour',
+        ProtocolStep(
           remedies: [StepRemedy.read('Belladonna 30C')],
+          frequency: 'every hour',
         ),
       ],
     ),
-    ProtocolLine(steps: [ProtocolStep.written('Aconite 30C')]),
+    ProtocolLine(
+      steps: [
+        ProtocolStep(
+          taken: Taken.alternately,
+          remedies: [
+            StepRemedy.read('Thuja 30C'),
+            StepRemedy.read(
+              'Cantharis 200C',
+            ).mixWith([StepRemedy.read('Arsenicum album 200C')]),
+          ],
+        ),
+      ],
+    ),
   ],
   createdAt: DateTime.utc(2026),
   updatedAt: DateTime.utc(2026, 2),
@@ -31,24 +43,6 @@ void main() {
   String newId() => 'new-${n++}';
   final now = DateTime.utc(2026, 12, 16);
 
-  test('a file from an earlier version with Choose one: each option '
-      'becomes a protocol of its own on import', () {
-    final file = encodeSharedProtocols([
-      _fever(),
-    ]).replaceFirst('"lines"', '"chooseOne":true,"lines"');
-    final got = decodeSharedProtocols(file, newId: newId, now: now)!.single;
-    expect(got.legacyOptions, isTrue);
-    final split = splitOptions(got, newId);
-    expect(split, hasLength(2));
-    expect(split.map((p) => p.conditions.single), ['Fever', 'Fever']);
-    expect(split.map((p) => p.name), ['Banerji', 'Banerji']);
-    expect(split.every((p) => p.lines.length == 1 && !p.isMultiLine), isTrue);
-    expect(split.first.id, got.id);
-    expect(split.last.notes, 'Repeat as needed');
-    // Written now, it is no longer options.
-    expect(Protocol.fromJson(split.first.toJson()).legacyOptions, isFalse);
-  });
-
   test('what a protocol says travels; the sender\'s tags, favorite, ids and '
       'dates do not', () {
     final file = encodeSharedProtocols([_fever()]);
@@ -57,15 +51,22 @@ void main() {
     final got = decodeSharedProtocols(file, newId: newId, now: now)!.single;
     expect(got.id, startsWith('new-'));
     expect(got.conditions, ['Fever']);
-    expect(got.name, 'Banerji');
-    expect(got.source, 'The Banerji Protocols');
+    expect(got.source, 'Banerji');
+    expect(got.reference, 'p. 60');
     expect(got.notes, 'Repeat as needed');
     expect(got.isMultiLine, isTrue);
     expect(got.tags, isEmpty);
     expect(got.favorite, isFalse);
     expect(got.createdAt, now);
-    expect(got.lines.first.steps.single.text, 'Belladonna 30C every hour');
+    expect(got.lines.first.steps.single.frequency, 'every hour');
     expect(got.remedies.first.label, 'Belladonna 30C');
+    // A mix arrives a mix, inside its step.
+    final mix = got.lines.last.steps.single.remedies.last;
+    expect(mix.isMix, isTrue);
+    expect(mix.parts.map((r) => r.written), [
+      'Cantharis 200C',
+      'Arsenicum album 200C',
+    ]);
   });
 
   test('a guide opens the protocols sent with it, by their new ids, never '

@@ -221,7 +221,7 @@ class ProductDetailScreen extends ConsumerWidget {
                               title: Text(
                                 [
                                   use.protocol.conditions.join(', '),
-                                  ?use.protocol.name,
+                                  ?use.protocol.source,
                                 ].join(' · '),
                               ),
                               subtitle: use.anyPotency

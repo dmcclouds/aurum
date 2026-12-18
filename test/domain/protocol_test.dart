@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:aurum/application/inventory_service.dart';
 import 'package:aurum/application/protocol_service.dart';
 import 'package:aurum/application/sync_engine.dart';
@@ -18,8 +16,8 @@ import '../workflows/protocols_workflow_test.dart' show protocol;
 Protocol fever({String id = 'fever', List<ProtocolLine>? lines}) => Protocol(
   id: id,
   conditions: const ['Fever'],
-  name: 'Banerji',
-  source: 'The Banerji Protocols, p. 60',
+  source: 'Banerji',
+  reference: 'The Banerji Protocols, p. 60',
   tags: const ['Kids'],
   notes: 'From the clinic',
   lines:
@@ -47,8 +45,7 @@ Protocol fever({String id = 'fever', List<ProtocolLine>? lines}) => Protocol(
                 StepRemedy.read('Rhus tox 30C'),
               ],
               taken: Taken.alternately,
-              frequency: 'Every 3 hours',
-              dose: '2 pellets',
+              frequency: 'Every 3 hours, 2 pellets',
             ),
           ],
         ),
@@ -350,10 +347,6 @@ void main() {
     expect(two.lineHeading(1), '2nd line');
     final one = fever(lines: [two.lines.first]);
     expect(one.lineHeading(0), isNull);
-    final labelled = fever(
-      lines: [two.lines.first.copyWith(label: () => 'For fever')],
-    );
-    expect(labelled.lineHeading(0), 'For fever');
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal), [
       '1st',
       '2nd',
@@ -506,50 +499,13 @@ void main() {
           throwsA(isA<ProtocolLimitReached>()),
         );
         // Editing one already kept is never limited.
-        await service.save(fever(id: 'a').copyWith(name: () => 'Edited'));
-        expect((await repo.protocol('a'))!.name, 'Edited');
+        await service.save(fever(id: 'a').copyWith(source: () => 'Edited'));
+        expect((await repo.protocol('a'))!.source, 'Edited');
         unlocked = true;
         await service.save(fever(id: 'c'));
         expect(await repo.protocolCount(), 3);
       },
     );
-
-    test('stored Choose one protocols are split on start, past the free '
-        'limit, once; the rest are left alone', () async {
-      final (repo, db) = memoryRepository(TestClock());
-      addTearDown(db.close);
-      final service = ProtocolService(repo, unlocked: () => false);
-      final two = fever(
-        id: 'opts',
-        lines: [
-          ProtocolLine(
-            steps: [
-              ProtocolStep(remedies: [StepRemedy.read('Belladonna 30C')]),
-            ],
-          ),
-          ProtocolLine(
-            steps: [
-              ProtocolStep(remedies: [StepRemedy.read('Aconite 30C')]),
-            ],
-          ),
-        ],
-      );
-      // As synced from a device on an earlier version.
-      await repo.applyRemote(
-        type: RecordType.protocol,
-        id: 'opts',
-        payload: jsonEncode(two.toJson()..['chooseOne'] = true),
-        updatedAt: two.updatedAt,
-        changeTag: 't',
-      );
-      await repo.saveProtocol(fever(id: 'plain'));
-      expect(await service.splitStoredOptions(), 1);
-      final all = await repo.protocols();
-      expect(all, hasLength(3));
-      expect(all.where((p) => p.legacyOptions), isEmpty);
-      expect((await repo.protocol('opts'))!.lines, hasLength(1));
-      expect(await service.splitStoredOptions(), 0, reason: 'once');
-    });
 
     test('adding several is all or none, or as many as fit', () async {
       final (repo, db) = memoryRepository(TestClock());
@@ -661,36 +617,103 @@ void main() {
     expect(two.lineHeading(1), '2nd line');
   });
 
-  test('stored by an earlier version as Choose one: split into one protocol '
-      'per option, each with the shared details and its own line notes', () {
-    final json = fever(
-      lines: [
-        const ProtocolLine(
-          label: 'Acute',
-          note: 'Every hour',
-          steps: [ProtocolStep(remedies: [])],
-        ),
-        ProtocolLine(
-          steps: [
-            ProtocolStep(remedies: [StepRemedy.read('Aconite 30C')]),
-          ],
-        ),
-      ],
-    ).copyWith(notes: () => 'Shared').toJson()..['chooseOne'] = true;
-    final stored = Protocol.fromJson(json);
-    expect(stored.legacyOptions, isTrue);
-    expect(stored.lineHeading(1), '2nd line', reason: 'until split');
-    var n = 0;
-    final split = splitOptions(stored, () => 'x${n++}');
-    expect(split.map((p) => p.id), [stored.id, 'x0']);
-    expect(split.first.name, 'Acute');
-    expect(split.first.notes, 'Shared\n\nEvery hour');
-    expect(split.last.notes, 'Shared');
-    expect(split.last.remedies.single.label, 'Aconitum napellus 30C');
-    // One line, or not options: as it is.
-    expect(
-      splitOptions(Protocol.fromJson(json..remove('chooseOne')), () => ''),
-      hasLength(1),
-    );
+  group('mixes, one level', () {
+    final thuja = StepRemedy.read('Thuja 30C');
+    final canth = StepRemedy.read('Cantharis 200C');
+    final ars = StepRemedy.read('Arsenicum album 200C');
+
+    test('a mix is one item of its step, with its parts each once in the '
+        'protocol; its label joins them with +', () {
+      final mix = canth.mixWith([ars]).withFrequency('e3H');
+      expect(mix.isMix, isTrue);
+      expect(mix.label, 'Cantharis 200C + Arsenicum album 200C');
+      expect(mix.parts.map((r) => r.frequency), [null, null]);
+      final step = ProtocolStep(
+        taken: Taken.alternately,
+        remedies: [thuja, mix],
+      );
+      expect(step.allRemedies.map((r) => r.written), [
+        'Thuja 30C',
+        'Cantharis 200C',
+        'Arsenicum album 200C',
+      ]);
+      final p = fever(
+        lines: [
+          ProtocolLine(steps: [step]),
+        ],
+      );
+      expect(p.remedies, hasLength(3));
+    });
+
+    test('mixing a mix in adds its parts: never a mix inside a mix', () {
+      final mix = thuja.mixWith([
+        canth.mixWith([ars]),
+      ]);
+      expect(mix.mixedWith.map((r) => r.written), [
+        'Cantharis 200C',
+        'Arsenicum album 200C',
+      ]);
+      expect(mix.mixedWith.every((r) => !r.isMix), isTrue);
+    });
+
+    test('separating gives the remedies back, the first keeping the How '
+        'often of the mix', () {
+      final apart = canth.mixWith([ars]).withFrequency('e3H').unmix();
+      expect(apart.map((r) => r.written), [
+        'Cantharis 200C',
+        'Arsenicum album 200C',
+      ]);
+      expect(apart.map((r) => r.frequency), ['e3H', null]);
+    });
+
+    test('tidied: a mix alone is its remedies taken mixed; in a step taken '
+        'mixed, a mix joins the rest', () {
+      final alone = ProtocolStep(
+        remedies: [
+          canth.mixWith([ars]),
+        ],
+      ).tidied;
+      expect(alone.taken, Taken.mixed);
+      expect(alone.remedies, hasLength(2));
+      final inMixed = ProtocolStep(
+        taken: Taken.mixed,
+        remedies: [
+          thuja,
+          canth.mixWith([ars]),
+        ],
+      ).tidied;
+      expect(inMixed.remedies.map((r) => r.isMix), [false, false, false]);
+      final kept = ProtocolStep(
+        taken: Taken.either,
+        remedies: [
+          thuja,
+          canth.mixWith([ars]),
+        ],
+      );
+      expect(identical(kept.tidied, kept), isTrue);
+    });
+
+    test('replacing a remedy reaches inside a mix', () {
+      final settled = StepRemedy.read(
+        'Arsenicum album 200C',
+      ).settle('Arsenicum iodatum');
+      final p = fever(
+        lines: [
+          ProtocolLine(
+            steps: [
+              ProtocolStep(
+                remedies: [
+                  canth.mixWith([ars]),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ).replaceRemedy(ars, settled);
+      expect(
+        p.lines.single.steps.single.remedies.single.mixedWith.single.name,
+        'Arsenicum iodatum',
+      );
+    });
   });
 }

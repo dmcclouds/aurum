@@ -63,14 +63,12 @@ class ProtocolEditorScreen extends ConsumerStatefulWidget {
 class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   final _condition = TextEditingController();
 
-  /// Where it came from: the protocol's [Protocol.name], which tells
-  /// protocols for one condition apart.
+  /// Where it came from: [Protocol.source], which tells protocols for one
+  /// condition apart.
   final _name = TextEditingController();
 
-  /// A separate source an older version saved beside a name: kept and
-  /// shown under More details only then.
-  final _source = TextEditingController();
-  bool _keepsOwnSource = false;
+  /// Exactly where in it: [Protocol.reference].
+  final _reference = TextEditingController();
 
   /// Other names for the condition, shared by all its protocols.
   List<String> _alsoCalled = [];
@@ -111,13 +109,8 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
         // A copy keeps everything but is new: its own id, not a favourite.
         if (id != null) _original = protocol;
         _condition.text = protocol.conditions.join(', ');
-        // One Source field: the name, or a source saved without one.
-        _name.text = protocol.name ?? protocol.source ?? '';
-        _keepsOwnSource =
-            protocol.name != null &&
-            protocol.source != null &&
-            protocol.source != protocol.name;
-        _source.text = _keepsOwnSource ? protocol.source! : '';
+        _name.text = protocol.source ?? '';
+        _reference.text = protocol.reference ?? '';
         _alsoCalled = alsoCalledFor(protocol, all);
         _tags = [...protocol.tags];
         _notes.text = protocol.notes ?? '';
@@ -148,7 +141,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
 
   @override
   void dispose() {
-    for (final c in [_condition, _name, _source, _notes]) {
+    for (final c in [_condition, _name, _reference, _notes]) {
       c.dispose();
     }
     for (final line in _lines) {
@@ -189,9 +182,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     final protocol = Protocol(
       id: _original?.id ?? service.newId(),
       conditions: conditions,
-      name: orNull(_name.text),
+      source: orNull(_name.text),
       alsoCalled: _alsoCalled,
-      source: _keepsOwnSource ? orNull(_source.text) : null,
+      reference: orNull(_reference.text),
       tags: _tags,
       notes: orNull(_notes.text),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
@@ -337,7 +330,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                             final typed = value.text.trim().toLowerCase();
                             if (typed.isEmpty) return const [];
                             final used = {
-                              for (final p in protocols) ?(p.name ?? p.source),
+                              for (final p in protocols) ?p.source,
                             }.toList()..sort();
                             return used.where(
                               (u) =>
@@ -372,6 +365,16 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                                 options: options.toList(),
                                 onSelected: onSelected,
                               ),
+                        ),
+                      ),
+                      FormRow(
+                        label: 'Reference',
+                        child: RowTextField(
+                          key: const ValueKey('protocol-reference'),
+                          controller: _reference,
+                          placeholder: 'Optional, e.g. p. 60 or a link',
+                          autocorrect: false,
+                          onChanged: (_) => _touch(),
                         ),
                       ),
                       // Always offered, even with one line so far. Its own
@@ -429,9 +432,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                         line: line,
                         id: '$index',
                         onChanged: _touch,
-                        heading: _multiLine
-                            ? (orNull(line.label.text) ?? lineName(index))
-                            : null,
+                        heading: _multiLine ? lineName(index) : null,
                         onMenu: _multiLine ? () => _lineMenu(index) : null,
                         // One line: the protocol's Notes cover it.
                         allowNote: _multiLine,
@@ -481,17 +482,6 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                           _alsoCalled.isEmpty ? null : _alsoCalled.join(', '),
                         ),
                       ),
-                      // A separate source an older version saved: kept, and
-                      // shown only then.
-                      if (_keepsOwnSource)
-                        FormRow(
-                          label: 'Also from',
-                          child: RowTextField(
-                            key: const ValueKey('protocol-source'),
-                            controller: _source,
-                            onChanged: (_) => _touch(),
-                          ),
-                        ),
                     ],
                   ),
                 ],
@@ -585,30 +575,15 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     });
   }
 
-  /// ⋯ on a line: its name, its place, or remove it.
+  /// ⋯ on a line: its place, or remove it.
   Future<void> _lineMenu(int index) async {
-    final line = _lines[index];
-    final name = orNull(line.label.text) ?? lineName(index);
+    final name = lineName(index);
     final choice = await showSheet<String>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              key: const ValueKey('line-rename'),
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Rename…'),
-              subtitle: const Text('e.g. Acute'),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            if (line.label.text.trim().isNotEmpty)
-              ListTile(
-                key: const ValueKey('line-unname'),
-                leading: const Icon(Icons.format_list_numbered),
-                title: Text('Call it ${lineName(index)}'),
-                onTap: () => Navigator.pop(context, 'unname'),
-              ),
             if (index > 0)
               ListTile(
                 key: const ValueKey('line-up'),
@@ -643,23 +618,6 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     );
     if (!mounted) return;
     switch (choice) {
-      case 'rename':
-        final typed = await askText(
-          context,
-          title: 'Name this line',
-          initial: line.label.text,
-          hint: lineName(index),
-        );
-        if (typed == null) return;
-        setState(() {
-          line.label.text = typed.trim();
-          _changed = true;
-        });
-      case 'unname':
-        setState(() {
-          line.label.clear();
-          _changed = true;
-        });
       case 'up' || 'down':
         setState(() {
           final to = choice == 'up' ? index - 1 : index + 1;

@@ -285,7 +285,7 @@ void main() {
       protocols: [
         protocol('c', 'Chest cold', [
           ['Ant tart 30C'],
-        ], name: 'Banerji'),
+        ], source: 'Banerji'),
         // No source: the condition alone.
         protocol('n', 'Chest cold', [
           ['Bryonia 30C', 'Phosphorus 30C', 'Hepar sulph 30C'],
@@ -358,16 +358,16 @@ void main() {
       protocols: [
         protocol('a', 'Croup', [
           ['Aconite 30C'],
-        ], name: 'Banerji'),
+        ], source: 'Banerji'),
         protocol('b', 'Chest cold', [
           ['Bryonia 30C'],
-        ], name: 'Kent'),
+        ], source: 'Kent'),
         protocol('c', 'Chest cold', [
           ['Phosphorus 30C'],
-        ], name: 'Boericke'),
+        ], source: 'Boericke'),
         protocol('d', 'Fever', [
           ['Belladonna 30C'],
-        ], name: 'Clarke'),
+        ], source: 'Clarke'),
       ],
     );
     final guide = Guide.start(
@@ -417,8 +417,6 @@ void main() {
     final saved = (await app.repo.guide('g'))!.endings.single;
     expect(saved.conditions, ['Croup']);
     expect(saved.protocolIds, ['c']);
-    // The previous version opens all of Croup.
-    expect(saved.toJson()['condition'], 'Croup');
 
     await tapAndSettle(tester, find.text('Yes'));
     expect(
@@ -440,12 +438,12 @@ void main() {
     await app.repo.saveProtocol(
       protocol('e', 'Croup', [
         ['Spongia 30C'],
-      ], name: 'Hering'),
+      ], source: 'Hering'),
     );
     await app.repo.saveProtocol(
       protocol('f', 'Chest cold', [
         ['Hepar sulph 30C'],
-      ], name: 'Allen'),
+      ], source: 'Allen'),
     );
     await tester.pumpAndSettle();
     await reveal(tester, find.byKey(const ValueKey('guide-protocol-e')));
@@ -462,10 +460,10 @@ void main() {
       protocols: [
         protocol('b', 'Chest cold', [
           ['Bryonia 30C'],
-        ], name: 'Kent'),
+        ], source: 'Kent'),
         protocol('c', 'Chest cold', [
           ['Phosphorus 30C'],
-        ], name: 'Boericke'),
+        ], source: 'Boericke'),
       ],
     );
     final guide = Guide.start(
@@ -489,7 +487,6 @@ void main() {
     final saved = (await app.repo.guide('g'))!.endings.single;
     expect(saved.conditions, isEmpty);
     expect(saved.protocolIds, ['c']);
-    expect(saved.toJson()['condition'], 'Chest cold');
     await app.close(tester);
   }, variant: ios);
 

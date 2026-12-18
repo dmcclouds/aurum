@@ -31,26 +31,12 @@ Future<ProtocolChoice?> pickProtocols(
   ),
 );
 
-/// The ending with [choice] applied, and the one condition the previous
-/// version opens in its place.
-GuideEnding withProtocols(
-  GuideEnding e,
-  ProtocolChoice choice,
-  List<Protocol> protocols,
-) {
-  final first = choice.protocolIds.isEmpty
-      ? null
-      : protocols.where((p) => p.id == choice.protocolIds.first).firstOrNull;
-  final older =
-      choice.conditions.firstOrNull ??
-      ((first?.condition.isEmpty ?? true) ? null : first!.condition);
-  return e.copyWith(
-    conditions: choice.conditions,
-    protocolIds: choice.protocolIds,
-    olderCondition: () => older,
-    groups: const [],
-  );
-}
+/// The ending with [choice] applied.
+GuideEnding withProtocols(GuideEnding e, ProtocolChoice choice) => e.copyWith(
+  conditions: choice.conditions,
+  protocolIds: choice.protocolIds,
+  groups: const [],
+);
 
 String _key(String condition) => condition.trim().toLowerCase();
 

@@ -8,7 +8,10 @@ Protocol _p(String id, String condition, {String text = '', String? notes}) =>
       conditions: [condition],
       notes: notes,
       lines: [
-        ProtocolLine(steps: [ProtocolStep.written(text)]),
+        // Searched as the step's words: How often holds any.
+        ProtocolLine(
+          steps: [ProtocolStep(remedies: const [], frequency: text)],
+        ),
       ],
       createdAt: DateTime.utc(2026),
       updatedAt: DateTime.utc(2026),

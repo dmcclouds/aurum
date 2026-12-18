@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../domain/guide.dart';
 import '../../domain/protocol.dart';
+import '../common/source_section.dart';
 import '../common/widgets.dart';
 import '../protocols/protocol_sharing.dart';
 import 'guide_widgets.dart';
@@ -171,6 +172,9 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
               final GuideEnding e => _ending(guide, e),
               null => const SizedBox.shrink(),
             },
+            // Where it came from, on its first question.
+            if (_trail.isEmpty && at is GuideQuestion)
+              SourceSection(source: guide.source, reference: guide.reference),
           ],
         ),
       ),

@@ -12,10 +12,7 @@ Protocol _written() => Protocol(
   lines: [
     ProtocolLine(
       steps: [
-        ProtocolStep.written(
-          'Bryonia 30 2D',
-          remedies: [StepRemedy.read('Bryonia 30')],
-        ),
+        ProtocolStep(remedies: [StepRemedy.read('Bryonia 30')]),
       ],
     ),
   ],
@@ -30,13 +27,13 @@ Future<void> _edit(WidgetTester tester, String id) async {
 }
 
 void main() {
-  testWidgets('Edit: change a remedy Aurum filled in, give a line its own '
-      'heading and note, and add text', (tester) async {
+  testWidgets('Edit: change a remedy, give a line a note; lines are '
+      'numbered and never renamed; Reference is kept', (tester) async {
     final app = await launchWithProtocols(tester, protocols: [_written()]);
     await _edit(tester, 'w');
 
     // Change remedy…: search every remedy; the potency stays.
-    await tapAndSettle(tester, find.text('Bryonia alba 30C'));
+    await tapAndSettle(tester, remedyRow('Bryonia alba 30C'));
     await tapAndSettle(tester, find.byKey(const ValueKey('change-remedy')));
     await enter(
       tester,
@@ -47,17 +44,17 @@ void main() {
       tester,
       find.byKey(const ValueKey('pick-Rhus toxicodendron')),
     );
-    expect(find.text('Rhus toxicodendron 30C'), findsOneWidget);
+    expect(remedyRow('Rhus toxicodendron 30C'), findsOneWidget);
 
-    // One line has no name and no ⋯; Multi-line brings both.
+    await enter(tester, fieldIn(const ValueKey('protocol-reference')), 'p. 60');
+
+    // One line has no heading and no ⋯; Multi-line brings both.
     expect(find.byKey(const ValueKey('line-menu-0')), findsNothing);
-    // One line: no notes of its own (the protocol's Notes cover it).
     expect(find.byKey(const ValueKey('add-instructions-0')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('multi-line')));
     await tapAndSettle(tester, find.byKey(const ValueKey('add-line')));
     expect(find.text('1st line'), findsOneWidget);
 
-    // With two lines, a line has notes of its own.
     await reveal(tester, find.byKey(const ValueKey('add-instructions-0')));
     await tapAndSettle(
       tester,
@@ -68,54 +65,89 @@ void main() {
       fieldIn(const ValueKey('line-note-0')),
       'Next line if no change in 2 days',
     );
+    // A line's ⋯ moves or removes it; it is never renamed.
     await reveal(tester, find.byKey(const ValueKey('line-menu-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-0')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('line-rename')));
-    // The rename dialog's field, the newest on screen.
-    await tester.enterText(find.byType(EditableText).last, 'Acute');
-    await tapAndSettle(tester, find.text('Save').last);
-    expect(find.text('Acute'), findsOneWidget);
-    // A name can be taken off again, back to "1st line".
-    await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-0')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('line-unname')));
-    expect(find.text('Acute'), findsNothing);
-    expect(find.text('1st line'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-0')));
-    expect(find.byKey(const ValueKey('line-unname')), findsNothing);
-    await tapAndSettle(tester, find.byKey(const ValueKey('line-rename')));
-    await tester.enterText(find.byType(EditableText).last, 'Acute');
-    await tapAndSettle(tester, find.text('Save').last);
-
-    // A written line takes more text, not If or Next.
-    expect(find.byKey(const ValueKey('add-if-0')), findsNothing);
-    await reveal(tester, find.byKey(const ValueKey('add-text-0')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-text-0')));
-    await enter(
-      tester,
-      fieldIn(const ValueKey('step-text-0-1')),
-      'Then Arnica 200C once',
-    );
-    expect(find.text('Arnica montana 200C'), findsOneWidget);
+    expect(find.byKey(const ValueKey('line-down')), findsOneWidget);
+    expect(find.text('Rename…'), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
 
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     final saved = (await app.repo.protocol('w'))!;
-    final line = saved.lines.single;
-    expect(line.label, 'Acute');
-    expect(line.note, 'Next line if no change in 2 days');
-    expect(saved.lineHeading(0), 'Acute');
-    expect(line.steps.map((s) => s.text), [
-      'Bryonia 30 2D',
-      'Then Arnica 200C once',
-    ]);
-    expect(saved.remedies.map((r) => r.label), [
-      'Rhus toxicodendron 30C',
-      'Arnica montana 200C',
-    ]);
+    expect(saved.reference, 'p. 60');
+    expect(saved.lines.first.note, 'Next line if no change in 2 days');
+    expect(saved.lineHeading(0), '1st line');
+    expect(saved.remedies.map((r) => r.label), ['Rhus toxicodendron 30C']);
     expect(
-      line.steps.first.remedies.single.written,
+      saved.lines.first.steps.single.remedies.single.written,
       'Bryonia 30',
       reason: 'what was written is kept',
     );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Mix with…: two of three remedies in one dose, alternating '
+      'with the third; shown as a mix, and Separate takes it apart', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'm',
+          conditions: const ['Burns'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.alternately,
+                  frequency: 'e3H',
+                  remedies: [
+                    StepRemedy.read('Thuja 30C'),
+                    StepRemedy.read('Cantharis 200C'),
+                    StepRemedy.read('Arsenicum album 200C'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await _edit(tester, 'm');
+    await tapAndSettle(tester, remedyRow('Cantharis 200C'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('mix-with')));
+    expect(find.text('Mix Cantharis 200C with'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('mix-choice-2')));
+    expect(find.byKey(const ValueKey('mix-0-0-1')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final step = (await app.repo.protocol('m'))!.lines.single.steps.single;
+    expect(step.taken, Taken.alternately);
+    expect(step.remedies, hasLength(2));
+    expect(step.remedies.last.isMix, isTrue);
+    expect(step.remedies.last.label, 'Cantharis 200C + Arsenicum album 200C');
+    // The page: the mix set in, MIXED between its remedies.
+    expect(find.byKey(const ValueKey('mix-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('join-mixed')), findsOneWidget);
+    expect(find.byKey(const ValueKey('join-alternate')), findsOneWidget);
+
+    // Mixing is offered only with three or more: Separate, and it is
+    // offered no more with the two left after mixing.
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await tapAndSettle(tester, remedyRow('Arsenicum album 200C'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('separate-mix')));
+    expect(find.byKey(const ValueKey('mix-0-0-1')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final apart = (await app.repo.protocol('m'))!.lines.single.steps.single;
+    expect(apart.remedies.map((r) => r.label), [
+      'Thuja occidentalis 30C',
+      'Cantharis 200C',
+      'Arsenicum album 200C',
+    ]);
     await app.close(tester);
   }, variant: ios);
 
@@ -128,9 +160,14 @@ void main() {
       tester,
       protocols: [
         _written(),
-        protocol('o', 'Flu', [
-          ['Gelsemium 30C'],
-        ], name: 'Dr Lee').copyWith(source: () => 'The Flu Book'),
+        protocol(
+          'o',
+          'Flu',
+          [
+            ['Gelsemium 30C'],
+          ],
+          source: 'Dr Lee',
+        ).copyWith(reference: () => 'https://example.com/flu'),
       ],
     );
     await _edit(tester, 'w');
@@ -180,16 +217,18 @@ void main() {
     expect(find.byKey(const ValueKey('protocol-w')), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-o')), findsOneWidget);
 
-    // The source sits small above the title; a second source an older
-    // version kept sits at the bottom, labelled.
+    // The source sits small above the title; at the bottom, Source with
+    // its Reference, a web address as a link.
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-o')));
     expect(find.text('Protocol · Dr Lee'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('protocol-title'))).data,
       'Flu',
     );
-    await reveal(tester, find.byKey(const ValueKey('protocol-source-view')));
-    expect(find.text('The Flu Book'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('source-view')));
+    expect(find.byKey(const ValueKey('source-text')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reference-link')), findsOneWidget);
+    expect(find.text('https://example.com/flu'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

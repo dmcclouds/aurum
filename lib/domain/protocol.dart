@@ -20,13 +20,12 @@ class Protocol {
     required this.lines,
     required this.createdAt,
     required this.updatedAt,
-    this.name,
-    this.alsoCalled = const [],
     this.source,
+    this.alsoCalled = const [],
+    this.reference,
     this.tags = const [],
     this.notes,
     this.multiLine = false,
-    this.legacyOptions = false,
     this.favorite = false,
   });
 
@@ -36,15 +35,16 @@ class Protocol {
   /// is grouped by these.
   final List<String> conditions;
 
-  /// Tells protocols for one condition apart ("Banerji", "Dr. Lee").
-  final String? name;
+  /// Who or what it came from: an author, a book, a course ("Banerji",
+  /// "Dr. Lee"). Tells protocols for one condition apart.
+  final String? source;
 
   /// Other names for what it is for ("Common cold", "Coryza"), so search
   /// finds it by them too. Never headings of their own.
   final List<String> alsoCalled;
 
-  /// Where it came from ("The Banerji Protocols, p. 60").
-  final String? source;
+  /// Exactly where in [source]: a page, a lesson, a web address ("p. 60").
+  final String? reference;
   final List<String> tags;
   final String? notes;
 
@@ -54,11 +54,6 @@ class Protocol {
   /// Lines tried in order (1st line, 2nd line…), as in Banerji, even
   /// while it has only one. Two lines or more are always multi-line.
   final bool multiLine;
-
-  /// Stored by an earlier version as options to choose between ("Choose
-  /// one"). Read, never written: [splitOptions] makes each option its own
-  /// protocol.
-  final bool legacyOptions;
 
   /// Whether it shows line headings and can take more lines.
   bool get isMultiLine => multiLine || lines.length > 1;
@@ -77,25 +72,20 @@ class Protocol {
     return [
       for (final line in lines)
         for (final step in line.steps)
-          for (final remedy in step.remedies)
+          for (final remedy in step.allRemedies)
             if (seen.add(remedy.key)) remedy,
     ];
   }
 
-  /// The heading of line [index]: its own label, else "1st line", "2nd
-  /// line"…, or null when there is only one line and it has no label.
-  String? lineHeading(int index) {
-    final label = lines[index].label;
-    if (label != null && label.isNotEmpty) return label;
-    if (!isMultiLine) return null;
-    return lineName(index);
-  }
+  /// The heading of line [index]: "1st line", "2nd line"…, or null for a
+  /// single-line protocol.
+  String? lineHeading(int index) => isMultiLine ? lineName(index) : null;
 
   Protocol copyWith({
     List<String>? conditions,
-    String? Function()? name,
-    List<String>? alsoCalled,
     String? Function()? source,
+    List<String>? alsoCalled,
+    String? Function()? reference,
     List<String>? tags,
     String? Function()? notes,
     List<ProtocolLine>? lines,
@@ -105,14 +95,13 @@ class Protocol {
   }) => Protocol(
     id: id,
     conditions: conditions ?? this.conditions,
-    name: name == null ? this.name : name(),
-    alsoCalled: alsoCalled ?? this.alsoCalled,
     source: source == null ? this.source : source(),
+    alsoCalled: alsoCalled ?? this.alsoCalled,
+    reference: reference == null ? this.reference : reference(),
     tags: tags ?? this.tags,
     notes: notes == null ? this.notes : notes(),
     lines: lines ?? this.lines,
     multiLine: multiLine ?? this.multiLine,
-    legacyOptions: legacyOptions,
     favorite: favorite ?? this.favorite,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -133,9 +122,7 @@ class Protocol {
               step.copyWith(
                 remedies: [
                   for (final r in step.remedies)
-                    r.key == from.key && (!onlyUnsettled || !r.isSettled)
-                        ? to
-                        : r,
+                    r.replacing(from, to, onlyUnsettled: onlyUnsettled),
                 ],
               ),
           ],
@@ -146,9 +133,9 @@ class Protocol {
   Map<String, Object?> toJson() => {
     'id': id,
     'conditions': conditions,
-    'name': name,
-    if (alsoCalled.isNotEmpty) 'alsoCalled': alsoCalled,
     'source': source,
+    if (alsoCalled.isNotEmpty) 'alsoCalled': alsoCalled,
+    if (reference != null) 'reference': reference,
     'tags': tags,
     'notes': notes,
     'lines': [for (final line in lines) line.toJson()],
@@ -169,14 +156,13 @@ class Protocol {
     return Protocol(
       id: json['id']! as String,
       conditions: _strings(json['conditions']),
-      name: _text(json['name']),
-      alsoCalled: _strings(json['alsoCalled']),
       source: _text(json['source']),
+      alsoCalled: _strings(json['alsoCalled']),
+      reference: _text(json['reference']),
       tags: _strings(json['tags']),
       notes: _text(json['notes']),
       lines: lines.isEmpty ? const [ProtocolLine(steps: [])] : lines,
       multiLine: json['multiLine'] == true,
-      legacyOptions: json['chooseOne'] == true && lines.length > 1,
       favorite: json['favorite'] == true,
       createdAt: created,
       updatedAt: _date(json['updatedAt']) ?? created,
@@ -188,92 +174,36 @@ class Protocol {
 /// next line.
 @immutable
 class ProtocolLine {
-  const ProtocolLine({required this.steps, this.label, this.note});
-
-  /// Its own heading ("For fever"); null for "1st line", "2nd line"….
-  final String? label;
+  const ProtocolLine({required this.steps, this.note});
 
   /// "Next line if no change in 2 days".
   final String? note;
   final List<ProtocolStep> steps;
 
-  /// Whether it holds the user's own text (imported): shown as that text,
-  /// with its remedies together at the end.
-  bool get isWritten => steps.any((step) => step.asWritten);
-
-  /// Every remedy in it, in order, each once.
+  /// Every remedy in it, mixes taken apart, in order, each once.
   List<StepRemedy> get remedies {
     final seen = <String>{};
     return [
       for (final step in steps)
-        for (final remedy in step.remedies)
+        for (final remedy in step.allRemedies)
           if (seen.add(remedy.key)) remedy,
     ];
   }
 
-  /// This line with [remedy] added by hand: kept apart from the written
-  /// text, so finding remedies in the text again never drops it.
-  ProtocolLine withRemedy(StepRemedy remedy) {
-    final last = steps.isEmpty ? null : steps.last;
-    final handAdded =
-        last != null &&
-        !last.asWritten &&
-        last.note == null &&
-        last.frequency == null &&
-        last.dose == null &&
-        last.onlyIf == null;
-    return copyWith(
-      steps: handAdded
-          ? [
-              ...steps.take(steps.length - 1),
-              last.copyWith(remedies: [...last.remedies, remedy]),
-            ]
-          : [
-              ...steps,
-              ProtocolStep(remedies: [remedy]),
-            ],
-    );
-  }
-
-  /// This line without [remedy] (same remedy and potency): "Not a remedy".
-  /// Its text is unchanged.
-  ProtocolLine withoutRemedy(StepRemedy remedy) => copyWith(
-    steps: [
-      for (final step in steps)
-        if (!(step.remedies.length == 1 &&
-            step.remedies.single.key == remedy.key &&
-            !step.asWritten &&
-            step.note == null &&
-            step.frequency == null &&
-            step.dose == null &&
-            step.onlyIf == null))
-          step.copyWith(
-            remedies: [
-              for (final r in step.remedies)
-                if (r.key != remedy.key) r,
-            ],
-          ),
-    ],
-  );
-
   ProtocolLine copyWith({
-    String? Function()? label,
     String? Function()? note,
     List<ProtocolStep>? steps,
   }) => ProtocolLine(
-    label: label == null ? this.label : label(),
     note: note == null ? this.note : note(),
     steps: steps ?? this.steps,
   );
 
   Map<String, Object?> toJson() => {
-    'label': label,
     'note': note,
     'steps': [for (final step in steps) step.toJson()],
   };
 
   static ProtocolLine fromJson(Map<String, Object?> json) => ProtocolLine(
-    label: _text(json['label']),
     note: _text(json['note']),
     steps: [
       for (final step in _maps(json['steps'])) ProtocolStep.fromJson(step),
@@ -299,42 +229,22 @@ String takenJoin(Taken taken) => switch (taken) {
   Taken.unstated => '·',
 };
 
-/// One step: one remedy, or several taken together or alternately, with how
-/// often. How often, the dose and when are the user's own words: protocols
-/// word them too many ways to structure, and Aurum only shows them.
+/// One step: one remedy, or several taken together, mixed, alternately or
+/// any one of them, with how often. How often and when are the user's own
+/// words: protocols word them too many ways to structure, and Aurum only
+/// shows them.
 @immutable
 class ProtocolStep {
   const ProtocolStep({
     required this.remedies,
     this.taken = Taken.together,
     this.frequency,
-    this.dose,
     this.onlyIf,
     this.after,
-    this.note,
-    this.asWritten = false,
   });
 
-  /// A step of the user's own text, exactly as written (imported), kept in
-  /// [note], with the remedies found in it. Shown as text, never split into
-  /// fields. An older version reads it as a step with a note, so nothing
-  /// is lost either way.
-  const ProtocolStep.written(String text, {this.remedies = const []})
-    : note = text,
-      asWritten = true,
-      taken = Taken.together,
-      frequency = null,
-      dose = null,
-      onlyIf = null,
-      after = null;
-
+  /// Each a remedy, or a mix of remedies in one dose ([StepRemedy.mixedWith]).
   final List<StepRemedy> remedies;
-
-  /// Whether [note] is the user's text as written: see [ProtocolStep.written].
-  final bool asWritten;
-
-  /// The text as written, for a written step.
-  String? get text => asWritten ? note : null;
 
   /// Only matters with two remedies or more.
   final Taken taken;
@@ -342,17 +252,15 @@ class ProtocolStep {
   /// "Every 15 minutes, then hourly as it eases".
   final String? frequency;
 
-  /// "2 pellets", "in water".
-  final String? dose;
-
   /// "If restless and anxious".
   final String? onlyIf;
 
   /// When a later step starts: "After 6–8 weeks", "Once it eases". Only for
-  /// a step after the first that is not an If. An older version drops it on
-  /// saving; the step itself stays.
+  /// a step after the first that is not an If.
   final String? after;
-  final String? note;
+
+  /// Every remedy, a mix's taken apart, in order.
+  List<StepRemedy> get allRemedies => [for (final r in remedies) ...r.parts];
 
   /// [frequency] for [remedy]: its own, else the step's.
   String? frequencyOf(StepRemedy remedy) => remedy.frequency ?? frequency;
@@ -360,34 +268,38 @@ class ProtocolStep {
   /// Whether any remedy has a How often of its own.
   bool get hasOwnFrequencies => remedies.any((r) => r.frequency != null);
 
+  /// The step as it is kept: a mix alone is its remedies, taken mixed; in
+  /// a step taken mixed, a mix's remedies join the others.
+  ProtocolStep get tidied {
+    if (remedies.length == 1 && remedies.single.isMix) {
+      return copyWith(remedies: remedies.single.unmix(), taken: Taken.mixed);
+    }
+    if (taken == Taken.mixed && remedies.any((r) => r.isMix)) {
+      return copyWith(remedies: [for (final r in remedies) ...r.unmix()]);
+    }
+    return this;
+  }
+
   ProtocolStep copyWith({
     List<StepRemedy>? remedies,
     Taken? taken,
     String? Function()? frequency,
-    String? Function()? dose,
     String? Function()? onlyIf,
     String? Function()? after,
-    String? Function()? note,
   }) => ProtocolStep(
     remedies: remedies ?? this.remedies,
     taken: taken ?? this.taken,
     frequency: frequency == null ? this.frequency : frequency(),
-    dose: dose == null ? this.dose : dose(),
     onlyIf: onlyIf == null ? this.onlyIf : onlyIf(),
     after: after == null ? this.after : after(),
-    note: note == null ? this.note : note(),
-    asWritten: asWritten,
   );
 
   Map<String, Object?> toJson() => {
     'remedies': [for (final remedy in remedies) remedy.toJson()],
     'taken': taken.name,
     'frequency': frequency,
-    'dose': dose,
     'onlyIf': onlyIf,
     if (after != null) 'after': after,
-    'note': note,
-    if (asWritten) 'asWritten': true,
   };
 
   static ProtocolStep fromJson(Map<String, Object?> json) => ProtocolStep(
@@ -402,11 +314,8 @@ class ProtocolStep {
       _ => Taken.together,
     },
     frequency: _text(json['frequency']),
-    dose: _text(json['dose']),
     onlyIf: _text(json['onlyIf']),
     after: _text(json['after']),
-    note: _text(json['note']),
-    asWritten: json['asWritten'] == true && _text(json['note']) != null,
   );
 }
 
@@ -422,8 +331,8 @@ class StepRemedy {
     this.potency,
     this.potencyToConfirm = false,
     this.eitherPotency = false,
-    this.note,
     this.frequency,
+    this.mixedWith = const [],
   });
 
   /// Reads what the user typed or a sheet held ("Ars 30", "Rhus tox 30C").
@@ -501,24 +410,76 @@ class StepRemedy {
   /// [potencyChoices] will do, and having one counts as on hand.
   final bool eitherPotency;
 
-  /// "drop dose".
-  final String? note;
-
   /// Its own How often, when it differs from the rest of its step ("e3D"
-  /// beside "2D"); null takes the step's. An older version drops it on
-  /// saving.
+  /// beside "2D"); null takes the step's. For a mix, the whole mix's.
   final String? frequency;
 
-  /// The same remedy with its own How often, or the step's when null.
-  StepRemedy withFrequency(String? value) => StepRemedy(
+  /// The remedies mixed with this one in one dose: "Cantharis 200C +
+  /// Arsenicum album 200C" is Cantharis with Arsenicum mixed in. One level
+  /// only: these have none of their own, nor a How often of their own.
+  final List<StepRemedy> mixedWith;
+
+  /// Whether it is a mix of remedies in one dose.
+  bool get isMix => mixedWith.isNotEmpty;
+
+  /// The remedies it is: itself, or each one of its mix.
+  List<StepRemedy> get parts => isMix
+      ? [_copy(mixedWith: const [], frequency: () => null), ...mixedWith]
+      : [this];
+
+  StepRemedy _copy({
+    String? name,
+    Potency? Function()? potency,
+    bool? potencyToConfirm,
+    bool? eitherPotency,
+    String? Function()? frequency,
+    List<StepRemedy>? mixedWith,
+  }) => StepRemedy(
     written: written,
-    name: name,
-    potency: potency,
-    potencyToConfirm: potencyToConfirm,
-    eitherPotency: eitherPotency,
-    note: note,
-    frequency: value,
+    name: name ?? this.name,
+    potency: potency == null ? this.potency : potency(),
+    potencyToConfirm: potencyToConfirm ?? this.potencyToConfirm,
+    eitherPotency: eitherPotency ?? this.eitherPotency,
+    frequency: frequency == null ? this.frequency : frequency(),
+    mixedWith: mixedWith ?? this.mixedWith,
   );
+
+  /// The same remedy with its own How often, or the step's when null.
+  StepRemedy withFrequency(String? value) => _copy(frequency: () => value);
+
+  /// This remedy mixed with [others] in one dose; each keeps no How often
+  /// or mix of its own.
+  StepRemedy mixWith(List<StepRemedy> others) => _copy(
+    mixedWith: [
+      ...mixedWith,
+      for (final o in others)
+        for (final part in o.parts) part.withFrequency(null),
+    ],
+  );
+
+  /// The remedies of this mix, apart again: the first keeps the How often.
+  List<StepRemedy> unmix() => [
+    if (parts.isNotEmpty) parts.first.withFrequency(frequency),
+    ...parts.skip(1),
+  ];
+
+  /// This with [from] (same remedy and potency, settled or not, as
+  /// [onlyUnsettled] says) replaced by [to], inside a mix too.
+  StepRemedy replacing(
+    StepRemedy from,
+    StepRemedy to, {
+    bool onlyUnsettled = false,
+  }) {
+    bool hit(StepRemedy r) =>
+        r.key == from.key && (!onlyUnsettled || !r.isSettled);
+    if (!isMix) return hit(this) ? to._copy(frequency: () => frequency) : this;
+    final head = parts.first;
+    final newHead = hit(head) ? to : head;
+    return newHead._copy(
+      frequency: () => frequency,
+      mixedWith: [for (final r in mixedWith) hit(r) ? to : r],
+    );
+  }
 
   /// Its name is known.
   bool get isSettled => name != null;
@@ -550,8 +511,10 @@ class StepRemedy {
   }
 
   /// "Arsenicum album 30C"; "Arnica montana 30C / 200C" while the potency is
-  /// to confirm; what was written while the name is unsettled.
+  /// to confirm; what was written while the name is unsettled. A mix:
+  /// "Cantharis 200C + Arsenicum album 200C".
   String get label {
+    if (isMix) return parts.map((p) => p.label).join(' + ');
     final shown = name ?? writtenName;
     if (potencyToConfirm) {
       return '$shown ${potencyChoices.map((p) => p.label).join(' / ')}';
@@ -564,8 +527,10 @@ class StepRemedy {
       ? potencyChoices.map((p) => p.label).join(' or ')
       : potency?.label;
 
-  /// One remedy at one potency, for counting each once.
-  String get key => potencyToConfirm
+  /// One remedy at one potency, for counting each once; a mix, its parts.
+  String get key => isMix
+      ? parts.map((p) => p.key).join('+')
+      : potencyToConfirm
       ? '${(name ?? writtenName).toLowerCase()}|?${written.toLowerCase()}'
       : '${(name ?? writtenName).toLowerCase()}|$potencyText';
 
@@ -592,25 +557,15 @@ class StepRemedy {
 
   /// The same remedy at [newPotency] (none when null), confirmed; what was
   /// written is kept.
-  StepRemedy withPotency(Potency? newPotency) => StepRemedy(
-    written: written,
-    name: name,
-    potency: newPotency,
-    note: note,
-    frequency: frequency,
+  StepRemedy withPotency(Potency? newPotency) => _copy(
+    potency: () => newPotency,
+    potencyToConfirm: false,
+    eitherPotency: false,
   );
 
   /// Settles the name: a remedy chosen from [choices], or the name exactly
   /// as written.
-  StepRemedy settle(String chosen) => StepRemedy(
-    written: written,
-    name: tidy(chosen),
-    potency: potency,
-    potencyToConfirm: potencyToConfirm,
-    eitherPotency: eitherPotency,
-    note: note,
-    frequency: frequency,
-  );
+  StepRemedy settle(String chosen) => _copy(name: tidy(chosen));
 
   Map<String, Object?> toJson() => {
     'written': written,
@@ -618,8 +573,8 @@ class StepRemedy {
     'potency': potency?.label,
     if (potencyToConfirm) 'potencyToConfirm': true,
     if (eitherPotency) 'eitherPotency': true,
-    'note': note,
     if (frequency != null) 'frequency': frequency,
+    if (isMix) 'mixedWith': [for (final r in mixedWith) r.toJson()],
   };
 
   static StepRemedy fromJson(Map<String, Object?> json) {
@@ -634,8 +589,12 @@ class StepRemedy {
       },
       potencyToConfirm: json['potencyToConfirm'] == true,
       eitherPotency: json['eitherPotency'] == true,
-      note: _text(json['note']),
       frequency: _text(json['frequency']),
+      mixedWith: [
+        for (final r in _maps(json['mixedWith']))
+          // One level: a mix inside a mix is not kept.
+          StepRemedy.fromJson(r).parts.first,
+      ],
     );
   }
 }
@@ -718,41 +677,6 @@ bool _sureOf(String typed, String name, Iterable<String> owned) {
 
 /// "2nd line".
 String lineName(int index) => '${ordinal(index + 1)} line';
-
-/// [protocol] as it is kept now: one stored as options to choose between
-/// (an earlier version's Choose one) becomes one protocol per option, for
-/// the same condition, each with the options' shared details. The first
-/// keeps the id; [newId] names the rest. Any other comes back as it is.
-List<Protocol> splitOptions(Protocol protocol, String Function() newId) =>
-    protocol.legacyOptions ? splitLines(protocol, newId) : [protocol];
-
-/// Each line of [protocol] as a protocol of its own, for the same
-/// condition: for lines written as options ("Option 1:"), not tried in
-/// order. The first keeps the id.
-List<Protocol> splitLines(Protocol protocol, String Function() newId) {
-  if (protocol.lines.length < 2) return [protocol];
-  return [
-    for (final (i, line) in protocol.lines.indexed)
-      Protocol(
-        id: i == 0 ? protocol.id : newId(),
-        conditions: protocol.conditions,
-        // A named option ("Acute") keeps its name.
-        name: line.label ?? protocol.name,
-        alsoCalled: protocol.alsoCalled,
-        source: protocol.source,
-        tags: protocol.tags,
-        notes: [?protocol.notes, ?line.note].join('\n\n').nullIfEmpty,
-        lines: [ProtocolLine(steps: line.steps)],
-        favorite: protocol.favorite,
-        createdAt: protocol.createdAt,
-        updatedAt: protocol.updatedAt,
-      ),
-  ];
-}
-
-extension on String {
-  String? get nullIfEmpty => isEmpty ? null : this;
-}
 
 /// 1st, 2nd, 3rd, 4th… 11th, 12th, 13th, 21st.
 String ordinal(int n) {

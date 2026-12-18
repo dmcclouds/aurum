@@ -413,11 +413,10 @@ String endingName(GuideEnding e, [List<Protocol> protocols = const []]) {
       for (final (c, _) in endingSections(e, protocols))
         if (c.isNotEmpty) c,
     ];
-    final shown = names.isNotEmpty ? names : [?e.olderCondition];
-    return switch (shown) {
+    return switch (names) {
       [] => 'Protocols',
       [final one] => '$one protocols',
-      _ => shown.join(', '),
+      _ => names.join(', '),
     };
   }
   final names = [for (final r in e.remedies) r.label];
@@ -438,12 +437,7 @@ Future<bool> receiveGuides(
   List<Protocol> protocols = const [],
 }) async {
   final repo = ref.read(repositoryProvider);
-  var n = 0;
-  final stamp = DateTime.now().microsecondsSinceEpoch;
-  // From an earlier version, options to choose between: one each.
-  final incoming = [
-    for (final p in protocols) ...splitOptions(p, () => 'shared-$stamp-${n++}'),
-  ];
+  final incoming = protocols;
   final kept = await repo.protocols();
   final matched = matchExisting(incoming, kept);
   final fresh = [

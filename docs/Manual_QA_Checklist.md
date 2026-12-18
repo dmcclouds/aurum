@@ -311,7 +311,6 @@ of its own.
 - [ ] Owned potencies in the picker are green with a dot, none pre-chosen; one tap adds.
 - [ ] Protocol page: a remedy with another potency is amber, ⇄, "You have 30C"; on hand is green ✓.
       Two or more lines show as tabs, one at a time. Also for lists other protocols for the condition.
-- [ ] Import: "Apis 6", "Kali sulph 3" ask X or C; "Thuja 30C # Ars 200C" finds both remedies.
 - [ ] A new install shows the Protocols tab, between Locations and To Buy. Settings › Protocols
       turns it off: the tab hides while it is open (Inventory is selected) and every protocol is
       kept.
@@ -330,31 +329,27 @@ of its own.
 - [ ] Tapping a remedy you have opens it (or its remedy page when you have it in several products);
       Add to inventory opens Add filled in with the name and potency.
 - [ ] The Protocols paywall shows the Protocols price from App Store Connect, not Pro's.
-- [ ] Import a protocols CSV saved from Numbers, Excel and Google Sheets (comma and semicolon):
-      the file picker offers it, columns are matched, every protocol is ticked, and the imported
-      text (shorthand, line breaks, accents) shows exactly as in the sheet, with dotted underlines
-      under the remedies found and the chips at the end of each line.
-- [ ] Import your own sheet with Condition, 1st Line, 2nd Line, 3rd Line and Notes: each line
-      column becomes a line, a protocol with only a 1st Line shows no heading, and Notes fill the
-      protocol's Notes. Set other columns to Not used.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
 - [ ] Multi-line protocol is always in the editor. On with one line: headed 1st line, Add 2nd
       line below. Off with 2+ lines asks "Keep only the 1st line?"; Cancel keeps them all.
-- [ ] Protocol page: 2–4 lines show as tabs; 5+ lines (or a line renamed to something long) show
-      a menu button with ‹ ›, "2 of 5" in the caption; the menu ticks the line shown.
-- [ ] A protocol saved as Choose one by the previous build: after updating, it shows as one
-      protocol per option under its condition, also on the other device once synced.
-- [ ] Import a file, then import it again unchanged: every row shows "Already in your …", unticked.
-      Change one cell and import again: that row shows "Adds to your …", ticked; Import puts it
-      beside the old one. The eye opens a readable preview with yours below it.
+- [ ] Protocol page: 2–4 lines show as tabs; 5+ lines show a menu button with ‹ ›, "2 of 5" in
+      the caption; the menu ticks the line shown. A line's ⋯ in Edit moves or removes it; there is
+      no Rename.
+- [ ] Mix with…: in a step of Thuja, Cantharis and Arsenicum (Alternate), tap Cantharis › Mix
+      with… › Arsenicum. In Edit and on the page the two sit set in with a rail and MIXED between,
+      ALTERNATE above them; light, dark, largest Dynamic Type and VoiceOver all read it clearly.
+      Tap the mix › Separate: three remedies again.
+- [ ] Reference: "p. 60" shows small under Source at the bottom of the protocol; a web address
+      shows as a link with ↗ and opens in Safari. A guide's Source and Reference show under its
+      first question, the same way.
+- [ ] Open the same .aurum file twice: the second time every protocol shows "Already in your …",
+      unticked. The eye opens a readable preview with yours below it. A name Aurum is unsure of
+      must be chosen (or kept as written) before Import is enabled.
 - [ ] Star a protocol: it shows under Favorites at the top of the Protocols tab.
 - [ ] Share a protocol by Messages to another iPhone with this build. Tapping the attachment there
       offers Aurum (it may open a preview first: use the share button › Aurum); Aurum opens straight
       to the import with the protocol listed. Also try Mail, AirDrop and the Files app, with Aurum
       closed and with it open. A .aurum file shows Aurum's name, not a blank icon.
-- [ ] Paste protocols copied from Apple Notes and from an email: blank lines separate them, and the
-      text keeps its line breaks.
-- [ ] Import an .xlsx saved by Excel and one exported by Numbers (File › Export To › Excel).
 - [ ] Protocols search by meaning (device only, Apple NaturalLanguage): with protocols for
       Hangover, Sore muscles and Fever, search "too much wine", "achy legs after a run" and
       "high temperature". Close matches should be sensible and few. If too many or too few appear,

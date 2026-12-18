@@ -9,8 +9,8 @@ import 'package:aurum/domain/backup.dart';
 import 'package:aurum/domain/barcode_entry.dart';
 import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/location.dart';
+import 'package:aurum/domain/name_choices.dart';
 import 'package:aurum/domain/protocol.dart';
-import 'package:aurum/domain/protocol_import.dart';
 import 'package:aurum/domain/to_buy_item.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -67,23 +67,12 @@ class AppServices {
     if (sync) unawaited(this.sync.start());
     _summarySubscription = repository.changes.listen((_) {
       _summaryDebounce?.cancel();
-      _summaryDebounce = Timer(const Duration(seconds: 1), () {
-        unawaited(writeSummary());
-        // One synced from a device on an earlier version, too.
-        unawaited(_splitStoredOptions());
-      });
+      _summaryDebounce = Timer(
+        const Duration(seconds: 1),
+        () => unawaited(writeSummary()),
+      );
     });
     unawaited(writeSummary());
-    unawaited(_splitStoredOptions());
-  }
-
-  /// Fails quietly: it runs again on the next change.
-  Future<void> _splitStoredOptions() async {
-    try {
-      await protocols.splitStoredOptions();
-    } on Object {
-      // Kept as it was; shown as lines tried in order meanwhile.
-    }
   }
 
   Future<void> writeSummary() async {

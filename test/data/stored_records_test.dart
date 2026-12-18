@@ -127,33 +127,81 @@ void main() {
     expect(shoppingListText(const [], [withNote]), contains('(For the kit)'));
   });
 
-  test('a protocol stored as Choose one still reads, as lines in order, '
-      'until it is split; multiLine is written only when on', () {
+  // The protocol and guide formats below are those of 2026-12-18, when
+  // the user allowed one break (no data had been entered): earlier ones
+  // are not read. Every later change must keep these reading.
+  test('a protocol: Source, Reference, a mix and line notes are stored and '
+      'read back; multiLine is written only when on', () {
     final json = <String, Object?>{
       'id': 'p',
-      'conditions': ['Fever'],
+      'conditions': ['Burns'],
+      'source': 'Banerji',
+      'reference': 'p. 60',
       'lines': [
         {
+          'note': 'Next line if no change in 2 days',
           'steps': [
-            {'text': 'Belladonna 30C'},
+            {
+              'taken': 'alternately',
+              'frequency': 'e3H',
+              'remedies': [
+                {
+                  'written': 'Thuja 30C',
+                  'name': 'Thuja occidentalis',
+                  'potency': '30C',
+                },
+                {
+                  'written': 'Cantharis 200C',
+                  'name': 'Cantharis',
+                  'potency': '200C',
+                  'mixedWith': [
+                    {
+                      'written': 'Ars 200C',
+                      'name': 'Arsenicum album',
+                      'potency': '200C',
+                    },
+                  ],
+                },
+              ],
+            },
           ],
         },
         {
           'steps': [
-            {'text': 'Aconite 30C'},
+            {
+              'onlyIf': 'restless',
+              'remedies': [
+                {
+                  'written': 'Chamomilla 30C',
+                  'name': 'Chamomilla',
+                  'potency': '30C',
+                },
+              ],
+            },
           ],
         },
       ],
-      'chooseOne': true,
-      'createdAt': '2026-01-01T00:00:00.000Z',
-      'updatedAt': '2026-01-01T00:00:00.000Z',
+      'createdAt': '2026-12-18T00:00:00.000Z',
+      'updatedAt': '2026-12-18T00:00:00.000Z',
     };
     final p = Protocol.fromJson(json);
-    expect(p.lines, hasLength(2));
-    expect(p.legacyOptions, isTrue);
+    expect(p.source, 'Banerji');
+    expect(p.reference, 'p. 60');
     expect(p.lineHeading(1), '2nd line');
+    expect(p.lines.first.note, 'Next line if no change in 2 days');
+    final step = p.lines.first.steps.single;
+    expect(step.taken, Taken.alternately);
+    expect(step.remedies.last.label, 'Cantharis 200C + Arsenicum album 200C');
+    expect(step.remedies.last.mixedWith.single.written, 'Ars 200C');
+    expect(p.remedies.map((r) => r.name), [
+      'Thuja occidentalis',
+      'Cantharis',
+      'Arsenicum album',
+      'Chamomilla',
+    ]);
+    expect(p.lines.last.steps.single.onlyIf, 'restless');
+    expect(Protocol.fromJson(p.toJson()).toJson(), p.toJson());
     expect(p.toJson()['multiLine'], isTrue);
-    expect(p.toJson().containsKey('chooseOne'), isFalse);
     final one = Protocol.fromJson({
       ...json,
       'lines': [(json['lines']! as List).first],
@@ -161,10 +209,25 @@ void main() {
     expect(one.toJson().containsKey('multiLine'), isFalse);
   });
 
-  test('a guide ending stored with one condition opens all of its '
-      'protocols; one with several conditions and single protocols writes '
-      'a condition the previous version opens', () {
-    final t = DateTime.utc(2026, 12, 17);
+  test('a mix inside a mix is never kept: one level only', () {
+    final r = StepRemedy.fromJson({
+      'written': 'A 30C',
+      'mixedWith': [
+        {
+          'written': 'B 30C',
+          'mixedWith': [
+            {'written': 'C 30C'},
+          ],
+        },
+      ],
+    });
+    expect(r.mixedWith.single.written, 'B 30C');
+    expect(r.mixedWith.single.isMix, isFalse);
+  });
+
+  test('a guide: Source and Reference, and an ending opening conditions and '
+      'protocols one by one, are stored and read back', () {
+    final t = DateTime.utc(2026, 12, 18);
     Protocol p(String id, String condition) => Protocol(
       id: id,
       conditions: [condition],
@@ -173,33 +236,19 @@ void main() {
       updatedAt: t,
     );
     final all = [p('a', 'Croup'), p('b', 'Croup'), p('c', 'Fever')];
-    // As an earlier version stored it: one condition, nothing more.
-    final old =
+    final ending =
         GuideNode.fromJson({
               'type': 'ending',
               'id': 'e',
-              'condition': 'Croup',
-              'groups': <Object>[],
+              'conditions': ['Croup'],
+              'protocols': ['c'],
             })!
             as GuideEnding;
-    expect(old.conditions, ['Croup']);
-    expect(old.protocolIds, isEmpty);
-    expect(endingProtocols(old, all).map((x) => x.id), ['a', 'b']);
-    // Saved again, the previous version still reads it the same.
-    expect(old.toJson()['condition'], 'Croup');
-
-    final mixed = old.copyWith(
-      conditions: const [],
-      protocolIds: ['c', 'a'],
-      olderCondition: () => 'Fever',
-    );
-    final json = mixed.toJson();
-    expect(json['condition'], 'Fever');
-    final read = GuideNode.fromJson(json)! as GuideEnding;
-    expect(read.conditions, isEmpty);
-    expect(read.protocolIds, ['c', 'a']);
-    expect(read.olderCondition, 'Fever');
-    expect(endingSections(read, all).map((s) => s.$1), ['Croup', 'Fever']);
+    expect(endingProtocols(ending, all).map((x) => x.id), ['a', 'b', 'c']);
+    expect(ending.toJson().containsKey('condition'), isFalse);
+    expect((GuideNode.fromJson(ending.toJson())! as GuideEnding).protocolIds, [
+      'c',
+    ]);
 
     // A remedies ending stays one.
     final remedies =
@@ -207,6 +256,22 @@ void main() {
             as GuideEnding;
     expect(remedies.leadsToProtocols, isFalse);
     expect(remedies.toJson().containsKey('conditions'), isFalse);
+
+    final guide = Guide.fromJson({
+      'id': 'g',
+      'title': 'Cough',
+      'source': 'The Cough Book',
+      'reference': 'https://example.com/cough',
+      'rootId': 'q',
+      'nodes': [
+        {'type': 'question', 'id': 'q', 'text': 'Dry?', 'answers': <Object>[]},
+      ],
+      'createdAt': '2026-12-18T00:00:00.000Z',
+      'updatedAt': '2026-12-18T00:00:00.000Z',
+    });
+    expect(guide.source, 'The Cough Book');
+    expect(guide.reference, 'https://example.com/cough');
+    expect(Guide.fromJson(guide.toJson()).toJson(), guide.toJson());
   });
 
   test('a location stored before types reads with a default type and '

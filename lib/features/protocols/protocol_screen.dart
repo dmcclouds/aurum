@@ -11,8 +11,8 @@ import '../../domain/product_draft.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../../domain/protocol_search.dart';
-import '../../domain/remedy_finder.dart';
 import '../../domain/to_buy_item.dart';
+import '../common/source_section.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import 'protocol_editor.dart';
@@ -118,7 +118,7 @@ class ProtocolScreen extends ConsumerWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        ['Protocol', ?protocol.name].join(' · '),
+                        ['Protocol', ?protocol.source].join(' · '),
                         key: const ValueKey('protocol-kicker'),
                         style: PasTypography.label.copyWith(
                           color: context.aurum.protocols,
@@ -177,132 +177,46 @@ class ProtocolScreen extends ConsumerWidget {
             lineCard: (index) {
               final line = protocol.lines[index];
               // Steps as cards: Remedies, each If and each Later.
-              if (!line.isWritten) {
-                final heading = protocol.lineHeading(index);
-                return Padding(
-                  key: ValueKey('protocol-line-$index'),
-                  padding: const EdgeInsets.fromLTRB(
-                    PasSpacing.page,
-                    PasSpacing.standard,
-                    PasSpacing.page,
-                    0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (heading != null)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: PasSpacing.compact,
-                          ),
-                          child: Text(
-                            heading,
-                            style: PasTypography.bodyLarge.copyWith(
-                              color: colors.evidenceText,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+              final heading = protocol.lineHeading(index);
+              return Padding(
+                key: ValueKey('protocol-line-$index'),
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.standard,
+                  PasSpacing.page,
+                  0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (heading != null)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: PasSpacing.compact,
                         ),
-                      StepCards(
-                        line: line,
-                        checkOf: checkOf,
-                        onToBuy: (remedy) => _onToBuy(ref, remedy),
-                        onTapRemedy: (check) => _tapRemedy(
-                          context,
-                          ref,
-                          protocol,
-                          check,
-                          viewOnly: viewOnly,
+                        child: Text(
+                          heading,
+                          style: PasTypography.bodyLarge.copyWith(
+                            color: colors.evidenceText,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                );
-              }
-              final card = Padding(
-                // Under the Remedies heading, no gap of its own.
-                padding: EdgeInsets.only(
-                  top: protocol.isMultiLine || line.isWritten
-                      ? PasSpacing.standard
-                      : 0,
-                ),
-                child: CardList(
-                  children: [
-                    Padding(
-                      key: ValueKey('protocol-line-$index'),
-                      padding: const EdgeInsets.all(PasSpacing.comfortable),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (protocol.lineHeading(index) != null ||
-                              (line.isWritten && line.note != null))
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: PasSpacing.compact,
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          if (protocol.lineHeading(index)
-                                              case final heading?)
-                                            TextSpan(
-                                              text:
-                                                  line.note == null ||
-                                                      !line.isWritten
-                                                  ? heading
-                                                  : '$heading  ',
-                                              style: PasTypography.bodyLarge
-                                                  .copyWith(
-                                                    color: colors.evidenceText,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                            ),
-                                          if (line.isWritten &&
-                                              line.note != null)
-                                            TextSpan(
-                                              text: line.note,
-                                              style: PasTypography.bodySmall
-                                                  .copyWith(
-                                                    color:
-                                                        colors.conclusionText,
-                                                  ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          _WrittenLine(
-                            index: index,
-                            oneOfSeveral: protocol.lines.length > 1,
-                            line: line,
-                            checkOf: checkOf,
-                            onTapRemedy: (c) => _tapRemedy(
-                              context,
-                              ref,
-                              protocol,
-                              c,
-                              viewOnly: viewOnly,
-                            ),
-                            onAdd: viewOnly
-                                ? null
-                                : () =>
-                                      _addRemedy(context, ref, protocol, index),
-                          ),
-                        ],
+                    StepCards(
+                      line: line,
+                      checkOf: checkOf,
+                      onToBuy: (remedy) => _onToBuy(ref, remedy),
+                      onTapRemedy: (check) => _tapRemedy(
+                        context,
+                        ref,
+                        protocol,
+                        check,
+                        viewOnly: viewOnly,
                       ),
                     ),
                   ],
                 ),
               );
-              // Text as written has its own Remedies under the text.
-              return card;
             },
           ),
           if (_others(protocol, protocols) case final others
@@ -337,23 +251,7 @@ class ProtocolScreen extends ConsumerWidget {
               ],
             ),
           ],
-          if (protocol.source case final source?) ...[
-            const SectionLabel('Source'),
-            CardList(
-              children: [
-                Padding(
-                  key: const ValueKey('protocol-source-view'),
-                  padding: const EdgeInsets.all(PasSpacing.comfortable),
-                  child: SelectableText(
-                    source,
-                    style: PasTypography.bodyStandard.copyWith(
-                      color: colors.evidenceText,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+          SourceSection(source: protocol.source, reference: protocol.reference),
         ],
       ),
     );
@@ -604,160 +502,11 @@ class ProtocolScreen extends ConsumerWidget {
     Protocol protocol,
     StepRemedy remedy,
   ) async {
-    final confirmed = await confirmRemedy(
-      context,
-      ref,
-      remedy,
-      canRemove: true,
-    );
+    final confirmed = await confirmRemedy(context, ref, remedy);
     if (confirmed == null) return;
     await ref
         .read(protocolServiceProvider)
-        .save(
-          identical(confirmed, notARemedy)
-              ? protocol.copyWith(
-                  lines: [
-                    for (final line in protocol.lines)
-                      line.withoutRemedy(remedy),
-                  ],
-                )
-              : protocol.replaceRemedy(remedy, confirmed),
-        );
-  }
-
-  /// Adds a remedy the import did not find to line [index].
-  Future<void> _addRemedy(
-    BuildContext context,
-    WidgetRef ref,
-    Protocol protocol,
-    int index,
-  ) async {
-    final remedy = await askNewRemedy(context, ref);
-    if (remedy == null) return;
-    await ref
-        .read(protocolServiceProvider)
-        .save(
-          protocol.copyWith(
-            lines: [
-              for (final (i, line) in protocol.lines.indexed)
-                i == index ? line.withRemedy(remedy) : line,
-            ],
-          ),
-        );
-  }
-}
-
-/// A line of the user's own text (imported): each piece exactly as
-/// written, with the remedies found in it marked, then every remedy of the
-/// line together at its end, where one the import missed can be added.
-class _WrittenLine extends StatelessWidget {
-  const _WrittenLine({
-    required this.index,
-    required this.oneOfSeveral,
-    required this.line,
-    required this.checkOf,
-    required this.onTapRemedy,
-    required this.onAdd,
-  });
-
-  final int index;
-  final bool oneOfSeveral;
-  final ProtocolLine line;
-  final RemedyCheck Function(StepRemedy) checkOf;
-  final void Function(RemedyCheck) onTapRemedy;
-  final VoidCallback? onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    final base = PasTypography.bodyStandard.copyWith(
-      color: colors.evidenceText,
-      height: 1.45,
-    );
-    final remedies = line.remedies;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (s, step) in line.steps.indexed)
-          if (step.text case final text?) ...[
-            if (s > 0)
-              Divider(height: PasSpacing.generous, color: colors.divider),
-            Text.rich(
-              key: ValueKey('written-$index-$s'),
-              TextSpan(
-                style: base,
-                children: _marked(text, step.remedies, base, colors),
-              ),
-            ),
-          ],
-        if (remedies.isNotEmpty || onAdd != null) ...[
-          Divider(height: PasSpacing.generous, color: colors.divider),
-          Text(
-            oneOfSeveral ? 'Remedies in this line' : 'Remedies',
-            style: PasTypography.caption.copyWith(
-              color: colors.conclusionText,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final remedy in remedies)
-                Builder(
-                  builder: (context) {
-                    final check = checkOf(remedy);
-                    return RemedyChip(
-                      key: ValueKey('chip-${remedy.key}'),
-                      check: check,
-                      onTap: () => onTapRemedy(check),
-                    );
-                  },
-                ),
-              if (onAdd != null)
-                ActionChip(
-                  key: ValueKey('add-remedy-line-$index'),
-                  avatar: const Icon(Icons.add, size: 16),
-                  label: const Text('Add a remedy'),
-                  onPressed: onAdd,
-                ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// [text] with where each remedy was written underlined with dots, so a
-  /// chip can be traced to its words.
-  static List<InlineSpan> _marked(
-    String text,
-    List<StepRemedy> remedies,
-    TextStyle base,
-    PasColorTokens colors,
-  ) {
-    final spans = remedySpans(text, remedies);
-    final result = <InlineSpan>[];
-    var at = 0;
-    for (final (start, end) in spans) {
-      if (start > at) result.add(TextSpan(text: text.substring(at, start)));
-      result.add(
-        TextSpan(
-          text: text.substring(start, end),
-          style: base.copyWith(
-            decoration: TextDecoration.underline,
-            decorationStyle: TextDecorationStyle.dotted,
-            decorationColor: colors.conclusionText,
-            decorationThickness: 2,
-          ),
-        ),
-      );
-      at = end;
-    }
-    if (at < text.length) result.add(TextSpan(text: text.substring(at)));
-    return result;
+        .save(protocol.replaceRemedy(remedy, confirmed));
   }
 }
 

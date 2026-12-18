@@ -21,6 +21,8 @@ class Guide {
     required this.nodes,
     required this.createdAt,
     required this.updatedAt,
+    this.source,
+    this.reference,
     this.tags = const [],
     this.favorite = false,
   });
@@ -51,6 +53,12 @@ class Guide {
   final String title;
   final String rootId;
   final Map<String, GuideNode> nodes;
+
+  /// Who or what it came from: an author, a book, a course.
+  final String? source;
+
+  /// Exactly where in [source]: a page, a chart, a web address.
+  final String? reference;
   final List<String> tags;
   final bool favorite;
   final DateTime createdAt;
@@ -246,6 +254,8 @@ class Guide {
     String? title,
     String? rootId,
     Map<String, GuideNode>? nodes,
+    String? Function()? source,
+    String? Function()? reference,
     List<String>? tags,
     bool? favorite,
     DateTime? updatedAt,
@@ -254,6 +264,8 @@ class Guide {
     title: title ?? this.title,
     rootId: rootId ?? this.rootId,
     nodes: nodes ?? this.nodes,
+    source: source == null ? this.source : source(),
+    reference: reference == null ? this.reference : reference(),
     tags: tags ?? this.tags,
     favorite: favorite ?? this.favorite,
     createdAt: createdAt,
@@ -284,6 +296,8 @@ class Guide {
     'title': title,
     'rootId': rootId,
     'nodes': [for (final n in reachable) n.toJson()],
+    if (source != null) 'source': source,
+    if (reference != null) 'reference': reference,
     'tags': tags,
     if (favorite) 'favorite': true,
     'createdAt': createdAt.toUtc().toIso8601String(),
@@ -324,6 +338,8 @@ class Guide {
             final GuideEnding end => end,
           },
       },
+      source: _text(json['source']),
+      reference: _text(json['reference']),
       tags: _strings(json['tags']),
       favorite: json['favorite'] == true,
       createdAt: created,
@@ -467,7 +483,6 @@ class GuideEnding extends GuideNode {
     this.title,
     this.conditions = const [],
     this.protocolIds = const [],
-    this.olderCondition,
     this.groups = const [],
     this.note,
   }) : super(id);
@@ -482,10 +497,6 @@ class GuideEnding extends GuideNode {
   /// Protocols it opens by id, chosen one by one, from any condition.
   final List<String> protocolIds;
 
-  /// The one condition the previous version (which knew only one, and
-  /// opened all of its protocols) opens: the first of [conditions], else
-  /// that of the first protocol chosen. Kept only for writing.
-  final String? olderCondition;
   final List<ProtocolLine> groups;
 
   /// For the whole ending: "Steam in the bathroom helps either way."
@@ -499,7 +510,7 @@ class GuideEnding extends GuideNode {
     return [
       for (final line in groups)
         for (final step in line.steps)
-          for (final remedy in step.remedies)
+          for (final remedy in step.allRemedies)
             if (seen.add(remedy.key)) remedy,
     ];
   }
@@ -509,7 +520,6 @@ class GuideEnding extends GuideNode {
     String? Function()? title,
     List<String>? conditions,
     List<String>? protocolIds,
-    String? Function()? olderCondition,
     List<ProtocolLine>? groups,
     String? Function()? note,
   }) => GuideEnding(
@@ -517,9 +527,6 @@ class GuideEnding extends GuideNode {
     title: title == null ? this.title : title(),
     conditions: conditions ?? this.conditions,
     protocolIds: protocolIds ?? this.protocolIds,
-    olderCondition: olderCondition == null
-        ? this.olderCondition
-        : olderCondition(),
     groups: groups ?? this.groups,
     note: note == null ? this.note : note(),
   );
@@ -529,10 +536,6 @@ class GuideEnding extends GuideNode {
     'type': 'ending',
     'id': id,
     'title': title,
-    // What the previous version reads: one condition, all its protocols.
-    'condition': leadsToProtocols
-        ? (conditions.firstOrNull ?? olderCondition)
-        : null,
     if (leadsToProtocols) ...{
       'conditions': conditions,
       'protocols': protocolIds,
@@ -542,18 +545,14 @@ class GuideEnding extends GuideNode {
   };
 
   static GuideEnding fromJson(String id, Map<String, Object?> json) {
-    final condition = _text(json['condition']);
-    // Written before more than one condition: that one, all of it.
-    final newer = json['conditions'] is List;
-    final conditions = newer ? _strings(json['conditions']) : [?condition];
-    final protocolIds = newer ? _strings(json['protocols']) : const <String>[];
+    final conditions = _strings(json['conditions']);
+    final protocolIds = _strings(json['protocols']);
     final protocols = conditions.isNotEmpty || protocolIds.isNotEmpty;
     return GuideEnding(
       id: id,
       title: _text(json['title']),
       conditions: conditions,
       protocolIds: protocolIds,
-      olderCondition: newer && protocols ? condition : null,
       groups: protocols
           ? const []
           : [for (final g in _maps(json['groups'])) ProtocolLine.fromJson(g)],

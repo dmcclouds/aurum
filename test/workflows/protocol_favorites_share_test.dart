@@ -16,7 +16,7 @@ void main() {
       protocols: [
         protocol('f', 'Fever', [
           ['Belladonna 30C'],
-        ], name: 'Banerji'),
+        ], source: 'Banerji'),
         protocol('c', 'Cough', [
           ['Bryonia 30C'],
         ]),
@@ -65,7 +65,7 @@ void main() {
       protocols: [
         protocol('f', 'Fever', [
           ['Belladonna 30C'],
-        ], name: 'Banerji').copyWith(tags: const ['kids']),
+        ], source: 'Banerji').copyWith(tags: const ['kids']),
       ],
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
@@ -80,7 +80,7 @@ void main() {
       newId: () => 'x',
       now: DateTime.utc(2026),
     )!;
-    expect(got.single.name, 'Banerji');
+    expect(got.single.source, 'Banerji');
     expect(got.single.tags, isEmpty, reason: 'tags are the sender\'s own');
     await app.close(tester);
   }, variant: ios);
@@ -95,15 +95,13 @@ void main() {
       mine,
       protocol('x', 'Fever', [
         ['Aconite 30C'],
-      ], name: 'Dr Lee'),
+      ], source: 'Dr Lee'),
     ]);
     final app = TestApp.create();
     await app.repo.saveProtocol(mine);
     (app.services.openedFiles as FakeOpenedFiles).waitAtLaunch(file);
     await app.launch(tester);
 
-    expect(find.textContaining('Sent to you as a file'), findsOneWidget);
-    expect(find.text('Match your columns'), findsNothing);
     expect(sectionHeading('1 of 2 protocols'), findsOneWidget);
     expect(find.textContaining('Already in your Fever'), findsOneWidget);
     expect(find.textContaining('Adds to your Fever'), findsOneWidget);
@@ -113,7 +111,7 @@ void main() {
     );
     expect(find.text('Imported 1 protocol.'), findsOneWidget);
     final all = await app.repo.protocols();
-    expect(all.map((p) => p.name), unorderedEquals([null, 'Dr Lee']));
+    expect(all.map((p) => p.source), unorderedEquals([null, 'Dr Lee']));
     await app.close(tester);
   }, variant: ios);
 

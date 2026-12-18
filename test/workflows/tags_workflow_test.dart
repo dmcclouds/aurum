@@ -164,7 +164,7 @@ void main() {
       protocols: [
         protocol('w', 'Chest cold', [
           ['Bryonia 30C'],
-        ], name: 'Banerji').copyWith(tags: const ['winter']),
+        ], source: 'Banerji').copyWith(tags: const ['winter']),
       ],
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
@@ -210,20 +210,8 @@ void main() {
       tester,
       find.byKey(const ValueKey('empty-import-protocols')),
     );
-    // Import protocols starts with what it reads.
-    final columns = find.byKey(const ValueKey('protocol-import-columns'));
-    for (final column in ['Condition', 'Remedies', 'Line']) {
-      expect(
-        find.descendant(of: columns, matching: find.text(column)),
-        findsOneWidget,
-      );
-    }
-    expect(
-      find.textContaining('Also Name, Potency, Notes, Tags, Source'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('choose-protocol-file')), findsOneWidget);
-    expect(find.byKey(const ValueKey('paste-protocols')), findsOneWidget);
+    // Import is Settings' one Import.
+    expect(find.byKey(const ValueKey('import-columns')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

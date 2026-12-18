@@ -1,32 +1,44 @@
 import 'package:aurum/domain/protocol.dart';
-import 'package:aurum/domain/protocol_import.dart';
 import 'package:aurum/domain/protocol_reimport.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-List<Protocol> _read(String csv) {
-  final table = SheetTable.parse(csv);
-  var n = 0;
-  return readProtocols(
-    table,
-    columns: guessColumns(table.header),
-    newId: () => 'new-${n++}',
-    now: DateTime.utc(2026),
-  ).protocols;
-}
+var _n = 0;
+
+/// A protocol for [condition], one line, each remedy a step taken 3D.
+Protocol _p(
+  String condition,
+  List<String> remedies, {
+  String? notes,
+  List<String> alsoCalled = const [],
+}) => Protocol(
+  id: 'p${_n++}',
+  conditions: [condition],
+  alsoCalled: alsoCalled,
+  notes: notes,
+  lines: [
+    ProtocolLine(
+      steps: [
+        for (final r in remedies)
+          ProtocolStep(remedies: [StepRemedy.read(r)], frequency: '3D'),
+      ],
+    ),
+  ],
+  createdAt: DateTime.utc(2026),
+  updatedAt: DateTime.utc(2026),
+);
 
 void main() {
-  const file =
-      'Condition,1st Line,2nd Line,Notes\n'
-      'Fever,Belladonna 30C 3D,Aconite 30C,From the book\n'
-      'Cough,Bryonia 30C,,\n';
-
   test('word for word the same is "same"; the same condition with other '
       'words adds to it; a new condition is added', () {
-    final kept = _read(file);
-    final again = matchExisting(
-      _read('${file.replaceFirst('3D', '4D')}Flu,Gelsemium 30C,,\n'),
-      kept,
-    );
+    final kept = [
+      _p('Fever', ['Belladonna 30C']),
+      _p('Cough', ['Bryonia 30C']),
+    ];
+    final again = matchExisting([
+      _p('Fever', ['Belladonna 30C', 'Aconite 30C']),
+      _p('Cough', ['Bryonia 30C']),
+      _p('Flu', ['Gelsemium 30C']),
+    ], kept);
     expect(again.map((m) => m.kind), [
       ImportKind.addsTo,
       ImportKind.same,
@@ -38,52 +50,78 @@ void main() {
 
   test('case and spacing, tags, Multi-line, and how names were '
       'settled do not make it different', () {
-    final kept = _read(
-      file,
-    ).map((p) => p.copyWith(tags: const ['kids'], multiLine: true));
+    final kept = _p('Fever', [
+      'Belladonna 30C',
+    ]).copyWith(tags: const ['kids'], multiLine: true);
     final again = matchExisting(
-      _read(file.replaceFirst('Fever', 'fever ').replaceFirst('30C', '30c')),
-      kept.toList(),
+      [
+        _p('fever ', ['Belladonna 30c']),
+      ],
+      [kept],
     );
     expect(again.first.kind, ImportKind.same);
     expect(again.first.heading, 'Fever', reason: 'your wording');
   });
 
-  test('Notes: yours added in Aurum still match a file with none; a file '
-      'with other Notes is different', () {
-    const bare = 'Condition,1st Line\nCough,Bryonia 30C\n';
-    final mine = _read(bare).single.copyWith(notes: () => 'Mine');
-    expect(matchExisting(_read(bare), [mine]).single.kind, ImportKind.same);
-    final other = _read('Condition,1st Line,Notes\nCough,Bryonia 30C,Theirs\n');
-    expect(matchExisting(other, [mine]).single.kind, ImportKind.addsTo);
+  test('a mix counts as what it holds: the same mix is the same, another '
+      'is different', () {
+    Protocol mixed(String second) => _p('Burns', []).copyWith(
+      lines: [
+        ProtocolLine(
+          steps: [
+            ProtocolStep(
+              remedies: [
+                StepRemedy.read(
+                  'Cantharis 200C',
+                ).mixWith([StepRemedy.read(second)]),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    final kept = mixed('Arsenicum album 200C');
+    expect(
+      matchExisting([mixed('Arsenicum album 200C')], [kept]).single.kind,
+      ImportKind.same,
+    );
+    expect(
+      matchExisting([mixed('Urtica urens 30C')], [kept]).single.kind,
+      ImportKind.addsTo,
+    );
   });
 
-  test('an Also called column is read, split on commas; a file for another '
-      'name of yours adds to yours, under your heading', () {
-    final kept = _read(
-      'Condition,Also called,1st Line\n'
-      'Colds,"Coryza, Common cold",Aconite 30C\n',
+  test('Notes: yours added in Aurum still match one with none; one with '
+      'other Notes is different', () {
+    final mine = _p('Cough', ['Bryonia 30C'], notes: 'Mine');
+    expect(
+      matchExisting(
+        [
+          _p('Cough', ['Bryonia 30C']),
+        ],
+        [mine],
+      ).single.kind,
+      ImportKind.same,
     );
-    expect(kept.single.alsoCalled, ['Coryza', 'Common cold']);
-    final match = matchExisting(
-      _read('Condition,1st Line\nCommon cold,Gelsemium 30C\n'),
-      kept,
-    ).single;
+    final other = _p('Cough', ['Bryonia 30C'], notes: 'Theirs');
+    expect(matchExisting([other], [mine]).single.kind, ImportKind.addsTo);
+  });
+
+  test('one for another name of yours adds to yours, under your heading', () {
+    final kept = [
+      _p('Colds', ['Aconite 30C'], alsoCalled: ['Coryza', 'Common cold']),
+    ];
+    final match = matchExisting([
+      _p('Common cold', ['Gelsemium 30C']),
+    ], kept).single;
     expect(match.kind, ImportKind.addsTo);
     expect(match.heading, 'Colds');
     // Your other names do not make the same protocol different.
-    final same = matchExisting(
-      _read('Condition,1st Line\nColds,Aconite 30C\n'),
-      kept,
-    ).single;
-    expect(same.kind, ImportKind.same);
-  });
-
-  test('columns: clear with a For column, else asked', () {
-    List<String> h(String s) => s.split(',');
-    bool clear(String s) => columnsAreClear(h(s), guessColumns(h(s)));
-    expect(clear('Condition,1st Line,2nd Line,Notes,Rating'), isTrue);
-    expect(clear('Remedy,Potency'), isFalse, reason: 'nothing says what for');
-    expect(clear('Condition,,Remedy'), isFalse, reason: 'an untitled column');
+    expect(
+      matchExisting([
+        _p('Colds', ['Aconite 30C']),
+      ], kept).single.kind,
+      ImportKind.same,
+    );
   });
 }

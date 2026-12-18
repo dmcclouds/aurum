@@ -234,11 +234,11 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
       redirect: _notViewOnly('/protocols'),
       pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
-        // Protocols someone sent, from a file opened in Aurum.
+        // Protocols someone sent, or read from a file.
         child: ProtocolImportScreen(
-          shared: state.extra is List<Protocol>
+          protocols: state.extra is List<Protocol>
               ? state.extra! as List<Protocol>
-              : null,
+              : const [],
         ),
       ),
     ),

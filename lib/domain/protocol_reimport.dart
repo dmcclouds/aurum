@@ -104,26 +104,22 @@ bool _shareCondition(Protocol a, Protocol b) {
 String contentKey(Protocol p, {bool notes = true, bool alsoCalled = true}) => [
   ([for (final c in p.conditions) _norm(c)]..sort()).join(','),
   if (alsoCalled) ([for (final c in p.alsoCalled) _norm(c)]..sort()).join(','),
-  _norm(p.name ?? ''),
   _norm(p.source ?? ''),
+  _norm(p.reference ?? ''),
   if (notes) _norm(p.notes ?? ''),
   for (final line in p.lines)
     [
-      _norm(line.label ?? ''),
       _norm(line.note ?? ''),
       for (final step in line.steps)
-        step.asWritten
-            ? _norm(step.note ?? '')
-            : [
-                for (final r in step.remedies)
-                  '${_norm(r.written)}@${_norm(r.frequency ?? '')}',
-                step.taken.name,
-                _norm(step.frequency ?? ''),
-                _norm(step.dose ?? ''),
-                _norm(step.onlyIf ?? ''),
-                _norm(step.after ?? ''),
-                _norm(step.note ?? ''),
-              ].join('~'),
+        [
+          for (final r in step.remedies)
+            '${[for (final part in r.parts) _norm(part.written)].join('+')}'
+                '@${_norm(r.frequency ?? '')}',
+          step.taken.name,
+          _norm(step.frequency ?? ''),
+          _norm(step.onlyIf ?? ''),
+          _norm(step.after ?? ''),
+        ].join('~'),
     ].join(';'),
 ].join('|');
 

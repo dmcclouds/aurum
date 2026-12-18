@@ -304,6 +304,10 @@ const helpSections = <HelpSection>[
         'or more, Taken says how: And, Alternate, Mixed, or Or (either one '
         'will do). How often takes any words, an amount too ("2D, 10 '
         'drops"); with several remedies it is for them all.',
+    'To mix two remedies beside another (Thuja, alternating with '
+        'Cantharis and Arsenicum mixed), add all three, tap one, choose Mix '
+        'with… and pick the other. A mix holds remedies, never another mix. '
+        'Tap a mix and choose Separate to take it apart.',
     'How often is one for all the remedies, or each its own. Tap a remedy '
         'and type one to give each its own: the others keep the one for all '
         'as theirs. One How often for all goes back.',
@@ -315,16 +319,16 @@ const helpSections = <HelpSection>[
         '12 alone are asked, as they are as often X as C. If a number meant '
         'another scale, tap the remedy (or tap it in Edit) and choose '
         'Change potency.',
-    'Source says where a protocol came from (Banerji, a book, My notes) '
-        'and tells protocols for one condition apart; it suggests the ones '
-        'you have used. A spreadsheet’s Source column fills it in.',
+    'Source says who or what a protocol came from (Banerji, a book, My '
+        'notes) and tells protocols for one condition apart; it suggests the '
+        'ones you have used. Reference says exactly where: a page, a lesson '
+        'or a web address, which opens in Safari when tapped.',
     'A protocol is one set of steps. For lines tried in order, e.g. Banerji, '
         'turn on Multi-line protocol: the 1st line is headed, and Add 2nd '
         'line adds the next, each with its own notes. On the protocol, the '
         'lines show one at a time: tap 2nd line to see it. With five lines '
-        'or more, or long line names, a menu lists them and ‹ › step '
-        'through. A line’s ⋯ '
-        'renames it in your own words (Acute), moves it, or removes it. '
+        'or more, a menu lists them and ‹ › step through. Lines are '
+        'numbered by their order; a line’s ⋯ moves it or removes it. '
         'Turning Multi-line off keeps only the 1st line, after asking.',
     'Several to choose from for one condition? Make each its own protocol: ⋯ › '
         'Add another starts one for the same condition, and the list groups '
@@ -337,8 +341,7 @@ const helpSections = <HelpSection>[
     'Other names for a condition (Common cold, Coryza) go in Edit › Also '
         'called, at the bottom: type each and tap +, as with tags. They '
         'belong to the condition, so every protocol for it is found by them; '
-        'they never become headings of their own. A spreadsheet column named '
-        'Also called or Aliases fills them in.',
+        'they never become headings of their own.',
     'To start a protocol or guide from one you have, open it and choose '
         '⋯ › Duplicate. The editor opens on a copy, headed Copy of '
         'protocol (a guide is titled as a copy); nothing is added until you '
@@ -388,21 +391,6 @@ const helpSections = <HelpSection>[
         'To Buy or add it to your inventory.',
     'Nothing is ever called missing: a protocol may list a remedy only '
         'in case.',
-    'To import, tap + on the Protocols tab, choose Import and pick a '
-        'spreadsheet: Excel (.xlsx) or CSV. Aurum matches the columns (Change them on '
-        'the preview); anything else is kept as text. Columns named 1st '
-        'Line, 2nd Line and 3rd Line each become that line, and each row is '
-        'a protocol: two rows for Boils (from two books, say) are two '
-        'protocols under Boils. 2D after a potency is read as how often, '
-        'not another potency. # between remedies is read as alternate, '
-        'like +. Every protocol '
-        'in the file is ticked: untick any you do not want.',
-    'No spreadsheet? Choose Paste text instead and paste from Notes, an '
-        'email or a document. Leave a blank line between protocols. Each '
-        'starts with what it is for, and a name after a dash if you like '
-        '(Fever – Banerji). Lines starting 1st line, 2nd line start each '
-        'line; Option 1, Option 2 make each option its own protocol. Notes: '
-        'starts the notes.',
     'Importing only ever adds. A protocol for a condition you already '
         'have shows Adds to your Fever and goes beside yours, never in '
         'place of one; untick it if you did not mean to. One that is word '
@@ -410,17 +398,10 @@ const helpSections = <HelpSection>[
         'is left unticked, so importing a file again makes no copies.',
     'Tap the eye on a protocol to see it in full before importing, beside '
         'your own for the same condition.',
-    'Imported text is kept exactly as written, shorthand and all. Aurum '
-        'only finds the remedies in it and lists them at the end of each '
-        'line. A Notes column becomes the protocol’s Notes.',
-    'A remedy written out with no potency ("Give Arnica every hour") is '
-        'found too, as any potency. Shorthand is found only next to a '
-        'potency. Not a remedy removes a chip.',
-    'Names Aurum is not sure of are asked once each, or left as ? to '
-        'decide later. Tap a ? to choose, search every remedy with Choose '
-        'another remedy, or say Not a remedy. Add a remedy adds one it '
-        'missed. A name you settle while importing is settled the same way '
-        'in later imports.',
+    'Names Aurum is not sure of are asked once each before anything is '
+        'added: choose the remedy, search every remedy with Choose another '
+        'remedy, or keep the name as written. A name you settle is settled '
+        'the same way next time.',
   ]),
   HelpSection('Guides', [
     'A guide is your own questions, leading to the remedies or protocols '
@@ -430,7 +411,8 @@ const helpSections = <HelpSection>[
     'Tap + on the Protocols tab and choose New guide. Give it a title, then '
         'write the first question. Answers start as Yes and No: rename '
         'them (Not sure is just another answer), and add up to $maxAnswers. '
-        'Tags go at the bottom.',
+        'Source, Reference and Tags go at the bottom: where the guide came '
+        'from, shown under its first question.',
     'Tap › on an answer to say what follows: another question, remedies, '
         'protocols, or a note. Questions can go as deep as you '
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '

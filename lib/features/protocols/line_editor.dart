@@ -9,7 +9,6 @@ import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
-import '../../domain/remedy_finder.dart';
 import '../../domain/text_normalize.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
@@ -35,37 +34,25 @@ String? orNull(String text) {
 /// taken. After the first, a step is an If (remedies for when something
 /// applies) or a Later (what comes after, with when it starts).
 class StepDraft {
-  StepDraft([ProtocolStep? step, bool written = false, bool isIf = false])
-    : asWritten = step?.asWritten ?? written,
-      text = TextEditingController(text: step?.text ?? ''),
-      remedies = [...?step?.remedies],
+  StepDraft([ProtocolStep? step, bool isIf = false])
+    : remedies = [...?step?.remedies],
       taken = step?.taken ?? Taken.together,
       frequency = TextEditingController(text: step?.frequency ?? ''),
-      dose = TextEditingController(text: step?.dose ?? ''),
       onlyIf = TextEditingController(text: step?.onlyIf ?? ''),
       after = TextEditingController(text: step?.after ?? ''),
-      note = TextEditingController(text: step?.note ?? ''),
-      showDose = step?.dose != null,
       isIf = step?.onlyIf != null || isIf {
     settleFrequency();
   }
 
-  /// Holds the user's own text, as written: see [ProtocolStep.written].
-  final bool asWritten;
-  final TextEditingController text;
+  /// Each a remedy, or a mix of remedies in one dose.
   final List<StepRemedy> remedies;
   Taken taken;
   final TextEditingController frequency;
-  final TextEditingController dose;
   final TextEditingController onlyIf;
 
   /// When a Later starts: "After 3 days".
   final TextEditingController after;
-
-  /// A note on the step, from earlier versions: kept and shown, not offered.
-  final TextEditingController note;
   final entry = TextEditingController();
-  bool showDose;
 
   /// Taken only when [onlyIf] applies.
   final bool isIf;
@@ -104,69 +91,33 @@ class StepDraft {
 
   bool get isEmpty =>
       remedies.isEmpty &&
-      [
-        text,
-        frequency,
-        dose,
-        onlyIf,
-        after,
-        note,
-      ].every((c) => c.text.trim().isEmpty);
+      [frequency, onlyIf, after].every((c) => c.text.trim().isEmpty);
 
-  /// Finds the remedies in the edited text again. Choices the user made
-  /// stay (matched by what was written), remedies they added by hand stay,
-  /// and one they said is not a remedy stays out.
-  void refind(String before, Iterable<String> owned) {
-    final foundBefore = {
-      for (final r in findRemedies(before, owned: owned)) r.written,
-    };
-    final kept = {for (final r in remedies) r.written: r};
-    final handAdded = [
-      for (final r in remedies)
-        if (!foundBefore.contains(r.written)) r,
-    ];
-    final dismissed = foundBefore.difference(kept.keys.toSet());
-    final now = [
-      for (final r in findRemedies(text.text, owned: owned))
-        if (!dismissed.contains(r.written)) kept[r.written] ?? r,
-    ];
-    final keys = {for (final r in now) r.key};
-    remedies
-      ..clear()
-      ..addAll(now)
-      ..addAll(handAdded.where((r) => keys.add(r.key)));
-  }
-
-  ProtocolStep build() => asWritten && text.text.trim().isNotEmpty
-      ? ProtocolStep.written(text.text.trim(), remedies: remedies)
-      : ProtocolStep(
-          taken: taken,
-          // A remedy left on its own keeps its How often, as the step's.
-          frequency:
-              orNull(frequency.text) ??
-              (remedies.length == 1 ? remedies.single.frequency : null),
-          dose: orNull(dose.text),
-          onlyIf: isIf ? tidy(onlyIf.text) : null,
-          after: isIf ? null : orNull(after.text),
-          // One remedy: its How often is the step's.
-          remedies: remedies.length == 1
-              ? [remedies.single.withFrequency(null)]
-              : remedies,
-          note: orNull(note.text),
-        );
+  ProtocolStep build() => ProtocolStep(
+    taken: taken,
+    // A remedy left on its own keeps its How often, as the step's.
+    frequency:
+        orNull(frequency.text) ??
+        (remedies.length == 1 ? remedies.single.frequency : null),
+    onlyIf: isIf ? tidy(onlyIf.text) : null,
+    after: isIf ? null : orNull(after.text),
+    // One remedy: its How often is the step's.
+    remedies: remedies.length == 1
+        ? [remedies.single.withFrequency(null)]
+        : remedies,
+  ).tidied;
 
   void dispose() {
-    for (final c in [text, frequency, dose, onlyIf, after, note, entry]) {
+    for (final c in [frequency, onlyIf, after, entry]) {
       c.dispose();
     }
   }
 }
 
-/// A line while it is edited: its steps, its own name and instructions.
+/// A line while it is edited: its steps and its note.
 class LineDraft {
   LineDraft([ProtocolLine? line])
-    : label = TextEditingController(text: line?.label ?? ''),
-      note = TextEditingController(text: line?.note ?? ''),
+    : note = TextEditingController(text: line?.note ?? ''),
       showNote = line?.note != null,
       steps = [
         for (final step in line?.steps ?? const <ProtocolStep>[])
@@ -174,9 +125,6 @@ class LineDraft {
       ] {
     if (steps.isEmpty) steps.add(StepDraft());
   }
-
-  /// Its own name ("Acute"), in place of "1st line".
-  final TextEditingController label;
 
   /// How to take this line: its instructions.
   final TextEditingController note;
@@ -186,14 +134,11 @@ class LineDraft {
   /// Set when Save found a problem: the If boxes then say what they lack.
   bool checked = false;
 
-  /// Whether its steps are the user's own text (imported).
-  bool get isWritten => steps.any((step) => step.asWritten);
-
   /// What must be fixed before saving: an If needs what it is for and a
   /// remedy to take then. Null when nothing.
   String? get problem {
     for (final step in steps) {
-      if (!step.isIf || step.asWritten) continue;
+      if (!step.isIf) continue;
       final when = tidy(step.onlyIf.text);
       if (when.isEmpty) return 'Say when an If applies, e.g. pain.';
       if (step.remedies.isEmpty) return 'Add a remedy to take if $when.';
@@ -202,7 +147,6 @@ class LineDraft {
   }
 
   ProtocolLine build() => ProtocolLine(
-    label: orNull(label.text),
     note: orNull(note.text),
     steps: [
       for (final step in steps)
@@ -211,7 +155,6 @@ class LineDraft {
   );
 
   void dispose() {
-    label.dispose();
     note.dispose();
     for (final step in steps) {
       step.dispose();
@@ -336,20 +279,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (s, step) in line.steps.indexed)
-                if (step.asWritten)
-                  WrittenStepEditor(
-                    key: ObjectKey(step),
-                    id: '$id-$s',
-                    step: step,
-                    onChanged: widget.onChanged,
-                    onRemove: line.steps.length > 1
-                        ? () => _change(() {
-                            line.steps.remove(step);
-                            step.dispose();
-                          })
-                        : null,
-                  )
-                else if (s == 0 && !step.isIf)
+                if (s == 0 && !step.isIf)
                   _stepBody('$id-$s', step, products, joins: true)
                 else
                   _box('$id-$s', step, products),
@@ -371,19 +301,12 @@ class _LineEditorState extends ConsumerState<LineEditor> {
               Wrap(
                 spacing: PasSpacing.generous,
                 children: [
-                  // The user's own text: more text, not structured steps.
-                  if (line.isWritten)
-                    _add('add-text-$id', '+ Add text', () {
-                      line.steps.add(StepDraft(null, true));
-                    })
-                  else ...[
-                    _add('add-if-$id', '+ If…', () {
-                      line.steps.add(StepDraft(null, false, true));
-                    }),
-                    _add('add-next-$id', '+ Later…', () {
-                      line.steps.add(StepDraft());
-                    }),
-                  ],
+                  _add('add-if-$id', '+ If…', () {
+                    line.steps.add(StepDraft(null, true));
+                  }),
+                  _add('add-next-$id', '+ Later…', () {
+                    line.steps.add(StepDraft());
+                  }),
                   if (!line.showNote && widget.allowNote)
                     _add('add-instructions-$id', '+ Notes', () {
                       line.showNote = true;
@@ -506,25 +429,79 @@ class _LineEditorState extends ConsumerState<LineEditor> {
     );
   }
 
+  /// The sheet for remedy [r] of [step]: its How often, change it, mix it
+  /// with another of the step, separate a mix, or remove it.
+  Future<void> _editRemedy(StepDraft step, int r) async {
+    final remedy = step.remedies[r];
+    final several = step.remedies.length > 1;
+    final changed = await editRemedy(
+      context,
+      ref,
+      remedy,
+      ownFrequency: several,
+      groupFrequency: orNull(step.frequency.text),
+      // Mixing two leaves one: that is Taken › Mixed.
+      canMix: step.remedies.length > 2 && step.taken != Taken.mixed,
+    );
+    if (changed == null || !mounted) return;
+    if (identical(changed, mixRequested)) {
+      final others = [
+        for (final (i, o) in step.remedies.indexed)
+          if (i != r) (i, o),
+      ];
+      final chosen = await showSheet<int>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(PasSpacing.comfortable),
+                child: Text(
+                  'Mix ${remedy.label} with',
+                  textAlign: TextAlign.center,
+                  style: PasTypography.title.copyWith(
+                    color: context.pasColors.evidenceText,
+                  ),
+                ),
+              ),
+              for (final (i, o) in others)
+                ListTile(
+                  key: ValueKey('mix-choice-$i'),
+                  title: Text(o.label),
+                  onTap: () => Navigator.pop(context, i),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (chosen == null || !mounted) return;
+      _change(() {
+        final other = step.remedies[chosen];
+        step.remedies[r] = remedy.mixWith([other]);
+        step.remedies.removeAt(chosen);
+      });
+      return;
+    }
+    _change(() {
+      if (identical(changed, separateRequested)) {
+        step.remedies
+          ..removeAt(r)
+          ..insertAll(r, remedy.unmix());
+      } else if (identical(changed, notARemedy)) {
+        step.remedies.removeAt(r);
+      } else {
+        step.remedies[r] = changed;
+      }
+    });
+  }
+
   Widget _stepBody(
     String id,
     StepDraft step,
     List<Product> products, {
     required bool joins,
   }) {
-    if (step.asWritten) {
-      return WrittenStepEditor(
-        id: id,
-        step: step,
-        onChanged: widget.onChanged,
-        onRemove: line.steps.length > 1
-            ? () => _change(() {
-                line.steps.remove(step);
-                step.dispose();
-              })
-            : null,
-      );
-    }
     final colors = context.pasColors;
     final several = step.remedies.length > 1;
     return Column(
@@ -532,28 +509,26 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       children: [
         for (final (r, remedy) in step.remedies.indexed) ...[
           if (r > 0) Divider(height: 1, indent: 64, color: colors.divider),
-          RemedyRow(
-            key: ValueKey('remedy-$id-$r'),
-            check: checkRemedy(remedy, products),
-            frequency: several ? remedy.frequency : null,
-            onTap: () async {
-              final changed = await editRemedy(
-                context,
-                ref,
-                remedy,
-                ownFrequency: several,
-                groupFrequency: orNull(step.frequency.text),
-              );
-              if (changed == null) return;
-              _change(() {
-                if (identical(changed, notARemedy)) {
-                  step.remedies.removeAt(r);
-                } else {
-                  step.remedies[r] = changed;
-                }
-              });
-            },
-          ),
+          if (remedy.isMix)
+            _MixRows(
+              key: ValueKey('mix-$id-$r'),
+              children: [
+                for (final (p, part) in remedy.parts.indexed)
+                  RemedyRow(
+                    key: ValueKey('remedy-$id-$r-$p'),
+                    check: checkRemedy(part, products),
+                    frequency: several && p == 0 ? remedy.frequency : null,
+                    onTap: () => _editRemedy(step, r),
+                  ),
+              ],
+            )
+          else
+            RemedyRow(
+              key: ValueKey('remedy-$id-$r'),
+              check: checkRemedy(remedy, products),
+              frequency: several ? remedy.frequency : null,
+              onTap: () => _editRemedy(step, r),
+            ),
         ],
         Padding(
           padding: const EdgeInsets.only(top: PasSpacing.compact),
@@ -638,26 +613,49 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             onChanged: widget.onChanged,
             label: several ? 'How often, for all' : 'How often',
           ),
-        // Amounts go in How often now; one saved before still shows.
-        if (step.showDose)
-          _Field(
-            label: 'Amount',
-            child: RowTextField(
-              key: ValueKey('dose-$id'),
-              controller: step.dose,
-              onChanged: (_) => widget.onChanged(),
-            ),
-          ),
-        if (step.note.text.isNotEmpty)
-          _Field(
-            label: 'Note',
-            child: RowTextField(
-              key: ValueKey('note-$id'),
-              controller: step.note,
-              onChanged: (_) => widget.onChanged(),
-            ),
-          ),
       ],
+    );
+  }
+}
+
+/// A mix's remedies in the editor: set in with a rail, "MIXED" between,
+/// as on the protocol's page.
+class _MixRows extends StatelessWidget {
+  const _MixRows({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.only(left: PasSpacing.compact),
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(
+            color: context.aurum.protocols.withValues(alpha: 0.5),
+            width: 3,
+          ),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0)
+              Text(
+                'MIXED',
+                style: PasTypography.caption.copyWith(
+                  color: colors.conclusionText,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            child,
+          ],
+        ],
+      ),
     );
   }
 }
@@ -907,124 +905,6 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// A step of the user's own text (imported): the text to edit freely,
-/// and the remedies found in it, found again as they type.
-class WrittenStepEditor extends ConsumerStatefulWidget {
-  const WrittenStepEditor({
-    required this.id,
-    required this.step,
-    required this.onChanged,
-    this.onRemove,
-    super.key,
-  });
-
-  final String id;
-  final StepDraft step;
-  final VoidCallback onChanged;
-  final VoidCallback? onRemove;
-
-  @override
-  ConsumerState<WrittenStepEditor> createState() => _WrittenStepEditorState();
-}
-
-class _WrittenStepEditorState extends ConsumerState<WrittenStepEditor> {
-  /// The text as it was before the latest change. Set in initState, not
-  /// lazily: a lazy read would come after the change.
-  late String _before;
-
-  @override
-  void initState() {
-    super.initState();
-    _before = widget.step.text.text;
-  }
-
-  void _change(VoidCallback f) {
-    setState(f);
-    widget.onChanged();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final step = widget.step;
-    final id = widget.id;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: PasSpacing.compact),
-        TextField(
-          key: ValueKey('step-text-$id'),
-          controller: step.text,
-          minLines: 2,
-          maxLines: 12,
-          keyboardType: TextInputType.multiline,
-          decoration: const InputDecoration(labelText: 'As written'),
-          onChanged: (text) {
-            final before = _before;
-            _before = text;
-            _change(() => step.refind(before, ref.read(ownNamesProvider)));
-          },
-        ),
-        const SizedBox(height: PasSpacing.compact),
-        Text(
-          step.remedies.isEmpty ? 'No remedies found' : 'Remedies found',
-          style: PasTypography.caption.copyWith(
-            color: colors.conclusionText,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final (r, remedy) in step.remedies.indexed)
-              RemedyChip(
-                key: ValueKey('remedy-$id-$r'),
-                check: checkRemedy(remedy, products),
-                onTap: () async {
-                  final changed = await editRemedy(context, ref, remedy);
-                  if (changed == null) return;
-                  _change(() {
-                    if (identical(changed, notARemedy)) {
-                      step.remedies.removeAt(r);
-                    } else {
-                      step.remedies[r] = changed;
-                    }
-                  });
-                },
-              ),
-            ActionChip(
-              key: ValueKey('add-missed-$id'),
-              avatar: const Icon(Icons.add, size: 16),
-              label: const Text('Add a remedy it missed'),
-              onPressed: () async {
-                final remedy = await askNewRemedy(context, ref);
-                if (remedy == null) return;
-                _change(() {
-                  if (!step.remedies.any((r) => r.key == remedy.key)) {
-                    step.remedies.add(remedy);
-                  }
-                });
-              },
-            ),
-          ],
-        ),
-        if (widget.onRemove != null)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: ValueKey('remove-step-$id'),
-              onPressed: widget.onRemove,
-              child: Text('Remove', style: TextStyle(color: colors.error)),
-            ),
-          ),
-      ],
     );
   }
 }
