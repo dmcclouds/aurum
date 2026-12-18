@@ -5,8 +5,8 @@ import '../../app/theme.dart';
 import '../../domain/protocol.dart';
 import 'protocols_screen.dart';
 
-/// A protocol as a card of its own, in a protocol's plum: its name or
-/// source and its shape, then Open protocol. Its remedies, and which you
+/// A protocol as a card of its own, in a protocol's plum: its condition
+/// and source, its shape, then Open protocol. Its remedies, and which you
 /// have, show on the protocol itself: a part of them here would only look
 /// like the whole. Where a guide leads, and in the guide's editor.
 class ProtocolPreviewCard extends StatelessWidget {
@@ -31,13 +31,8 @@ class ProtocolPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final aurum = context.aurum;
-    // With no source, the title is its remedies: all of them here, where
-    // nothing else tells two apart.
-    final names = [for (final r in protocol.remedies) r.name ?? r.writtenName];
-    final title =
-        protocol.name ??
-        protocol.source ??
-        (names.isEmpty ? 'Protocol' : names.join(', '));
+    // What it is for and whose: "Chest cold · Banerji".
+    final title = favoriteTitle(protocol);
     final shape = protocolShape(protocol);
     final picking = selected != null;
     return Semantics(

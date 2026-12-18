@@ -482,8 +482,8 @@ of its own.
       wrap rather than overlap the value.
 - [ ] Protocols list: still grouped under each condition; each row has a plum book, the source (or
       first remedies) and its shape, with no on-hand status.
-- [ ] Run a guide to a protocol ending: each protocol card is its plum title (source, or all its
-      remedies when it has none, never cut short) and shape, then Open protocol. No remedy rows.
+- [ ] Run a guide to a protocol ending: each protocol card is its plum title (Condition · Source,
+      or the condition alone) and shape, then Open protocol. No remedy rows.
 
 ## Protocol editor and Settings (grouped rows)
 - [ ] Protocol editor: Condition, Source and Multi-line in one card; each line is a card under its

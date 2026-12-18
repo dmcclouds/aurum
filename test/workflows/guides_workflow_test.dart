@@ -286,7 +286,7 @@ void main() {
         protocol('c', 'Chest cold', [
           ['Ant tart 30C'],
         ], name: 'Banerji'),
-        // No source: its remedies are its title, all of them.
+        // No source: the condition alone.
         protocol('n', 'Chest cold', [
           ['Bryonia 30C', 'Phosphorus 30C', 'Hepar sulph 30C'],
         ]),
@@ -317,7 +317,7 @@ void main() {
     // and what is on hand show on the protocol, not in part here.
     final card = find.byKey(const ValueKey('guide-protocol-c'));
     expect(
-      find.descendant(of: card, matching: find.text('Banerji')),
+      find.descendant(of: card, matching: find.text('Chest cold · Banerji')),
       findsOneWidget,
     );
     expect(
@@ -333,9 +333,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('guide-protocol-n')),
-        matching: find.text(
-          'Bryonia alba, Phosphorus, Hepar sulphuris calcareum',
-        ),
+        matching: find.text('Chest cold'),
       ),
       findsOneWidget,
     );
