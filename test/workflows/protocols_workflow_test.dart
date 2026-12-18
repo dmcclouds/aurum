@@ -1123,4 +1123,35 @@ void main() {
     expect(remedy.label, 'Bryonia alba 30C');
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('the list: under each condition, a row says which protocol '
+      '(its source) and its shape, and nothing about what is on hand', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('b', 'Chest cold', [
+          ['Aconite 30C'],
+          ['Bryonia 30C'],
+        ], name: 'Banerji'),
+      ],
+    );
+    await app.repo.saveProduct(
+      testProduct('p', 'Aconitum napellus', potency: '30C'),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(sectionHeading('Chest cold'), findsOneWidget);
+    final row = find.byKey(const ValueKey('protocol-b'));
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.menu_book_outlined)),
+      findsOneWidget,
+    );
+    final texts = tester
+        .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
+        .map((t) => t.data)
+        .toList();
+    expect(texts, ['Banerji', '2 lines · 2 remedies']);
+    await app.close(tester);
+  }, variant: ios);
 }

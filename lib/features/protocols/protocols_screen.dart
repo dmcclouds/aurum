@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/guide.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
@@ -471,9 +472,14 @@ String protocolShape(Protocol p) {
   return parts.join(' · ');
 }
 
-/// A protocol in a list: what it is for, its shape and tags, and anything
-/// to confirm. What is on hand shows on the protocol itself, per line or
-/// option: across a whole protocol, or several, a count would mislead.
+/// A protocol in a list, under its condition's heading: a plum book, what
+/// tells it apart (its name, else its source, else its first remedies),
+/// then its shape, tags and anything to confirm. Where no heading says the
+/// condition (Favorites), its title says it too: "Fever · Banerji".
+///
+/// What is on hand shows on the protocol itself, per line or option:
+/// across a whole protocol, or several, a count would mislead (an If… or
+/// an Or needs only some of its remedies).
 class ProtocolRow extends StatelessWidget {
   const ProtocolRow({
     required this.protocol,
@@ -485,22 +491,42 @@ class ProtocolRow extends StatelessWidget {
   final Protocol protocol;
   final ProtocolCheck check;
 
-  /// Titled with what it is for, where no condition heads the list.
+  /// Led by its conditions, where no heading says them.
   final bool withCondition;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
+    final aurum = context.aurum;
+    final detail = [
+      protocolShape(protocol),
+      ...protocol.tags,
+      ?check.toConfirm,
+    ].join(' · ');
     return InkWell(
       key: withCondition ? null : ValueKey('protocol-${protocol.id}'),
       onTap: () => context.push('/protocol/${protocol.id}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-          horizontal: PasSpacing.comfortable,
+          horizontal: PasSpacing.standard,
           vertical: PasSpacing.standard,
         ),
         child: Row(
           children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: aurum.protocolsTint,
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(
+                Icons.menu_book_outlined,
+                size: 19,
+                color: aurum.protocols,
+              ),
+            ),
+            const SizedBox(width: PasSpacing.standard),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -516,11 +542,7 @@ class ProtocolRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    [
-                      protocolShape(protocol),
-                      ...protocol.tags,
-                      ?check.toConfirm,
-                    ].join(' · '),
+                    detail,
                     style: PasTypography.bodySmall.copyWith(
                       color: colors.conclusionText,
                     ),
@@ -528,6 +550,7 @@ class ProtocolRow extends StatelessWidget {
                 ],
               ),
             ),
+            Icon(Icons.chevron_right, color: colors.conclusionText),
           ],
         ),
       ),
