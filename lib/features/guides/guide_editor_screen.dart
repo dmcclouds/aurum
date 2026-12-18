@@ -6,7 +6,6 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../application/guide_service.dart';
 import '../../domain/guide.dart';
-import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
@@ -1111,7 +1110,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
           EndingProtocolCards(
             ending: e,
             protocols: _protocols,
-            products: ref.watch(productsProvider).value ?? const <Product>[],
             keyPrefix: 'ending-protocol',
           ),
         ] else ...[

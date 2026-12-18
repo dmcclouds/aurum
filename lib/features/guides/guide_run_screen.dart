@@ -6,7 +6,6 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../domain/guide.dart';
-import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../common/widgets.dart';
 import '../protocols/protocol_sharing.dart';
@@ -269,7 +268,6 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
 
   Widget _ending(Guide guide, GuideEnding e) {
     final colors = context.pasColors;
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
     final all = ref.watch(protocolsProvider).value ?? const <Protocol>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -327,14 +325,14 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             ],
           ),
         ],
-        // Each protocol as a card of its own, under its condition: what
-        // it holds and whether you have it, before opening it.
+        // Each protocol as a card of its own, under its condition:
+        // its title and shape. Its remedies, and which are on hand, show
+        // on the protocol.
         if (e.leadsToProtocols)
           EndingProtocolCards(
             key: const ValueKey('guide-protocols'),
             ending: e,
             protocols: all,
-            products: products,
             keyPrefix: 'guide-protocol',
             onOpen: (p) => context.push('/protocol/${p.id}'),
           ),

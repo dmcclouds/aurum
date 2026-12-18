@@ -4,7 +4,6 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/theme.dart';
 import '../../domain/guide.dart';
-import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../common/widgets.dart';
 import '../protocols/protocol_preview_card.dart';
@@ -487,7 +486,6 @@ class EndingProtocolCards extends StatelessWidget {
   const EndingProtocolCards({
     required this.ending,
     required this.protocols,
-    required this.products,
     required this.keyPrefix,
     this.onOpen,
     super.key,
@@ -495,7 +493,6 @@ class EndingProtocolCards extends StatelessWidget {
 
   final GuideEnding ending;
   final List<Protocol> protocols;
-  final List<Product> products;
 
   /// Each card is keyed with [keyPrefix], a dash and the protocol's id.
   final String keyPrefix;
@@ -555,7 +552,6 @@ class EndingProtocolCards extends StatelessWidget {
               child: ProtocolPreviewCard(
                 key: ValueKey('$keyPrefix-${p.id}'),
                 protocol: p,
-                products: products,
                 openLabel: onOpen == null ? null : 'Open protocol',
                 onTap: onOpen == null ? null : () => onOpen!(p),
               ),

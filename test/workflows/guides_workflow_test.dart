@@ -3,6 +3,7 @@ import 'package:aurum/application/guide_service.dart';
 import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/protocol_share.dart';
 import 'package:aurum/features/guides/guide_widgets.dart';
+import 'package:aurum/features/protocols/step_cards.dart' show HoldingMark;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -285,6 +286,10 @@ void main() {
         protocol('c', 'Chest cold', [
           ['Ant tart 30C'],
         ], name: 'Banerji'),
+        // No source: its remedies are its title, all of them.
+        protocol('n', 'Chest cold', [
+          ['Bryonia 30C', 'Phosphorus 30C', 'Hepar sulph 30C'],
+        ]),
       ],
     );
     final guide =
@@ -308,7 +313,8 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
     await tapAndSettle(tester, find.text('Yes'));
     expect(find.text('Chest cold protocols'), findsOneWidget);
-    // Each protocol as a card: its source, its remedies, Open protocol.
+    // Each protocol as a card: its source and Open protocol. Its remedies
+    // and what is on hand show on the protocol, not in part here.
     final card = find.byKey(const ValueKey('guide-protocol-c'));
     expect(
       find.descendant(of: card, matching: find.text('Banerji')),
@@ -316,13 +322,28 @@ void main() {
     );
     expect(
       find.descendant(of: card, matching: find.text('Antimonium tartaricum')),
-      findsOneWidget,
+      findsNothing,
     );
     expect(
       find.descendant(of: card, matching: find.text('Open protocol')),
       findsOneWidget,
     );
     expect(find.text('Start with Banerji.'), findsOneWidget);
+    await reveal(tester, find.byKey(const ValueKey('guide-protocol-n')));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('guide-protocol-n')),
+        matching: find.text(
+          'Bryonia alba, Phosphorus, Hepar sulphuris calcareum',
+        ),
+      ),
+      findsOneWidget,
+    );
+    // Nothing about what is on hand: the protocol itself shows that.
+    expect(
+      find.descendant(of: card, matching: find.byType(HoldingMark)),
+      findsNothing,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-protocol-c')));
     expect(find.textContaining('Banerji'), findsWidgets);
     expect(find.byKey(const ValueKey('guide-run')), findsNothing);
