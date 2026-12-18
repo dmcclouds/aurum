@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
@@ -124,7 +125,14 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ],
             )
           : AppBar(
-              bottom: largeTitle(context, 'Inventory'),
+              bottom: largeTitle(
+                context,
+                'Inventory',
+                below: switch (ref.watch(membershipProvider).value) {
+                  final member? => _SharedLine(viewOnly: member.viewOnly),
+                  null => null,
+                },
+              ),
               // Settings at the leading edge and Add at the trailing one,
               // as iOS apps do, in place of a floating button.
               leading: IconButton(
@@ -917,6 +925,46 @@ class _ProtocolsTagged extends ConsumerWidget {
                 ? '1 protocol tagged $tag'
                 : '$count protocols tagged $tag',
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Under the title of an inventory someone shares with you, as Reminders
+/// marks a shared list: that it is shared, and what you can do. Opens
+/// Settings, where you can leave it.
+class _SharedLine extends StatelessWidget {
+  const _SharedLine({required this.viewOnly});
+
+  final bool viewOnly;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return InkWell(
+      key: const ValueKey('shared-line'),
+      onTap: () => context.push('/settings'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.people_outline, size: 18, color: context.aurum.places),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                viewOnly
+                    ? 'Shared with you · View only'
+                    : 'Shared with you · Can make changes',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: PasTypography.bodyStandard.copyWith(
+                  color: colors.conclusionText,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

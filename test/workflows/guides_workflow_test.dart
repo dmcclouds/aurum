@@ -662,14 +662,82 @@ void main() {
     );
     await app.launch(tester);
     expect(find.text('Add the guide Cold?'), findsOneWidget);
+    expect(find.text('Includes 1 protocol.'), findsOneWidget);
     await tapAndSettle(tester, find.text('Add'));
+    // Whole: the guide and its protocol, with nothing to tick.
+    expect(find.text('Added Cold and 1 protocol'), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-protocols-go')), findsNothing);
     expect((await app.repo.guides()).single.title, 'Cold');
-    expect(sectionHeading('1 of 1 protocols'), findsOneWidget);
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('import-protocols-go')),
-    );
     expect((await app.repo.protocols()).single.conditions, ['Chest cold']);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a guide sent with protocols past the free limit offers Pro '
+      'first, and Not now adds none of it; one kept word for word is not '
+      'added twice', (tester) async {
+    final kept = protocol('k', 'Fever', [
+      ['Belladonna 30C'],
+    ]);
+    final other = protocol('o', 'Sprains', [
+      ['Arnica 30C'],
+    ]);
+    final cold = protocol('c', 'Chest cold', [
+      ['Ant tart 30C'],
+    ]);
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Cold',
+      newId: () => 'q',
+      now: DateTime.utc(2026, 12, 18),
+      question: 'On the chest?',
+    ).addAfter('q', 0, const GuideEnding(id: 'e', conditions: ['Chest cold']));
+    final app = TestApp.create();
+    await app.repo.setSetting(protocolsOnKey, 'true');
+    await app.repo.saveProtocol(kept);
+    await app.repo.saveProtocol(other);
+    (app.services.openedFiles as FakeOpenedFiles).waitAtLaunch(
+      encodeShared(protocols: [cold, kept], guides: [guide]),
+    );
+    await app.launch(tester);
+    expect(find.text('Includes 2 protocols.'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Add'));
+    // Two kept already: the new one needs Pro.
+    await tapAndSettle(tester, find.text('Not now'));
+    expect(await app.repo.guides(), isEmpty);
+    expect(await app.repo.protocols(), hasLength(2));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('with Pro, a guide sent with a protocol kept word for word adds '
+      'only the new one', (tester) async {
+    final kept = protocol('k', 'Fever', [
+      ['Belladonna 30C'],
+    ]);
+    final cold = protocol('c', 'Chest cold', [
+      ['Ant tart 30C'],
+    ]);
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Cold',
+      newId: () => 'q',
+      now: DateTime.utc(2026, 12, 18),
+      question: 'On the chest?',
+    ).addAfter('q', 0, const GuideEnding(id: 'e', conditions: ['Chest cold']));
+    final app = TestApp.create(pro: true);
+    await app.repo.setSetting(protocolsOnKey, 'true');
+    await app.repo.saveProtocol(kept);
+    (app.services.openedFiles as FakeOpenedFiles).waitAtLaunch(
+      encodeShared(protocols: [cold, kept], guides: [guide]),
+    );
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add'));
+    expect(find.text('Added Cold and 1 protocol'), findsOneWidget);
+    final protocols = await app.repo.protocols();
+    expect(protocols, hasLength(2));
+    expect(
+      protocols.where((p) => p.conditions.contains('Fever')),
+      hasLength(1),
+    );
     await app.close(tester);
   }, variant: ios);
 

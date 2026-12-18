@@ -529,3 +529,10 @@ of its own.
 - [ ] Guide "Leads to": Protocols/Remedies and Title in one card; the protocols under their name
       with Change beside it; Remedies keeps its lines and "+ Or…"; a shared ending still offers
       Unlink; Note is a row.
+
+## Sharing
+- [ ] After joining an inventory (Can make changes or View only), Inventory shows "Shared with you ·
+      …" under its title; tapping it opens Settings. On your own inventory, no line.
+- [ ] Opening a guide file sent from another iPhone: "Add the guide …?" with "Includes N protocols.";
+      Add adds the guide and every protocol at once, no list to tick. Free version past the limit:
+      Pro is offered first, and Not now adds nothing.

@@ -71,6 +71,8 @@ void main() {
     expect(find.text('Sepia'), findsNothing);
     // Can make changes: editing is all there.
     expect(find.byKey(const ValueKey('add')), findsOneWidget);
+    // Inventory says it is shared, and what you can do.
+    expect(find.text('Shared with you · Can make changes'), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
     await reveal(tester, find.byKey(const ValueKey('shared-inventory-row')));
@@ -125,6 +127,22 @@ void main() {
     expect(find.text('Arnica montana'), findsOneWidget);
     expect(find.byKey(const ValueKey('add')), findsNothing);
     expect(find.byKey(const ValueKey('select')), findsNothing);
+    // Why + is gone: the line under the title, which opens Settings.
+    expect(find.text('Shared with you · View only'), findsOneWidget);
+    // Title and line start at the page's left edge, as iOS sets them.
+    final title = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.text('Inventory'),
+    );
+    expect(tester.getTopLeft(title).dx, lessThan(40));
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('shared-line'))).dx,
+      tester.getTopLeft(title).dx,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('shared-line')));
+    await reveal(tester, find.byKey(const ValueKey('shared-inventory-row')));
+    expect(find.byKey(const ValueKey('shared-inventory-row')), findsOneWidget);
+    await goBack(tester);
 
     // Press and hold opens the product rather than its menu.
     await tester.longPress(find.text('Arnica montana'));

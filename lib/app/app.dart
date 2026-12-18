@@ -91,11 +91,16 @@ class _AurumAppState extends ConsumerState<AurumApp>
         );
         continue;
       }
-      // A guide first; then the protocols it opens, through the import,
-      // which leaves out those the user has already.
+      // A guide comes whole, with the protocols it opens; protocols sent
+      // alone go through the import, to tick which to keep.
       if (items.guides.isNotEmpty) {
-        final added = await receiveGuides(context, ref, items.guides);
-        if (!added) continue;
+        await receiveGuides(
+          context,
+          ref,
+          items.guides,
+          protocols: items.protocols,
+        );
+        continue;
       }
       if (items.protocols.isNotEmpty) {
         await _router.push('/protocols-import', extra: items.protocols);

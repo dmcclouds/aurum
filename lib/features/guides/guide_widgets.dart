@@ -11,6 +11,7 @@ import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../../domain/protocol_reimport.dart';
 import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
@@ -426,39 +427,83 @@ String endingName(GuideEnding e, [List<Protocol> protocols = const []]) {
   return 'A note';
 }
 
-/// Guides someone sent: asks, then adds them (Pro first, past the free
-/// limit). True when any were added.
+/// Guides someone sent, with the [protocols] they open: asks, then adds
+/// them all (Pro first, past a free limit), as a guide without its
+/// protocols leads nowhere. Protocols the user has word for word are not
+/// added twice. True when the guides were added.
 Future<bool> receiveGuides(
   BuildContext context,
   WidgetRef ref,
-  List<Guide> guides,
-) async {
+  List<Guide> guides, {
+  List<Protocol> protocols = const [],
+}) async {
+  final repo = ref.read(repositoryProvider);
+  var n = 0;
+  final stamp = DateTime.now().microsecondsSinceEpoch;
+  // From an earlier version, options to choose between: one each.
+  final incoming = [
+    for (final p in protocols) ...splitOptions(p, () => 'shared-$stamp-${n++}'),
+  ];
+  final kept = await repo.protocols();
+  final fresh = [
+    for (final m in matchExisting(incoming, kept))
+      if (m.kind != ImportKind.same) m.protocol,
+  ];
+  if (!context.mounted) return false;
   final names = guides.map((g) => g.title).join(', ');
+  final includes = switch (incoming.length) {
+    0 => null,
+    1 => 'Includes 1 protocol.',
+    final count => 'Includes $count protocols.',
+  };
   final add = await confirm(
     context,
     title: guides.length == 1 ? 'Add the guide $names?' : 'Add these guides?',
-    message: guides.length == 1 ? null : names,
+    message: guides.length == 1 ? includes : [names, ?includes].join('\n'),
     action: 'Add',
   );
   if (!add || !context.mounted) return false;
-  final service = ref.read(guideServiceProvider);
-  final existing = await ref.read(repositoryProvider).guideCount();
   final pro = ref.read(appServicesProvider).purchases.isPro;
-  // All of them must fit, or Pro is offered first.
-  if (!canAddGuide(currentCount: existing + guides.length - 1, unlocked: pro)) {
+  final guideCount = await repo.guideCount();
+  // Everything must fit, or Pro is offered first: never a guide without
+  // its protocols.
+  final fits =
+      canAddGuide(
+        currentCount: guideCount + guides.length - 1,
+        unlocked: pro,
+      ) &&
+      protocolsAllowedToAdd(
+            currentCount: kept.length,
+            requested: fresh.length,
+            unlocked: pro,
+          ) ==
+          fresh.length;
+  if (!fits) {
     if (!context.mounted) return false;
     final choice = await showPaywall(context);
-    if (choice == PaywallResult.dismissed || !context.mounted) return false;
+    if (choice != PaywallResult.unlocked || !context.mounted) return false;
   }
-  final saved = await service.addAll(guides);
-  if (!context.mounted) return saved.isNotEmpty;
-  showMessage(
-    context,
-    saved.isEmpty
-        ? 'The free version keeps 1 guide.'
-        : saved.length == 1
-        ? 'Added ${saved.single.title}'
-        : 'Added ${saved.length} guides',
-  );
-  return saved.isNotEmpty;
+  final saved = await ref.read(guideServiceProvider).addAll(guides);
+  if (saved.isEmpty) {
+    if (context.mounted) {
+      showMessage(context, 'The free version keeps 1 guide.');
+    }
+    return false;
+  }
+  final added = fresh.isEmpty
+      ? const <Protocol>[]
+      : await ref.read(protocolServiceProvider).addAll(fresh, partial: true);
+  if (saved.isNotEmpty || added.isNotEmpty) {
+    await repo.setSetting(protocolsOnKey, 'true');
+  }
+  if (!context.mounted) return true;
+  final what = saved.length == 1
+      ? saved.single.title
+      : '${saved.length} guides';
+  showMessage(context, switch (added.length) {
+    0 => 'Added $what',
+    1 => 'Added $what and 1 protocol',
+    final count => 'Added $what and $count protocols',
+  });
+  return true;
 }

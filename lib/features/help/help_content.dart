@@ -286,7 +286,8 @@ const helpSections = <HelpSection>[
         'they leave. With Can make changes, they can add the products they '
         'already have to yours when they join.',
     'View only shows everything but changes nothing: there is no Add, Edit '
-        'or Delete.',
+        'or Delete. Under Inventory it says Shared with you · View only; '
+        'tap that to open Settings.',
     "To change someone's permission or stop sharing, open Share with family "
         'again. To leave an inventory shared with you, tap it in Settings.',
   ]),
@@ -352,6 +353,9 @@ const helpSections = <HelpSection>[
         'Protocols tab, tick protocols and guides (or Select all), then '
         'Share: one file holds them all. A guide brings the protocols it '
         'opens, ticked as Comes with the guide.',
+    'Opening a guide someone sent adds it with all its protocols, as a '
+        'guide needs them. Ones you already have word for word are not '
+        'added twice.',
     'Protocols take tags like products, from the same list. Filter on the '
         'Protocols tab shows the ones with a tag.',
     'Search on the Protocols tab looks through everything in your '

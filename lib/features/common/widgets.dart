@@ -336,20 +336,28 @@ class SectionLabel extends StatelessWidget {
 }
 
 /// A tab's large title, on its own line under the bar's buttons, so it is
-/// never cut short (iOS's large title).
-PreferredSizeWidget largeTitle(BuildContext context, String text) =>
-    PreferredSize(
-      preferredSize: const Size.fromHeight(46),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.page,
-            0,
-            PasSpacing.page,
-            PasSpacing.tight,
-          ),
-          child: Semantics(
+/// never cut short (iOS's large title). [below] is a line under it, such
+/// as that the inventory is shared.
+PreferredSizeWidget largeTitle(
+  BuildContext context,
+  String text, {
+  Widget? below,
+}) => PreferredSize(
+  preferredSize: Size.fromHeight(below == null ? 46 : 74),
+  child: Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(
+        PasSpacing.page,
+        0,
+        PasSpacing.page,
+        PasSpacing.tight,
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
             header: true,
             child: Text(
               text,
@@ -360,9 +368,12 @@ PreferredSizeWidget largeTitle(BuildContext context, String text) =>
               ),
             ),
           ),
-        ),
+          ?below,
+        ],
       ),
-    );
+    ),
+  ),
+);
 
 /// Shows a short message at the bottom of the screen, optionally with Undo.
 /// How long a message stays. Long enough to reach Undo.
