@@ -121,7 +121,17 @@ List<RouteBase> _detailRoutes(GlobalKey<NavigatorState> rootKey) => [
             _notViewOnly('${_root(state)}/settings')(context, state),
         builder: (context, state) => const ImportScreen(),
       ),
-      GoRoute(path: 'help', builder: (context, state) => const HelpScreen()),
+      GoRoute(
+        path: 'help',
+        builder: (context, state) => const HelpScreen(),
+        routes: [
+          GoRoute(
+            path: ':topic',
+            builder: (context, state) =>
+                HelpTopicScreen(title: state.pathParameters['topic']!),
+          ),
+        ],
+      ),
     ],
   ),
 ];

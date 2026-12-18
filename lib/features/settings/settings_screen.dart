@@ -6,10 +6,10 @@ import 'package:veralume_domain/domain/sync/sync_transport.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
-import '../../app/theme.dart';
 import '../../application/sharing.dart';
 import '../../application/sync_engine.dart';
 import '../../domain/free_limit.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import 'import_export.dart';
@@ -41,11 +41,7 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               PasListRow(
                 key: const ValueKey('help-row'),
-                leading: _Tile(
-                  Icons.help_outline,
-                  colors.conclusionText,
-                  colors.secondarySurface,
-                ),
+                leading: IconTile.grey(context, Icons.help_outline),
                 title: 'Help',
                 onTap: () => context.push('/settings/help'),
               ),
@@ -58,7 +54,7 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               if (isPro)
                 PasListRow(
-                  leading: _Tile.gold(context, Icons.star_outline),
+                  leading: IconTile.gold(context, Icons.star_outline),
                   title: 'Pro unlocked',
                   subtitle: 'No limit on products',
                   showChevron: false,
@@ -66,13 +62,13 @@ class SettingsScreen extends ConsumerWidget {
               else ...[
                 PasListRow(
                   key: const ValueKey('unlock-pro'),
-                  leading: _Tile.gold(context, Icons.star_outline),
+                  leading: IconTile.gold(context, Icons.star_outline),
                   title: 'Unlock Pro',
                   subtitle: '$count of $freeProductLimit free products used',
                   onTap: () => showPaywall(context),
                 ),
                 PasListRow(
-                  leading: _Tile.gold(context, Icons.restore),
+                  leading: IconTile.gold(context, Icons.restore),
                   title: 'Restore purchase',
                   onTap: () async {
                     try {
@@ -99,7 +95,7 @@ class SettingsScreen extends ConsumerWidget {
               if (customerId != null && customerId.isNotEmpty)
                 PasListRow(
                   key: const ValueKey('copy-id'),
-                  leading: _Tile.gold(context, Icons.copy_outlined),
+                  leading: IconTile.gold(context, Icons.copy_outlined),
                   title: 'Copy ID',
                   subtitle: 'For help with a purchase',
                   showChevron: false,
@@ -123,7 +119,7 @@ class SettingsScreen extends ConsumerWidget {
               // now; off, it turns sync on.
               PasListRow(
                 key: ValueKey(sync is SyncOff ? 'sync-switch-row' : 'sync-row'),
-                leading: _Tile.teal(context, Icons.cloud_outlined),
+                leading: IconTile.teal(context, Icons.cloud_outlined),
                 title: 'iCloud sync',
                 subtitle: sync is SyncOff
                     ? 'Keeps your devices the same'
@@ -179,13 +175,13 @@ class SettingsScreen extends ConsumerWidget {
               if (!viewOnly)
                 PasListRow(
                   key: const ValueKey('import-row'),
-                  leading: _Tile.gold(context, Icons.file_download_outlined),
+                  leading: IconTile.gold(context, Icons.file_download_outlined),
                   title: 'Import',
                   subtitle: 'Add products from a CSV file',
                   onTap: () => context.push('/settings/import'),
                 ),
               PasListRow(
-                leading: _Tile.gold(context, Icons.file_upload_outlined),
+                leading: IconTile.gold(context, Icons.file_upload_outlined),
                 title: 'Export',
                 subtitle: 'Everything, as a CSV file',
                 onTap: () => exportInventory(context, ref),
@@ -434,7 +430,7 @@ class _SharingRow extends ConsumerWidget {
       final owner = member.ownerDisplayName;
       return PasListRow(
         key: const ValueKey('shared-inventory-row'),
-        leading: _Tile.teal(context, Icons.people_outline),
+        leading: IconTile.teal(context, Icons.people_outline),
         title: owner == null ? 'Shared inventory' : "$owner's inventory",
         subtitle: member.viewOnly
             ? 'Shared with you · View only'
@@ -446,7 +442,7 @@ class _SharingRow extends ConsumerWidget {
     final people = status is OwnerShareStatus ? status.people : 0;
     return PasListRow(
       key: const ValueKey('share-row'),
-      leading: _Tile.teal(context, Icons.people_outline),
+      leading: IconTile.teal(context, Icons.people_outline),
       title: 'Share with family',
       subtitle: switch (people) {
         0 => 'Let others see or change this inventory',
@@ -516,11 +512,7 @@ class _ProtocolsSection extends ConsumerWidget {
       children: [
         PasListRow(
           key: const ValueKey('protocols-switch-row'),
-          leading: _Tile(
-            Icons.menu_book_outlined,
-            context.aurum.protocols,
-            context.aurum.protocolsTint,
-          ),
+          leading: IconTile.plum(context, Icons.menu_book_outlined),
           title: 'Protocols',
           showChevron: false,
           trailing: Switch.adaptive(
@@ -533,31 +525,4 @@ class _ProtocolsSection extends ConsumerWidget {
       ],
     );
   }
-}
-
-/// A row's icon on a small tile in its area's colour, as in iOS Settings:
-/// gold for Pro and data, teal for iCloud, plum for Protocols.
-class _Tile extends StatelessWidget {
-  const _Tile(this.icon, this.color, this.tint);
-
-  _Tile.gold(BuildContext context, IconData icon)
-    : this(icon, context.pasColors.primaryAction, context.aurum.inventoryTint);
-
-  _Tile.teal(BuildContext context, IconData icon)
-    : this(icon, context.aurum.places, context.aurum.placesTint);
-
-  final IconData icon;
-  final Color color;
-  final Color tint;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 30,
-    height: 30,
-    decoration: BoxDecoration(
-      color: tint,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Icon(icon, size: 18, color: color),
-  );
 }

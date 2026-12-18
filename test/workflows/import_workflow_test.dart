@@ -48,6 +48,9 @@ void main() {
       await app.launch(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
       await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
+      // Under Choose file: scrolled to the end, so absent means absent.
+      await tester.drag(find.byType(ListView).last, const Offset(0, -2000));
+      await tester.pumpAndSettle();
       expect(
         find.text(
           'The free version holds $freeProductLimit products. Pro removes '
@@ -114,6 +117,77 @@ void main() {
     expect(products, hasLength(2));
     expect(products.firstWhere((p) => p.id == 'a').quantity, 4);
     expect(products.firstWhere((p) => p.name == 'Belladonna').locationId, 'k');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('the import screen: what it reads before a file; then the '
+      'products it will add, and notes that stay until Done', (tester) async {
+    final app = TestApp.create(pro: true);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
+    // Before a file: what it is for, and the columns it reads.
+    expect(find.text('Products from a spreadsheet'), findsOneWidget);
+    final columns = find.byKey(const ValueKey('import-columns'));
+    for (final column in ['Name', 'Potency', 'Maker', 'Quantity', 'Location']) {
+      expect(
+        find.descendant(of: columns, matching: find.text(column)),
+        findsOneWidget,
+      );
+    }
+    expect(find.textContaining('Also Type, Ingredients'), findsOneWidget);
+    expect(find.byKey(const ValueKey('import')), findsNothing);
+
+    FilePickerPlatform.instance = FakePicker(
+      FakeFile(
+        'stock.csv',
+        'Name,Potency,Maker,Location,Slot\n'
+            'Arnica montana,30C,Boiron,Home > Kitchen,\n'
+            'Belladonna,strong,,,\n'
+            ',30C,,,\n'
+            'Sepia,200C,,,\n'
+            'Sulphur,30C,,,\n'
+            'Nux vomica,30C,,,\n',
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('choose-file')));
+    // The file is a row, with Change; the columns go.
+    expect(find.text('stock.csv'), findsOneWidget);
+    expect(find.text('Change'), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-columns')), findsNothing);
+    // What will come in: four rows, then the rest counted.
+    final rows = find.byKey(const ValueKey('import-rows'));
+    expect(find.text('IN THIS FILE · 5 PRODUCTS'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: rows,
+        matching: find.text('30C · Boiron · Home › Kitchen'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: rows, matching: find.text('and 1 more')),
+      findsOneWidget,
+    );
+    // Rows it could not read fully, each with its reason.
+    final notes = find.byKey(const ValueKey('import-notes'));
+    expect(
+      find.descendant(of: notes, matching: find.text('Row 4: no name.')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: notes, matching: find.textContaining('Row 3')),
+      findsOneWidget,
+    );
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('import')));
+    expect(await app.repo.products(), hasLength(5));
+    // Notes to read: it stays open until Done.
+    expect(find.text('Imported 5 products.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('import-notes')), findsOneWidget);
+    expect(find.text('Change'), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-done')));
+    expect(find.byKey(const ValueKey('import-row')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

@@ -97,8 +97,8 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Help is first in Settings, and its contents jump to each '
-      'section', (tester) async {
+  testWidgets('Help is first in Settings: topics in groups, each on its '
+      'own page with Related; search finds a paragraph', (tester) async {
     final app = TestApp.create();
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
@@ -108,14 +108,56 @@ void main() {
     expect(help, lessThan(pro));
 
     await tapAndSettle(tester, find.byKey(const ValueKey('help-row')));
-    // A section far down: tapping it brings its heading to the top.
-    final index = helpSections.indexWhere(
-      (section) => section.title == 'Changing and deleting',
+    // Every topic is listed, under its group.
+    for (final (group, titles) in helpGroups) {
+      await reveal(tester, find.byKey(ValueKey('help-topic-${titles.last}')));
+      expect(find.text(group.toUpperCase()), findsOneWidget);
+      for (final title in titles) {
+        expect(find.byKey(ValueKey('help-topic-$title')), findsOneWidget);
+      }
+    }
+    // A topic opens on a page of its own: its paragraphs, then Related.
+    await reveal(tester, find.byKey(const ValueKey('help-topic-Kits')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('help-topic-Kits')));
+    final kits = helpSection('Kits')!;
+    expect(find.text(kits.paragraphs.first), findsOneWidget);
+    expect(find.text(helpSection('Guides')!.paragraphs.first), findsNothing);
+    await reveal(
+      tester,
+      find.byKey(const ValueKey('help-related-Locations and cases')),
     );
-    final heading = find.text('Changing and deleting').last;
-    expect(tester.getTopLeft(heading).dy, greaterThan(852));
-    await tapAndSettle(tester, find.byKey(ValueKey('help-contents-$index')));
-    expect(tester.getTopLeft(heading).dy, lessThan(200));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('help-related-Locations and cases')),
+    );
+    expect(
+      find.text(helpSection('Locations and cases')!.paragraphs.first),
+      findsOneWidget,
+    );
+    await goBack(tester);
+    await goBack(tester);
+
+    // Search: every word, in any paragraph; a result opens its topic.
+    await enter(tester, find.byKey(const ValueKey('help-search')), 'erase');
+    final results = find.byKey(const ValueKey('help-results'));
+    final hit = searchHelp('erase').first;
+    expect(
+      find.descendant(of: results, matching: find.text(hit.$1.title)),
+      findsOneWidget,
+    );
+    await tapAndSettle(
+      tester,
+      find.descendant(of: results, matching: find.text(hit.$1.title)),
+    );
+    await reveal(tester, find.text(hit.$2));
+    expect(find.text(hit.$2), findsOneWidget);
+    await goBack(tester);
+    await enter(
+      tester,
+      find.byKey(const ValueKey('help-search')),
+      'zzqx nothing',
+    );
+    expect(find.text('No results for “zzqx nothing”'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

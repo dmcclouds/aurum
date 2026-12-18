@@ -13,6 +13,82 @@ class HelpSection {
   final List<String> paragraphs;
 }
 
+/// The topics in groups, as Help lists them. Every section is in exactly
+/// one group (a test checks).
+const helpGroups = <(String, List<String>)>[
+  (
+    'Getting started',
+    ['What Aurum does', 'Adding a remedy', 'Combinations', 'Potencies'],
+  ),
+  (
+    'Your inventory',
+    [
+      'How many, and where',
+      'Locations and cases',
+      'Kits',
+      'To Buy',
+      'Finding things',
+      'Changing and deleting',
+    ],
+  ),
+  ('Protocols and guides', ['Protocols', 'Guides']),
+  (
+    'Your data',
+    ['iCloud', 'Sharing with family', 'Import and export', 'Privacy'],
+  ),
+  ('Aurum', ['Light and dark', 'Free and Pro', 'VeraLume']),
+];
+
+/// Topics to read next, listed at the end of a topic.
+const helpRelated = <String, List<String>>{
+  'What Aurum does': ['Adding a remedy'],
+  'Adding a remedy': ['Combinations', 'Potencies'],
+  'Combinations': ['Adding a remedy', 'Potencies'],
+  'Potencies': ['Adding a remedy'],
+  'How many, and where': ['Locations and cases', 'To Buy'],
+  'Locations and cases': ['Kits', 'How many, and where'],
+  'Kits': ['Locations and cases'],
+  'To Buy': ['How many, and where'],
+  'Finding things': ['Changing and deleting'],
+  'Changing and deleting': ['Finding things'],
+  'Protocols': ['Guides'],
+  'Guides': ['Protocols'],
+  'iCloud': ['Sharing with family', 'Privacy'],
+  'Sharing with family': ['iCloud'],
+  'Import and export': ['iCloud'],
+  'Privacy': ['iCloud'],
+};
+
+/// The section with [title], or null.
+HelpSection? helpSection(String title) {
+  for (final section in helpSections) {
+    if (section.title == title) return section;
+  }
+  return null;
+}
+
+/// Each paragraph holding every word of [query], with its section, in the
+/// guide's order. A title that holds them all counts too, as its first
+/// paragraph.
+List<(HelpSection, String)> searchHelp(String query) {
+  final words = query.toLowerCase().split(RegExp(r'\s+'))
+    ..removeWhere((w) => w.isEmpty);
+  if (words.isEmpty) return const [];
+  bool hasAll(String text) {
+    final lower = text.toLowerCase();
+    return words.every(lower.contains);
+  }
+
+  return [
+    for (final section in helpSections)
+      if (hasAll(section.title))
+        (section, section.paragraphs.first)
+      else
+        for (final paragraph in section.paragraphs)
+          if (hasAll(paragraph)) (section, paragraph),
+  ];
+}
+
 const helpSections = <HelpSection>[
   HelpSection('What Aurum does', [
     'Aurum keeps track of the remedies you have: what each one is, where it '
@@ -403,6 +479,9 @@ const helpSections = <HelpSection>[
     'Settings › Import reads a CSV file. Only a Name column is needed. '
         'Locations are matched by name, or created; write nested ones as '
         '"Office > Cabinet".',
+    'Before importing, Aurum lists the products the file will add, and a '
+        'note for each row it could not read fully: a row with no name is '
+        'skipped; a potency it does not know is left blank.',
     'Anything already in your inventory is not added twice: choose Add '
         'quantities or Skip.',
   ]),

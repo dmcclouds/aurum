@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
+import '../../app/theme.dart';
 import 'widgets.dart';
 
 /// A form in sections, as iOS Settings and Contacts lay one out: a small
@@ -373,7 +374,7 @@ Future<void> showTagSheet(
   Key? inputKey,
   WidgetBuilder? footer,
   ChipThemeData? chips,
-}) => showPasModalSheet<void>(
+}) => showSheet<void>(
   context: context,
   isScrollControlled: true,
   builder: (context) => StatefulBuilder(
@@ -470,4 +471,81 @@ class AddRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A row's icon on a small tile in its area's colour, as in iOS Settings:
+/// gold for the inventory, Pro and data, teal for places and iCloud, plum
+/// for protocols, grey for the rest.
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, this.color, this.tint, {this.size = 30, super.key});
+
+  IconTile.gold(
+    BuildContext context,
+    IconData icon, {
+    double size = 30,
+    Key? key,
+  }) : this(
+         icon,
+         context.pasColors.primaryAction,
+         context.aurum.inventoryTint,
+         size: size,
+         key: key,
+       );
+
+  IconTile.teal(
+    BuildContext context,
+    IconData icon, {
+    double size = 30,
+    Key? key,
+  }) : this(
+         icon,
+         context.aurum.places,
+         context.aurum.placesTint,
+         size: size,
+         key: key,
+       );
+
+  IconTile.plum(
+    BuildContext context,
+    IconData icon, {
+    double size = 30,
+    Key? key,
+  }) : this(
+         icon,
+         context.aurum.protocols,
+         context.aurum.protocolsTint,
+         size: size,
+         key: key,
+       );
+
+  IconTile.grey(
+    BuildContext context,
+    IconData icon, {
+    double size = 30,
+    Key? key,
+  }) : this(
+         icon,
+         context.pasColors.conclusionText,
+         context.pasColors.secondarySurface,
+         size: size,
+         key: key,
+       );
+
+  final IconData icon;
+  final Color color;
+  final Color tint;
+
+  /// 30 beside a row; larger to head a card.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: tint,
+      borderRadius: BorderRadius.circular(size * 0.27),
+    ),
+    child: Icon(icon, size: size * 0.6, color: color),
+  );
 }

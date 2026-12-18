@@ -495,3 +495,14 @@ of its own.
 - [ ] iCloud sync shows its status under the switch (Synced 2 min ago. Tap to sync now.); a tap
       syncs; a spinner shows while syncing. Delete all data stays red, in its own card.
 - [ ] All of the above in Dark mode: tiles and text readable.
+
+## Import, Help and sheets
+- [ ] Settings › Import: what it is for, Columns Aurum reads (Name required) and one gold Choose
+      file. Without Pro, the free limit shows under it.
+- [ ] Choose a CSV: the file is a row with Change; In this file lists the first products with their
+      potency, maker and place, then "and N more"; rows it could not read fully are in Notes.
+- [ ] Import with notes: it stays open on Imported and the notes, until Done.
+- [ ] Settings › Help: Search Help, then topics in five groups with coloured tiles. A topic opens its
+      own page with Related at the end. Searching "barcode" lists each paragraph, under its topic.
+- [ ] **[REGRESSION]** Any sheet (Tags, Form, a remedy's actions, the paywall) sits on the bottom
+      edge, over the tab bar; a message like "Saved" never covers its last option.

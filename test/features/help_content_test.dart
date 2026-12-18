@@ -36,6 +36,33 @@ void main() {
     }
   });
 
+  test('every topic is in exactly one group; Related names real topics', () {
+    final grouped = [for (final (_, titles) in helpGroups) ...titles];
+    expect(grouped.toSet(), hasLength(grouped.length));
+    expect(grouped.toSet(), helpSections.map((s) => s.title).toSet());
+    for (final MapEntry(:key, :value) in helpRelated.entries) {
+      expect(helpSection(key), isNotNull, reason: key);
+      for (final other in value) {
+        expect(helpSection(other), isNotNull, reason: other);
+        expect(other, isNot(key));
+      }
+    }
+  });
+
+  test('search: every word, any order, any case; a title counts', () {
+    final hits = searchHelp('BARCODE scan');
+    expect(hits, isNotEmpty);
+    for (final (_, paragraph) in hits) {
+      final lower = paragraph.toLowerCase();
+      expect(lower, contains('barcode'));
+      expect(lower, contains('scan'));
+    }
+    final titled = searchHelp('kits');
+    expect(titled.first.$1.title, 'Kits');
+    expect(searchHelp('   '), isEmpty);
+    expect(searchHelp('zzqx'), isEmpty);
+  });
+
   test('states the real free limit', () {
     expect(text, contains('holds $freeProductLimit products'));
     expect(text, contains('$freeGuideLimit guide;'));
