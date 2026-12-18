@@ -910,6 +910,17 @@ void main() {
       find.descendant(of: row, matching: find.text('Missing · On To Buy')),
       findsOneWidget,
     );
+
+    // Adding it to the inventory asks too, and starts the form with it.
+    await tapAndSettle(tester, row);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('remedy-add-to-inventory')),
+    );
+    expect(find.text('Which potency to add?'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('get-potency-30C')));
+    expect(fieldWithText('Arnica montana'), findsOneWidget);
+    expect(fieldWithText('30C'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

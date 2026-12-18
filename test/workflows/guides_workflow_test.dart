@@ -1,6 +1,7 @@
 import 'package:aurum/app/providers.dart';
 import 'package:aurum/application/guide_service.dart';
 import 'package:aurum/domain/guide.dart';
+import 'package:aurum/domain/protocol.dart';
 import 'package:aurum/domain/protocol_share.dart';
 import 'package:aurum/features/guides/guide_widgets.dart';
 import 'package:aurum/features/protocols/step_cards.dart' show HoldingMark;
@@ -261,6 +262,63 @@ void main() {
     expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-start-over')));
     expect(find.text('What is the cough like?'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a "30C or 200C" remedy in an ending: To Buy and Add to '
+      'inventory… ask which potency', (tester) async {
+    final app = await launchWithProtocols(tester);
+    var n = 0;
+    var g = Guide.start(
+      id: 'g',
+      title: 'Bruises',
+      newId: () => 'n${n++}',
+      now: DateTime.utc(2026, 12, 18),
+      question: 'A fresh bruise?',
+    );
+    g = g.withNode(
+      g.root!.copyWith(answers: const [GuideAnswer(label: 'Fresh')]),
+    );
+    g = g.addAfter(
+      g.root!.id,
+      0,
+      GuideEnding(
+        id: 'fresh',
+        groups: [
+          ProtocolLine(
+            steps: [
+              ProtocolStep(remedies: [StepRemedy.read('Arnica 30C or 200C')]),
+            ],
+          ),
+        ],
+      ),
+    );
+    await app.repo.saveGuide(g);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.text('Fresh'));
+    final row = remedyOnPage('Arnica montana 30C or 200C');
+
+    await tapAndSettle(tester, row);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('guide-remedy-to-buy')),
+    );
+    expect(find.text('Which potency to buy?'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('get-potency-30C')));
+    expect(
+      (await app.repo.toBuyItems()).map((i) => (i.name, i.potency?.label)),
+      [('Arnica montana', '30C')],
+    );
+    // On the list now, whichever potency went on it.
+    await tapAndSettle(tester, row);
+    expect(find.text('On To Buy'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-remedy-add')));
+    expect(find.text('Which potency to add?'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('get-potency-200C')));
+    expect(fieldWithText('Arnica montana'), findsOneWidget);
+    expect(fieldWithText('200C'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

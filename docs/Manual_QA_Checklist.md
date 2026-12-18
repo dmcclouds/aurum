@@ -377,6 +377,7 @@ of its own.
 - [ ] On a protocol's page, tap a missing "30C or 200C" remedy › Add to To Buy: "Which potency
       to buy?" lists both; the one picked goes on To Buy with its potency and the row reads
       "Missing · On To Buy". Add to inventory… asks the same way. Same from a guide's ending.
+      (All covered by workflow tests; on device, check the sheet's look and swipe-to-cancel.)
 - [ ] Tap into a step's How often with two or more remedies: "To give one remedy its own, tap
       it." shows under it, and goes when you leave the field. Never with one remedy.
 - [ ] Type "Cuprum met 6C", "Aurum met 200C", "Argentum nit 200C": each reads at once, no ?.
