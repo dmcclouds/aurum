@@ -8,6 +8,7 @@ import '../application/sharing.dart';
 import '../domain/protocol_share.dart';
 import '../features/common/widgets.dart';
 import '../features/guides/guide_widgets.dart';
+import '../features/settings/backup_export.dart';
 import '../features/settings/join_shared.dart';
 import 'providers.dart';
 import 'router.dart';
@@ -64,13 +65,20 @@ class _AurumAppState extends ConsumerState<AurumApp>
     if (share != null) await askToJoin(context, ref, share);
   }
 
-  /// Opens the import for each Aurum file the user opened: protocols
-  /// someone sent them, to look through and choose from.
+  /// Opens each Aurum file the user opened: protocols someone sent them,
+  /// to look through and choose from, or a backup, to restore.
   Future<void> _takeFiles() async {
     final files = ref.read(appServicesProvider).openedFiles;
     while (true) {
-      final text = await files.take();
-      if (text == null || !mounted) return;
+      final file = await files.take();
+      if (file == null || !mounted) return;
+      if (file.isBackup) {
+        final context = _router.routerDelegate.navigatorKey.currentContext;
+        if (context == null || !context.mounted) return;
+        await restoreBackup(context, ref, file.bytes);
+        continue;
+      }
+      final text = file.text;
       var n = 0;
       final stamp = DateTime.now().microsecondsSinceEpoch;
       final items = decodeShared(

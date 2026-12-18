@@ -1,16 +1,17 @@
 import Flutter
 import UIKit
 
-/// Aurum protocol files ("Fever.aurum") opened in Aurum, from Messages,
-/// Mail, Files or AirDrop. Each file's text waits here until Dart takes it
-/// ("take"); "opened" tells Dart one is waiting. A file that launched Aurum
-/// waits until Dart is ready to ask.
+/// Aurum files ("Fever.aurum") and backups ("Aurum backup.aurumbackup")
+/// opened in Aurum, from Messages, Mail, Files or AirDrop. Each file's
+/// extension and bytes wait here until Dart takes them ("take"); "opened"
+/// tells Dart one is waiting. A file that launched Aurum waits until Dart
+/// is ready to ask.
 class OpenedFilesChannel: NSObject {
   private let channel: FlutterMethodChannel
-  private var pending: [String] = []
+  private var pending: [(String, Data)] = []
 
-  /// Larger is not a file of protocols: left unread.
-  private static let maxBytes = 5_000_000
+  /// The largest file of each kind read; larger is left unread.
+  private static let maxBytes = ["aurum": 5_000_000, "aurumbackup": 200_000_000]
 
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(
@@ -23,24 +24,31 @@ class OpenedFilesChannel: NSObject {
       }
       switch call.method {
       case "take":
-        result(self.pending.isEmpty ? nil : self.pending.removeFirst())
+        if self.pending.isEmpty {
+          result(nil)
+        } else {
+          let (ext, data) = self.pending.removeFirst()
+          result(["extension": ext, "data": FlutterStandardTypedData(bytes: data)])
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
     }
   }
 
-  /// Reads each Aurum file among [contexts]. True when it took one.
+  /// Reads each Aurum file and backup among [contexts]. True when it
+  /// took one.
   func open(_ contexts: Set<UIOpenURLContext>) -> Bool {
     var took = false
-    for context in contexts where context.url.pathExtension.lowercased() == "aurum" {
+    for context in contexts {
       let url = context.url
+      let ext = url.pathExtension.lowercased()
+      guard let max = Self.maxBytes[ext] else { continue }
       let scoped = url.startAccessingSecurityScopedResource()
       defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-      guard let data = try? Data(contentsOf: url), data.count <= Self.maxBytes,
-        let text = String(data: data, encoding: .utf8)
+      guard let data = try? Data(contentsOf: url), data.count <= max
       else { continue }
-      pending.append(text)
+      pending.append((ext, data))
       took = true
     }
     if took { channel.invokeMethod("opened", arguments: nil) }

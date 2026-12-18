@@ -67,6 +67,18 @@
 				<string>com.xaleth.aurum.protocols</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Aurum backup</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.xaleth.aurum.backup</string>
+			</array>
+		</dict>
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
@@ -91,6 +103,28 @@
 				<key>public.mime-type</key>
 				<array>
 					<string>application/x-aurum-protocols</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.xaleth.aurum.backup</string>
+			<key>UTTypeDescription</key>
+			<string>Aurum backup</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>aurumbackup</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-aurum-backup</string>
 				</array>
 			</dict>
 		</dict>

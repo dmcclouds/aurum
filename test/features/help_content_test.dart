@@ -142,4 +142,24 @@ void main() {
       expect(lower, isNot(contains(word)), reason: word);
     }
   });
+
+  test('Help describes backups as the app makes them', () {
+    final text = helpSection('Import and export')!.paragraphs.join(' ');
+    // The page, its button and the warning, by the names on screen.
+    expect(text, contains('Settings › Backup & Export › Back up'));
+    expect(
+      text,
+      contains('everything in Aurum now is replaced, on every device'),
+    );
+    expect(text, contains('only in your own inventory'));
+    for (final kept in [
+      'products',
+      'places',
+      'protocols',
+      'guides',
+      'To Buy',
+    ]) {
+      expect(text, contains(kept));
+    }
+  });
 }

@@ -283,6 +283,19 @@ of its own.
 - [ ] An exported CSV opens correctly in Numbers and Excel, accents included, with one row per
       location a product is in, and imports back with no changes.
 
+## Backup and restore
+- [ ] Settings › Backup & Export › Back up opens the share sheet with "Aurum backup <date>.aurumbackup".
+      Save to Files: it shows Aurum's name and icon, not a blank one.
+- [ ] Tap the saved backup in Files, and send one by Mail and AirDrop and open it there: each
+      opens Aurum (cold and while running) and asks "Replace everything?" with the right counts.
+- [ ] Replace on a phone with other data: products, places, protocols, guides, To Buy and the
+      Display and Protocols settings match the phone the backup came from. iCloud sync and
+      family sharing are unchanged.
+- [ ] With a second device on the same Apple ID: after a restore, it shows the restored data, and
+      nothing deleted comes back.
+- [ ] Settings › Import › Choose a file lists .aurumbackup files and restores one the same way.
+- [ ] As a member of a shared inventory, opening a backup says it restores only in your own.
+
 ## Protocols
 
 - [ ] Editor: remedies are rows (potency, name, whether you have it). With two or more, Taken shows

@@ -12,7 +12,6 @@ import '../../domain/free_limit.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
-import 'import_export.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -177,14 +176,15 @@ class SettingsScreen extends ConsumerWidget {
                   key: const ValueKey('import-row'),
                   leading: IconTile.gold(context, Icons.file_download_outlined),
                   title: 'Import',
-                  subtitle: 'Add products from a CSV file',
+                  subtitle: 'A backup, or products from a CSV file',
                   onTap: () => context.push('/settings/import'),
                 ),
               PasListRow(
+                key: const ValueKey('backup-export-row'),
                 leading: IconTile.gold(context, Icons.file_upload_outlined),
-                title: 'Export',
-                subtitle: 'Everything, as a CSV file',
-                onTap: () => exportInventory(context, ref),
+                title: 'Backup & Export',
+                subtitle: 'Everything, or your inventory as CSV',
+                onTap: () => context.push('/settings/backup-export'),
               ),
             ],
           ),
@@ -321,7 +321,7 @@ class _EraseDialogState extends State<_EraseDialog> {
                   'Also for the person you share it with.',
                 if (widget.sharedWith > 1)
                   'Also for the ${widget.sharedWith} people you share it with.',
-                "This can't be undone. Export first to keep a copy.",
+                "This can't be undone. Back up first to keep a copy.",
               ].join(' '),
             ),
             const SizedBox(height: PasSpacing.comfortable),

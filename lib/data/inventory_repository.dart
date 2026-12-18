@@ -201,6 +201,31 @@ class InventoryRepository {
       _put(RecordType.barcode, entry.code, entry.toJson());
   Future<void> deleteBarcode(String code) => _delete(RecordType.barcode, code);
 
+  /// Every live record of [type] as stored: (id, saved form), for a
+  /// backup.
+  Future<List<(String, Map<String, Object?>)>> payloads(RecordType type) async {
+    final rows = await _liveQuery(type).get();
+    return [
+      for (final row in rows)
+        if (jsonDecode(row.payload) case final Map<String, Object?> json)
+          (row.id, json),
+    ];
+  }
+
+  /// Replaces every record with [records] (a backup's): each one there now
+  /// deleted with a tombstone, so iCloud and the other devices follow, and
+  /// each restored one saved as stored. One transaction: all or nothing.
+  Future<void> replaceAll(
+    Map<RecordType, List<(String, Map<String, Object?>)>> records,
+  ) => _db.transaction(() async {
+    await deleteAllOf(RecordType.values);
+    for (final MapEntry(key: type, value: rows) in records.entries) {
+      for (final (id, payload) in rows) {
+        await _put(type, id, payload);
+      }
+    }
+  });
+
   /// Runs [action] as one transaction, so a multi-step change (moving a
   /// place's contents, then deleting it) is never half applied.
   Future<T> transaction<T>(Future<T> Function() action) =>

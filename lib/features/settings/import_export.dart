@@ -11,12 +11,14 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../application/csv_import.dart';
+import '../../domain/backup.dart';
 import '../../domain/csv_codec.dart';
 import '../../domain/free_limit.dart';
 import '../../domain/product.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
+import 'backup_export.dart';
 
 /// Writes the whole inventory to a CSV file and opens the share
 /// sheet for it.
@@ -60,11 +62,15 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   Future<void> _pick() async {
     final picked = await FilePicker.pickFiles(
       type: FileType.custom,
-      allowedExtensions: const ['csv', 'txt'],
+      allowedExtensions: const ['csv', 'txt', backupExtension],
     );
     final file = picked.singleOrNull;
     if (file == null) return;
     final bytes = await file.readAsBytes();
+    if (file.name.toLowerCase().endsWith('.$backupExtension')) {
+      if (mounted) await restoreBackup(context, ref, bytes);
+      return;
+    }
     var text = utf8.decode(bytes, allowMalformed: true);
     if (text.startsWith('﻿')) text = text.substring(1);
     setState(() {

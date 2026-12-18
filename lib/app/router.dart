@@ -19,6 +19,7 @@ import '../features/protocols/protocol_import_screen.dart';
 import '../features/protocols/protocol_screen.dart';
 import '../features/protocols/protocols_screen.dart';
 import '../features/reorder/reorder_screen.dart';
+import '../features/settings/backup_export.dart';
 import '../features/settings/import_export.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/tags/tag_screen.dart';
@@ -120,6 +121,10 @@ List<RouteBase> _detailRoutes(GlobalKey<NavigatorState> rootKey) => [
         redirect: (context, state) =>
             _notViewOnly('${_root(state)}/settings')(context, state),
         builder: (context, state) => const ImportScreen(),
+      ),
+      GoRoute(
+        path: 'backup-export',
+        builder: (context, state) => const BackupExportScreen(),
       ),
       GoRoute(
         path: 'help',

@@ -43,6 +43,10 @@ enum ProtocolField {
   final String label;
 }
 
+/// The names the user settled in earlier imports ("Arsenicum" means
+/// Arsenicum album), as JSON: their own choices, used again.
+const nameChoicesKey = 'protocols.importNames';
+
 /// The columns Import protocols names first, with what goes in each.
 const protocolImportMainColumns = <(ProtocolField, String)>[
   (ProtocolField.condition, 'Required, e.g. Fever'),

@@ -1,6 +1,9 @@
+import 'package:aurum/application/backup_service.dart';
 import 'package:aurum/application/sharing.dart';
 import 'package:aurum/application/sync_engine.dart';
 import 'package:aurum/data/inventory_repository.dart';
+import 'package:aurum/domain/backup.dart';
+import 'package:aurum/infrastructure/opened_files.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -188,6 +191,36 @@ void main() {
       findsOneWidget,
     );
     await tapAndSettle(tester, find.text('Cancel'));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a member opening a backup is told it restores only in '
+      'their own inventory, and the shared one is untouched', (tester) async {
+    final family = await _Family.create(tester);
+    final app = family.app;
+    await app.launch(tester);
+    await family.invite(tester, SharePermission.readWrite);
+    await tapAndSettle(tester, find.byKey(const ValueKey('join')));
+
+    late List<int> bytes;
+    await tester.runAsync(() async {
+      final other = TestApp.create();
+      await other.repo.saveProduct(testProduct('x', 'Thuja'));
+      final service = BackupService(other.repo);
+      bytes = service.encode(await service.current());
+    });
+    (app.services.openedFiles as FakeOpenedFiles).openFile(
+      OpenedFile(backupExtension, bytes),
+    );
+    await settle(tester);
+    expect(
+      find.text('A backup can be restored only in your own inventory.'),
+      findsOneWidget,
+    );
+    expect(find.text('Replace everything?'), findsNothing);
+    await showProducts(tester);
+    expect(find.text('Arnica montana'), findsOneWidget);
+    expect(find.text('Thuja'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 

@@ -25,10 +25,6 @@ import 'protocols_screen.dart';
 /// How a number alone ("200") is read for the whole file.
 enum NumbersAs { c, x, ask }
 
-/// The names the user settled in earlier imports ("Arsenicum" means
-/// Arsenicum album), as JSON: their own choices, used again.
-const nameChoicesKey = 'protocols.importNames';
-
 enum _Stage { file, paste, columns, preview, names }
 
 /// Imports protocols from a spreadsheet: choose the file, say what each

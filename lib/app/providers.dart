@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../application/backup_service.dart';
 import '../application/guide_service.dart';
 import '../application/inventory_service.dart';
 import '../application/protocol_service.dart';
@@ -37,6 +38,10 @@ final protocolServiceProvider = Provider<ProtocolService>(
 
 final guideServiceProvider = Provider<GuideService>(
   (ref) => ref.watch(appServicesProvider).guides,
+);
+
+final backupServiceProvider = Provider<BackupService>(
+  (ref) => BackupService(ref.watch(repositoryProvider)),
 );
 
 /// The current time; overridden in tests.

@@ -1,16 +1,35 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-/// Aurum files ("Fever.aurum") the user opened in Aurum from Messages,
-/// Mail, Files or AirDrop (`ios/Runner/OpenedFilesChannel.swift`).
+import '../domain/backup.dart';
+
+/// A file the user opened in Aurum: its extension ("aurum",
+/// "aurumbackup") and its bytes.
+class OpenedFile {
+  const OpenedFile(this.extension, this.bytes);
+
+  /// An Aurum file of protocols and guides, from its text.
+  OpenedFile.text(String text) : this('aurum', utf8.encode(text));
+
+  final String extension;
+  final List<int> bytes;
+
+  bool get isBackup => extension == backupExtension;
+
+  String get text => utf8.decode(bytes, allowMalformed: true);
+}
+
+/// Aurum files ("Fever.aurum") and backups the user opened in Aurum from
+/// Messages, Mail, Files or AirDrop (`ios/Runner/OpenedFilesChannel.swift`).
 abstract interface class OpenedFiles {
   /// Fires when a file is waiting: [take] it.
   Stream<void> get opened;
 
-  /// The text of the next file waiting, or null. One that launched Aurum
-  /// waits here until asked.
-  Future<String?> take();
+  /// The next file waiting, or null. One that launched Aurum waits here
+  /// until asked.
+  Future<OpenedFile?> take();
 }
 
 class AppleOpenedFiles implements OpenedFiles {
@@ -32,9 +51,14 @@ class AppleOpenedFiles implements OpenedFiles {
   }
 
   @override
-  Future<String?> take() async {
+  Future<OpenedFile?> take() async {
     try {
-      return await _channel.invokeMethod<String>('take');
+      final file = await _channel.invokeMapMethod<String, Object?>('take');
+      if (file == null) return null;
+      final extension = file['extension'];
+      final data = file['data'];
+      if (extension is! String || data is! Uint8List) return null;
+      return OpenedFile(extension, data);
     } on PlatformException {
       return null;
     } on MissingPluginException {

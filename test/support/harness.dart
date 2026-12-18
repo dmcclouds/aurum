@@ -49,14 +49,18 @@ class FakeMeaningRanker implements MeaningRanker {
 /// Stands in for files opened in Aurum from Messages or Mail: [open]
 /// one as the system would.
 class FakeOpenedFiles implements OpenedFiles {
-  final _waiting = <String>[];
+  final _waiting = <OpenedFile>[];
   final _events = StreamController<void>.broadcast();
 
-  /// A file that launched Aurum, before it was ready.
-  void waitAtLaunch(String text) => _waiting.add(text);
+  /// An Aurum file that launched Aurum, before it was ready.
+  void waitAtLaunch(String text) => _waiting.add(OpenedFile.text(text));
 
-  void open(String text) {
-    _waiting.add(text);
+  /// An Aurum file opened while Aurum is running.
+  void open(String text) => openFile(OpenedFile.text(text));
+
+  /// Any file opened while Aurum is running, such as a backup.
+  void openFile(OpenedFile file) {
+    _waiting.add(file);
     _events.add(null);
   }
 
@@ -64,7 +68,7 @@ class FakeOpenedFiles implements OpenedFiles {
   Stream<void> get opened => _events.stream;
 
   @override
-  Future<String?> take() async =>
+  Future<OpenedFile?> take() async =>
       _waiting.isEmpty ? null : _waiting.removeAt(0);
 }
 

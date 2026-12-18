@@ -275,7 +275,7 @@ const helpSections = <HelpSection>[
         'again catches up.',
     'Deleting Aurum from this device leaves the copy in iCloud. Install it '
         'again, signed in to the same account, and everything returns. '
-        'Without iCloud, export first: Settings › Export.',
+        'Without iCloud, back up first: Settings › Backup & Export.',
   ]),
   HelpSection('Sharing with family', [
     'Settings › Share with family invites people through Messages or Mail. '
@@ -477,7 +477,14 @@ const helpSections = <HelpSection>[
         'identifies it, to send with your question.',
   ]),
   HelpSection('Import and export', [
-    'Settings › Export saves your inventory as a CSV file: a row for each '
+    'Settings › Backup & Export › Back up saves everything in Aurum in one '
+        'file: products, places, protocols, guides, To Buy and your choices '
+        'in Settings. Save it in Files, or send it anywhere.',
+    'To restore a backup, open the file, or choose it in Settings › Import. '
+        'Aurum asks first: everything in Aurum now is replaced, on every '
+        'device. A backup restores only in your own inventory, not one '
+        'shared with you.',
+    'Export › Inventory saves your inventory as a CSV file: a row for each '
         'place a product is in, then one for each location, empty ones too. '
         'Importing it brings everything back as it was.',
     'Settings › Import reads a CSV file. Only a Name column is needed. '
