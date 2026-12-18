@@ -402,6 +402,42 @@ void main() {
       expect(of('Arsenicum 30C'), Holding.unclear);
     });
 
+    test('a combination Aurum knows is named, owned or not: by its name or '
+        'after its maker, never with a potency read out of it', () {
+      final t = DateTime.utc(2026);
+      for (final (text, name) in [
+        ('ColdCalm', 'ColdCalm'),
+        ('Boiron ColdCalm', 'ColdCalm'),
+        ('allergy calm', 'AllergyCalm'),
+        ("Hyland's Leg Cramps", 'Leg Cramps'),
+        ("Cold 'n Cough 4 Kids", "Cold 'n Cough 4 Kids"),
+      ]) {
+        final r = StepRemedy.read(text);
+        expect(
+          (r.name, r.potency, r.isCombination),
+          (name, null, true),
+          reason: text,
+        );
+      }
+      expect(StepRemedy.read('Arnica 30C').isCombination, isFalse);
+      expect(StepRemedy.read('ColdCalm tablets').isCombination, isFalse);
+      // Checked against the shelf like any remedy: missing until owned.
+      final cold = StepRemedy.read('ColdCalm');
+      expect(checkRemedy(cold, shelf).holding, Holding.notOnHand);
+      final owned = Product(
+        id: 'cc',
+        kind: ProductKind.combination,
+        name: 'ColdCalm',
+        places: const [Stock()],
+        createdAt: t,
+        updatedAt: t,
+      );
+      expect(checkRemedy(cold, [owned]).holding, Holding.onHand);
+      expect(checkRemedy(cold, [owned]).products, [owned]);
+      // Kept by name, as it is stored.
+      expect(StepRemedy.fromJson(cold.toJson()).isCombination, isTrue);
+    });
+
     test('a combination or other product named by itself counts', () {
       final t = DateTime.utc(2026);
       final vitamin = Product(

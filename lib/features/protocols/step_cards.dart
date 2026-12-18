@@ -637,7 +637,12 @@ class RemedyPotencyBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final aurum = context.aurum;
-    final potency = remedy.potencyToConfirm ? '?' : remedy.potencyText;
+    // A combination product has no potency of its own.
+    final potency = remedy.isCombination
+        ? 'COMBO'
+        : remedy.potencyToConfirm
+        ? '?'
+        : remedy.potencyText;
     return Container(
       width: small ? 50 : 56,
       height: small ? 28 : 32,

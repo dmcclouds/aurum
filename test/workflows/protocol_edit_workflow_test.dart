@@ -168,6 +168,43 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a combination product Aurum knows is added by name, shown as '
+      'COMBO with no potency to choose, and checked against the shelf', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('m', 'Hay fever', [
+          ['Arsenicum album 6C'],
+        ]),
+      ],
+    );
+    await _edit(tester, 'm');
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('add-remedy-open-0-0')),
+    );
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-entry-0-0')),
+      'Boiron AllergyCalm',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
+    // Added at once: no potency to pick.
+    expect(find.byKey(const ValueKey('potency-picker-0-0')), findsNothing);
+    expect(find.text('COMBO'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final step = (await app.repo.protocol('m'))!.lines.single.steps.single;
+    expect(step.remedies.last.name, 'AllergyCalm');
+    expect(step.remedies.last.isCombination, isTrue);
+    // The page: the product, missing until it is on the shelf.
+    expect(find.text('COMBO'), findsOneWidget);
+    expect(find.text('AllergyCalm'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Group… is in view with three remedies or more: two or more '
       'ticked, at least one left out; ⓘ by Taken says what each way means', (
     tester,

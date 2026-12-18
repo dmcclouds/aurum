@@ -986,7 +986,10 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
     final text = widget.controller.text.trim();
     if (text.isEmpty) return;
     final remedy = StepRemedy.read(text, owned: owned);
-    if (remedy.potency == null && remedy.name != null) {
+    // A combination has no potency to choose: added as it is.
+    if (remedy.potency == null &&
+        remedy.name != null &&
+        !remedy.isCombination) {
       setState(() => _picked = remedy.name);
     } else {
       _add(remedy);
@@ -1030,13 +1033,18 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
               ownNames: owned,
               makers: const [],
               markOwned: true,
+              // Combination products Aurum knows, by name: ColdCalm.
+              combinations: true,
               autofocus: _open,
               inRow: true,
               hint:
                   '${widget.label ?? (widget.first ? 'Add a remedy' : 'Another remedy')}, '
                   'e.g. bry 30',
               onName: (name) => setState(() => _picked = name),
-              onDraft: (draft) => draft.potency == null
+              onDraft: (draft) => draft.kind == ProductKind.combination
+                  // A combination: the product, whole, with no potency.
+                  ? _add(StepRemedy.read(draft.name))
+                  : draft.potency == null
                   ? setState(() => _picked = draft.name)
                   : _add(
                       StepRemedy(

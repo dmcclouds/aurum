@@ -811,6 +811,10 @@ class _Reader {
   }
 
   StepRemedy? _remedy(_Row row, String text) {
+    // A combination Aurum knows is a name, whatever its words: "Cold 'n
+    // Cough 4 Kids", "Chestal Cold and Cough".
+    final whole = StepRemedy.read(text);
+    if (whole.isCombination) return whole;
     if (text.contains(':')) {
       _issue(row, 'Aurum doesn’t read “:” in a remedy. Put words in NOTE:.');
       return null;

@@ -316,6 +316,10 @@ const helpSections = <HelpSection>[
         'then the other), Mixed (together, in one dose) or Or (any one will '
         'do); ⓘ beside it says the same. How often takes any words, an amount too ("2D, 10 '
         'drops"); with several remedies it is for them all.',
+    'A combination product Aurum knows (ColdCalm, Traumeel) can be one of '
+        'the remedies: type its name, with its maker or not. It shows COMBO '
+        'in place of a potency, and counts as on hand when you have a '
+        'combination of that name.',
     'Some remedies in a step can be taken their own way: Arnica, '
         'alternating with Rhus tox and Ruta mixed. Add all three, tap '
         'Group…, tick Rhus tox and Ruta, choose Mixed and tap Group '
@@ -448,6 +452,8 @@ const helpSections = <HelpSection>[
         'FREQUENCY:, indented under the remedies, says how often. Older '
         'files with + for mixed and # for alternate still read.',
     '```\nBryonia 30C ALTERNATE Rhus tox 30C\n  FREQUENCY: e2H\n```',
+    'A combination product goes by its name alone, as one remedy: '
+        'Arsenicum album 6C OR AllergyCalm.',
     'A small "or" between potencies means either will do: Arnica 30C or '
         '200C. A number alone, like 200, is read as 200C only if you turn '
         'that on when importing.',

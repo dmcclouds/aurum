@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 
+import 'combination_directory.dart';
 import 'potency.dart';
 import 'remedy_catalog.dart';
 import 'remedy_matcher.dart';
@@ -401,6 +402,12 @@ class StepRemedy {
     final lower = written.toLowerCase();
     final ownedName = owned.firstWhereOrNull((n) => n.toLowerCase() == lower);
     if (ownedName != null) return StepRemedy(written: written, name: ownedName);
+    // A combination Aurum knows, by its name ("ColdCalm", "Boiron
+    // ColdCalm"): that product, whole. Before potencies, as some names
+    // hold a number ("Cold 'n Cough 4 Kids").
+    if (knownCombinationWritten(written) case final known?) {
+      return StepRemedy(written: written, name: known.name);
+    }
     final potencies = potenciesIn(
       written,
       numbersAs: numbersAs ?? PotencyScale.centesimal,
@@ -436,6 +443,18 @@ class StepRemedy {
   /// Exactly as typed or imported, kept so an unsettled name or potency can
   /// still be shown and settled later.
   final String written;
+
+  /// Whether it names a combination product Aurum knows ("ColdCalm"),
+  /// rather than a remedy: it has no potency of its own, and any of the
+  /// user's products of that name counts. Worked out from the name, never
+  /// stored.
+  bool get isCombination =>
+      !isGroup &&
+      potency == null &&
+      !potencyToConfirm &&
+      !eitherPotency &&
+      name != null &&
+      knownCombinationFormulas(name!).isNotEmpty;
 
   /// The full remedy name ("Arsenicum album"); null until settled.
   final String? name;

@@ -444,6 +444,9 @@ of its own.
       ticking every remedy in Group with… says "Leave at least one remedy out of the group."
 - [ ] ⓘ beside Taken (and beside "Taken in the group") is easy to tap and opens a sheet: And, Alternate,
       Mixed, Or, each in a few words; Done closes it. VoiceOver reads it as "What these mean".
+- [ ] Type "Cold" in a step: ColdCalm is offered; choosing it (or typing "Boiron AllergyCalm" and +)
+      adds it at once, badge COMBO, no potency picker. On the page it is Missing, then ✓ once a
+      ColdCalm combination is in the inventory. A text file with "OR AllergyCalm" imports the same.
 - [ ] With three or more ungrouped remedies in a step, "Group…" shows under + Add a remedy; it opens
       "Group remedies", needs two ticked and one left out, and goes once nothing more can be grouped.
 - [ ] Rows: potency badge, name, then 📍 where it is; Have 200C · 📍 where; Missing, or

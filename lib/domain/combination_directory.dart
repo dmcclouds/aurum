@@ -82,6 +82,18 @@ KnownCombination? knownCombinationNamed(String text, {String? form}) {
       formulas.firstOrNull;
 }
 
+/// The known combination [text] names, written as its name alone
+/// ("ColdCalm") or after its maker ("Boiron ColdCalm", "Hyland's Leg
+/// Cramps"), ignoring case, spaces and punctuation; or null. Only the
+/// whole text: "ColdCalm tablets" is not a name.
+KnownCombination? knownCombinationWritten(String text) {
+  final key = _key(text);
+  if (key.isEmpty) return null;
+  return knownCombinations.firstWhereOrNull(
+    (c) => _key(c.name) == key || _key('${c.maker} ${c.name}') == key,
+  );
+}
+
 /// Known combinations whose name starts with [query], or contains it as a
 /// word, for suggestions while typing. Needs 3 letters.
 List<KnownCombination> searchKnownCombinations(String query, {int limit = 4}) {

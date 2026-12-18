@@ -185,7 +185,12 @@ class RemedyRow extends ConsumerWidget {
       Holding.notOnHand => 'Not in your inventory',
       Holding.unclear => 'Tap to choose which remedy',
     };
-    final potency = remedy.potencyToConfirm ? '?' : remedy.potencyText;
+    // A combination product has no potency of its own.
+    final potency = remedy.isCombination
+        ? 'COMBO'
+        : remedy.potencyToConfirm
+        ? '?'
+        : remedy.potencyText;
     return Semantics(
       container: true,
       button: true,

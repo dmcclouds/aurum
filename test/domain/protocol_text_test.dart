@@ -124,6 +124,26 @@ void main() {
       expect(rows.frequencyOf(rows.remedies.last), 'e3H');
     });
 
+    test('a combination product by its name, whatever its words, and back', () {
+      final step = _only(
+        _ok(
+          'CONDITION: X\n'
+          "Arsenicum album 6C OR Boiron AllergyCalm OR Cold 'n Cough 4 Kids "
+          'OR Chestal Cold and Cough',
+        ).single,
+      );
+      expect(step.taken, Taken.either);
+      expect(
+        [for (final r in step.remedies) r.isCombination],
+        [false, true, true, true],
+      );
+      final text = writeProtocolText(
+        _ok('CONDITION: X\nArsenicum album 6C OR Boiron AllergyCalm'),
+      );
+      expect(text, contains('Arsenicum album 6C OR AllergyCalm'));
+      expect(_ok(text), hasLength(1));
+    });
+
     test('--- between protocols is optional: the next CONDITION: starts the '
         'next', () {
       final ps = _ok(
