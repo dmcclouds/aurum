@@ -353,13 +353,12 @@ void main() {
       find.byKey(const ValueKey('frequency-one-for-all-0-0')),
       findsOneWidget,
     );
-    // Back to one for all: they differ, so it asks, keeping the first.
+    // Back to one for all, at once, keeping the first: no question.
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('frequency-one-for-all-0-0')),
     );
-    expect(find.text('One How often for all?'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Use 2D'));
+    expect(find.byKey(const ValueKey('confirm-action')), findsNothing);
     expect(fieldWithText('2D'), findsOneWidget);
     expect(find.text('e3D'), findsNothing);
     // And each its own again.

@@ -218,19 +218,10 @@ class _LineEditorState extends ConsumerState<LineEditor> {
     widget.onChanged();
   }
 
-  /// Back to one How often for all; asks first when the remedies' own
-  /// differ, and keeps the first.
-  Future<void> _oneForAll(StepDraft step) async {
+  /// Back to one How often for all, the first remedy's; the others' own
+  /// go. Nothing is kept until Save, so Cancel undoes it.
+  void _oneForAll(StepDraft step) {
     final own = {for (final r in step.remedies) ...r.ownFrequencies}.toList();
-    if (own.length > 1) {
-      final ok = await confirm(
-        context,
-        title: 'One How often for all?',
-        message: 'Each remedy now has its own. All will take ${own.first}.',
-        action: 'Use ${own.first}',
-      );
-      if (!ok || !mounted) return;
-    }
     _change(() => step.oneFrequencyForAll(own.firstOrNull));
   }
 

@@ -334,7 +334,8 @@ const helpSections = <HelpSection>[
         'often, Separate to take it apart, or Remove.',
     'How often is one for all the remedies, or each its own. Tap a remedy '
         'and type one to give each its own: the others keep the one for all '
-        'as theirs. One How often for all goes back.',
+        'as theirs. One How often for all goes back, keeping the first '
+        "remedy's.",
     "A group's How often shows at the top of the group. In an And or Or "
         'group, each remedy can have its own instead: tap it and type one. '
         "To share one again, clear each remedy's, then set it in the "
