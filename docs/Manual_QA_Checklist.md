@@ -213,11 +213,15 @@ of its own.
 - [ ] A remedy page lists the combinations it is in, under Also in.
 - [ ] Korsakovian potencies show as CK (Joette Calabrese kit: 200CK).
 
-## Share several
+## Select on Protocols: Share and Delete
 
-- [ ] Protocols tab › Share several: tick two protocols and a guide; the bar says what the file
-      holds; Share opens the share sheet with one .aurum file. AirDrop it to another iPhone: import
+- [ ] Protocols tab › Select: tick two protocols and a guide; the bar says what Share sends;
+      Share opens the share sheet with one .aurum file. AirDrop it to another iPhone: import
       lists every protocol and the guide.
+- [ ] Select › Delete with a guide and a protocol ticked: it asks first; only the ticked ones go
+      (the guide's other protocols stay), on every synced device. Undo brings both back
+      everywhere.
+- [ ] As a view-only member, Select offers Share but no Delete.
 
 ## To Buy notes
 

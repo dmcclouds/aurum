@@ -13,7 +13,8 @@ import '../guides/guide_widgets.dart';
 import 'protocol_sharing.dart';
 import 'protocols_screen.dart';
 
-/// Opens Select, to share some or all protocols and guides in one file.
+/// Opens Select: share some or all protocols and guides in one file, or
+/// delete them.
 Future<void> openShareSeveral(BuildContext context) =>
     Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
@@ -140,42 +141,105 @@ class _ShareSeveralState extends ConsumerState<ShareSeveralScreen> {
           ],
         ],
       ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.primarySurface,
-          border: Border(top: BorderSide(color: colors.divider, width: 0.5)),
-        ),
+      // As Inventory's Select: the actions side by side at the bottom.
+      bottomNavigationBar: Material(
+        key: const ValueKey('select-bar'),
+        color: colors.elevatedSurface,
+        elevation: 8,
         child: SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PasSpacing.page,
-              PasSpacing.compact,
-              PasSpacing.page,
-              PasSpacing.compact,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _summary(chosen),
-                    key: const ValueKey('share-several-summary'),
-                    style: PasTypography.bodyStandard.copyWith(
-                      color: colors.conclusionText,
-                    ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.compact,
+                  PasSpacing.page,
+                  0,
+                ),
+                child: Text(
+                  _summary(chosen),
+                  key: const ValueKey('share-several-summary'),
+                  textAlign: TextAlign.center,
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
                   ),
                 ),
-                MainButton.icon(
-                  key: const ValueKey('share-several-send'),
-                  onPressed: count == 0
-                      ? null
-                      : () async {
-                          await ref.read(shareItemsProvider)(chosen);
-                          if (context.mounted) Navigator.pop(context);
-                        },
-                  icon: Icons.ios_share,
-                  label: 'Share',
-                ),
+              ),
+              Row(
+                children: [
+                  _action(
+                    context,
+                    'Share',
+                    Icons.ios_share,
+                    key: const ValueKey('share-several-send'),
+                    count == 0
+                        ? null
+                        : () async {
+                            await ref.read(shareItemsProvider)(chosen);
+                            if (context.mounted) Navigator.pop(context);
+                          },
+                  ),
+                  if (!ref.watch(viewOnlyProvider))
+                    _action(
+                      context,
+                      'Delete',
+                      Icons.delete_outline,
+                      key: const ValueKey('select-delete'),
+                      count == 0
+                          ? null
+                          : () => _delete(
+                              context,
+                              [
+                                for (final p in protocols)
+                                  if (_protocols.contains(p.id)) p,
+                              ],
+                              [
+                                for (final g in guides)
+                                  if (_guides.contains(g.id)) g,
+                              ],
+                            ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One action in the bar: its icon over its name, greyed while nothing
+  /// is chosen.
+  Widget _action(
+    BuildContext context,
+    String label,
+    IconData icon,
+    VoidCallback? onTap, {
+    required Key key,
+  }) {
+    final colors = context.pasColors;
+    final ink = onTap == null
+        ? colors.conclusionText
+        : label == 'Delete'
+        ? colors.destructiveAction
+        : colors.primaryAction;
+    return Expanded(
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: Semantics(
+          button: true,
+          enabled: onTap != null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: PasSpacing.compact),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: ink),
+                const SizedBox(height: 2),
+                Text(label, style: PasTypography.caption.copyWith(color: ink)),
               ],
             ),
           ),
@@ -184,20 +248,70 @@ class _ShareSeveralState extends ConsumerState<ShareSeveralScreen> {
     );
   }
 
+  /// Deletes only what is ticked, after asking: a guide's protocols that
+  /// come with it when shared stay. One Undo brings them all back.
+  Future<void> _delete(
+    BuildContext context,
+    List<Protocol> protocols,
+    List<Guide> guides,
+  ) async {
+    final what = _summary((
+      protocols: protocols,
+      guides: guides,
+    ), shares: false);
+    final ok = await confirm(
+      context,
+      title: 'Delete $what?',
+      message: guides.isEmpty
+          ? 'Removes them on all devices.'
+          : 'Removes them on all devices. The protocols a guide opens '
+                'stay, unless ticked.',
+      action: 'Delete',
+      destructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    final protocolService = ref.read(protocolServiceProvider);
+    final guideService = ref.read(guideServiceProvider);
+    final repo = ref.read(repositoryProvider);
+    for (final p in protocols) {
+      await protocolService.delete(p.id);
+    }
+    for (final g in guides) {
+      await guideService.delete(g.id);
+    }
+    if (!context.mounted) return;
+    // Shown on Protocols, once this closes.
+    showMessage(
+      context,
+      'Deleted ${protocols.length + guides.length}.',
+      onUndo: () async {
+        for (final p in protocols) {
+          await repo.saveProtocol(p);
+        }
+        for (final g in guides) {
+          await repo.saveGuide(g);
+        }
+      },
+    );
+    Navigator.pop(context);
+  }
+
   static String _questions(Guide g) {
     final n = g.questions.length;
     return n == 1 ? '1 question' : '$n questions';
   }
 
-  /// "1 guide, 3 protocols": what the file will hold.
-  static String _summary(SharedItems items) {
+  /// "Share sends 1 guide, 3 protocols": what the file will hold; with
+  /// [shares] false, "1 guide and 3 protocols".
+  static String _summary(SharedItems items, {bool shares = true}) {
     final g = items.guides.length;
     final p = items.protocols.length;
     if (g == 0 && p == 0) return 'Tap to choose';
-    return [
+    final parts = [
       if (g > 0) g == 1 ? '1 guide' : '$g guides',
       if (p > 0) p == 1 ? '1 protocol' : '$p protocols',
-    ].join(', ');
+    ];
+    return shares ? 'Share sends ${parts.join(', ')}' : parts.join(' and ');
   }
 }
 

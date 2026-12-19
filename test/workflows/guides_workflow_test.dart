@@ -112,7 +112,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Share several: tick protocols and guides, share them in one '
+  testWidgets('Select › Share: tick protocols and guides, share them in one '
       'file; a guide brings the protocols it opens', (tester) async {
     final app = await launchWithProtocols(
       tester,
@@ -135,7 +135,7 @@ void main() {
       ),
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-share')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-select')));
     expect(find.text('Select'), findsOneWidget);
     expect(find.text('Tap to choose'), findsOneWidget);
 
@@ -143,10 +143,10 @@ void main() {
     expect(find.text('1 selected'), findsOneWidget);
     // Croup comes with the guide, ticked but not chosen.
     expect(find.text('Comes with the guide'), findsOneWidget);
-    expect(find.text('1 guide, 1 protocol'), findsOneWidget);
+    expect(find.text('Share sends 1 guide, 1 protocol'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('pick-fever-f')));
     expect(find.text('2 selected'), findsOneWidget);
-    expect(find.text('1 guide, 2 protocols'), findsOneWidget);
+    expect(find.text('Share sends 1 guide, 2 protocols'), findsOneWidget);
 
     await tapAndSettle(
       tester,
@@ -159,10 +159,10 @@ void main() {
     expect(find.byKey(const ValueKey('share-several-list')), findsNothing);
 
     // Select all, then none.
-    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-share')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-select')));
     await tapAndSettle(tester, find.byKey(const ValueKey('share-several-all')));
     expect(find.text('4 selected'), findsOneWidget);
-    expect(find.text('1 guide, 3 protocols'), findsOneWidget);
+    expect(find.text('Share sends 1 guide, 3 protocols'), findsOneWidget);
     await tapAndSettle(tester, find.text('Select none'));
     expect(find.text('Select'), findsOneWidget);
     await tapAndSettle(
@@ -170,6 +170,72 @@ void main() {
       find.byKey(const ValueKey('share-several-cancel')),
     );
     expect(app.shared, hasLength(1));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Select › Delete: deletes only what is ticked, after asking; '
+      'one Undo brings it all back', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('c', 'Croup', [
+          ['Spongia 30C'],
+        ]),
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+        protocol('e', 'Eczema', [
+          ['Sulphur 30C'],
+        ]),
+      ],
+    );
+    await app.repo.saveGuide(
+      coughGuide().withNode(
+        const GuideEnding(id: 'chesty', conditions: ['Croup']),
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-select')));
+    // Nothing ticked: nothing to delete.
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-delete')));
+    expect(find.byKey(const ValueKey('confirm-action')), findsNothing);
+
+    // The guide (which brings Croup when shared) and Fever.
+    await tapAndSettle(tester, find.byKey(const ValueKey('pick-guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('pick-fever-f')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-delete')));
+    expect(find.text('Delete 1 guide and 1 protocol?'), findsOneWidget);
+    expect(
+      find.text(
+        'Removes them on all devices. The protocols a guide opens stay, '
+        'unless ticked.',
+      ),
+      findsOneWidget,
+    );
+
+    // Cancel deletes nothing.
+    await tapAndSettle(tester, find.byKey(const ValueKey('confirm-cancel')));
+    expect(await app.repo.guides(), hasLength(1));
+    expect(await app.repo.protocols(), hasLength(3));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-delete')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('confirm-action')));
+    // Back on Protocols; Croup, which only came with the guide, stays.
+    expect(find.byKey(const ValueKey('share-several-list')), findsNothing);
+    expect(find.text('Deleted 2.'), findsOneWidget);
+    expect(await app.repo.guides(), isEmpty);
+    expect((await app.repo.protocols()).map((p) => p.id).toSet(), {'c', 'e'});
+    expect(sectionHeading('Fever'), findsNothing);
+    expect(sectionHeading('Croup'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(await app.repo.guides(), hasLength(1));
+    expect((await app.repo.protocols()).map((p) => p.id).toSet(), {
+      'c',
+      'e',
+      'f',
+    });
+    expect(sectionHeading('Fever'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

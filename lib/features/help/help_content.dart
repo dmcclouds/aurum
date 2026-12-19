@@ -392,10 +392,13 @@ const helpSections = <HelpSection>[
         'AirDrop, with its notes but not your tags. Opening the file on '
         'their iPhone opens Aurum’s import, where they see each protocol '
         'and choose.',
-    'To send several at once, tap Share several at the top of the '
-        'Protocols tab, tick protocols and guides (or Select all), then '
-        'Share: one file holds them all. A guide brings the protocols it '
-        'opens, ticked as Comes with the guide.',
+    'To send several at once, tap Select at the top of the Protocols tab, '
+        'tick protocols and guides (or Select all), then Share: one file '
+        'holds them all. A guide brings the protocols it opens, ticked as '
+        'Comes with the guide.',
+    'To delete several, tap Select, tick them, then Delete. Only what you '
+        'tick is deleted: a guide’s protocols stay. Undo brings them all '
+        'back.',
     'Opening a guide someone sent adds it with all its protocols, as a '
         'guide needs them. Ones you already have word for word are not '
         'added twice.',

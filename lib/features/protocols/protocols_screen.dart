@@ -247,11 +247,10 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
         bottom: largeTitle(context, 'Protocols'),
         actions: [
           if (protocols.length + guides.length > 1)
-            IconButton(
-              key: const ValueKey('protocols-share'),
-              tooltip: 'Share several',
-              icon: const Icon(Icons.ios_share),
+            TextButton(
+              key: const ValueKey('protocols-select'),
               onPressed: () => openShareSeveral(context),
+              child: const Text('Select'),
             ),
           if (!viewOnly)
             IconButton(

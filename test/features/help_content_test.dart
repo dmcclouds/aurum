@@ -120,6 +120,7 @@ void main() {
       'stays where it was',
       "maker's kit",
       'Reorder',
+      'Share several',
     ]) {
       expect(text, isNot(contains(gone)), reason: gone);
     }

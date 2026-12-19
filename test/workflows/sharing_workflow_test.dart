@@ -338,6 +338,15 @@ void main() {
     expect(sectionHeading('Fever'), findsOneWidget);
     expect(find.byKey(const ValueKey('protocols-add-menu')), findsNothing);
 
+    // Select can share them, not delete them.
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocols-select')));
+    expect(find.byKey(const ValueKey('share-several-send')), findsOneWidget);
+    expect(find.byKey(const ValueKey('select-delete')), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('share-several-cancel')),
+    );
+
     // The guide runs; nothing changes it.
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
     expect(find.text('What is the cough like?'), findsOneWidget);
