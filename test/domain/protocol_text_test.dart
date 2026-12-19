@@ -29,6 +29,24 @@ String _messages(String text) => _read(text).issues.join('\n');
 ProtocolStep _only(Protocol p) => p.lines.single.steps.single;
 
 void main() {
+  test('a joined line with more remedies joined on lines below is asked '
+      'to be bracketed, with the fix spelled out, never read as a group', () {
+    for (final text in [
+      'CONDITION: X\n\nHypericum 200C MIXED Arsenicum album 200C\n'
+          '  FREQUENCY: 2D\nAND Echinacea MT\n  FREQUENCY: 2D\n',
+      'CONDITION: X\n\nEchinacea MT\n  FREQUENCY: 2D\n'
+          'AND Hypericum 200C MIXED Arsenicum album 200C\n  FREQUENCY: 2D\n',
+    ]) {
+      final read = _read(text);
+      expect(read.ok, isFalse);
+      expect(
+        read.issues.single.message,
+        'Put this group in brackets: (Hypericum 200C MIXED Arsenicum album '
+        '200C). Other remedies are joined to it on lines of their own.',
+      );
+    }
+  });
+
   group('a note written like the protocol', () {
     test('remedies indented under a NOTE: are not taken as the note '
         'without a word: the first keyword row is a problem', () {
@@ -648,7 +666,7 @@ void main() {
       );
       expect(
         _messages('CONDITION: X\nArnica 30C\nOR Bryonia 30C # Sepia 30C'),
-        contains('one on each line'),
+        contains('Put this group in brackets: (Bryonia 30C # Sepia 30C).'),
       );
       expect(
         _messages('CONDITION: X\nOR Arnica 30C'),

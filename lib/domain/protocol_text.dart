@@ -896,10 +896,11 @@ class _Reader {
         if (split == null) continue;
         final (items, _) = split;
         if (items.length > 1) {
+          // The fix, spelled out: the same words, in brackets.
           _issue(
             row.row,
-            'With remedies on lines of their own, put one on each line, or '
-            'a group in brackets.',
+            'Put this group in brackets: (${row.text.trim()}). Other '
+            'remedies are joined to it on lines of their own.',
           );
           continue;
         }
