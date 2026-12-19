@@ -122,7 +122,7 @@ class _ShareSeveralState extends ConsumerState<ShareSeveralScreen> {
                     title: protocolTitle(p),
                     detail: _protocols.contains(p.id) || !sent.contains(p.id)
                         ? protocolShape(p)
-                        : 'Comes with the guide',
+                        : 'Shared with the guide, not deleted',
                     icon: Icons.menu_book_outlined,
                     fill: MapKind.protocols,
                     state: _protocols.contains(p.id)

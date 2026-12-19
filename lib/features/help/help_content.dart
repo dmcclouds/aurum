@@ -394,8 +394,8 @@ const helpSections = <HelpSection>[
         'and choose.',
     'To send several at once, tap Select at the top of the Protocols tab, '
         'tick protocols and guides (or Select all), then Share: one file '
-        'holds them all. A guide brings the protocols it opens, ticked as '
-        'Comes with the guide.',
+        'holds them all. A guide brings the protocols it opens, lightly '
+        'ticked as Shared with the guide, not deleted.',
     'To delete several, tap Select, tick them, then Delete. Only what you '
         'tick is deleted: a guide’s protocols stay. Undo brings them all '
         'back.',

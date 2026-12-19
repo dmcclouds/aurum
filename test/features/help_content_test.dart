@@ -122,6 +122,7 @@ void main() {
       'Reorder',
       'Share several',
       'One How often for the group',
+      'Comes with the guide',
     ]) {
       expect(text, isNot(contains(gone)), reason: gone);
     }
