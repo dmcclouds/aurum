@@ -349,12 +349,10 @@ class _TabShell extends ConsumerWidget {
       ),
     };
     return Scaffold(
-      body: shell,
       // Messages ("Saved", "Deleted · Undo") are drawn by this outer
-      // scaffold, which cannot see the + button each tab's own scaffold
-      // shows, so they covered it. An empty space of the same size here
-      // makes a message float above the button instead of over it.
-      floatingActionButton: shell.currentIndex >= 2 ? null : const _FabSpace(),
+      // scaffold, just above the tab bar: no tab has a floating button
+      // for them to make room for (+ is in each top bar).
+      body: shell,
       // iOS's tab bar: a hairline above, labels always shown, and the
       // selected tab in the gold tint with no pill behind it.
       bottomNavigationBar: DecoratedBox(
@@ -443,14 +441,4 @@ void _scrollToTop(BuildContext context) {
   }
 
   context.visitChildElements(visit);
-}
-
-/// Takes up the + button's place without drawing or catching taps.
-class _FabSpace extends StatelessWidget {
-  const _FabSpace();
-
-  @override
-  Widget build(BuildContext context) => const IgnorePointer(
-    child: ExcludeSemantics(child: SizedBox.square(dimension: 56)),
-  );
 }

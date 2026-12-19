@@ -65,6 +65,10 @@ void main() {
     final message = tester.getRect(find.byType(SnackBar));
     final add = tester.getRect(find.byKey(const ValueKey('add')));
     expect(message.overlaps(add), isFalse);
+    // And it sits just above the tab bar, with no empty space kept below
+    // it for a button no tab has.
+    final tabs = tester.getRect(find.byType(NavigationBar));
+    expect(tabs.top - message.bottom, inInclusiveRange(0, 16));
 
     // The next product offers both without typing them again.
     await tapAndSettle(tester, find.byKey(const ValueKey('add')));
