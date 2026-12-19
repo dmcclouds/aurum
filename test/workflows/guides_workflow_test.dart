@@ -394,6 +394,132 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a remedies ending: each remedy of an Or group its own How '
+      'often, shown under it when run and changed in the guide editor; '
+      'cleared, the group takes one again', (tester) async {
+    final app = await launchWithProtocols(tester);
+    StepRemedy r(String t) => StepRemedy.read(t);
+    String? shown(Finder of) => tester
+        .widget<Text>(find.descendant(of: of, matching: find.byType(Text)))
+        .data;
+    var n = 0;
+    var g = Guide.start(
+      id: 'g',
+      title: 'Sprains',
+      newId: () => 'n${n++}',
+      now: DateTime.utc(2026, 12, 18),
+      question: 'Twisted?',
+    );
+    g = g.withNode(
+      g.root!.copyWith(answers: const [GuideAnswer(label: 'Yes')]),
+    );
+    g = g.addAfter(
+      g.root!.id,
+      0,
+      GuideEnding(
+        id: 'yes',
+        groups: [
+          ProtocolLine(
+            steps: [
+              ProtocolStep(
+                taken: Taken.together,
+                remedies: [
+                  r('Arnica montana 30C').withFrequency('3 times a day'),
+                  StepRemedy.group([
+                    r('Bryonia alba 30C').withFrequency('every 2 hours'),
+                    r('Rhus toxicodendron 30C').withFrequency('every 4 hours'),
+                  ], Taken.either),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    await app.repo.saveGuide(g);
+
+    // Run: each remedy of the group with its own, under it; the group's
+    // heading none.
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.text('Yes'));
+    expect(
+      shown(find.byKey(const ValueKey('frequency-of-0'))),
+      '3 times a day',
+    );
+    expect(
+      shown(find.byKey(const ValueKey('frequency-of-1-0'))),
+      'every 2 hours',
+    );
+    expect(
+      shown(find.byKey(const ValueKey('frequency-of-1-1'))),
+      'every 4 hours',
+    );
+    expect(find.byKey(const ValueKey('frequency-of-1')), findsNothing);
+
+    // The guide editor: Rhus tox takes another of its own; the group's ⋯
+    // has no How often while each has one.
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-g0-0-1-1')));
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-frequency')),
+      'every 6 hours',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('remedy-g0-0-1-1')),
+        matching: find.text('every 6 hours'),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-menu-g0-0-1')));
+    expect(find.byKey(const ValueKey('remedy-frequency')), findsNothing);
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+    var group = (await app.repo.guide(
+      'g',
+    ))!.endings.single.groups.single.steps.single.remedies.last;
+    expect(group.frequency, isNull);
+    expect(group.parts.map((p) => p.frequency), [
+      'every 2 hours',
+      'every 6 hours',
+    ]);
+
+    // Cleared, each of them: the group's ⋯ gives the group one, in its
+    // heading.
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    for (final p in [1, 0]) {
+      await tapAndSettle(tester, find.byKey(ValueKey('remedy-g0-0-1-$p')));
+      await enter(tester, fieldIn(const ValueKey('remedy-frequency')), '');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+    }
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-menu-g0-0-1')));
+    await enter(tester, fieldIn(const ValueKey('remedy-frequency')), 'e3H');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('group-frequency-g0-0-1')),
+        matching: find.text('e3H'),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+    group = (await app.repo.guide(
+      'g',
+    ))!.endings.single.groups.single.steps.single.remedies.last;
+    expect(group.frequency, 'e3H');
+    expect(group.partsTimed, isFalse);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('an answer with nothing after it yet says so and stays put', (
     tester,
   ) async {

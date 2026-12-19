@@ -226,7 +226,10 @@ class RemedyRow extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
+                // The name keeps the larger share; a long How often
+                // ("every 4 hours") wraps rather than crowding it out.
                 Expanded(
+                  flex: 3,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -263,12 +266,16 @@ class RemedyRow extends ConsumerWidget {
                   ),
                 ),
                 if (frequency != null)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      frequency!,
-                      style: PasTypography.bodyStandard.copyWith(
-                        color: colors.conclusionText,
+                  Flexible(
+                    flex: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        frequency!,
+                        textAlign: TextAlign.end,
+                        style: PasTypography.bodyStandard.copyWith(
+                          color: colors.conclusionText,
+                        ),
                       ),
                     ),
                   ),
