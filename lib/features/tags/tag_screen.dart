@@ -101,10 +101,6 @@ class TagScreen extends ConsumerWidget {
                       check: checkProtocol(protocol, all),
                       withCondition: true,
                       showTags: false,
-                      showReference: toldApartByReference(
-                        protocols,
-                        favoriteTitle,
-                      ).contains(protocol.id),
                     ),
                   ),
               ],

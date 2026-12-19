@@ -341,10 +341,9 @@ of its own.
 
 ## Protocols
 
-- [ ] Two protocols for one condition from one source, each with a reference: both rows show
-      their reference on one line under the source, a long one cut with "…" and never wrapping.
-      A protocol whose source is the only one for its condition shows no reference. Largest
-      Dynamic Type too.
+- [ ] Every protocol row with a reference shows it under the source in grey, on one line, a long
+      one cut with "…" and never wrapping; a protocol without one has no extra line. Also on
+      Favorites and tag pages. Largest Dynamic Type too.
 - [ ] Editor: remedies are rows (potency, name, whether you have it). With two or more, Taken shows
       And · Alternate · Mixed · Or, and How often reads "How often, for all". Tapping a remedy shows
       the How often for all in grey with "All"; typing gives it its own, shown on its row.
