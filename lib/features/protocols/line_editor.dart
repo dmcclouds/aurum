@@ -537,30 +537,6 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       await _group(step, from: r);
       return;
     }
-    if (identical(changed, oneForGroupRequested)) {
-      // Back to one How often for the group; asks first when its
-      // remedies' own differ, and keeps the first.
-      final own = remedy.ownFrequencies;
-      if (own.length > 1) {
-        final ok = await confirm(
-          context,
-          title: 'One How often for the group?',
-          message:
-              'Each remedy of the group now has its own. All will take '
-              '${own.first}.',
-          action: 'Use ${own.first}',
-        );
-        if (!ok || !mounted) return;
-      }
-      _change(
-        () => step.remedies[r] = StepRemedy.group(
-          [for (final p in remedy.parts) p.withFrequency(null)],
-          remedy.groupTaken,
-          frequency: own.firstOrNull,
-        ),
-      );
-      return;
-    }
     _change(() {
       if (identical(changed, ungroupRequested)) {
         step.remedies

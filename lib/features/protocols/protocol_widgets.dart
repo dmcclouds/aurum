@@ -781,8 +781,6 @@ Future<StepRemedy?> editRemedy(
       return ungroupRequested;
     case 'take-out':
       return takeOutRequested;
-    case 'one-for-group':
-      return oneForGroupRequested;
     default:
       return notARemedy;
   }
@@ -796,10 +794,6 @@ const ungroupRequested = StepRemedy(written: 'separate');
 
 /// What [editRemedy] returns for Take out of the group.
 const takeOutRequested = StepRemedy(written: 'take out');
-
-/// What [editRemedy] returns for One How often for the group: its remedies
-/// each have their own, and are to share one again.
-const oneForGroupRequested = StepRemedy(written: 'one for group');
 
 /// The sheet [editRemedy] shows: its own How often, then what can be done.
 /// What is typed goes into [typed] as it is typed.
@@ -858,17 +852,9 @@ class _RemedySheetState extends State<_RemedySheet> {
                   ),
                 ),
               ),
-              // A group whose remedies each have their own How often: back
-              // to one for the group, as for a step.
-              if (widget.remedy.partsTimed)
-                ListTile(
-                  key: const ValueKey('group-one-frequency'),
-                  leading: const Icon(Icons.merge_type),
-                  title: const Text('One How often for the group'),
-                  subtitle: const Text('Each remedy in it has its own now'),
-                  onTap: () => Navigator.pop(context, 'one-for-group'),
-                )
-              else if (widget.ownFrequency)
+              // A group whose remedies each have their own How often has
+              // none of its own: clear theirs to give it one again.
+              if (widget.ownFrequency && !widget.remedy.partsTimed)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     PasSpacing.page,

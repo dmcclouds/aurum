@@ -30,8 +30,8 @@ Future<void> _edit(WidgetTester tester, String id) async {
 
 void main() {
   testWidgets('a remedy of an Or group, tapped, takes its own How often; '
-      'the page shows each under its remedy; One How often for the group '
-      'goes back; a mix offers none of its own', (tester) async {
+      'the page shows each under its remedy; cleared, the group takes one '
+      'again; a mix offers none of its own', (tester) async {
     StepRemedy r(String t) => StepRemedy.read(t);
     final app = await launchWithProtocols(
       tester,
@@ -109,16 +109,33 @@ void main() {
     expect(shown(find.byKey(const ValueKey('frequency-of-1-0'))), 'e3H');
     expect(shown(find.byKey(const ValueKey('frequency-of-1-1'))), 'e4H');
 
-    // The group's ⋯: One How often for the group, asked as they differ.
+    // The group's ⋯: no How often of its own while each remedy has one.
     await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
     await tapAndSettle(tester, find.byKey(const ValueKey('group-menu-0-0-1')));
     expect(find.byKey(const ValueKey('remedy-frequency')), findsNothing);
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('group-one-frequency')),
-    );
-    expect(find.text('One How often for the group?'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Use e3H'));
+    await tester.tapAt(const Offset(20, 20));
+    await settle(tester);
+
+    // Clear each remedy's own; then the group's ⋯ gives it one again.
+    for (final p in [1, 0]) {
+      await tapAndSettle(tester, find.byKey(ValueKey('remedy-0-0-1-$p')));
+      await enter(tester, fieldIn(const ValueKey('remedy-frequency')), '');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+    }
+    for (final f in ['e3H', 'e4H']) {
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('group-0-0-1')),
+          matching: find.text(f),
+        ),
+        findsNothing,
+      );
+    }
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-menu-0-0-1')));
+    await enter(tester, fieldIn(const ValueKey('remedy-frequency')), 'e3H');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(tester);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('group-frequency-0-0-1')),

@@ -392,8 +392,9 @@ of its own.
       reads "Group" in VoiceOver.
 - [ ] A group's How often sits in its heading, top right beside the ⋯ (Edit) or the label (page),
       and still fits beside "ALTERNATING" at the largest Dynamic Type. In an Or or And group, tap
-      a remedy and type its own: each remedy shows its own, the heading none. The group's ⋯ ›
-      One How often for the group asks when they differ. A Mixed or Alternate group's remedies
+      a remedy and type its own: each remedy shows its own, the heading none, and the group's ⋯
+      has no How often. Clear each remedy's: the group's ⋯ offers How often again. A Mixed or
+      Alternate group's remedies
       offer no How often. Export as text: the group is written over lines, ( and ) on their own,
       and imports back the same. On a device still on the previous build, such a protocol opens,
       showing the group without each remedy's own How often.
