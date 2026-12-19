@@ -18,7 +18,9 @@ before each release.
 - [ ] Scan asks for camera permission once, using the wording from Info.plist.
 - [ ] Scanning a Boiron or Hyland's tube fills in name, potency and maker from openFDA. Note
       every barcode that does not; this coverage has not been verified.
-- [ ] A barcode saved once is recognised instantly the next time, even offline.
+- [ ] A barcode saved once is recognised instantly the next time, even offline, filling the
+      maker, form, size and pellet size too (under More details). Saving a product with that
+      barcode and no pellet size keeps the pellet size the barcode had.
 - [ ] Boiron SinusCalm (barcode 3 06969 33804 9) is found in the FDA directory, though its barcode
       carries 0696 where its FDA code has 0220.
 - [ ] Find on a known barcode you don't have shows "Not in inventory" with the product's name, maker

@@ -21,6 +21,7 @@ class ProductDraft {
     this.form,
     this.sizeAmount,
     this.sizeUnit,
+    this.pelletSize,
     this.barcode,
     this.source = DraftSource.typed,
     this.nameChoices = const [],
@@ -37,6 +38,7 @@ class ProductDraft {
     form: entry.form,
     sizeAmount: entry.sizeAmount,
     sizeUnit: entry.sizeUnit,
+    pelletSize: entry.pelletSize,
     barcode: entry.code,
     source: DraftSource.learnedBarcode,
   );
@@ -53,6 +55,7 @@ class ProductDraft {
     form: product.form,
     sizeAmount: product.sizeAmount,
     sizeUnit: product.sizeUnit,
+    pelletSize: product.pelletSize,
     barcode: product.barcode,
     source: DraftSource.copy,
   );
@@ -66,6 +69,7 @@ class ProductDraft {
   final String? form;
   final double? sizeAmount;
   final String? sizeUnit;
+  final String? pelletSize;
   final String? barcode;
   final DraftSource source;
 
@@ -88,6 +92,7 @@ class ProductDraft {
     String? Function()? form,
     double? Function()? sizeAmount,
     String? Function()? sizeUnit,
+    String? Function()? pelletSize,
     String? Function()? barcode,
     DraftSource? source,
     List<String>? nameChoices,
@@ -101,6 +106,7 @@ class ProductDraft {
     form: form == null ? this.form : form(),
     sizeAmount: sizeAmount == null ? this.sizeAmount : sizeAmount(),
     sizeUnit: sizeUnit == null ? this.sizeUnit : sizeUnit(),
+    pelletSize: pelletSize == null ? this.pelletSize : pelletSize(),
     barcode: barcode == null ? this.barcode : barcode(),
     source: source ?? this.source,
     nameChoices: nameChoices ?? this.nameChoices,

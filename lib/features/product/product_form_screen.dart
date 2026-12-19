@@ -278,6 +278,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     if (draft.form != null) _form = draft.form;
     if (draft.sizeAmount != null) _sizeAmount.text = _number(draft.sizeAmount!);
     if (draft.sizeUnit != null) _sizeUnit = draft.sizeUnit;
+    if (draft.pelletSize != null) {
+      _pelletSize.text = draft.pelletSize!;
+      _showMore = true;
+    }
     if (draft.barcode != null) {
       _barcode.text = draft.barcode!;
       _showMore = true;

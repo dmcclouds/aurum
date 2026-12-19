@@ -4,8 +4,8 @@ import 'package:meta/meta.dart';
 import 'potency.dart';
 import 'product.dart';
 
-/// What a barcode means: a product type (remedy, potency, maker, form and
-/// size), never one particular bottle. Two identical bottles share a barcode.
+/// What a barcode means: a product type (remedy, potency, maker, form,
+/// size and pellet size), never one particular bottle. Two identical bottles share a barcode.
 ///
 /// Learned whenever the user saves a product with a barcode, and synced, so
 /// a product scanned once is recognised on every device after that, whether
@@ -24,23 +24,30 @@ class BarcodeEntry {
     this.form,
     this.sizeAmount,
     this.sizeUnit,
+    this.pelletSize,
   });
 
-  /// Learns what [product]'s barcode means from the product itself.
-  factory BarcodeEntry.fromProduct(Product product, DateTime now) =>
-      BarcodeEntry(
-        code: product.barcode!,
-        kind: product.kind,
-        name: product.name,
-        potency: product.potency,
-        ingredients: product.ingredients,
-        strength: product.strength,
-        maker: product.maker,
-        form: product.form,
-        sizeAmount: product.sizeAmount,
-        sizeUnit: product.sizeUnit,
-        updatedAt: now,
-      );
+  /// Learns what [product]'s barcode means from the product itself. A
+  /// pellet size is often left out: one the barcode already had is kept
+  /// unless the product gives another.
+  factory BarcodeEntry.fromProduct(
+    Product product,
+    DateTime now, {
+    BarcodeEntry? before,
+  }) => BarcodeEntry(
+    code: product.barcode!,
+    kind: product.kind,
+    name: product.name,
+    potency: product.potency,
+    ingredients: product.ingredients,
+    strength: product.strength,
+    maker: product.maker,
+    form: product.form,
+    sizeAmount: product.sizeAmount,
+    sizeUnit: product.sizeUnit,
+    pelletSize: product.pelletSize ?? before?.pelletSize,
+    updatedAt: now,
+  );
 
   /// Digits only, as scanned.
   final String code;
@@ -53,6 +60,9 @@ class BarcodeEntry {
   final String? form;
   final double? sizeAmount;
   final String? sizeUnit;
+
+  /// "#35"; never needed, so often missing. Older entries have none.
+  final String? pelletSize;
   final DateTime updatedAt;
 
   /// Whether [product] is the kind of product this barcode describes, for
@@ -76,6 +86,7 @@ class BarcodeEntry {
     'form': form,
     'sizeAmount': sizeAmount,
     'sizeUnit': sizeUnit,
+    if (pelletSize != null) 'pelletSize': pelletSize,
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
 
@@ -96,6 +107,7 @@ class BarcodeEntry {
     form: json['form'] as String?,
     sizeAmount: (json['sizeAmount'] as num?)?.toDouble(),
     sizeUnit: json['sizeUnit'] as String?,
+    pelletSize: json['pelletSize'] as String?,
     updatedAt: DateTime.parse(json['updatedAt']! as String),
   );
 

@@ -418,7 +418,13 @@ class InventoryService {
   Future<void> _learnBarcode(Product product) async {
     final code = product.barcode;
     if (code == null || code.isEmpty) return;
-    await _repo.saveBarcode(BarcodeEntry.fromProduct(product, _repo.now()));
+    await _repo.saveBarcode(
+      BarcodeEntry.fromProduct(
+        product,
+        _repo.now(),
+        before: await _repo.barcode(code),
+      ),
+    );
   }
 
   Future<void> forgetBarcode(String code) => _repo.deleteBarcode(code);

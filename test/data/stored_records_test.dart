@@ -1,3 +1,4 @@
+import 'package:aurum/domain/barcode_entry.dart';
 import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/inventory_rules.dart';
 import 'package:aurum/domain/location.dart';
@@ -92,6 +93,29 @@ void main() {
     for (final product in products) {
       expect(Product.fromJson(product.toJson()), product);
     }
+  });
+
+  test('a saved barcode from before pellet sizes reads with none and '
+      'writes back unchanged; one with a pellet size keeps it', () {
+    final older = {
+      'code': '306960105120',
+      'kind': 'single',
+      'name': 'Arnica montana',
+      'potency': '30C',
+      'ingredients': <Object?>[],
+      'strength': null,
+      'maker': 'Boiron',
+      'form': 'Pellets',
+      'sizeAmount': null,
+      'sizeUnit': null,
+      'updatedAt': '2026-01-01T00:00:00.000Z',
+    };
+    final entry = BarcodeEntry.fromJson(older);
+    expect(entry.pelletSize, isNull);
+    expect(entry.toJson(), older);
+    final withPellet = BarcodeEntry.fromJson({...older, 'pelletSize': '#35'});
+    expect(withPellet.pelletSize, '#35');
+    expect(BarcodeEntry.fromJson(withPellet.toJson()), withPellet);
   });
 
   test('a To Buy note is written only while on To Buy, goes when the '

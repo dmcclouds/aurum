@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:aurum/domain/barcode_entry.dart';
+import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -509,6 +511,46 @@ void main() {
     expect(saved.form, 'Tablets');
     expect(saved.notes, 'Top shelf');
     expect(saved.tags, ['travel']);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a saved barcode fills the pellet size too; saving without '
+      'one keeps the one the barcode had', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveBarcode(
+      BarcodeEntry(
+        code: '306960777777',
+        kind: ProductKind.single,
+        name: 'Arnica montana',
+        potency: Potency.tryParse('30C'),
+        maker: 'Boiron',
+        form: 'Pellets',
+        pelletSize: '#35',
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    );
+    app.scannedCode = '306960777777';
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('scan')));
+    expect(find.text('From a saved barcode.'), findsOneWidget);
+    final pellet = find.byKey(const ValueKey('pellet-size'));
+    await reveal(tester, pellet);
+    final field = find.descendant(
+      of: pellet,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(field).controller.text, '#35');
+
+    // Left out this time: the barcode keeps #35.
+    await tester.enterText(field, '');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    if (find.text('No location').evaluate().isNotEmpty) {
+      await tapAndSettle(tester, find.text('No location'));
+    }
+    final saved = (await app.repo.products()).single;
+    expect(saved.pelletSize, isNull);
+    expect((await app.repo.barcode('306960777777'))?.pelletSize, '#35');
     await app.close(tester);
   }, variant: ios);
 }
