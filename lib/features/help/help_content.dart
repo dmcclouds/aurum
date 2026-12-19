@@ -185,8 +185,10 @@ const helpSections = <HelpSection>[
     'Tap Add to To Buy at the bottom of a product, or To Buy when the '
         'last one goes. '
         'The To Buy tab lists everything to buy, A to Z.',
-    'Remedies you do not keep yet, put there from a protocol, are listed '
-        'too. Received opens Add filled in; saving it takes them off the '
+    'To add any remedy, kept or not, tap + on To Buy: type its name, '
+        'then tap a potency, or Any.',
+    'Remedies you do not keep yet, put there from a protocol or with +, '
+        'are listed too. Received opens Add filled in; saving it takes them off the '
         'list.',
     'When it arrives, tap Received: choose how many and where they go. It '
         'starts where the last one was, and the product comes off the list.',

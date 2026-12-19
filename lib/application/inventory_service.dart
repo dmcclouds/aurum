@@ -117,6 +117,28 @@ class InventoryService {
 
   Future<void> removeToBuy(String id) => _repo.deleteToBuy(id);
 
+  /// From To Buy's +: a product the user has at that potency goes on as
+  /// itself, as Add to To Buy would put it; anything else as a remedy
+  /// wanted. Returns false when it was on To Buy already.
+  Future<bool> putOnToBuy(String name, Potency? potency) async {
+    if (potency != null) {
+      final key = compactKey(name);
+      final owned = [
+        for (final p in await _repo.products())
+          if (p.kind == ProductKind.single &&
+              p.potency == potency &&
+              compactKey(p.name) == key)
+            p,
+      ];
+      if (owned.isNotEmpty) {
+        if (owned.any((p) => p.reorder == ReorderState.needed)) return false;
+        await setReorder([owned.first], ReorderState.needed);
+        return true;
+      }
+    }
+    return addToBuy(name, potency);
+  }
+
   /// A note on something on To Buy, or none; it goes when the entry does.
   Future<void> setToBuyNote(Product product, String? note) =>
       _repo.saveProducts([

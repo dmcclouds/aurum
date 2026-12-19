@@ -990,8 +990,12 @@ class RemedyAdder extends ConsumerStatefulWidget {
     required this.onAdd,
     this.first = true,
     this.label,
+    this.autofocus = false,
     super.key,
   });
+
+  /// Ready to type in as soon as it shows.
+  final bool autofocus;
 
   /// The field's label, in place of "Add a remedy".
   final String? label;
@@ -1079,7 +1083,7 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
               markOwned: true,
               // Combination products Aurum knows, by name: ColdCalm.
               combinations: true,
-              autofocus: _open,
+              autofocus: _open || widget.autofocus,
               inRow: true,
               hint:
                   '${widget.label ?? (widget.first ? 'Add a remedy' : 'Another remedy')}, '

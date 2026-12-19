@@ -13,6 +13,7 @@ import '../../domain/to_buy_item.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import '../product/quick_actions.dart';
+import 'add_to_buy.dart';
 import 'receive.dart';
 
 /// What to buy, A to Z, in a card: each row led by its potency badge, as
@@ -29,6 +30,7 @@ class ReorderScreen extends ConsumerWidget {
     final items = [...?ref.watch(toBuyItemsProvider).value]
       ..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
     final empty = list.isEmpty && items.isEmpty;
+    final viewOnly = ref.watch(viewOnlyProvider);
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -47,10 +49,17 @@ class ReorderScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          if (!viewOnly)
+            IconButton(
+              key: const ValueKey('add-to-buy'),
+              tooltip: 'Add to To Buy',
+              icon: const Icon(Icons.add),
+              onPressed: () => addRemedyToBuy(context, ref),
+            ),
         ],
       ),
       body: empty
-          // Nothing to tap: the list fills from products and protocols.
+          // The list fills from products and protocols, or from +.
           ? const Center(
               child: SingleChildScrollView(
                 child: PasEmptyState(
@@ -58,8 +67,8 @@ class ReorderScreen extends ConsumerWidget {
                   icon: Icons.shopping_basket_outlined,
                   title: 'Nothing to buy',
                   message:
-                      'Tap Add to To Buy at the bottom of a product, or To '
-                      'Buy when the last one goes.',
+                      'Tap + to add any remedy, or Add to To Buy at the '
+                      'bottom of a product.',
                 ),
               ),
             )

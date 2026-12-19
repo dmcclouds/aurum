@@ -248,6 +248,9 @@ void main() {
     await tapAndSettle(tester, find.text('Locations'));
     expect(find.byKey(const ValueKey('new-place')), findsNothing);
     expect(find.byKey(const ValueKey('add-kit')), findsNothing);
+    // Nor To Buy.
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
+    expect(find.byKey(const ValueKey('add-to-buy')), findsNothing);
     await app.close(tester);
   }, variant: ios);
 

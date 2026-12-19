@@ -229,6 +229,12 @@ of its own.
 
 - [ ] Swipe a To Buy row left: Note (grey) and Remove (red). A note shows under the name and syncs to
       the other device; Received or Remove clears it; Undo brings it back; Share list includes it.
+- [ ] Tap + on To Buy: the keyboard is up in Remedy. Type "arn", pick Arnica montana from the
+      suggestions; the potency chips show (yours green). Tap 200C: back on To Buy, "Added to To Buy"
+      shows just above the tabs and the row is there. Add it again: "Already on To Buy".
+- [ ] As a view-only member, To Buy shows no +.
+- [ ] [REGRESSION] Messages ("Saved", "Copied") sit just above the tab bar on every tab and in
+      Settings, not partway up the screen.
 
 ## Colour and layout (light and dark)
 

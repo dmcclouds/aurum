@@ -198,8 +198,8 @@ void main() {
     expect(find.text('Nothing to buy'), findsOneWidget);
     expect(
       find.text(
-        'Tap Add to To Buy at the bottom of a product, or To Buy when the '
-        'last one goes.',
+        'Tap + to add any remedy, or Add to To Buy at the bottom of a '
+        'product.',
       ),
       findsOneWidget,
     );
