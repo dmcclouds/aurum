@@ -65,8 +65,13 @@ void main() {
   });
 
   test('states the real free limit', () {
-    expect(text, contains('holds $freeProductLimit products'));
-    expect(text, contains('$freeGuideLimit guide;'));
+    expect(
+      text,
+      contains(
+        'holds $freeProductLimit products, $freeProtocolLimit '
+        'protocols and $freeGuideLimit guide',
+      ),
+    );
   });
 
   test('the guide limits and buttons it names are the real ones', () {

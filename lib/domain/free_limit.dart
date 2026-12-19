@@ -1,5 +1,5 @@
 /// Products the free version holds. Every feature works in both versions;
-/// Pro removes only this limit.
+/// Pro removes this limit and the protocol and guide limits below.
 const freeProductLimit = 20;
 
 /// How many of [requested] new products can be added now.

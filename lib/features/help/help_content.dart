@@ -566,9 +566,10 @@ const helpSections = <HelpSection>[
         'the protocols it opens. Family sharing includes your guides.',
   ]),
   HelpSection('Free and Pro', [
-    'The free version holds $freeProductLimit products, with every feature. '
-        'Pro is a single payment that removes the limit, on all your devices '
-        'and for your Family Sharing group.',
+    'The free version holds $freeProductLimit products, $freeProtocolLimit '
+        'protocols and $freeGuideLimit guide, with every feature. Pro is a '
+        'single payment that removes these limits, on all your devices and '
+        'for your Family Sharing group.',
     "In an inventory shared with you, its owner's Pro decides, for "
         'everyone in it: when they have Pro, you add freely; when they '
         "don't, its free limits apply, whatever you bought. Your own "
@@ -580,9 +581,8 @@ const helpSections = <HelpSection>[
         'and put any of it on To Buy, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
-    'The free version also keeps $freeProtocolLimit protocols and '
-        '$freeGuideLimit guide; Pro removes those limits too. An import says how many will come in before you '
-        'import.',
+    'Importing protocols on the free version? The import says how many '
+        'will come in before you import.',
     'Need help with a purchase? Settings › Copy ID copies the ID that '
         'identifies it, to send with your question.',
   ]),
