@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 
+import 'combination_directory.dart';
 import 'fda_names.dart';
 import 'potency.dart';
 import 'product.dart';
@@ -77,6 +78,24 @@ ProductDraft? draftFromOpenFdaResult(
   final (amount, unit) = _size(packaging?['description'] as String?);
 
   if (parsed.isEmpty && brand.isEmpty) return null;
+
+  // A combination Aurum has checked against its label: that formula, as
+  // printed, not the FDA's structured list, which can drop a second
+  // potency of a remedy or carry a typing error.
+  final known = knownCombinationWithNdc(result['product_ndc'] as String? ?? '');
+  if (known != null) {
+    return ProductDraft(
+      kind: ProductKind.combination,
+      name: known.name,
+      ingredients: known.parsedIngredients,
+      maker: known.maker,
+      form: form ?? known.form,
+      sizeAmount: amount,
+      sizeUnit: unit,
+      barcode: barcode,
+      source: DraftSource.openFda,
+    );
+  }
 
   if (parsed.length >= 2) {
     return ProductDraft(

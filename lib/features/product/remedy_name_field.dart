@@ -11,11 +11,15 @@ import '../common/form_rows.dart';
 /// One suggestion: a remedy name, or a whole quick entry ("Arnica montana
 /// 200C · Boiron") when the typed text held more than a name.
 class NameSuggestion {
-  const NameSuggestion.name(this.name) : draft = null;
-  const NameSuggestion.entry(ProductDraft this.draft) : name = '';
+  const NameSuggestion.name(this.name) : draft = null, tag = null;
+  const NameSuggestion.entry(ProductDraft this.draft, {this.tag}) : name = '';
 
   final String name;
   final ProductDraft? draft;
+
+  /// What tells this combination from another of its name in the same
+  /// form: its NDC, as printed on the label.
+  final String? tag;
 
   bool get isCombination => draft?.kind == ProductKind.combination;
 
@@ -30,6 +34,7 @@ class NameSuggestion {
         ?d.maker,
         if (byForm) ?d.form,
         '${d.ingredients.length} remedies',
+        ?tag,
       ].join(' · ');
     }
     return [
@@ -115,7 +120,10 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
     final combinations = <NameSuggestion>[
       if (widget.combinations)
         for (final combination in searchKnownCombinations(query))
-          NameSuggestion.entry(combination.draft),
+          NameSuggestion.entry(
+            combination.draft,
+            tag: knownCombinationTag(combination),
+          ),
     ];
     if (!widget.remedies) return combinations;
     final singles = <NameSuggestion>[];

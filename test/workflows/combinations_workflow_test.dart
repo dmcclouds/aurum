@@ -88,7 +88,7 @@ void main() {
     expect(find.textContaining('ColdCalm · Boiron · Liquid'), findsOneWidget);
     await tapAndSettle(
       tester,
-      find.textContaining('ColdCalm · Boiron · Pellets'),
+      find.textContaining('ColdCalm · Boiron · Tablets'),
     );
     expect(fieldWithText('Allium cepa'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
@@ -108,8 +108,8 @@ void main() {
     final app = TestApp.create();
     await _openAdd(app, tester);
 
-    await enter(tester, fieldIn(const ValueKey('name')), 'Traumeel');
-    expect(find.text("Fill in Traumeel's 14 remedies"), findsOneWidget);
+    await enter(tester, fieldIn(const ValueKey('name')), 'Camilia');
+    expect(find.text("Fill in Camilia's 3 remedies"), findsOneWidget);
     // Right under the name, above Potency: where the eye is while typing.
     final offer = tester.getRect(
       find.byKey(const ValueKey('make-combination')),
@@ -128,7 +128,7 @@ void main() {
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('make-combination')));
     // The name is done with: its suggestions close.
-    expect(find.byKey(const ValueKey('suggestion-Traumeel')), findsNothing);
+    expect(find.byKey(const ValueKey('suggestion-Camilia')), findsNothing);
     expect(
       FocusManager.instance.primaryFocus?.context?.widget,
       isNot(isA<EditableText>()),
@@ -138,7 +138,7 @@ void main() {
 
     final saved = (await app.repo.products()).single;
     expect(saved.kind, ProductKind.combination);
-    expect(saved.maker, 'Heel');
+    expect(saved.maker, 'Boiron');
     expect(saved.ingredients, isNotEmpty);
     await app.close(tester);
   }, variant: ios);
@@ -311,7 +311,7 @@ void main() {
     await enter(tester, fieldIn(const ValueKey('name')), 'hemcalm');
     await tapAndSettle(
       tester,
-      find.textContaining('HemCalm · Boiron · Pellets'),
+      find.textContaining('HemCalm · Boiron · Tablets'),
     );
     final pellets = knownCombinationNamed('HemCalm', form: 'Pellets')!;
     final ointment = knownCombinationNamed('HemCalm', form: 'Ointment')!;
@@ -340,7 +340,7 @@ void main() {
     await enter(tester, fieldIn(const ValueKey('name')), 'hemcalm');
     await tapAndSettle(
       tester,
-      find.textContaining('HemCalm · Boiron · Pellets'),
+      find.textContaining('HemCalm · Boiron · Tablets'),
     );
     await enter(tester, fieldIn(const ValueKey('ingredient-potency-0')), '30C');
 
@@ -358,15 +358,15 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Traumeel tablets: the list is for the ointment, and Aurum says '
+  testWidgets('Camilia tablets: the list is for the liquid, and Aurum says '
       'so until the user edits it', (tester) async {
     final app = TestApp.create();
     await _openAdd(app, tester);
 
-    await enter(tester, fieldIn(const ValueKey('name')), 'traumeel');
-    await tapAndSettle(tester, find.textContaining('Traumeel · Heel'));
+    await enter(tester, fieldIn(const ValueKey('name')), 'camilia');
+    await tapAndSettle(tester, find.textContaining('Camilia · Boiron'));
     final note = find.byKey(const ValueKey('formula-other-form'));
-    expect(note, findsNothing, reason: 'filled as Ointment, which it is');
+    expect(note, findsNothing, reason: 'filled as Liquid, which it is');
 
     await reveal(tester, find.byKey(const ValueKey('form-more')));
     await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
@@ -378,7 +378,7 @@ void main() {
     await settle(tester);
     expect(
       find.text(
-        'This list is for Traumeel ointment. Check it against your '
+        'This list is for Camilia liquid. Check it against your '
         'label.',
       ),
       findsOneWidget,
@@ -398,13 +398,13 @@ void main() {
     await reveal(tester, find.byKey(const ValueKey('form-more')));
     await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
     await tapAndSettle(tester, find.text('Tablets').last);
-    await enter(tester, fieldIn(const ValueKey('name')), 'Traumeel');
+    await enter(tester, fieldIn(const ValueKey('name')), 'Camilia');
     final fill = find.byKey(const ValueKey('make-combination'));
     await reveal(tester, fill);
     expect(
       find.descendant(
         of: fill,
-        matching: find.text("Fill in Traumeel's ointment remedies (14)"),
+        matching: find.text("Fill in Camilia's liquid remedies (3)"),
       ),
       findsOneWidget,
     );
@@ -418,7 +418,67 @@ void main() {
     await answerNoLocation(tester);
     final saved = (await app.repo.products()).single;
     expect(saved.form, 'Tablets');
-    expect(saved.ingredients, hasLength(14));
+    expect(saved.ingredients, hasLength(3));
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('two formulas of one name in the same form: Aurum asks which '
+      'is on the label, by NDC and potencies, and one remedy at two '
+      'potencies fills one row', (tester) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await reveal(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-more')));
+    await tapAndSettle(tester, find.text('Liquid').last);
+    await enter(
+      tester,
+      fieldIn(const ValueKey('name')),
+      'Nervousness - Anxiety',
+    );
+    // Each is its own suggestion, told apart by its NDC.
+    expect(find.textContaining('NDC 55714-2491, 55714-2492'), findsOneWidget);
+    expect(find.textContaining('NDC 55714-4783'), findsOneWidget);
+    // Or, done typing, the button under the name asks.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    final fill = find.byKey(const ValueKey('make-combination'));
+    await reveal(tester, fill);
+    expect(
+      find.descendant(
+        of: fill,
+        matching: find.text("Fill in Nervousness - Anxiety's remedies"),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, fill);
+    expect(find.text('Which is on your label?'), findsOneWidget);
+    expect(
+      find.text('Liquid, Pellets · NDC 55714-2491, 55714-2492 · 15X, 6X'),
+      findsOneWidget,
+    );
+    expect(find.text('Liquid · NDC 55714-4783 · 20X, 11X'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('formula-55714-2491')),
+    );
+
+    // Valeriana officinalis 6X and 15X: one row.
+    expect(fieldWithText('Valeriana officinalis'), findsOneWidget);
+    expect(fieldWithText('6X, 15X'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
+
+    final saved = (await app.repo.products()).single;
+    expect(saved.form, 'Liquid');
+    expect(saved.maker, 'Newton Homeopathics');
+    expect(saved.ingredients, hasLength(22));
+    expect(
+      saved.ingredients
+          .where((i) => i.name == 'Valeriana officinalis')
+          .map((i) => i.potency?.label),
+      ['6X', '15X'],
+    );
     await app.close(tester);
   }, variant: ios);
 }

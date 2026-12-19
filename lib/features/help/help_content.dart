@@ -142,12 +142,15 @@ const helpSections = <HelpSection>[
     'For a product with several remedies, choose Combination at the top, or '
         'tap Combination remedy under a name Aurum does not know. Only the '
         'name is needed; adding the remedies in it is optional.',
-    'Type a known combination, such as ColdCalm, Calms Forté or Traumeel, '
-        'and Aurum fills in its remedies, as its maker lists them with the '
-        "FDA. Where a brand's forms differ, such as HemCalm pellets and "
-        'ointment, the form you choose picks the right list. If Aurum only '
-        'knows another form, such as Traumeel ointment for your tablets, it '
-        'says so.',
+    'Type a known combination, such as ColdCalm, Calms Forté or a Newton '
+        'formula, and Aurum fills in its remedies, as printed on its label. '
+        "Where a brand's forms differ, such as HemCalm pellets and ointment, "
+        'the form you choose picks the right list. If Aurum only knows '
+        'another form, such as Camilia liquid for your tablets, it says so.',
+    'Where a maker has two formulas of one name in the same form, Aurum '
+        'asks which is on your label, by its NDC (printed as NDC '
+        '55714-2491-1) and its potencies. Scanning the barcode picks it '
+        'for you.',
     'Check them against your label.',
     'Where a label gives one remedy at several potencies, type them '
         'together: 4X, 10X, 30X.',
@@ -267,8 +270,9 @@ const helpSections = <HelpSection>[
     'Press and hold a product for its locations with − and + (tap one to '
         'move it), Add to To Buy and Open product.',
     'To move or delete several at once, tap Select on the Inventory tab, '
-        'tap each one, then choose Move, To Buy or Delete. Move moves every '
-        'one of each product.',
+        'tap each one (or All, which then turns to None), then choose Move, '
+        'To Buy or Delete. Move moves every one of each product. Undo puts '
+        'deleted products back.',
     'Delete remedy, at the bottom of a remedy page, deletes every product '
         'of it. Combinations that contain it stay. It asks first, and Undo '
         'puts them back.',

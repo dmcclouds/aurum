@@ -184,6 +184,9 @@ of its own.
       row's menu has no Delete; Delete product is at the foot of its page and asks first.
 - [ ] Select › Move: "Move 3 products to Car?" moves every one of each, with Undo. Into a case
       without a free slot for every bottle, "Not enough room" shows and nothing moves.
+- [ ] [REGRESSION] Select › All turns to None, which clears the selection. Select › All › Delete,
+      then Undo: every product is back, and stays after the next iCloud sync, also on a second
+      device.
 - [ ] Settings › Delete all data: Delete stays off until ERASE is typed. After it, a second device
       empties at its next sync; learned barcodes still fill a scan.
 - [ ] Settings › iCloud sync: on after a fresh install. Off asks first; edits made while off don't
@@ -212,6 +215,9 @@ of its own.
       (Allium cepa, not Onion).
 - [ ] A photo of a ColdCalm front label is read as ColdCalm with its remedies.
 - [ ] An unknown name offers Combination remedy; it saves with only the name.
+- [ ] Scanning Newton's Nervousness - Anxiety (NDC 55714-2491-1) fills 22 remedies, with
+      Valeriana officinalis "6X, 15X" in one row. Typed with Liquid chosen, Fill in asks which is
+      on the label (NDC 55714-2491 at 15X, 6X or NDC 55714-4783 at 20X, 11X).
 - [ ] A remedy page lists the combinations it is in, under Also in.
 - [ ] Korsakovian potencies show as CK (Joette Calabrese kit: 200CK).
 

@@ -43,6 +43,7 @@ Alstonia scholaris | alst |
 Alumina | alum | Aluminium oxydatum
 Alumina phosphorica | alum-p |
 Alumina silicata | alum-sil |
+Aluminium metallicum | alumn | Aluminium
 Ambra grisea | ambr | Ambra
 Ambrosia artemisiaefolia | ambro | Ambrosia
 Ammonium benzoicum | am-be |
@@ -56,6 +57,7 @@ Amyl nitrosum | aml-ns | Amylenum nitrosum
 Anacardium occidentale | anac-oc |
 Anacardium orientale | anac | Semecarpus anacardium; Anacardium
 Anas barbariae hepatis et cordis extractum | anas | Oscillococcinum
+Angelica sinensis | | Dong quai
 Angustura vera | ang |
 Anthemis nobilis | anth | Chamaemelum nobile
 Anthracinum | anthraci |
@@ -77,12 +79,16 @@ Arsenicum iodatum | ars-i |
 Arsenicum metallicum | ars-met |
 Arsenicum sulphuratum flavum | ars-s-f |
 Artemisia vulgaris | art-v |
+Arum dracontium | arum-d | Arisaema dracontium
 Arum triphyllum | arum-t |
 Arundo mauritanica | arund |
 Asafoetida | asaf | Ferula assa-foetida
 Asarum europaeum | asar |
 Asclepias tuberosa | asc-t |
+Ascorbicum acidum | | Ascorbic acid; Vitamin C
 Asparagus officinalis | aspar |
+Aspergillus niger | |
+Astacus fluviatilis | astac | Astacus astacus
 Asterias rubens | aster |
 Aurum arsenicicum | aur-ar | Aurum arsenicum
 Aurum iodatum | aur-i |
@@ -105,6 +111,7 @@ Bellis perennis | bell-p | Bellis
 Benzoicum acidum | benz-ac | Benzoic acid
 Berberis aquifolium | berb-a | Mahonia aquifolium
 Berberis vulgaris | berb | Berberis
+Beryllium metallicum | | Beryllium
 Bismuthum | bism | Bismuthum subnitricum
 Blatta orientalis | blatta |
 Boracicum acidum | bor-ac |
@@ -117,6 +124,8 @@ Bufo rana | bufo | Bufo
 Cactus grandiflorus | cact | Selenicereus grandiflorus; Cactus
 Cadmium metallicum | cadm-met |
 Cadmium sulphuratum | cadm-s |
+Caffeinum | | Caffeine
+Cajuputum | caj | Cajuput
 Caladium seguinum | calad | Caladium
 Calcarea acetica | calc-act |
 Calcarea arsenicosa | calc-ar |
@@ -132,8 +141,10 @@ Calcarea picrata | calc-pic |
 Calcarea silicata | calc-sil |
 Calcarea sulphurica | calc-s | Calcium sulfuricum; Calc sulph
 Calendula officinalis | calen | Calendula
+Calluna vulgaris | |
 Calotropis gigantea | calo |
 Camphora | camph | Camphor
+Candida albicans | cand-a |
 Cannabis indica | cann-i |
 Cannabis sativa | cann-s |
 Cantharis | canth | Lytta vesicatoria; Cantharis vesicatoria
@@ -143,12 +154,14 @@ Carbo vegetabilis | carb-v | Carbo veg
 Carbolicum acidum | carb-ac | Phenolum
 Carboneum sulphuratum | carbn-s |
 Carcinosin | carc | Carcinosinum
+Carduus benedictus | card-b | Cnicus benedictus; Centaurea benedicta
 Carduus marianus | card-m | Silybum marianum
 Cartilago suis | cart-s |
 Cascara sagrada | casc | Rhamnus purshiana
 Castanea vesca | castn-v |
 Castor equi | castor-eq |
 Castoreum | castm |
+Cat hair | | Felis catus
 Caulophyllum thalictroides | caul | Caulophyllum
 Causticum | caust | Causticum Hahnemanni
 Ceanothus americanus | cean |
@@ -157,21 +170,26 @@ Cenchris contortrix | cench |
 Chamomilla | cham | Matricaria chamomilla; Matricaria recutita
 Chelidonium majus | chel | Chelidonium
 Chelone glabra | chelo |
+Chenopodium anthelminticum | chen-a |
 Chimaphila umbellata | chim |
 China officinalis | chin | Cinchona officinalis; Cinchona; China
 Chininum arsenicosum | chin-ar |
 Chininum sulphuricum | chin-s |
 Chionanthus virginica | chion |
+Cholesterinum | chol | Cholesterol
 Cicuta virosa | cic | Cicuta
 Cimex lectularius | cimx |
 Cimicifuga racemosa | cimic | Actaea racemosa; Cimicifuga
 Cina | cina | Artemisia cina
+Cineraria maritima | cine | Cineraria
 Cinnabaris | cinnb | Mercurius sulphuratus ruber
 Cinnamomum | cinnm | Cinnamomum zeylanicum
 Cistus canadensis | cist |
 Citricum acidum | cit-ac |
 Citrus vulgaris | citrus-v |
+Cladosporium herbarum | |
 Clematis erecta | clem |
+Cobaltum metallicum | cob | Cobaltum
 Coca | coca | Erythroxylum coca
 Cocculus indicus | cocc | Anamirta cocculus; Cocculus
 Coccus cacti | coc-c |
@@ -202,17 +220,21 @@ Cuprum metallicum | cupr | Cuprum
 Cuprum sulphuricum | cupr-s |
 Curare | cur |
 Cyclamen europaeum | cycl | Cyclamen
+Cynara scolymus | cyn-s | Cynara
 Cypripedium pubescens | cyp |
 Damiana | dam | Turnera diffusa
+Daphne indica | daph | Daphne odora
 Digitalis purpurea | dig | Digitalis
 Dioscorea villosa | dios | Dioscorea
 Diphtherinum | diph |
+Dog hair | | Canis familiaris
 Dolichos pruriens | dol | Mucuna pruriens
 Drosera rotundifolia | dros | Drosera
 Dulcamara | dulc | Solanum dulcamara
 Echinacea angustifolia | echi | Echinacea
 Echinacea purpurea | echi-p |
 Elaps corallinus | elaps |
+Elaterium | elat | Ecballium elaterium; Momordica elaterium
 Embryo suis | embr-s |
 Equisetum hyemale | equis | Equisetum
 Erigeron canadensis | erig |
@@ -223,6 +245,7 @@ Eupatorium purpureum | eup-pur |
 Euphorbium officinarum | euph |
 Euphrasia officinalis | euphr | Euphrasia; Euphrasia stricta
 Fagopyrum esculentum | fago |
+Fagus sylvatica | |
 Ferrum aceticum | ferr-act |
 Ferrum arsenicosum | ferr-ar |
 Ferrum iodatum | ferr-i |
@@ -231,10 +254,12 @@ Ferrum muriaticum | ferr-m |
 Ferrum phosphoricum | ferr-p | Ferrum phos
 Ferrum picricum | ferr-pic |
 Ficus religiosa | fic |
-Fluoricum acidum | fl-ac | Acidum fluoricum
+Filix mas | fil | Dryopteris filix-mas; Aspidium filix-mas
+Fluoricum acidum | fl-ac | Acidum fluoricum; Hydrofluoricum acidum
 Folliculinum | foll |
 Formica rufa | form | Formica
 Formicum acidum | form-ac |
+Fragaria vesca | frag | Fragaria
 Fraxinus americana | frax |
 Funiculus umbilicalis suis | funic-s |
 Galphimia glauca | galph |
@@ -244,7 +269,9 @@ Gentiana lutea | gent-l |
 Geranium maculatum | ger |
 Ginkgo biloba | gink |
 Ginseng | gins | Panax ginseng
+Ginseng quinquefolium | | Aralia quinquefolia; Panax quinquefolius; American ginseng
 Glonoinum | glon | Nitroglycerinum; Glonoine
+Glycyrrhiza glabra | | Liquorice; Licorice
 Gnaphalium polycephalum | gnaph |
 Gossypium herbaceum | goss |
 Granatum | gran | Punica granatum
@@ -262,7 +289,9 @@ Helonias dioica | helon | Chamaelirium luteum
 Hepar sulphuris calcareum | hep | Hepar sulphuris; Hepar sulfuris; Hepar sulph
 Hippozaeninum | hippoz |
 Histaminum | hist |
+House dust | |
 Humulus lupulus | lupul | Hops; Lupulus
+Hura brasiliensis | hura | Hura crepitans
 Hydrangea arborescens | hydrang |
 Hydrastis canadensis | hydr | Hydrastis
 Hydrocotyle asiatica | hydrc | Centella asiatica
@@ -272,6 +301,7 @@ Hyoscyamus niger | hyos | Hyoscyamus
 Hypericum perforatum | hyper | Hypericum
 Iberis amara | iber |
 Ignatia amara | ign | Ignatia; Strychnos ignatii
+Impatiens glandulifera | |
 Influenzinum | influ |
 Iodum | iod | Iodium
 Ipecacuanha | ip | Ipeca; Cephaelis ipecacuanha
@@ -279,6 +309,8 @@ Iris versicolor | iris | Iris
 Jaborandi | jab | Pilocarpus
 Jalapa | jal |
 Juglans regia | jug-r |
+Juniperus communis | juni-c |
+Juniperus virginiana | juni-v |
 Justicia adhatoda | just |
 Kali arsenicosum | kali-ar |
 Kali bichromicum | kali-bi | Kalium bichromicum
@@ -299,6 +331,7 @@ Lac caninum | lac-c |
 Lac defloratum | lac-d |
 Lac felinum | lac-f |
 Lac humanum | lac-h |
+Lac vaccinum | lac-v |
 Lachesis mutus | lach | Lachesis muta; Lachesis
 Lachnanthes tinctoria | lachn |
 Lacticum acidum | lac-ac |
@@ -314,6 +347,7 @@ Lilium tigrinum | lil-t | Lilium lancifolium
 Lithium carbonicum | lith-c |
 Lobelia inflata | lob | Lobelia
 Luffa operculata | luf-op | Luffa
+Lycopersicum esculentum | lycpr | Solanum lycopersicum
 Lycopodium clavatum | lyc | Lycopodium
 Lycopus virginicus | lycps |
 Magnesia carbonica | mag-c | Magnesium carbonicum
@@ -328,6 +362,7 @@ Manganum metallicum | mang-met |
 Medorrhinum | med |
 Medusa | medus |
 Melilotus officinalis | meli |
+Mentha piperita | menth | Peppermint
 Menyanthes trifoliata | meny |
 Mephitis putorius | meph |
 Mercurius corrosivus | merc-c | Mercurius sublimatus corrosivus
@@ -346,6 +381,7 @@ Murex purpurea | murx |
 Muriaticum acidum | mur-ac | Acidum hydrochloricum
 Mygale lasiodora | mygal |
 Myrica cerifera | myric |
+Myrrha | myrrh | Commiphora myrrha; Myrrh
 Nadidum | nadid | NAD
 Naja tripudians | naja | Naja naja
 Naphthalinum | naphtin |
@@ -354,11 +390,13 @@ Natrum carbonicum | nat-c | Natrium carbonicum
 Natrum iodatum | nat-i |
 Natrum muriaticum | nat-m | Natrium muriaticum; Natrium chloratum; Nat mur
 Natrum nitricum | nat-n |
+Natrum nitrosum | |
 Natrum oxalaceticum | nat-oxal | Sodium diethyl oxalacetate
 Natrum phosphoricum | nat-p | Natrium phosphoricum; Nat phos
 Natrum salicylicum | nat-sal |
 Natrum sulphuricum | nat-s | Natrium sulfuricum; Nat sulph
 Niccolum metallicum | nicc | Niccolum
+Nicotinum | nicot | Nicotine
 Nitricum acidum | nit-ac | Acidum nitricum
 Nux moschata | nux-m | Myristica fragrans
 Nux vomica | nux-v | Strychnos nux-vomica
@@ -370,13 +408,17 @@ Oleum jecoris aselli | ol-j |
 Onosmodium virginianum | onos |
 Opium | op | Papaver somniferum
 Origanum majorana | orig |
+Ornithogalum umbellatum | orni | Ornithogalum
+Osmium metallicum | osm | Osmium
+Ova tosta | ova-t |
 Oxalicum acidum | ox-ac |
 Paeonia officinalis | paeon | Paeonia
 Pareira brava | pareir |
 Paris quadrifolia | par |
 Parotidinum | parot |
+Parthenium hysterophorus | parth | Parthenium
 Passiflora incarnata | passi | Passiflora
-Pertussin | pert |
+Pertussin | pert | Pertussinum
 Petroleum | petr |
 Petroselinum sativum | petros |
 Phellandrium aquaticum | phel |
@@ -391,6 +433,7 @@ Platina | plat | Platinum metallicum; Platinum
 Plumbum aceticum | plb-act |
 Plumbum metallicum | plb | Plumbum
 Podophyllum peltatum | podo | Podophyllum
+Populus candicans | pop-c |
 Populus tremuloides | pop |
 Prunus spinosa | prun |
 Psorinum | psor |
@@ -414,17 +457,23 @@ Rhus toxicodendron | rhus-t | Toxicodendron pubescens; Rhus tox
 Rhus venenata | rhus-v |
 Ricinus communis | ric |
 Robinia | rob | Robinia pseudoacacia
+Rosa damascena | |
 Rosmarinus officinalis | ros-o |
 Rumex crispus | rumx | Rumex
 Ruta graveolens | ruta | Ruta
 Sabadilla | sabad | Schoenocaulon officinale
 Sabal serrulata | sabal | Serenoa repens; Saw palmetto
 Sabina | sabin | Juniperus sabina
+Saccharinum | | Saccharin
+Saccharum lactis | sacch-l | Lactose
+Saccharum officinale | sacch | Saccharum album
 Salicylicum acidum | sal-ac |
 Salix nigra | sal-n |
+Salvia officinalis | salv | Salvia
 Sambucus nigra | samb | Sambucus
 Sanguinaria canadensis | sang | Sanguinaria
 Sanicula aqua | sanic |
+Santoninum | santin | Santonin
 Sarcolacticum acidum | sarcol-ac |
 Sarracenia purpurea | sarr |
 Sarsaparilla | sars | Smilax
@@ -438,6 +487,10 @@ Senega | seneg | Polygala senega
 Senna | senn |
 Sepia | sep | Sepia officinalis
 Silicea | sil | Silica; Silicea terra; Acidum silicicum
+Sinapis nigra | sin-n |
+Sinusitisinum | |
+Solanum nigrum | sol-n |
+Solanum tuberosum | sol-t |
 Solidago virgaurea | solid | Solidago
 Spigelia anthelmia | spig | Spigelia
 Spongia tosta | spong | Spongia
@@ -447,10 +500,12 @@ Staphylococcinum | staphycoc |
 Staphysagria | staph | Delphinium staphisagria
 Stellaria media | stel |
 Sticta pulmonaria | stict | Lobaria pulmonaria
+Stigmata maydis | stigm |
 Stramonium | stram | Datura stramonium
 Streptococcinum | streptoc |
 Strontium carbonicum | stront-c |
 Strophanthus hispidus | stroph-h |
+Strychninum | stry | Strychnine
 Sulphur | sulph | Sulfur
 Sulphur iodatum | sul-i |
 Sulphuricum acidum | sul-ac | Acidum sulfuricum
@@ -462,7 +517,7 @@ Tabacum | tab | Nicotiana tabacum
 Tanacetum vulgare | tanac |
 Taraxacum officinale | tarax | Taraxacum
 Tarentula cubensis | tarent-c |
-Tarentula hispanica | tarent | Lycosa tarantula
+Tarentula hispanica | tarent | Lycosa tarantula; Tarentula hispana
 Tellurium | tell |
 Terebinthina | ter | Terebinthinae oleum
 Teucrium marum | teucr |
@@ -471,13 +526,22 @@ Theridion | ther | Theridion curassavicum
 Thiosinaminum | thiosin |
 Thlaspi bursa pastoris | thlas | Capsella bursa-pastoris
 Thuja occidentalis | thuj | Thuja
+Thymolum | thymol | Thymol
+Thymus serpyllum | thymu |
 Thyroidinum | thyr |
 Tilia europaea | til |
+Titanium metallicum | titan | Titanium
+Torula cerevisiae | tor | Saccharomyces cerevisiae
+Toxicophis pugnax | toxi |
 Trifolium pratense | trif-p |
 Trillium pendulum | tril |
+Triticum repens | trit | Agropyron repens; Elymus repens; Triticum
 Tuberculinum | tub | Tuberculinum Koch
 Tuberculinum bovinum | tub-bov | Tuberculinum bovinum Kent
+Tussilago farfara | tus-fa |
+Ulmus fulva | ulm | Ulmus rubra
 Uranium nitricum | uran-n |
+Uricum acidum | uric-ac | Uric acid
 Urtica urens | urt-u | Urtica
 Usnea barbata | usn |
 Ustilago maydis | ust |
@@ -499,9 +563,11 @@ Vipera berus | vip |
 Viscum album | visc |
 Wyethia helenioides | wye |
 Xanthoxylum fraxineum | xan | Zanthoxylum americanum
+Xerophyllum asphodeloides | xero | Xerophyllum
 Yucca filamentosa | yuc |
 Zincum gluconicum | zinc-gl | Zinc gluconate
 Zincum metallicum | zinc | Zincum
+Zincum oxydatum | zinc-o | Zinc oxide
 Zincum phosphoricum | zinc-p |
 Zincum valerianicum | zinc-val |
 Zingiber officinale | zing | Zingiber

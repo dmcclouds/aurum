@@ -235,8 +235,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     if (_kind != ProductKind.combination) return;
     final formulas = knownCombinationFormulas(_name.text);
     if (formulas.length < 2 || _untouchedFormula() == null) return;
-    final target = formulas.firstWhereOrNull((c) => c.comesAs(_form));
-    if (target == null || _isFormula(target)) return;
+    // Only when the form names one formula: with two in it (Newton's
+    // 15X and 20X liquids) the user's choice stays.
+    final fitting = formulas.where((c) => c.comesAs(_form)).toList();
+    if (fitting.length != 1) return;
+    final target = fitting.single;
+    if (_isFormula(target)) return;
     _setIngredients(target.parsedIngredients);
   }
 
@@ -1566,15 +1570,34 @@ class _NotARemedyNote extends StatelessWidget {
       if (known == null && !_unknownRemedy(text)) {
         return const SizedBox.shrink();
       }
+      final choices = known == null ? const <KnownCombination>[] : _fits(known);
       return Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
           key: const ValueKey('make-combination'),
-          onPressed: () => onCombination(known),
+          onPressed: () async {
+            if (choices.length < 2) return onCombination(known);
+            // More than one formula in this form: the user's label says
+            // which, by its NDC or its potencies. Never one picked for them.
+            final picked = await pickOne<KnownCombination>(
+              context,
+              title: 'Which is on your label?',
+              options: choices,
+              keyOf: (c) => ValueKey('formula-${c.ndcs.firstOrNull}'),
+              label: (c) => [
+                if (c.forms.isNotEmpty) c.forms.join(', '),
+                if (c.ndcs.isNotEmpty) 'NDC ${c.ndcs.join(', ')}',
+                knownCombinationPotencies(c),
+              ].join(' · '),
+            );
+            if (picked != null) onCombination(picked);
+          },
           icon: const Icon(Icons.workspaces_outline),
           label: Text(
             known == null
                 ? 'Combination remedy'
+                : choices.length > 1
+                ? "Fill in ${known.name}'s remedies"
                 : known.comesAs(form) || form == null
                 ? "Fill in ${known.name}'s ${known.ingredients.length} remedies"
                 // Not listed in the chosen form: say which form it is.
@@ -1585,6 +1608,26 @@ class _NotARemedyNote extends StatelessWidget {
       );
     },
   );
+
+  /// The formulas of [known]'s name that fit: in the chosen form, or,
+  /// with none chosen, [known] and any other in a form it shares.
+  List<KnownCombination> _fits(KnownCombination known) {
+    final formulas = knownCombinationFormulas(
+      known.name,
+    ).where((c) => c.maker == known.maker).toList();
+    final inForm = form == null
+        ? const <KnownCombination>[]
+        : formulas.where((c) => c.comesAs(form)).toList();
+    if (inForm.isNotEmpty) return inForm;
+    return [
+      for (final c in formulas)
+        if (identical(c, known) ||
+            c.forms.isEmpty ||
+            known.forms.isEmpty ||
+            c.forms.any(known.forms.contains))
+          c,
+    ];
+  }
 
   bool _unknownRemedy(String text) {
     if (compactKey(text).length < 4) return false;

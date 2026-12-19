@@ -17,6 +17,7 @@ class KnownCombination {
     required this.ingredients,
     this.form,
     this.forms = const [],
+    this.ndcs = const [],
   });
 
   /// As the maker writes it: ColdCalm, Calms Forté.
@@ -30,6 +31,11 @@ class KnownCombination {
   /// hold different remedies (HemCalm pellets and ointment) has one entry
   /// per formula, all with the same [name].
   final List<String> forms;
+
+  /// The FDA product codes (NDC, without the package part) this formula
+  /// is listed under: "55714-2491". Printed on the label as NDC
+  /// 55714-2491-1, and inside its barcode.
+  final List<String> ndcs;
 
   /// True when [form] is one this formula comes in, by its basic word:
   /// "Tablet", "Tablets" and "Chewable tablets" are all tablets.
@@ -58,9 +64,53 @@ class KnownCombination {
 
 /// Shown wherever the directory's contents are offered.
 const knownCombinationsSource =
-    'Contents as each maker lists them with the FDA, December 2026. '
-    'Formulas change: check against your label. Not affiliated with any '
-    'maker.';
+    "Contents as printed on each maker's label filed with the FDA, and "
+    "matching the FDA's own listing, December 2026. Formulas change: check "
+    'against your label. Not affiliated with any maker.';
+
+/// The known formula listed under FDA product code [productNdc]
+/// ("55714-2491"), or null. A package code ("55714-2491-1") is read as
+/// its product.
+KnownCombination? knownCombinationWithNdc(String productNdc) {
+  final product = _productNdc(productNdc);
+  if (product == null) return null;
+  return knownCombinations.firstWhereOrNull((c) => c.ndcs.contains(product));
+}
+
+String? _productNdc(String text) {
+  final match = RegExp(r'(\d{4,5})-(\d{3,4})').firstMatch(text);
+  return match == null ? null : '${match[1]}-${match[2]}';
+}
+
+/// What tells [formula] apart from another of the same name: its NDC,
+/// where another comes in the same form (Newton's Nervousness - Anxiety
+/// liquid at 15X and at 20X); else null. Printed on the label as NDC
+/// 55714-2491-1.
+String? knownCombinationTag(KnownCombination formula) {
+  final twins = knownCombinationFormulas(formula.name).where(
+    (other) =>
+        !identical(other, formula) &&
+        other.maker == formula.maker &&
+        (other.forms.isEmpty ||
+            formula.forms.isEmpty ||
+            other.forms.any(formula.forms.contains)),
+  );
+  if (twins.isEmpty || formula.ndcs.isEmpty) return null;
+  return 'NDC ${formula.ndcs.join(', ')}';
+}
+
+/// The potencies in [formula], fewest first, for telling formulas of one
+/// name apart: "15X, 6X".
+String knownCombinationPotencies(KnownCombination formula) {
+  final counts = <String, int>{};
+  for (final (_, potency) in formula.ingredients) {
+    if (potency.isEmpty) continue;
+    counts[potency] = (counts[potency] ?? 0) + 1;
+  }
+  final order = counts.keys.toList()
+    ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+  return order.join(', ');
+}
 
 /// Every entry named [name]: one per formula. More than one when the
 /// brand's forms hold different remedies.
@@ -118,6 +168,12 @@ List<KnownCombination> searchKnownCombinations(String query, {int limit = 4}) {
 /// A longer name wins over one it contains: "Chestal Kids Cold and Cough"
 /// over "Chestal Cold and Cough" is decided by the whole name matching.
 KnownCombination? knownCombinationOnLabel(Iterable<String> lines) {
+  // An NDC printed on the label names the exact formula.
+  for (final line in lines) {
+    if (!line.toUpperCase().contains('NDC')) continue;
+    final known = knownCombinationWithNdc(line);
+    if (known != null) return known;
+  }
   final text = ' ${lines.map(compactWords).join(' ')} ';
   KnownCombination? best;
   for (final combination in knownCombinations) {

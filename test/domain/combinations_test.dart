@@ -2,6 +2,7 @@ import 'package:aurum/domain/combination_directory.dart';
 import 'package:aurum/domain/fda_names.dart';
 import 'package:aurum/domain/known_combinations.dart';
 import 'package:aurum/domain/label_reader.dart';
+import 'package:aurum/domain/ndc_lookup.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
@@ -45,24 +46,46 @@ void main() {
   group('known combinations', () {
     test('each has a unique name, a maker and at least two remedies, all '
         'spelled as Aurum spells them, with potencies that read', () {
-      expect(knownCombinations.length, greaterThanOrEqualTo(40));
-      // One entry per formula: a name repeats only with other forms, and
-      // no form of a name is in two of its entries.
+      expect(knownCombinations.length, greaterThanOrEqualTo(150));
+      // One entry per formula, each with the NDCs it is listed under. A
+      // form of a name is in two entries only when its NDCs tell them
+      // apart (Newton's Nervousness - Anxiety liquid at 15X and at 20X).
       final byName = <String, List<String>>{};
+      final ndcs = <String>{};
       for (final c in knownCombinations) {
         expect(c.forms, isNotEmpty, reason: c.name);
         expect(c.form, c.forms.first, reason: c.name);
+        expect(c.ndcs, isNotEmpty, reason: c.name);
+        for (final ndc in c.ndcs) {
+          expect(ndcs.add(ndc), isTrue, reason: '$ndc in two formulas');
+        }
         final forms = byName.putIfAbsent(c.name.toLowerCase(), () => []);
         for (final form in c.forms) {
-          expect(forms, isNot(contains(form)), reason: '${c.name} $form');
+          if (forms.contains(form)) {
+            expect(knownCombinationTag(c), isNotNull, reason: c.name);
+          }
           forms.add(form);
         }
       }
+      // The FDA gives these species where the label prints the genus
+      // alone; Aurum's list has another species under that name.
+      const fdaSpecies = {
+        'Drosera anglica',
+        'Eucalyptus gum',
+        'Grindelia hirsutula',
+        'Sanicula europaea',
+      };
       for (final c in knownCombinations) {
         expect(c.maker, isNotEmpty, reason: c.name);
         expect(c.ingredients.length, greaterThanOrEqualTo(2), reason: c.name);
         for (final (remedy, potency) in c.ingredients) {
-          expect(remedyCatalog, contains(remedy), reason: '${c.name}: $remedy');
+          if (!fdaSpecies.contains(remedy)) {
+            expect(
+              remedyCatalog,
+              contains(remedy),
+              reason: '${c.name}: $remedy',
+            );
+          }
           expect(Potency.tryParse(potency), isNotNull, reason: c.name);
         }
       }
@@ -123,8 +146,8 @@ void main() {
         contains('ColdCalm'),
       );
       expect(
-        searchKnownCombinations('traum').map((c) => c.name),
-        contains('Traumeel'),
+        searchKnownCombinations('nervous').map((c) => c.name),
+        contains('Nervousness - Anxiety'),
       );
       expect(searchKnownCombinations('co'), isEmpty);
     });
@@ -142,12 +165,83 @@ void main() {
       expect(draft.ingredients, hasLength(coldCalm.ingredients.length));
     });
 
-    test("Hyland's Seasonal Allergy Relief holds all seven remedies on the "
-        'box, though the FDA listing leaves out Luffa operculata', () {
-      final allergy = knownCombinationNamed('Seasonal Allergy Relief')!;
-      expect(allergy.maker, "Hyland's");
-      expect(allergy.ingredients, hasLength(7));
-      expect(allergy.ingredients, contains(('Luffa operculata', '12X')));
+    test("Newton's Nervousness - Anxiety is as its label prints it, "
+        'Valeriana at 6X and at 15X, though the FDA listing has 15X alone; '
+        'its 20X liquid is another formula, told apart by NDC', () {
+      final bottle = knownCombinationWithNdc('55714-2491-1')!;
+      expect(bottle.name, 'Nervousness - Anxiety');
+      expect(bottle.maker, 'Newton Homeopathics');
+      expect(bottle.ndcs, containsAll(['55714-2491', '55714-2492']));
+      expect(bottle.forms, containsAll(['Liquid', 'Pellets']));
+      expect(bottle.ingredients, hasLength(22));
+      expect(bottle.ingredients.where((i) => i.$1 == 'Valeriana officinalis'), [
+        ('Valeriana officinalis', '6X'),
+        ('Valeriana officinalis', '15X'),
+      ]);
+      expect(bottle.ingredients, contains(('Passiflora incarnata', '6X')));
+      expect(bottle.ingredients, contains(('Kali phosphoricum', '15X')));
+      expect(bottle.ingredients, contains(('Ambra grisea', '15X')));
+      expect(knownCombinationPotencies(bottle), '15X, 6X');
+
+      final stronger = knownCombinationWithNdc('55714-4783')!;
+      expect(stronger.name, bottle.name);
+      expect(stronger, isNot(same(bottle)));
+      expect(knownCombinationPotencies(stronger), '20X, 11X');
+      expect(knownCombinationTag(bottle), 'NDC 55714-2491, 55714-2492');
+      expect(knownCombinationTag(stronger), 'NDC 55714-4783');
+      // A brand whose forms differ needs no NDC to tell them apart.
+      expect(knownCombinationTag(knownCombinationNamed('HemCalm')!), isNull);
+
+      // On a label photo, the printed NDC picks the formula.
+      expect(
+        knownCombinationOnLabel([
+          'NEWTON',
+          'Nervousness - Anxiety',
+          'NDC 55714-4783-1',
+        ]),
+        same(stronger),
+      );
+    });
+
+    test("a scanned barcode of a checked formula gets the label's "
+        "remedies, not the FDA's structured list", () {
+      final draft = draftFromOpenFdaResult(
+        {
+          'product_ndc': '55714-2491',
+          'brand_name': 'Nervousness - Anxiety',
+          'labeler_name': 'Newton Laboratories, Inc.',
+          'dosage_form': 'LIQUID',
+          'active_ingredients': [
+            {'name': 'VALERIAN', 'strength': '15 [hp_X]/mL'},
+            {'name': 'ACONITUM NAPELLUS', 'strength': '15 [hp_X]/mL'},
+          ],
+          'packaging': [
+            {'package_ndc': '55714-2491-1', 'description': '1 BOTTLE'},
+          ],
+        },
+        barcode: '355714249113',
+        packageNdc: '55714-2491-1',
+      )!;
+      expect(draft.kind, ProductKind.combination);
+      expect(draft.name, 'Nervousness - Anxiety');
+      expect(draft.form, 'Liquid');
+      expect(draft.ingredients, hasLength(22));
+      expect(
+        draft.ingredients.map((i) => i.label),
+        containsAll(['Valeriana officinalis 6X', 'Valeriana officinalis 15X']),
+      );
+    });
+
+    test('FDA names that hid a different remedy now read right', () {
+      // Roasted coffee is Coffea tosta, not Coffea cruda.
+      expect(remedyNameFromFda('ARABICA COFFEE BEAN, ROASTED'), 'Coffea tosta');
+      expect(remedyNameFromFda('AMERICAN GINSENG'), 'Ginseng quinquefolium');
+      expect(remedyNameFromFda('SULFUR IODIDE'), 'Sulphur iodatum');
+      expect(remedyNameFromFda('CENTAUREA BENEDICTA'), 'Carduus benedictus');
+      expect(
+        remedyNameFromFda('DIBASIC POTASSIUM PHOSPHATE'),
+        'Kali phosphoricum',
+      );
     });
 
     test('a label naming one is read as that combination, the longest '
