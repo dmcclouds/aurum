@@ -323,6 +323,9 @@ of its own.
       chat's Copy button, or the whole reply), back in Aurum tap Paste protocols: iOS asks to
       allow pasting once; allow it. The protocols go on to choosing (or, with potencies written
       as numbers alone, the "Read 200 as 200C" switch first). Check each against your notes.
+- [ ] Do the same with notes where one protocol does not say what it is for, and one IF does not
+      say when. The chat asks about just those, with no code block, and nothing else. Answer it:
+      its next reply is one code block, and pasting it imports with nothing to fix.
 - [ ] Paste protocols with nothing copied says so; with ordinary text copied it says it is not
       protocols. A reply with a line to fix shows "Pasted text" and Paste again.
 

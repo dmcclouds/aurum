@@ -1296,8 +1296,16 @@ LINE 2
 const protocolAiInstructions =
     '''Convert my homeopathy protocol notes, at the end of this message, into the Aurum protocol text format. Your reply will be pasted straight into the Aurum app's importer, which reads only this format, so follow it exactly.
 
+FIRST, ASK FOR WHAT IS MISSING
+Aurum cannot import a protocol without these two things:
+1. The condition it is for.
+2. For each IF, when it applies (such as "if pain").
+- If my notes leave either out anywhere, do not convert yet. Ask me in one short message, naming each protocol (by its source or first remedy) and what it is missing. Write no code block. Wait for my answer, then convert, using my answer as part of my notes.
+- Never fill in a missing condition or IF yourself, however obvious it seems.
+- Ask about nothing else. A missing source, potency, frequency or note is fine: leave it out.
+
 OUTPUT
-- Reply with one code block holding only the converted protocols. Write nothing before or after it.
+- Once nothing is missing, reply with one code block holding only the converted protocols. Write nothing before or after it.
 - Convert every protocol in my notes, in order. Leave none out and merge none.
 
 STAY TRUE TO MY NOTES (most important)
@@ -1332,7 +1340,7 @@ Remedies:
 - LATER when: what comes after, such as "then" or "after 3 days" (when is optional). Its remedies go indented one level under it.
 - Lines tried one after another (1st line, 2nd line): write LINE 1, LINE 2 and so on, with everything in that line indented one level under it, and that line's own note as NOTE: last in it. When to go on to the next line (such as "if no better after 24h") goes in the NOTE: of the line before, in my notes' words. A protocol with no such lines has no LINE and one NOTE: only, at the top.
 
-Before replying, check that every protocol starts with CONDITION:, every keyword is spelled as shown, every indent is a multiple of 2 spaces, and nothing is in your reply that is not in my notes, apart from keywords and Check: lines.
+Before replying, check that every protocol starts with CONDITION: and says what it is for, every IF says when, every keyword is spelled as shown, every indent is a multiple of 2 spaces, and nothing is in your reply that is not in my notes, apart from keywords and Check: lines.
 
 EXAMPLE (it shows the format only: never copy its remedies or wording)
 Notes: $protocolAiExampleNotes

@@ -805,6 +805,26 @@ void main() {
       ]) {
         expect(protocolAiInstructions, contains(keyword), reason: keyword);
       }
+      // What the reader requires, the chat asks the user for before
+      // writing anything, and never fills in itself.
+      expect(
+        protocolAiInstructions,
+        contains('Aurum cannot import a protocol without these two things'),
+      );
+      expect(protocolAiInstructions, contains('1. The condition it is for.'));
+      expect(
+        protocolAiInstructions,
+        contains('2. For each IF, when it applies'),
+      );
+      expect(protocolAiInstructions, contains('do not convert yet. Ask me'));
+      expect(
+        protocolAiInstructions,
+        contains('Never fill in a missing condition or IF yourself'),
+      );
+      expect(
+        protocolAiInstructions.indexOf('FIRST, ASK FOR WHAT IS MISSING'),
+        lessThan(protocolAiInstructions.indexOf('OUTPUT')),
+      );
       // Favorite is the user's to choose in Aurum, never the chat's.
       expect(protocolAiInstructions, isNot(contains('FAVORITE')));
       expect(protocolAiInstructions, contains(protocolTextTemplate));

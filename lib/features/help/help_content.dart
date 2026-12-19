@@ -465,7 +465,8 @@ const helpSections = <HelpSection>[
         'the Protocols tab). Either way they are the same protocols.',
     'Let an AI chat write them: in Settings › Import, tap Protocols as '
         'text › Copy instructions for AI. Paste them into the chat you use, '
-        'then your notes. Copy its reply and tap Paste protocols. Aurum '
+        'then your notes. If your notes leave out what a protocol is for, '
+        'the chat asks you first. Copy its reply and tap Paste protocols. Aurum '
         'reads it as it would a file, and asks about anything unsure; '
         'check each protocol before importing. Aurum sends nothing '
         'anywhere itself.',
