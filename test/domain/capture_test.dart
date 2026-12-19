@@ -237,6 +237,10 @@ Tablets
       expect(potencyFromFdaStrength('6 [hp_X]/1')?.label, '6X');
       expect(potencyFromFdaStrength('1 [hp_M]/1')?.label, '1M');
       expect(potencyFromFdaStrength('1 [hp_Q]/1')?.label, 'LM1');
+      // Boiron's own listings.
+      expect(potencyFromFdaStrength('200 [kp_C]/200[kp_C]')?.label, '200CK');
+      expect(potencyFromFdaStrength('200 [hp_X]/200[hp_X]')?.label, '200X');
+      expect(potencyFromFdaStrength('10 [hp_M]/10[hp_M]')?.label, '10M');
       expect(potencyFromFdaStrength('10 mg/1'), isNull);
     });
   });

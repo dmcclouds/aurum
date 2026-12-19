@@ -128,13 +128,15 @@ ProductDraft? draftFromOpenFdaResult(
 Potency? potencyFromFdaStrength(String? strength) {
   if (strength == null) return null;
   final match = RegExp(
-    r'(\d+(?:\.\d+)?)\s*\[hp_(X|C|M|Q|K)\]',
+    // [kp_C] is Korsakovian, as Boiron lists 200CK.
+    r'(\d+(?:\.\d+)?)\s*\[(hp_(?:X|C|M|Q|K)|kp_C)\]',
     caseSensitive: false,
   ).firstMatch(strength);
   if (match == null) return null;
   final value = double.parse(match.group(1)!).round();
   if (value <= 0) return null;
-  return switch (match.group(2)!.toUpperCase()) {
+  return switch (match.group(2)!.toUpperCase().replaceFirst('HP_', '')) {
+    'KP_C' => Potency(PotencyScale.korsakovian, value),
     'X' => Potency(PotencyScale.decimal, value),
     'C' => Potency(PotencyScale.centesimal, value),
     'M' => Potency(PotencyScale.centesimal, value * 1000),
