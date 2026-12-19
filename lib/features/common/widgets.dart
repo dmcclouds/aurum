@@ -212,10 +212,15 @@ class KindBadge extends StatelessWidget {
     this.large = false,
     this.inCombination = false,
     this.solid = false,
+    this.anyPotency = false,
     super.key,
   });
 
   final ProductKind kind;
+
+  /// No potency means any will do, as for a remedy on To Buy: "Any", not a
+  /// dash.
+  final bool anyPotency;
   final Potency? potency;
   final bool large;
 
@@ -240,6 +245,7 @@ class KindBadge extends StatelessWidget {
         tincture ? 'Ø' : potency!.label,
         tincture ? 'Mother tincture' : potency!.label,
       ),
+      ProductKind.single when anyPotency => ('Any', 'Any potency'),
       ProductKind.single => ('–', 'No potency'),
       ProductKind.combination => ('COMBO', 'Combination'),
       ProductKind.other => (null, 'Other product'),

@@ -193,7 +193,11 @@ class _WantedItem extends ConsumerWidget {
         }
       },
       child: _Row(
-        badge: KindBadge(kind: ProductKind.single, potency: item.potency),
+        badge: KindBadge(
+          kind: ProductKind.single,
+          potency: item.potency,
+          anyPotency: true,
+        ),
         title: item.name,
         note: item.note,
         detail: 'Not in your inventory yet',

@@ -75,10 +75,56 @@ void main() {
     expect(await app.repo.toBuyItems(), hasLength(1));
     expect(find.text('2 to buy'), findsOneWidget);
 
+    // A name Aurum does not list, typed and added: its potency is still
+    // asked, and kept as typed.
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-to-buy')));
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-entry-to-buy')),
+      'Zzyzx officinalis',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-to-buy')));
+    expect(find.byKey(const ValueKey('potency-picker-to-buy')), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('potency-to-buy-30C')),
+    );
+    final typed = (await app.repo.toBuyItems()).singleWhere(
+      (i) => i.name == 'Zzyzx officinalis',
+    );
+    expect(typed.potency, Potency.tryParse('30C'));
+
+    // Any: the badge says so, not a dash.
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-to-buy')));
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-entry-to-buy')),
+      'Coffea tosta',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-to-buy')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('potency-to-buy-any')),
+    );
+    expect(
+      (await app.repo.toBuyItems()).any(
+        (i) => i.name == 'Coffea tosta' && i.potency == null,
+      ),
+      isTrue,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('reorder-list')),
+        matching: find.text('Any'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('4 to buy'), findsOneWidget);
+
     // Cancel adds nothing.
     await tapAndSettle(tester, find.byKey(const ValueKey('add-to-buy')));
     await tapAndSettle(tester, find.byKey(const ValueKey('add-to-buy-cancel')));
-    expect(find.text('2 to buy'), findsOneWidget);
+    expect(find.text('4 to buy'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

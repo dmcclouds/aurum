@@ -1016,6 +1016,11 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
   /// The remedy chosen, waiting for its potency.
   String? _picked;
 
+  /// Whether [_picked] is a remedy Aurum knows, rather than a name typed
+  /// as it is ("Coffea tosta" before it was listed): that stays unsettled,
+  /// as typed, with the potency tapped.
+  bool _known = true;
+
   /// Opened from "+ Add remedy", once the step has one already.
   bool _open = false;
 
@@ -1033,11 +1038,16 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
     final text = widget.controller.text.trim();
     if (text.isEmpty) return;
     final remedy = StepRemedy.read(text, owned: owned);
-    // A combination has no potency to choose: added as it is.
+    // A combination has no potency to choose: added as it is. Any other
+    // name typed without one, known or not, has its potency asked.
     if (remedy.potency == null &&
-        remedy.name != null &&
-        !remedy.isCombination) {
-      setState(() => _picked = remedy.name);
+        !remedy.isCombination &&
+        !remedy.potencyToConfirm &&
+        !remedy.eitherPotency) {
+      setState(() {
+        _picked = remedy.name ?? remedy.writtenName;
+        _known = remedy.name != null;
+      });
     } else {
       _add(remedy);
     }
@@ -1088,12 +1098,18 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
               hint:
                   '${widget.label ?? (widget.first ? 'Add a remedy' : 'Another remedy')}, '
                   'e.g. bry 30',
-              onName: (name) => setState(() => _picked = name),
+              onName: (name) => setState(() {
+                _picked = name;
+                _known = true;
+              }),
               onDraft: (draft) => draft.kind == ProductKind.combination
                   // A combination: the product, whole, with no potency.
                   ? _add(StepRemedy.read(draft.name))
                   : draft.potency == null
-                  ? setState(() => _picked = draft.name)
+                  ? setState(() {
+                      _picked = draft.name;
+                      _known = true;
+                    })
                   : _add(
                       StepRemedy(
                         written: '${draft.name} ${draft.potency!.label}',
@@ -1116,7 +1132,7 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
     final haveLabels = {for (final p in have) p.label};
     StepRemedy at(Potency? potency) => StepRemedy(
       written: potency == null ? picked : '$picked ${potency.label}',
-      name: picked,
+      name: _known ? picked : null,
       potency: potency,
     );
     return Container(

@@ -178,6 +178,7 @@ Coccus cacti | coc-c |
 Cochlearia armoracia | coch | Armoracia rusticana
 Coenzyme A | coenz-a | Coenzymum A
 Coffea cruda | coff | Coffea arabica; Coffea
+Coffea tosta | coff-t |
 Colchicum autumnale | colch | Colchicum
 Collinsonia canadensis | coll | Collinsonia
 Colocynthis | coloc | Citrullus colocynthis
