@@ -143,6 +143,12 @@ void main() {
     expect(find.text('1 selected'), findsOneWidget);
     // Croup comes with the guide, ticked but not chosen.
     expect(find.text('Shared with the guide, not deleted'), findsOneWidget);
+    // Ticked as well, it is chosen: the caption goes; untick it again.
+    await tapAndSettle(tester, find.byKey(const ValueKey('pick-croup-c')));
+    expect(find.text('Shared with the guide, not deleted'), findsNothing);
+    expect(find.text('2 selected'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('pick-croup-c')));
+    expect(find.text('Shared with the guide, not deleted'), findsOneWidget);
     expect(find.text('Share sends 1 guide, 1 protocol'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('pick-fever-f')));
     expect(find.text('2 selected'), findsOneWidget);
