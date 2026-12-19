@@ -100,7 +100,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-0')));
     expect((await _stored(app)).isOut, isTrue);
     expect(
-      find.text('Arnica montana 30C: out · Removed from Kitchen'),
+      find.text('Arnica montana 30C: out · Kept in Kitchen'),
       findsOneWidget,
       reason: 'told in the sheet',
     );

@@ -231,6 +231,18 @@ class Product {
   /// Every place it is in.
   Set<String?> get locationIds => {for (final s in places) s.locationId};
 
+  /// Where an out product's place is kept for its next bottle: the last
+  /// one it was in, shown there as Out, its slot taken, until one is back
+  /// or the user removes it from there. Null while any are left.
+  Stock? get keptPlace =>
+      places.isEmpty && lastPlace?.locationId != null ? lastPlace : null;
+
+  /// Every place it is in, and the one kept for it when it is out.
+  Set<String?> get shownLocationIds => {
+    ...locationIds,
+    if (keptPlace case final kept?) kept.locationId,
+  };
+
   /// "Arnica montana 200C", "Arnicare", "Vitamin D3 1000 IU".
   String get title => switch (kind) {
     ProductKind.single => potency == null ? name : '$name ${potency!.label}',

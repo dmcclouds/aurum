@@ -24,6 +24,14 @@ String placesSummary(Product product, LocationTree locations) {
   ].join(' · ');
 }
 
+/// Where an out product's place is kept, "Case A · Slot 14", or null when
+/// none is (or its location was deleted).
+String? keptPlaceLabel(Product product, LocationTree locations) {
+  final kept = product.keptPlace;
+  if (kept == null || locations[kept.locationId] == null) return null;
+  return locations.label(kept.locationId, slot: kept.slot);
+}
+
 /// One product in a list: what it is, where it is, how full it is.
 class ProductRow extends StatelessWidget {
   const ProductRow({
@@ -53,7 +61,10 @@ class ProductRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final where = product.isOut ? '' : placesSummary(product, locations);
+    // Out: where its place is kept, so the next bottle goes back there.
+    final where = product.isOut
+        ? keptPlaceLabel(product, locations) ?? ''
+        : placesSummary(product, locations);
     final leadsWithDetails = underRemedy && product.detailLine.isNotEmpty;
     // Under its remedy and potency the title would only repeat them: with
     // no maker, form or size, where it is tells two 30Cs apart.

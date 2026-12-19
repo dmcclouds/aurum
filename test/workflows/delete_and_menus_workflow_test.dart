@@ -137,8 +137,9 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('press and hold a filled slot: Remove frees the slot, with '
-      'Undo and To Buy, and there is no Delete', (tester) async {
+  testWidgets('press and hold a filled slot: Remove of the last one keeps '
+      'the slot, marked Out, with Undo; Restock puts one back; Remove from '
+      'slot frees it; there is no Delete', (tester) async {
     final app = TestApp.create();
     await app.repo.saveLocation(
       Location(
@@ -161,19 +162,46 @@ void main() {
 
     await tester.longPress(find.byKey(const ValueKey('slot-2')));
     await settle(tester);
-    expect(find.text('frees slot'), findsOneWidget);
+    expect(find.text('slot kept, Out'), findsOneWidget);
     expect(find.text('Delete'), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-remove')));
 
     final sepia = (await app.repo.products()).single;
     expect(sepia.isOut, isTrue, reason: 'kept, with none left');
-    expect(find.text('Sepia 30C: out · Removed from slot 2'), findsOneWidget);
-    expect(find.text('Sep.'), findsNothing, reason: 'the slot is free');
-
+    expect(find.text('Sepia 30C: out · Kept in slot 2'), findsOneWidget);
+    // Its slot waits for the next bottle: shown, marked Out.
+    expect(find.text('Sep.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('slot-out-2')), findsOneWidget);
+    expect(find.bySemanticsLabel('Slot 2, Sepia 30C, out'), findsOneWidget);
     await tapAndSettle(tester, find.text('Undo'));
     expect((await app.repo.products()).single.places, const [
       Stock(locationId: 'kit', slot: 2),
     ]);
+
+    // Out again; then Restock puts one back in its slot.
+    await tester.longPress(find.byKey(const ValueKey('slot-2')));
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-remove')));
+    await tester.longPress(find.byKey(const ValueKey('slot-2')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('slot-remove')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-put-back')));
+    expect((await app.repo.products()).single.places, const [
+      Stock(locationId: 'kit', slot: 2),
+    ]);
+    expect(find.byKey(const ValueKey('slot-out-2')), findsNothing);
+
+    // Out, and not being replaced: Remove from slot frees it.
+    await tester.longPress(find.byKey(const ValueKey('slot-2')));
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-remove')));
+    await tester.longPress(find.byKey(const ValueKey('slot-2')));
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-release')));
+    expect(find.text('Removed from slot 2'), findsOneWidget);
+    expect(find.text('Sep.'), findsNothing, reason: 'the slot is free');
+    final gone = (await app.repo.products()).single;
+    expect((gone.isOut, gone.keptPlace), (true, null));
     await app.close(tester);
   }, variant: ios);
 

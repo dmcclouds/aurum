@@ -60,7 +60,10 @@ before each release.
 - [ ] On a product, − and + beside a location change only that location; tapping the number lets
       you type 40. "N in all" adds them up.
 - [ ] Taking the last one: the product stays (notes, barcode kept) and shows Out; the message reads
-      "…: out · Removed from Kitchen" with Undo and To Buy. To Buy puts it on the list.
+      "…: out · Kept in Kitchen" with Undo and To Buy. To Buy puts it on the list.
+- [ ] An out product's place stays, marked Out: on its product page (Kitchen at 0, + restocks it
+      there), on the Kitchen page, and in a case slot (faded, red Out; next free slot skips it).
+      Remove from Kitchen, or a slot's Remove from slot, lets it go and frees the slot.
 - [ ] Tapping a location with 3 asks How many?; with 1 it goes straight to where. Undo puts it
       back. On a product page, "Basement" and similar names fit on one line.
 - [ ] A product in three locations, one four levels deep: each row shows where it sits in bold
@@ -79,7 +82,8 @@ before each release.
       full names for combinations and others; VoiceOver reads the full name.
 - [ ] Tap an empty slot: Your products comes first with search, then New product. A product kept
       elsewhere asks "Also in Kitchen": Moved from Kitchen, or Add new.
-- [ ] Press and hold a filled slot: Remove (frees slot), Move…, Add to To Buy, Open product.
+- [ ] Press and hold a filled slot: Remove, Move…, Add to To Buy, Open product. Removing the
+      last one keeps the slot as Out; its press and hold offers Restock and Remove from slot.
       No Delete.
 - [ ] Add from the + shows Choose a location, never the last one used. Saving without choosing asks
       Where is it?, with the last location highlighted and No location as a choice.

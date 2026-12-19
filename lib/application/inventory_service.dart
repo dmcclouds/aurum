@@ -169,6 +169,11 @@ class InventoryService {
     ),
   );
 
+  /// Lets go of the place kept for an out product ([Product.keptPlace]):
+  /// it is no longer shown there, and its slot is free.
+  Future<Product> removeFromKeptPlace(Product product) =>
+      _save(product.copyWith(lastPlace: () => null, updatedAt: _repo.now()));
+
   /// One fewer at [at]: Remove, or − on a place.
   Future<Product> removeOne(Product product, Stock at) =>
       _save(removedOne(product, at, _repo.now()));

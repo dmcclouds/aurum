@@ -1787,7 +1787,13 @@ const knownCombinations = <KnownCombination>[
     maker: 'Newton Homeopathics',
     form: 'Liquid',
     forms: ['Liquid', 'Pellets'],
-    ndcs: ['55714-1537', '55714-1737', '55714-2573', '55714-2574', '55714-4846'],
+    ndcs: [
+      '55714-1537',
+      '55714-1737',
+      '55714-2573',
+      '55714-2574',
+      '55714-4846',
+    ],
     ingredients: [
       ('Apis mellifica', '15X'),
       ('Arsenicum album', '15X'),
@@ -5925,10 +5931,7 @@ const knownCombinations = <KnownCombination>[
     form: 'Pellets',
     forms: ['Pellets'],
     ndcs: ['0220-9318'],
-    ingredients: [
-      ('Lobelia inflata', '6C'),
-      ('Nux vomica', '30C'),
-    ],
+    ingredients: [('Lobelia inflata', '6C'), ('Nux vomica', '30C')],
   ),
   KnownCombination(
     name: 'SinusCalm',
@@ -6036,10 +6039,7 @@ const knownCombinations = <KnownCombination>[
     form: 'Spray',
     forms: ['Spray'],
     ndcs: ['0220-9329'],
-    ingredients: [
-      ('Echinacea angustifolia', '1X'),
-      ('Plantago major', '1X'),
-    ],
+    ingredients: [('Echinacea angustifolia', '1X'), ('Plantago major', '1X')],
   ),
   KnownCombination(
     name: 'VoiceCalm',

@@ -135,7 +135,7 @@ class ProductDetailScreen extends ConsumerWidget {
             ),
           ],
           SectionLabel(product.places.length > 1 ? 'Locations' : 'Location'),
-          if (product.isOut)
+          if (product.isOut) ...[
             _padded(
               Text(
                 'Out',
@@ -145,8 +145,10 @@ class ProductDetailScreen extends ConsumerWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-            )
-          else if (viewOnly)
+            ),
+            // Its place, kept for the next bottle: + puts one back.
+            KeptPlaceRows(product: product),
+          ] else if (viewOnly)
             _padded(PlacesText(product: product))
           else
             // Its card has the page margin already.

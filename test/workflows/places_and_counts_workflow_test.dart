@@ -192,10 +192,7 @@ void main() {
     var product = (await app.repo.product('a'))!;
     expect(product.isOut, isTrue, reason: 'kept, with none left');
     expect(product.reorder, ReorderState.none, reason: 'offered, not done');
-    expect(
-      find.text('Arnica montana 30C: out · Removed from Kitchen'),
-      findsOne,
-    );
+    expect(find.text('Arnica montana 30C: out · Kept in Kitchen'), findsOne);
     expect(find.byKey(const ValueKey('detail-out')), findsOneWidget);
 
     await tapAndSettle(tester, find.byKey(const ValueKey('message-To Buy')));
@@ -203,7 +200,28 @@ void main() {
     expect(product.reorder, ReorderState.needed);
     expect(product.lastPlace, const Stock(locationId: 'k'));
 
+    // Its place is kept, at 0: + restocks it there.
+    expect(find.text('Out · kept for the next one'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-plus-0')));
+    expect((await app.repo.product('a'))!.places, const [
+      Stock(locationId: 'k'),
+    ]);
+    expect(find.text('Back in Kitchen'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('quantity-minus-0')));
+    // Not being replaced: Remove from Kitchen lets the place go.
+    await tapAndSettle(tester, find.byKey(const ValueKey('kept-remove-a')));
+    product = (await app.repo.product('a'))!;
+    expect((product.isOut, product.keptPlace), (true, null));
+    expect(find.text('Out · kept for the next one'), findsNothing);
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(
+      (await app.repo.product('a'))!.keptPlace,
+      const Stock(locationId: 'k'),
+    );
+
     await goBack(tester);
+    // On the list: Out, and where its place is kept.
+    expect(find.text('Kitchen'), findsWidgets);
     expect(find.byKey(const ValueKey('out-label')), findsOneWidget);
     expect(find.byKey(const ValueKey('to-buy-label')), findsOneWidget);
     await app.close(tester);

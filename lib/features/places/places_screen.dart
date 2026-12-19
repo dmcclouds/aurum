@@ -430,8 +430,9 @@ class LocationScreen extends ConsumerWidget {
       );
     }
 
+    // With the out ones whose place is kept here, shown as Out.
     final here =
-        products.where((p) => p.locationIds.contains(location.id)).toList()
+        products.where((p) => p.shownLocationIds.contains(location.id)).toList()
           ..sort(
             (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
           );
@@ -439,7 +440,8 @@ class LocationScreen extends ConsumerWidget {
     // shows still shows (see outsideSlots).
     final unslotted = [
       for (final p in here)
-        if (!location.isCase || p.places.any((s) => outsideSlots(location, s)))
+        if (!location.isCase ||
+            [...p.places, ?p.keptPlace].any((s) => outsideSlots(location, s)))
           p,
     ];
     final children = tree.childrenOf(location.id);

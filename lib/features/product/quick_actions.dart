@@ -62,7 +62,10 @@ Future<void> removeOneAndTell(
     unawaited(HapticFeedback.mediumImpact());
     final onList = product.reorder == ReorderState.needed;
     say(
-      '${product.title}: out · Removed from ${_whereFor(tree, at)}',
+      // Its place stays, marked Out, for the next bottle.
+      after.keptPlace == null
+          ? '${product.title}: out · Removed from ${_whereFor(tree, at)}'
+          : '${product.title}: out · Kept in ${_whereFor(tree, at)}',
       onUndo: undo,
       actionLabel: onList ? null : 'To Buy',
       onAction: onList
@@ -72,6 +75,45 @@ Future<void> removeOneAndTell(
   } else if (always) {
     say('Removed from ${_whereFor(tree, at)}', onUndo: undo);
   }
+}
+
+/// One back in the place kept for an out product: + on its Out place.
+Future<void> putOneBackAndTell(
+  BuildContext context,
+  WidgetRef ref,
+  Product product, {
+  Tell? tell,
+}) async {
+  final kept = product.keptPlace;
+  if (kept == null) return;
+  final say = _tellFor(context, tell);
+  final tree = ref.read(locationTreeProvider);
+  final service = ref.read(inventoryServiceProvider);
+  await service.addOne(product, kept.withCount(1));
+  say(
+    'Back in ${_whereFor(tree, kept)}',
+    onUndo: () => service.updateProduct(product),
+  );
+}
+
+/// Lets go of the place kept for an out product, for one not being
+/// replaced: it is no longer shown there, and a slot is free.
+Future<void> releaseKeptPlaceAndTell(
+  BuildContext context,
+  WidgetRef ref,
+  Product product, {
+  Tell? tell,
+}) async {
+  final kept = product.keptPlace;
+  if (kept == null) return;
+  final say = _tellFor(context, tell);
+  final tree = ref.read(locationTreeProvider);
+  final service = ref.read(inventoryServiceProvider);
+  await service.removeFromKeptPlace(product);
+  say(
+    'Removed from ${_whereFor(tree, kept)}',
+    onUndo: () => service.updateProduct(product),
+  );
 }
 
 /// Moves what is at [from] to a place the user picks. With more than one
@@ -232,6 +274,8 @@ class ProductPanel extends ConsumerWidget {
             ],
           ),
         ),
+        if (product.keptPlace != null)
+          KeptPlaceRows(product: product, tell: tell),
         if (product.places.isNotEmpty)
           // PlaceRows' card has the page margin already.
           viewOnly
@@ -279,6 +323,65 @@ class ProductPanel extends ConsumerWidget {
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// An out product's kept place ([Product.keptPlace]): its row at 0, with
+/// + to restock it there, and Remove from there for one not being replaced.
+/// View only, a line saying where.
+class KeptPlaceRows extends ConsumerWidget {
+  const KeptPlaceRows({required this.product, this.tell, super.key});
+
+  final Product product;
+  final Tell? tell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tree = ref.watch(locationTreeProvider);
+    final kept = product.keptPlace;
+    if (kept == null || tree[kept.locationId] == null) {
+      return const SizedBox.shrink();
+    }
+    final where = placeLabel(tree, kept);
+    if (ref.watch(viewOnlyProvider)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+        child: Text(
+          'Kept in $where',
+          style: PasTypography.bodyStandard.copyWith(
+            color: context.pasColors.evidenceText,
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        PlaceRows(
+          key: ValueKey('kept-${product.id}'),
+          places: [kept.withCount(0)],
+          hint: (_) => 'Out · kept for the next one',
+          onCount: (_, count) {
+            if (count > 0) {
+              putOneBackAndTell(context, ref, product, tell: tell);
+            }
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: ValueKey('kept-remove-${product.id}'),
+              onPressed: () =>
+                  releaseKeptPlaceAndTell(context, ref, product, tell: tell),
+              icon: const Icon(Icons.remove_circle_outline),
+              label: Text('Remove from $where'),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -478,10 +581,11 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> with SheetNotes {
   }
 }
 
-enum _SlotAction { remove, move, list, open }
+enum _SlotAction { remove, move, putBack, release, list, open }
 
 /// A filled slot's press and hold: Remove (frees the slot), Move…, Add to
-/// Reorder list, Open product.
+/// Reorder list, Open product. A slot kept for an out product offers Put
+/// one back and Remove from slot (it is not coming back) instead.
 Future<void> showSlotMenu(
   BuildContext context,
   WidgetRef ref,
@@ -494,6 +598,7 @@ Future<void> showSlotMenu(
   }
   unawaited(HapticFeedback.mediumImpact());
   final onList = product.reorder == ReorderState.needed;
+  final kept = product.keptPlace != null;
   final action = await showSheet<_SlotAction>(
     context: context,
     isScrollControlled: true,
@@ -509,24 +614,52 @@ Future<void> showSlotMenu(
               trailingLabel: 'Done',
               onTrailing: () => Navigator.pop(context),
             ),
-            ListTile(
-              key: const ValueKey('slot-remove'),
-              leading: const Icon(Icons.remove_circle_outline),
-              title: const Text('Remove'),
-              trailing: Text(
-                at.count > 1 ? '${at.count - 1} left' : 'frees slot',
-                style: PasTypography.bodySmall.copyWith(
-                  color: colors.conclusionText,
+            if (kept) ...[
+              ListTile(
+                key: const ValueKey('slot-put-back'),
+                leading: const Icon(Icons.add_circle_outline),
+                title: const Text('Restock'),
+                trailing: Text(
+                  'Out now',
+                  style: PasTypography.bodySmall.copyWith(
+                    color: context.aurum.empty,
+                  ),
                 ),
+                onTap: () => pick(_SlotAction.putBack),
               ),
-              onTap: () => pick(_SlotAction.remove),
-            ),
-            ListTile(
-              key: const ValueKey('slot-move'),
-              leading: const Icon(Icons.drive_file_move_outline),
-              title: const Text('Move…'),
-              onTap: () => pick(_SlotAction.move),
-            ),
+              ListTile(
+                key: const ValueKey('slot-release'),
+                leading: const Icon(Icons.remove_circle_outline),
+                title: const Text('Remove from slot'),
+                trailing: Text(
+                  'frees slot',
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+                onTap: () => pick(_SlotAction.release),
+              ),
+            ] else ...[
+              ListTile(
+                key: const ValueKey('slot-remove'),
+                leading: const Icon(Icons.remove_circle_outline),
+                title: const Text('Remove'),
+                trailing: Text(
+                  // The last one: the slot stays kept for the next, as Out.
+                  at.count > 1 ? '${at.count - 1} left' : 'slot kept, Out',
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+                onTap: () => pick(_SlotAction.remove),
+              ),
+              ListTile(
+                key: const ValueKey('slot-move'),
+                leading: const Icon(Icons.drive_file_move_outline),
+                title: const Text('Move…'),
+                onTap: () => pick(_SlotAction.move),
+              ),
+            ],
             ListTile(
               key: const ValueKey('slot-list'),
               leading: Icon(
@@ -554,6 +687,10 @@ Future<void> showSlotMenu(
       await removeOneAndTell(context, ref, product, at, always: true);
     case _SlotAction.move:
       await moveAndTell(context, ref, product, at);
+    case _SlotAction.putBack:
+      await putOneBackAndTell(context, ref, product);
+    case _SlotAction.release:
+      await releaseKeptPlaceAndTell(context, ref, product);
     case _SlotAction.list:
       await toggleReorder(context, ref, product);
     case _SlotAction.open:

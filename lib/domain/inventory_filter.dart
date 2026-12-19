@@ -182,7 +182,7 @@ List<Product> applyInventoryFilter(
       return false;
     }
     if (locationScope != null &&
-        !product.locationIds.any(locationScope.contains)) {
+        !product.shownLocationIds.any(locationScope.contains)) {
       return false;
     }
     if (filter.statuses.isNotEmpty &&
@@ -254,7 +254,7 @@ bool _wordMatches(
     ?product.form,
     ?product.notes,
     ...product.tags,
-    for (final id in product.locationIds.nonNulls)
+    for (final id in product.shownLocationIds.nonNulls)
       ...locations.pathTo(id).map((l) => l.name),
     if (product.isOut) 'out',
   ];

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
@@ -14,7 +15,8 @@ import '../common/widgets.dart';
 /// case is a gap on screen. A single remedy shows its repertory
 /// abbreviation ("Arn."), so a full case reads at a glance, and its
 /// potency in the badge used everywhere; VoiceOver reads the full name.
-/// Four across on a phone.
+/// Four across on a phone. A slot kept for a remedy that is out shows it
+/// faded, marked Out in red: its place waits for the next bottle.
 class CaseGrid extends StatelessWidget {
   const CaseGrid({
     required this.location,
@@ -97,6 +99,8 @@ class _SlotTile extends StatelessWidget {
     final colors = context.pasColors;
     final p = held.firstOrNull;
     final others = held.length - 1;
+    // Kept for it while it is out: shown faded, marked Out.
+    final out = p != null && p.isOut;
     final border = highlighted
         ? Border.all(color: colors.primaryAction, width: 2)
         : Border.all(
@@ -111,7 +115,8 @@ class _SlotTile extends StatelessWidget {
           ? 'Slot $slot, empty'
           : [
               'Slot $slot',
-              for (final product in held) product.title,
+              for (final product in held)
+                product.isOut ? '${product.title}, out' : product.title,
             ].join(', '),
       excludeSemantics: true,
       child: InkWell(
@@ -122,7 +127,9 @@ class _SlotTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(PasSpacing.compact),
           decoration: BoxDecoration(
-            color: p == null ? Colors.transparent : colors.elevatedSurface,
+            color: p == null || out
+                ? Colors.transparent
+                : colors.elevatedSurface,
             borderRadius: PasRadius.mediumRadius,
             border: border,
           ),
@@ -145,7 +152,7 @@ class _SlotTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: PasTypography.bodySmall.copyWith(
-                      color: colors.evidenceText,
+                      color: out ? colors.conclusionText : colors.evidenceText,
                       fontWeight: FontWeight.w600,
                       height: 1.15,
                     ),
@@ -157,7 +164,14 @@ class _SlotTile extends StatelessWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
-                        child: ProductBadge(product: p),
+                        child: out
+                            ? StatePill(
+                                'Out',
+                                key: ValueKey('slot-out-$slot'),
+                                ink: context.aurum.empty,
+                                tint: context.aurum.emptyTint,
+                              )
+                            : ProductBadge(product: p),
                       ),
                     ),
                     if (others > 0) ...[

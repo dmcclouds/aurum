@@ -290,6 +290,82 @@ void main() {
     });
   });
 
+  group('an out product keeps its place', () {
+    final travel = _place('travel', slots: 3);
+    final car = _place('car', slots: 3);
+
+    test('the last one going keeps its slot, taken, until one is back', () {
+      final had = _arnica(places: const [Stock(locationId: 'travel', slot: 2)]);
+      final out = removedOne(had, had.places.single, _now);
+      expect(out.isOut, isTrue);
+      expect(out.keptPlace, const Stock(locationId: 'travel', slot: 2));
+      expect(out.shownLocationIds, {'travel'});
+      expect(slotOccupancy(travel, [out])[2], [out]);
+      expect(freeSlots(travel, [out]), [1, 3]);
+      // Restocked anywhere: in stock again, nothing kept.
+      final back = addedTo(out, locationId: 'travel', slot: 2, now: _now);
+      expect((back.isOut, back.keptPlace), (false, null));
+      // A place with no location keeps nothing.
+      final loose = _arnica(places: const [Stock()]);
+      expect(removedOne(loose, loose.places.single, _now).keptPlace, isNull);
+    });
+
+    test('found by its location, as Out', () {
+      final tree = LocationTree([travel]);
+      final out = _arnica(
+        places: const [],
+      ).copyWith(lastPlace: () => const Stock(locationId: 'travel', slot: 1));
+      expect(
+        applyInventoryFilter(
+          [out],
+          filter: const InventoryFilter(locationId: 'travel'),
+          locations: tree,
+        ),
+        [out],
+      );
+    });
+
+    test("moving a location's contents takes the kept place along; "
+        'deleting the location keeps it a level up', () {
+      final out = _arnica(
+        places: const [],
+      ).copyWith(lastPlace: () => const Stock(locationId: 'travel', slot: 2));
+      final inCar = _arnica(
+        id: 'b',
+        potency: '200C',
+        places: const [Stock(locationId: 'car', slot: 2)],
+      );
+      final moved = contentsAfterMoving(
+        travel,
+        car,
+        [travel, car],
+        [out, inCar],
+        _now,
+      );
+      final kept = moved.products.singleWhere((p) => p.id == 'a').keptPlace;
+      // Slot 2 is taken there: the next free one.
+      expect(kept, const Stock(locationId: 'car', slot: 1));
+
+      final inside = Location(
+        id: 'pouch',
+        name: 'Pouch',
+        parentId: 'car',
+        createdAt: _t,
+        updatedAt: _t,
+      );
+      final keptInPouch = out.copyWith(
+        lastPlace: () => const Stock(locationId: 'pouch'),
+      );
+      final deleted = contentsAfterDeleting(
+        inside,
+        [car, inside],
+        [keptInPouch],
+        _now,
+      );
+      expect(deleted.products.single.keptPlace, const Stock(locationId: 'car'));
+    });
+  });
+
   group('the To Buy list', () {
     test('is A to Z', () {
       final list = shoppingList([

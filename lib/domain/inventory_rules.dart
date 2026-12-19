@@ -146,13 +146,14 @@ Product? matchingProduct(Iterable<Product> products, Product candidate) {
 }
 
 /// What sits in each slot of [caseLocation]. A slot can hold more than one.
+/// A slot kept for an out product ([Product.keptPlace]) is taken by it.
 Map<int, List<Product>> slotOccupancy(
   Location caseLocation,
   Iterable<Product> products,
 ) {
   final out = <int, List<Product>>{};
   for (final product in products) {
-    for (final stock in product.places) {
+    for (final stock in [...product.places, ?product.keptPlace]) {
       if (stock.locationId == caseLocation.id && stock.slot != null) {
         out.putIfAbsent(stock.slot!, () => []).add(product);
       }
@@ -206,7 +207,16 @@ int? nextFreeSlot(Location caseLocation, Iterable<Product> products) =>
             stock.locationId == location.id
                 ? Stock(locationId: location.parentId, count: stock.count)
                 : stock,
-        ], now),
+        ], now)
+      // Out, its place kept here: kept a level up instead, or let go at
+      // the top.
+      else if (product.keptPlace?.locationId == location.id)
+        product.copyWith(
+          lastPlace: () => location.parentId == null
+              ? null
+              : Stock(locationId: location.parentId),
+          updatedAt: now,
+        ),
   ],
 );
 
@@ -327,13 +337,36 @@ contentsAfterMoving(
   DateTime now,
 ) {
   final placed = placeInto(to, contentsOf(from, allProducts), allProducts, now);
+  // Out products whose place is kept in [from] keep it in [to]: in the
+  // same slot where it is free there, else in the next free one.
+  final after = {
+    for (final p in allProducts) p.id: p,
+    for (final p in placed.products) p.id: p,
+  };
+  final free = to.isCase ? freeSlots(to, after.values) : <int>[];
+  final kept = <Product>[];
+  for (final product in allProducts) {
+    final place = product.keptPlace;
+    if (place == null || place.locationId != from.id) continue;
+    int? slot;
+    if (to.isCase) {
+      slot = free.contains(place.slot) ? place.slot : free.firstOrNull;
+      free.remove(slot);
+    }
+    kept.add(
+      product.copyWith(
+        lastPlace: () => Stock(locationId: to.id, slot: slot),
+        updatedAt: now,
+      ),
+    );
+  }
   return (
     locations: [
       for (final child in allLocations)
         if (child.parentId == from.id && child.id != to.id)
           child.copyWith(parentId: () => to.id, updatedAt: now),
     ],
-    products: placed.products,
+    products: [...placed.products, ...kept],
     left: placed.left,
   );
 }

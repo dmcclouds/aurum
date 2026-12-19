@@ -181,6 +181,9 @@ const helpSections = <HelpSection>[
         'what is there; it asks how many if there is more than one.',
     'When the last one goes, the product shows Out and is kept, with its '
         'notes and barcode. The message offers To Buy to put it on the list.',
+    'Its place is kept too, marked Out, so you can see where it goes: in a '
+        'case its slot stays taken. On the product page, + on that place '
+        'restocks it. If you are not replacing it, tap Remove from there.',
     'The count at the top of the Inventory tab includes every one: a product '
         'with five in the kitchen and three in the car counts 8.',
   ]),
@@ -218,8 +221,9 @@ const helpSections = <HelpSection>[
         'case, Aurum suggests the next free slot and Save asks you to confirm '
         'it; when the case is full, choose a slot to share.',
     'A slot can hold more than one product.',
-    'Press and hold a filled slot for Remove (frees the slot), Move…, Add to '
-        'To Buy and Open product.',
+    'Press and hold a filled slot for Remove, Move…, Add to To Buy and Open '
+        'product. Removing the last one keeps the slot, marked Out; press and '
+        'hold it again for Restock, or Remove from slot to free it.',
     'List shows a case one slot per row, with full names; Grid shows it as '
         'the box looks. Aurum remembers your choice.',
     "A location's ⋯ menu (on its page, or tap Edit on the Locations tab, "
