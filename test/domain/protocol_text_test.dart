@@ -901,26 +901,78 @@ void main() {
       ]) {
         expect(protocolAiInstructions, contains(keyword), reason: keyword);
       }
-      // What the reader requires, the chat asks the user for before
-      // writing anything, and never fills in itself.
+      // What the reader requires, and anything the notes leave unclear,
+      // the chat asks the user about before writing anything, and never
+      // fills in itself; what the instructions settle, it does not ask.
       expect(
         protocolAiInstructions,
-        contains('Aurum cannot import a protocol without these two things'),
+        contains(
+          '1. What Aurum needs that is missing: the condition each '
+          'protocol is for, and for each IF, when it applies',
+        ),
       );
-      expect(protocolAiInstructions, contains('1. The condition it is for.'));
       expect(
         protocolAiInstructions,
-        contains('2. For each IF, when it applies'),
+        contains(
+          '2. What you are unsure how to write: anything my notes '
+          'could mean more than one way',
+        ),
       );
-      expect(protocolAiInstructions, contains('do not convert yet. Ask me'));
+      expect(
+        protocolAiInstructions,
+        contains(
+          'If there is anything to ask, do not convert yet. Ask in one '
+          'message: a short numbered list',
+        ),
+      );
+      expect(protocolAiInstructions, contains('Write no code block.'));
       expect(
         protocolAiInstructions,
         contains('Never fill in a missing condition or IF yourself'),
       );
       expect(
-        protocolAiInstructions.indexOf('FIRST, ASK FOR WHAT IS MISSING'),
-        lessThan(protocolAiInstructions.indexOf('OUTPUT')),
+        protocolAiInstructions,
+        contains('Do not ask about what these instructions settle'),
       );
+      expect(
+        protocolAiInstructions,
+        contains('If you have nothing to ask, convert straight away.'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('If something is still unclear after my answers'),
+      );
+      expect(
+        protocolAiInstructions.indexOf(
+          'FIRST, ASK ABOUT WHAT IS MISSING OR UNCLEAR',
+        ),
+        allOf(
+          greaterThan(0),
+          lessThan(protocolAiInstructions.indexOf('OUTPUT')),
+        ),
+      );
+      // Numbered items are AND; a group joined another way goes in
+      // brackets, and the example of it reads.
+      expect(protocolAiInstructions, contains('numbered 1., 2.,'));
+      const bracketed =
+          '(Hepar sulph 6C ALTERNATE Belladonna 30C)\n'
+          '  FREQUENCY: e2H\nAND Thuja 200C\n  FREQUENCY: e3D';
+      expect(protocolAiInstructions, contains('needs brackets around it'));
+      expect(protocolAiInstructions, contains(bracketed));
+      expect(
+        protocolAiInstructions,
+        contains(
+          'every line of joined remedies followed by a line starting with '
+          'AND, OR, MIXED or ALTERNATE is in brackets',
+        ),
+      );
+      final grouped = _ok(
+        'CONDITION: X\n\n$bracketed\n',
+      ).single.lines.single.steps.single;
+      expect(grouped.taken, Taken.together);
+      expect(grouped.remedies.first.groupTaken, Taken.alternately);
+      expect(grouped.remedies.first.frequency, 'e2H');
+      expect(grouped.remedies.last.frequency, 'e3D');
       // Remedies listed without a join are AND; only said alternatives
       // are OR; neither, nor plain abbreviations, earns a Check: line.
       expect(
@@ -933,8 +985,47 @@ void main() {
       );
       expect(
         protocolAiInstructions,
-        contains('2D, e3H or eoD are not in doubt'),
+        contains(
+          'Abbreviations such as 2D, e3H, eoD, SOS or MT are written '
+          'as they are.',
+        ),
       );
+      // Plain conventions are settled, not asked about.
+      expect(
+        protocolAiInstructions,
+        contains('Ask only where the answer would change what you write'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains(
+          '1st Line, 2nd Line and 3rd Line are LINE 1, LINE 2 and '
+          'LINE 3',
+        ),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('"In case of" something, before remedies, is IF'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('becomes the remedies in the brackets'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('in brackets only when other remedies are beside it'),
+      );
+      // Both ways the instructions give read: alone, and beside others.
+      final alone = _ok(
+        'CONDITION: X\n\nHypericum 200C MIXED Arsenicum album 200C\n',
+      ).single.lines.single.steps.single;
+      expect(alone.taken, Taken.mixed);
+      expect(alone.remedies, hasLength(2));
+      final beside = _ok(
+        'CONDITION: X\n\n(Hypericum 200C MIXED Arsenicum album 200C) '
+        'ALTERNATE Hepar sulph 6C\n',
+      ).single.lines.single.steps.single;
+      expect(beside.taken, Taken.alternately);
+      expect(beside.remedies.first.groupTaken, Taken.mixed);
       expect(
         protocolAiInstructions,
         contains('remedies start at the left edge, never indented under NOTE:'),
