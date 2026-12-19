@@ -7,23 +7,29 @@ import '../common/widgets.dart';
 
 /// Shows a protocol from a file as it would be saved, and beside it the
 /// user's own protocols for the same condition, so they can see whether
-/// it is one they want before importing it.
-Future<void> showImportPreview(BuildContext context, MatchedProtocol match) =>
-    showSheet<void>(
-      context: context,
-      builder: (context) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.75,
-        maxChildSize: 0.95,
-        builder: (context, scroll) => _Preview(match: match, scroll: scroll),
-      ),
-    );
+/// it is one they want before importing it. Edit, when [onEdit] is given,
+/// closes it and calls [onEdit].
+Future<void> showImportPreview(
+  BuildContext context,
+  MatchedProtocol match, {
+  VoidCallback? onEdit,
+}) => showSheet<void>(
+  context: context,
+  builder: (context) => DraggableScrollableSheet(
+    expand: false,
+    initialChildSize: 0.75,
+    maxChildSize: 0.95,
+    builder: (context, scroll) =>
+        _Preview(match: match, scroll: scroll, onEdit: onEdit),
+  ),
+);
 
 class _Preview extends StatelessWidget {
-  const _Preview({required this.match, required this.scroll});
+  const _Preview({required this.match, required this.scroll, this.onEdit});
 
   final MatchedProtocol match;
   final ScrollController scroll;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +40,22 @@ class _Preview extends StatelessWidget {
       controller: scroll,
       padding: const EdgeInsets.all(PasSpacing.comfortable),
       children: [
+        if (onEdit case final edit?)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const ValueKey('import-preview-edit'),
+              style: TextButton.styleFrom(
+                backgroundColor: colors.systemTint,
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+                edit();
+              },
+              child: const Text('Edit'),
+            ),
+          ),
         Text(
           match.heading,
           style: PasTypography.title.copyWith(color: colors.evidenceText),

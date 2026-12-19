@@ -328,6 +328,13 @@ of its own.
       its next reply is one code block, and pasting it imports with nothing to fix.
 - [ ] Paste protocols with nothing copied says so; with ordinary text copied it says it is not
       protocols. A reply with a line to fix shows "Pasted text" and Paste again.
+- [ ] Paste two protocols, one with a line to fix (an IF with no when). Import lists "1 can't be
+      read" first, with its condition, source and the line in red, and the other below to tick.
+      Import adds only the good one. In light and dark, and at the largest Dynamic Type.
+- [ ] On the import list, tap the eye, then Edit: the editor opens as "Edit before importing",
+      with Done. Change the source, tap Done: the row says Edited in gold and nothing is saved
+      yet (Protocols tab unchanged). Cancel with a change asks to discard. Import saves the
+      edited one. Edit one that shows Already in your …: after a change it is ticked.
 
 ## Backup and restore
 - [ ] Settings › Backup & Export › Back up opens the share sheet with "Aurum backup <date>.aurumbackup".

@@ -64,6 +64,27 @@ void main() {
     expect(searchHelp('zzqx'), isEmpty);
   });
 
+  test('Help on editing before importing, and on protocols that cannot '
+      'be read, names what the import screen shows', () {
+    expect(text, contains('Edit there changes it first'));
+    expect(text, contains('where it shows Edited'));
+    expect(text, contains('Nothing is saved until you tap Import'));
+    expect(text, contains('the others can be imported now'));
+    final code = [
+      'lib/features/protocols/protocol_preview.dart',
+      'lib/features/protocols/protocol_editor.dart',
+      'lib/features/protocols/protocol_import_screen.dart',
+    ].map((f) => File(f).readAsStringSync()).join();
+    for (final label in [
+      "const Text('Edit')",
+      "'Done'",
+      "'Edited · '",
+      'can be imported now',
+    ]) {
+      expect(code, contains(label), reason: label);
+    }
+  });
+
   test('states the real free limit', () {
     expect(
       text,

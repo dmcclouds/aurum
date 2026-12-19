@@ -29,6 +29,59 @@ String _messages(String text) => _read(text).issues.join('\n');
 ProtocolStep _only(Protocol p) => p.lines.single.steps.single;
 
 void main() {
+  group('protocol by protocol', () {
+    test('the ones that read cleanly are readable; each other one is '
+        'unreadable, with what it is for, its source and its own problems', () {
+      final read = _read(
+        'CONDITION: Fever\nSOURCE: Dr. Lee\n\nBelladonna 30C\n'
+        '---\n'
+        'CONDITION: Cough\nSOURCE: My notes\n\nDrosera 30C\nIF\n  Bryonia 30C\n'
+        '---\n'
+        'SOURCE: Book\n\nArnica 30C\n',
+      );
+      expect(read.ok, isFalse);
+      expect(read.protocols, isEmpty);
+      expect(read.readable.single.condition, 'Fever');
+      expect(read.unreadable, hasLength(2));
+      final cough = read.unreadable.first;
+      expect(cough.condition, 'Cough');
+      expect(cough.source, 'My notes');
+      expect(cough.line, 6);
+      expect(cough.issues, [
+        const TextIssue(10, 'Say when, after IF: e.g. IF pain.'),
+      ]);
+      final book = read.unreadable.last;
+      expect(book.condition, isNull);
+      expect(book.source, 'Book');
+      expect(book.line, 13);
+      expect(
+        book.issues.single.message,
+        'Start each protocol with CONDITION:.',
+      );
+      expect(read.someReadable, isTrue);
+    });
+
+    test('nothing readable, or a problem in no protocol, is not some', () {
+      expect(
+        _read(
+          'CONDITION: Cough\n\nDrosera 30C\nIF\n  Bryonia 30C\n',
+        ).someReadable,
+        isFalse,
+      );
+      final stray = _read('---\nCONDITION: Fever\n\nBelladonna 30C\n');
+      expect(stray.readable, hasLength(1));
+      expect(stray.unreadable, isEmpty);
+      expect(stray.someReadable, isFalse);
+    });
+
+    test('a clean text is all readable', () {
+      final read = _read('CONDITION: Fever\n\nBelladonna 30C\n');
+      expect(read.ok, isTrue);
+      expect(read.readable, read.protocols);
+      expect(read.unreadable, isEmpty);
+    });
+  });
+
   group('reads', () {
     test('the template, cleanly: two protocols, every part', () {
       final ps = _ok(protocolTextTemplate);

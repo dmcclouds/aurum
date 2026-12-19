@@ -76,12 +76,40 @@ class TextIssue {
   String toString() => 'Line $line: $message';
 }
 
+/// A protocol in a text that did not read cleanly: what it says it is
+/// for and where it is from, when it says, and its problems.
+@immutable
+class UnreadableProtocol {
+  const UnreadableProtocol({
+    required this.line,
+    required this.issues,
+    this.condition,
+    this.source,
+  });
+
+  /// The line it starts on, counted from 1.
+  final int line;
+  final String? condition;
+  final String? source;
+  final List<TextIssue> issues;
+}
+
 /// What reading a text found: its protocols, when [issues] is empty; else
-/// every problem, and no protocols, so nothing is added from a file that
-/// does not read cleanly.
+/// every problem, and no protocols in [protocols].
+///
+/// [readable] and [unreadable] say the same protocol by protocol: those
+/// that read cleanly can be imported while the others wait to be fixed.
+/// Aurum never guesses at a protocol with a problem, so an unreadable one
+/// is never imported in part.
 @immutable
 class ProtocolTextRead {
-  const ProtocolTextRead(this.protocols, this.issues, {this.numbersAlone = 0});
+  const ProtocolTextRead(
+    this.protocols,
+    this.issues, {
+    this.numbersAlone = 0,
+    this.readable = const [],
+    this.unreadable = const [],
+  });
 
   final List<Protocol> protocols;
   final List<TextIssue> issues;
@@ -90,7 +118,19 @@ class ProtocolTextRead {
   /// user may say their file writes C potencies that way.
   final int numbersAlone;
 
+  /// The protocols that read cleanly, even when others did not.
+  final List<Protocol> readable;
+
+  /// The protocols with a problem, in order.
+  final List<UnreadableProtocol> unreadable;
+
   bool get ok => issues.isEmpty;
+
+  /// Whether the readable protocols can be imported now and the rest
+  /// listed: some read, and every problem is in one of the others.
+  bool get someReadable =>
+      readable.isNotEmpty &&
+      unreadable.fold(0, (n, u) => n + u.issues.length) == issues.length;
 }
 
 const _headerKeys = [
@@ -144,6 +184,8 @@ ProtocolTextRead readProtocolText(
     issues.isEmpty ? protocols : const [],
     issues,
     numbersAlone: reader.numbersAlone,
+    readable: protocols,
+    unreadable: reader.unreadable,
   );
 }
 
@@ -227,6 +269,24 @@ class _Reader {
   final issues = <TextIssue>[];
   var numbersAlone = 0;
 
+  /// Each protocol with a problem, as [read] finds them.
+  final unreadable = <UnreadableProtocol>[];
+
+  /// The value of [key]: at the left of [rows], or null.
+  static String? _headerValue(List<_Row> rows, String key) {
+    for (final row in rows) {
+      final m = RegExp(
+        '^$key'
+        r'\s*:(.*)$',
+        caseSensitive: false,
+      ).firstMatch(row.text);
+      if (row.indent != 0 || m == null) continue;
+      final value = m[1]!.trim();
+      return value.isEmpty ? null : value;
+    }
+    return null;
+  }
+
   void _issue(_Row row, String message) =>
       issues.add(TextIssue(row.number, message));
 
@@ -261,11 +321,28 @@ class _Reader {
     if (chunks.length > 1 && chunks.last.every((r) => r.blank)) {
       chunks.removeLast();
     }
-    return [
-      for (final chunk in chunks)
-        if (chunk.any((r) => !r.blank))
-          ?_protocol(chunk.where((r) => !r.blank).first, chunk, newId, now),
-    ];
+    final read = <Protocol>[];
+    for (final chunk in chunks) {
+      if (chunk.every((r) => r.blank)) continue;
+      final first = chunk.firstWhere((r) => !r.blank);
+      final before = issues.length;
+      final protocol = _protocol(first, chunk, newId, now);
+      final found = issues.sublist(before).toSet().toList();
+      if (found.isEmpty && protocol != null) {
+        read.add(protocol);
+      } else if (found.isNotEmpty) {
+        mergeSort(found, compare: (a, b) => a.line.compareTo(b.line));
+        unreadable.add(
+          UnreadableProtocol(
+            line: first.number,
+            issues: found,
+            condition: _headerValue(chunk, 'CONDITION'),
+            source: _headerValue(chunk, 'SOURCE'),
+          ),
+        );
+      }
+    }
+    return read;
   }
 
   /// A keyword with a colon at the start of [row]: (as written, as

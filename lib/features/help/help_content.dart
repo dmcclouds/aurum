@@ -453,7 +453,9 @@ const helpSections = <HelpSection>[
         'for word the same as one of yours shows Already in your Fever and '
         'is left unticked, so importing a file again makes no copies.',
     'Tap the eye on a protocol to see it in full before importing, beside '
-        'your own for the same condition.',
+        'your own for the same condition. Edit there changes it first, in '
+        'the usual editor: Done takes you back to the list, where it shows '
+        'Edited. Nothing is saved until you tap Import.',
     'Names Aurum is not sure of are asked once each before anything is '
         'added: choose the remedy, search every remedy with Choose another '
         'remedy, or keep the name as written. A name you settle is settled '
@@ -522,7 +524,9 @@ const helpSections = <HelpSection>[
         'condition, each with its own SOURCE:.',
     'Aurum reads every line before adding anything. What it cannot read is '
         'listed by line number, in plain words: fix those lines and choose '
-        'the file again. Names Aurum is unsure of are yours to confirm.',
+        'the file again. When only some protocols have a problem, the others '
+        'can be imported now, and the ones to fix are listed above them. '
+        'Names Aurum is unsure of are yours to confirm.',
     'Export › Protocols in Settings › Backup & Export writes all your '
         'protocols this way, to read, print or change anywhere.',
   ]),

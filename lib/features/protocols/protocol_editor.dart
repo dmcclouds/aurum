@@ -37,12 +37,25 @@ Future<void> startNewProtocol(
   );
 }
 
-/// Adds a protocol, or edits [protocolId].
+/// Changes [protocol], one being imported, before it is: what Done gives
+/// back, or null when cancelled. Nothing is saved.
+Future<Protocol?> editBeforeImporting(
+  BuildContext context,
+  Protocol protocol,
+) => Navigator.of(context).push<Protocol>(
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => ProtocolEditorScreen(draft: protocol),
+  ),
+);
+
+/// Adds a protocol, or edits [protocolId], or [draft].
 class ProtocolEditorScreen extends ConsumerStatefulWidget {
   const ProtocolEditorScreen({
     this.protocolId,
     this.initialFor,
     this.copyOf,
+    this.draft,
     super.key,
   });
 
@@ -54,6 +67,10 @@ class ProtocolEditorScreen extends ConsumerStatefulWidget {
 
   /// A new protocol starting as a copy of this one, saved only on Save.
   final String? copyOf;
+
+  /// A protocol being imported, not yet saved: Done gives it back changed,
+  /// and saves nothing.
+  final Protocol? draft;
 
   @override
   ConsumerState<ProtocolEditorScreen> createState() =>
@@ -89,6 +106,8 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
 
   bool get _editing => widget.protocolId != null;
 
+  bool get _drafting => widget.draft != null;
+
   @override
   void initState() {
     super.initState();
@@ -103,15 +122,21 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       _alsoCalled = alsoCalledForConditions([widget.initialFor!], all);
     }
     final from = id ?? widget.copyOf;
-    if (from != null) {
-      final protocol = await ref.read(repositoryProvider).protocol(from);
+    final draft = widget.draft;
+    if (from != null || draft != null) {
+      final protocol =
+          draft ?? await ref.read(repositoryProvider).protocol(from!);
       if (protocol != null) {
         // A copy keeps everything but is new: its own id, not a favourite.
-        if (id != null) _original = protocol;
+        if (id != null || draft != null) _original = protocol;
         _condition.text = protocol.conditions.join(', ');
         _name.text = protocol.source ?? '';
         _reference.text = protocol.reference ?? '';
-        _alsoCalled = alsoCalledFor(protocol, all);
+        // A protocol being imported keeps its own other names: it is
+        // matched with the user's only as it is imported.
+        _alsoCalled = draft != null
+            ? [...protocol.alsoCalled]
+            : alsoCalledFor(protocol, all);
         _tags = [...protocol.tags];
         _notes.text = protocol.notes ?? '';
         _multiLine = protocol.isMultiLine;
@@ -193,6 +218,11 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       createdAt: _original?.createdAt ?? now,
       updatedAt: now,
     );
+    if (_drafting) {
+      // Changed in the import, not saved: Import saves it.
+      Navigator.of(context).pop(protocol);
+      return;
+    }
     try {
       await service.save(protocol);
     } on ProtocolLimitReached {
@@ -255,7 +285,9 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
           ),
           leadingWidth: 88,
           title: Text(
-            _editing
+            _drafting
+                ? 'Edit before importing'
+                : _editing
                 ? 'Edit protocol'
                 // A duplicate says so, so it is not taken for the original.
                 : widget.copyOf != null
@@ -266,7 +298,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
             TextButton(
               key: const ValueKey('save'),
               onPressed: _loaded ? _save : null,
-              child: const Text('Save'),
+              child: Text(_drafting ? 'Done' : 'Save'),
             ),
           ],
         ),

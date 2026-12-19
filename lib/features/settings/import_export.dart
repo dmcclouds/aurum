@@ -177,7 +177,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   }
 
   /// Reads protocols written as text: when they read cleanly, on to
-  /// choosing which to add; else every line to fix, and nothing added.
+  /// choosing which to add. When only some do, on to choosing among those,
+  /// with the others listed there to fix. When none do, or a potency is a
+  /// number alone (the switch for that is here), every line to fix.
   Future<void> _readProtocols(String fileName, String text) async {
     if (!canAdd(context, ref)) return;
     final read = readProtocolsFile(ref, text, numbersAreC: _numbersAreC);
@@ -192,6 +194,10 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
         return;
       }
       context.pushReplacement('/protocols-import', extra: read.protocols);
+      return;
+    }
+    if (read.someReadable && read.numbersAlone == 0) {
+      context.pushReplacement('/protocols-import', extra: read);
       return;
     }
     setState(() {

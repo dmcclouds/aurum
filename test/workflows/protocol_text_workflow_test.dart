@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:aurum/domain/protocol.dart';
 import 'package:aurum/domain/protocol_text.dart';
+import 'package:aurum/features/common/widgets.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -237,6 +238,105 @@ void main() {
     expect(find.text('Imported 2 protocols.'), findsOneWidget);
     final saved = await app.repo.protocols();
     expect(saved.map((p) => p.condition).toSet(), {'Cough', 'Fever'});
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('what reads cleanly can be imported while the rest is listed '
+      'to fix; Edit in Preview changes a protocol before importing it, '
+      'saving nothing until Import', (tester) async {
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.getData') {
+          return clipboard == null ? null : {'text': clipboard};
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final app = TestApp.create(pro: true);
+    await app.launch(tester);
+    await _openImport(tester);
+    const fever = 'CONDITION: Fever\nSOURCE: Dr. Lee\n\nBelladonna 30C\n';
+    clipboard = fever;
+    await tapAndSettle(tester, find.byKey(const ValueKey('paste-protocols')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect(await app.repo.protocols(), hasLength(1));
+
+    // The same Fever again, and a Cough with an IF that says no when.
+    // Importing went back to Settings.
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
+    clipboard =
+        '$fever---\nCONDITION: Cough\nSOURCE: My notes\n\n'
+        'Drosera rotundifolia 30C\nIF\n  Bryonia alba 30C\n';
+    await tapAndSettle(tester, find.byKey(const ValueKey('paste-protocols')));
+    final bad = find.byKey(const ValueKey('import-unreadable'));
+    expect(find.text('1 CAN’T BE READ'), findsOneWidget);
+    expect(
+      find.descendant(of: bad, matching: find.text('Cough · My notes')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: bad,
+        matching: find.text('Line 10: Say when, after IF: e.g. IF pain.'),
+      ),
+      findsOneWidget,
+    );
+    // The Fever is the user's word for word: left unticked, nothing to
+    // import yet. Only it can be ticked; the Cough has no row of its own.
+    expect(find.textContaining('Already in your Fever'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pick-protocol-1')), findsNothing);
+    expect(
+      tester
+          .widget<MainButton>(find.byKey(const ValueKey('import-protocols-go')))
+          .onPressed,
+      isNull,
+    );
+
+    // Edit from Preview: the editor, before importing, with Done.
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('preview-protocol-0')),
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-preview-edit')),
+    );
+    expect(find.text('Edit before importing'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('protocol-name')),
+        matching: find.byType(EditableText),
+      ),
+      'Dr. Lee, 2nd ed.',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    // Back on the list: edited, now new, so ticked; nothing saved yet.
+    expect(find.text('Edit before importing'), findsNothing);
+    expect(find.textContaining('Edited · '), findsOneWidget);
+    expect(find.text('Fever · Dr. Lee, 2nd ed.'), findsOneWidget);
+    expect(find.textContaining('Already in your Fever'), findsNothing);
+    expect((await app.repo.protocols()).single.source, 'Dr. Lee');
+
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect(find.text('Imported 1 protocol.'), findsOneWidget);
+    final saved = await app.repo.protocols();
+    expect(saved.map((p) => p.source).toSet(), {'Dr. Lee', 'Dr. Lee, 2nd ed.'});
+    expect(saved.where((p) => p.condition == 'Cough'), isEmpty);
     await app.close(tester);
   }, variant: ios);
 }

@@ -11,9 +11,11 @@ import '../../domain/free_limit.dart';
 import '../../domain/name_choices.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_reimport.dart';
+import '../../domain/protocol_text.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
+import 'protocol_editor.dart';
 import 'protocol_preview.dart';
 import 'protocol_widgets.dart';
 import 'protocols_screen.dart';
@@ -24,9 +26,17 @@ enum _Stage { preview, names }
 /// which to add, and settle any remedy name Aurum is not sure of. Nothing
 /// is added with a name left unsettled.
 class ProtocolImportScreen extends ConsumerStatefulWidget {
-  const ProtocolImportScreen({required this.protocols, super.key});
+  const ProtocolImportScreen({
+    required this.protocols,
+    this.unreadable = const [],
+    super.key,
+  });
 
   final List<Protocol> protocols;
+
+  /// Protocols in the same text that could not be read: listed first, with
+  /// their problems, and never imported.
+  final List<UnreadableProtocol> unreadable;
 
   @override
   ConsumerState<ProtocolImportScreen> createState() =>
@@ -43,6 +53,12 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
 
   /// Indexes into [_matches]; all but those the user has word for word.
   final _selected = <int>{};
+
+  /// Indexes into [_matches] changed in the editor before importing.
+  final _edited = <int>{};
+
+  /// The user's own protocols, to match an edited one with again.
+  List<Protocol> _kept = const [];
 
   /// The remedy chosen for each unsure name.
   final _choices = <String, String>{};
@@ -76,6 +92,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     if (!mounted) return;
     setState(() {
       _loaded = true;
+      _kept = kept;
       _matches = matches;
       _remembered = remembered.keys
           .where((k) => unsure.contains(k.toLowerCase()))
@@ -175,6 +192,23 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     }
   }
 
+  /// Changes protocol [i] in the editor, saving nothing, and matches it
+  /// with the user's again: an edit can make it new, or one they have.
+  Future<void> _edit(int i) async {
+    final edited = await editBeforeImporting(context, _matches[i].protocol);
+    if (edited == null || !mounted) return;
+    final match = matchExisting([edited], _kept).single;
+    setState(() {
+      _matches = [..._matches]..[i] = match;
+      _edited.add(i);
+      if (match.kind == ImportKind.same) {
+        _selected.remove(i);
+      } else {
+        _selected.add(i);
+      }
+    });
+  }
+
   static String? _matchNote(MatchedProtocol m) => switch (m.kind) {
     ImportKind.add => null,
     ImportKind.addsTo => 'Adds to your ${m.heading}',
@@ -261,6 +295,8 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
         Expanded(
           child: ListView(
             children: [
+              if (widget.unreadable.isNotEmpty)
+                _Unreadable(protocols: widget.unreadable),
               if (names.isNotEmpty || _remembered > 0 || same > 0)
                 FormSection(
                   key: const ValueKey('import-counts'),
@@ -309,6 +345,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                       _PickRow(
                         key: ValueKey('pick-protocol-$i'),
                         picked: _selected.contains(i),
+                        edited: _edited.contains(i),
                         title: [p.conditions.join(', '), ?p.source].join(' · '),
                         subtitle: [
                           ?_matchNote(_matches[i]),
@@ -328,8 +365,11 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                             Icons.visibility_outlined,
                             color: colors.conclusionText,
                           ),
-                          onPressed: () =>
-                              showImportPreview(context, _matches[i]),
+                          onPressed: () => showImportPreview(
+                            context,
+                            _matches[i],
+                            onEdit: () => _edit(i),
+                          ),
                         ),
                       ),
                 ],
@@ -538,6 +578,7 @@ class _Tiles extends StatelessWidget {
 class _PickRow extends StatelessWidget {
   const _PickRow({
     required this.picked,
+    this.edited = false,
     required this.title,
     required this.subtitle,
     required this.onChanged,
@@ -546,6 +587,9 @@ class _PickRow extends StatelessWidget {
   });
 
   final bool picked;
+
+  /// Changed in the editor before importing: said first, in gold.
+  final bool edited;
   final String title;
   final String subtitle;
   final ValueChanged<bool> onChanged;
@@ -581,8 +625,20 @@ class _PickRow extends StatelessWidget {
                         color: colors.evidenceText,
                       ),
                     ),
-                    Text(
-                      subtitle,
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          if (edited)
+                            TextSpan(
+                              text: 'Edited · ',
+                              style: TextStyle(
+                                color: colors.primaryAction,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          TextSpan(text: subtitle),
+                        ],
+                      ),
                       style: PasTypography.bodySmall.copyWith(
                         color: colors.conclusionText,
                       ),
@@ -595,6 +651,81 @@ class _PickRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Protocols that could not be read, first on the page: each with what it
+/// is for, where it is from, and every problem by line. They cannot be
+/// ticked, seen or edited: Aurum does not guess what a line meant.
+class _Unreadable extends StatelessWidget {
+  const _Unreadable({required this.protocols});
+
+  final List<UnreadableProtocol> protocols;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final one = protocols.length == 1;
+    return FormSection(
+      key: const ValueKey('import-unreadable'),
+      title: one ? '1 can’t be read' : '${protocols.length} can’t be read',
+      rows: [
+        for (final p in protocols)
+          Padding(
+            key: ValueKey('unreadable-${p.line}'),
+            padding: const EdgeInsets.symmetric(
+              horizontal: PasSpacing.comfortable,
+              vertical: PasSpacing.compact,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.error_outline, color: colors.error),
+                const SizedBox(width: PasSpacing.standard),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        [
+                          p.condition ?? 'Protocol at line ${p.line}',
+                          ?p.source,
+                        ].join(' · '),
+                        style: PasTypography.bodyLarge.copyWith(
+                          color: colors.evidenceText,
+                        ),
+                      ),
+                      for (final issue in p.issues)
+                        Text(
+                          'Line ${issue.line}: ${issue.message}',
+                          style: PasTypography.bodySmall.copyWith(
+                            color: colors.error,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PasSpacing.comfortable,
+            0,
+            PasSpacing.comfortable,
+            PasSpacing.compact,
+          ),
+          child: Text(
+            one
+                ? 'Fix it in your text, then import it again. The others '
+                      'can be imported now.'
+                : 'Fix them in your text, then import them again. The '
+                      'others can be imported now.',
+            style: PasTypography.caption.copyWith(color: colors.conclusionText),
+          ),
+        ),
+      ],
     );
   }
 }

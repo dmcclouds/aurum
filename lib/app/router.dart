@@ -7,6 +7,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../domain/product.dart';
 import '../domain/protocol.dart';
+import '../domain/protocol_text.dart';
 import '../features/guides/guide_editor_screen.dart';
 import '../features/guides/guide_map_screen.dart';
 import '../features/guides/guide_run_screen.dart';
@@ -247,12 +248,18 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
       redirect: _notViewOnly('/protocols'),
       pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
-        // Protocols someone sent, or read from a file.
-        child: ProtocolImportScreen(
-          protocols: state.extra is List<Protocol>
-              ? state.extra! as List<Protocol>
-              : const [],
-        ),
+        // Protocols someone sent, or read from a file: when only some of
+        // a file read cleanly, those, and the others listed to fix.
+        child: switch (state.extra) {
+          final ProtocolTextRead read => ProtocolImportScreen(
+            protocols: read.readable,
+            unreadable: read.unreadable,
+          ),
+          final List<Protocol> protocols => ProtocolImportScreen(
+            protocols: protocols,
+          ),
+          _ => const ProtocolImportScreen(protocols: []),
+        },
       ),
     ),
     GoRoute(
