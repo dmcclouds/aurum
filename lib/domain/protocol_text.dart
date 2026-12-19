@@ -353,13 +353,24 @@ class _Reader {
     return (m[1]!, m[1]!.toUpperCase(), m[2]!.trim());
   }
 
+  /// A row of a note that is written like the protocol itself: a
+  /// keyword in capitals at its start, as remedies indented under a NOTE:
+  /// by mistake would have.
+  static final _formatRow = RegExp(
+    r'^(?:(?:IF|LATER|AND|OR|MIXED|ALTERNATE)(?:\s|\(|$)|FREQUENCY\s*:|'
+    r'NOTE\s*:|LINE\s+\d+\s*$)',
+  );
+
   /// Text that follows a keyword on rows indented under [at]: kept with
-  /// its own line breaks. Returns the text and the index after it.
+  /// its own line breaks. Returns the text and the index after it. A row
+  /// in it written like the protocol itself is a problem, said once: what
+  /// was meant is not guessed.
   (String, int) _continued(String first, List<_Row> rows, int start, int at) {
     final out = <String>[if (first.isNotEmpty) first];
     var i = start;
     int? strip;
     final pending = <String>[];
+    var flagged = false;
     while (i < rows.length) {
       final row = rows[i];
       if (row.blank) {
@@ -368,6 +379,14 @@ class _Reader {
         continue;
       }
       if (row.indent <= at) break;
+      if (!flagged && _formatRow.hasMatch(row.text)) {
+        flagged = true;
+        _issue(
+          row,
+          'This is read as part of the NOTE: above, as it is indented under '
+          'it. If it is not part of the note, indent it less.',
+        );
+      }
       strip ??= row.indent;
       if (out.isNotEmpty) out.addAll(pending);
       pending.clear();
@@ -1404,12 +1423,14 @@ REFERENCE: where exactly (a page, chapter or web address)
 TAGS: tags separated by "; "
 NOTE: the protocol's note
   further lines of the note, indented
-Then a blank line, then its remedies. Put a line of --- between protocols.
+Then a blank line, then its remedies. With no LINE, remedies start at the left edge, never indented under NOTE:. Put a line of --- between protocols.
 
 Remedies:
 - A remedy with its potency, on its own line: Arnica montana 30C
 - FREQUENCY: how often, as written, on the next line, indented one level more than its remedies. Leave it out when my notes give none.
 - Remedies taken in one step are joined by one word: AND (each, separately), OR (any one of them), MIXED (together, in one dose) or ALTERNATE (alternating). Only one kind of join in a step. In notes, "+" usually means MIXED and "#" ALTERNATE.
+- When my notes list remedies one after another (on separate lines, or separated by commas or full stops) without saying how they are taken, join them with AND. Use OR only where my notes say or, either or instead. This is not a reading in doubt: add no Check: line for it.
+- Abbreviations such as 2D, e3H or eoD are not in doubt: write them as they are, with no Check: line.
 - A lowercase "or" between two potencies of one remedy means either will do: Hypericum 30C or 200C
 - To give each remedy its own frequency, put each on its own line, the second and later ones starting with the join word, each with its own FREQUENCY: under it.
 - Brackets make a group taken its own way, one level deep, joined differently from the remedies around it: Arnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta 30C). When the remedies of an AND or OR group each have their own frequency, write the join word and "(" on a line of their own (AND (), the group's remedies indented one level under it, each with its FREQUENCY:, and ")" on a line of its own.

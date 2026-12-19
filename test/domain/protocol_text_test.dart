@@ -29,6 +29,49 @@ String _messages(String text) => _read(text).issues.join('\n');
 ProtocolStep _only(Protocol p) => p.lines.single.steps.single;
 
 void main() {
+  group('a note written like the protocol', () {
+    test('remedies indented under a NOTE: are not taken as the note '
+        'without a word: the first keyword row is a problem', () {
+      final read = _read(
+        'CONDITION: Burns\nNOTE: Cool water first.\n  Then cover it.\n\n'
+        '  Arnica 30C\n    FREQUENCY: every hour\n  AND Hypericum 30C\n',
+      );
+      expect(read.ok, isFalse);
+      expect(read.issues, [
+        const TextIssue(
+          6,
+          'This is read as part of the NOTE: above, as it is indented under '
+          'it. If it is not part of the note, indent it less.',
+        ),
+      ]);
+    });
+
+    test('a line NOTE: with a remedy row indented under it is one too', () {
+      final read = _read(
+        'CONDITION: Burns\n\nLINE 1\n  Arnica 30C\n  NOTE: Then line 2.\n'
+        '    OR Hypericum 30C\n',
+      );
+      expect(read.issues.single.line, 6);
+    });
+
+    test('a note of paragraphs, in words not keywords, still reads', () {
+      final p = _ok(
+        'CONDITION: Burns\nNOTE: Cool water first.\n\n'
+        '  Or a cold compress. And rest. If it blisters, see a doctor.\n\n'
+        'Arnica 30C\n',
+      ).single;
+      expect(
+        p.notes,
+        'Cool water first.\n\nOr a cold compress. And rest. If it blisters, '
+        'see a doctor.',
+      );
+      expect(
+        p.lines.single.steps.single.remedies.single.label,
+        'Arnica montana 30C',
+      );
+    });
+  });
+
   group('protocol by protocol', () {
     test('the ones that read cleanly are readable; each other one is '
         'unreadable, with what it is for, its source and its own problems', () {
@@ -877,6 +920,24 @@ void main() {
       expect(
         protocolAiInstructions.indexOf('FIRST, ASK FOR WHAT IS MISSING'),
         lessThan(protocolAiInstructions.indexOf('OUTPUT')),
+      );
+      // Remedies listed without a join are AND; only said alternatives
+      // are OR; neither, nor plain abbreviations, earns a Check: line.
+      expect(
+        protocolAiInstructions,
+        contains('without saying how they are taken, join them with AND'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('Use OR only where my notes say or, either or instead'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('2D, e3H or eoD are not in doubt'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('remedies start at the left edge, never indented under NOTE:'),
       );
       // Favorite is the user's to choose in Aurum, never the chat's.
       expect(protocolAiInstructions, isNot(contains('FAVORITE')));
