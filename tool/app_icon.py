@@ -20,6 +20,12 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 S = 2048; k = S / 1024
+# The vial is drawn on a 1024 grid (spanning y 92-940), then scaled about
+# its centre and placed so it leaves 12% of the tile above and 13% below.
+# At full size it crowded the tile's top and bottom edges. The extra 1%
+# below balances the shadow under the vial.
+SCALE = .9
+CENTRE_Y = 508
 # Charcoal, lit from the upper left like the foil.
 GROUND_LIGHT = (0x3C, 0x3C, 0x3F)
 GROUND_DARK = (0x18, 0x18, 0x1A)
@@ -41,17 +47,30 @@ def foil():
     return out
 
 
+def X(v):
+    return 512 + (v - 512) * SCALE
+
+
+def Y(v):
+    return CENTRE_Y + (v - 516) * SCALE
+
+
+def L(v):
+    return v * SCALE
+
+
 def render():
     cx, half, top, bottom = 512, 214, 92, 940
     vial = Image.new('L', (S, S), 0); d = ImageDraw.Draw(vial)
 
     def box(x0, y0, x1, y1, r):
-        d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], radius=r * k, fill=255)
+        d.rounded_rectangle([X(x0) * k, Y(y0) * k, X(x1) * k, Y(y1) * k],
+                            radius=L(r) * k, fill=255)
 
     # Cork: slightly tapered, with a rounded cap; then the body.
     ck = half - 40
-    d.polygon([((cx - ck) * k, (top + 24) * k), ((cx + ck) * k, (top + 24) * k),
-               ((cx + ck - 12) * k, (top + 150) * k), ((cx - ck + 12) * k, (top + 150) * k)],
+    d.polygon([(X(cx - ck) * k, Y(top + 24) * k), (X(cx + ck) * k, Y(top + 24) * k),
+               (X(cx + ck - 12) * k, Y(top + 150) * k), (X(cx - ck + 12) * k, Y(top + 150) * k)],
               fill=255)
     box(cx - ck - 4, top, cx + ck + 4, top + 52, 24)
     box(cx - half, top + 140, cx + half, bottom, 56)
@@ -60,7 +79,7 @@ def render():
     window = Image.new('L', (S, S), 0)
     x0, x1, y0, y1 = cx - half + 50, cx + half - 50, 360, 884
     ImageDraw.Draw(window).rounded_rectangle(
-        [x0 * k, y0 * k, x1 * k, y1 * k], radius=(x1 - x0) / 2 * k, fill=255)
+        [X(x0) * k, Y(y0) * k, X(x1) * k, Y(y1) * k], radius=L((x1 - x0) / 2) * k, fill=255)
 
     alpha = np.clip(np.asarray(vial, float) - np.asarray(window, float), 0, 255)[..., None] / 255
     win = np.asarray(window, float)[..., None] / 255
@@ -70,12 +89,12 @@ def render():
     # A soft shadow under the vial, lifting it off the ground.
     body = np.clip(alpha + win, 0, 1)
     shadow = Image.fromarray((body[..., 0] * 255).astype(np.uint8)).filter(
-        ImageFilter.GaussianBlur(40 * k))
-    shadow = np.roll(np.asarray(shadow, float)[..., None] / 255, int(24 * k), axis=0)
+        ImageFilter.GaussianBlur(L(40) * k))
+    shadow = np.roll(np.asarray(shadow, float)[..., None] / 255, int(L(24) * k), axis=0)
     ground = ground * (1 - .45 * shadow)
     # Glass: a soft band of light down the left of the body.
     xx = np.mgrid[0:S, 0:S][1] / S
-    band = np.exp(-((xx - .385) / .03) ** 2)[..., None] * .35
+    band = np.exp(-((xx - X(.385 * 1024) / 1024) / (.03 * SCALE)) ** 2)[..., None] * .35
     gold = foil()
     img = ground * (1 - alpha) + (gold * (1 - band) + 255 * band) * alpha
     img = img * (1 - win) + np.array([26, 24, 22], float) * win  # dark glass
@@ -84,10 +103,11 @@ def render():
     yy, xx = np.mgrid[0:S, 0:S]
     r = 76
     for px, py in [(cx - 52, 790), (cx + 56, 718), (cx - 30, 594)]:
-        dx, dy = xx - px * k, yy - py * k
-        inside = (np.hypot(dx, dy) <= r * k)[..., None]
-        light = np.clip(1 - np.hypot(dx + r * k * .4, dy + r * k * .45) / (r * k * 1.7), 0, 1)
-        glint = (np.hypot(dx + r * k * .38, dy + r * k * .42) < r * k * .16)[..., None] * 90
+        dx, dy = xx - X(px) * k, yy - Y(py) * k
+        rr = L(r) * k
+        inside = (np.hypot(dx, dy) <= rr)[..., None]
+        light = np.clip(1 - np.hypot(dx + rr * .4, dy + rr * .45) / (rr * 1.7), 0, 1)
+        glint = (np.hypot(dx + rr * .38, dy + rr * .42) < rr * .16)[..., None] * 90
         img = np.where(inside, np.clip(gold * (.45 + .65 * light)[..., None] + glint, 0, 255), img)
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize(
         (1024, 1024), Image.LANCZOS)
