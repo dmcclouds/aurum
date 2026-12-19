@@ -18,54 +18,13 @@ The second step maps the FDA's substance names to Aurum's remedy names and
 writes lib/domain/known_combinations.dart. Products a maker no longer lists,
 or lists with fewer than two ingredients, are skipped and reported.
 
-Every Newton Homeopathics combination is fetched by labeler: NEWTON.
+Every combination of Newton, Boiron and Hyland's is fetched: WHOLE_MAKERS.
 """
 import json, re, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 # (brand as the FDA lists it, maker as Aurum names it, labeler must contain)
 PRODUCTS = [
-    ('Coldcalm', 'Boiron', 'boiron'),
-    ('Chestal Cold and Cough', 'Boiron', 'boiron'),
-    ('Chestal Kids Cold and Cough', 'Boiron', 'boiron'),
-    ('Camilia', 'Boiron', 'boiron'),
-    ('SinusCalm', 'Boiron', 'boiron'),
-    ('AllergyCalm', 'Boiron', 'boiron'),
-    ('SleepCalm', 'Boiron', 'boiron'),
-    ('StressCalm', 'Boiron', 'boiron'),
-    ('ThroatCalm', 'Boiron', 'boiron'),
-    ('VoiceCalm', 'Boiron', 'boiron'),
-    ('GasCalm', 'Boiron', 'boiron'),
-    ('AcidCalm', 'Boiron', 'boiron'),
-    ('NauseaCalm', 'Boiron', 'boiron'),
-    ('MotionCalm', 'Boiron', 'boiron'),
-    ('DiarrheaCalm', 'Boiron', 'boiron'),
-    ('HemCalm', 'Boiron', 'boiron'),
-    ('WartCalm', 'Boiron', 'boiron'),
-    ('Arnicare Leg Cramps', 'Boiron', 'boiron'),
-    ('Arnicare Arthritis', 'Boiron', 'boiron'),
-    ('Cyclease Cramps', 'Boiron', 'boiron'),
-    ('Cyclease Menopause', 'Boiron', 'boiron'),
-    ('Cyclease PMS', 'Boiron', 'boiron'),
-    ('Jet Lag Relief', 'Boiron', 'boiron'),
-    ('Gasalia', 'Boiron', 'boiron'),
-    ('Acidil', 'Boiron', 'boiron'),
-    ('ColicComfort', 'Boiron', 'boiron'),
-    ('Leg Cramps', "Hyland's", 'hyland'),
-    ('Leg Cramps PM', "Hyland's", 'hyland'),
-    ('Calms Forte', "Hyland's", 'hyland'),
-    ('Restful Legs', "Hyland's", 'hyland'),
-    ('Restful Legs PM', "Hyland's", 'hyland'),
-    ('Bioplasma', "Hyland's", 'hyland'),
-    ('Nerve Tonic', "Hyland's", 'hyland'),
-    ('Backache Relief', "Hyland's", 'hyland'),
-    ('Seasonal Allergy Relief', "Hyland's", 'hyland'),
-    ('Defend Cold and Mucus', "Hyland's", 'hyland'),
-    ('Cold and Cough 4 Kids', "Hyland's", 'hyland'),
-    ('Sniffles N Sneezes 4 Kids', "Hyland's", 'hyland'),
-    ('Baby Oral Pain Relief', "Hyland's", 'hyland'),
-    ('Hylands Naturals Earache Drops', "Hyland's", 'hyland'),
-    ('Tiny Cold', "Hyland's", 'hyland'),
     ('Earache Relief', 'Similasan', 'similasan'),
     ('Ear Wax Relief', 'Similasan', 'similasan'),
     ('Ear Ringing Remedy', 'Similasan', 'similasan'),
@@ -75,9 +34,14 @@ PRODUCTS = [
 ]
 
 
-# Every combination Newton Laboratories lists: (labeler as the FDA lists
-# it, maker as Aurum names it).
-NEWTON = ('Newton Laboratories', 'Newton Homeopathics')
+# Makers whose every combination is fetched: (openFDA search, maker as
+# Aurum names it). Boiron and Hyland's by their NDC company code, as their
+# labeler names vary ("Hyland's Inc.", "Hyland's Consumer Health Inc.").
+WHOLE_MAKERS = [
+    ('labeler_name:"Newton Laboratories"', 'Newton Homeopathics'),
+    ('product_ndc:0220*', 'Boiron'),
+    ('product_ndc:54973*', "Hyland's"),
+]
 
 
 def get(path, search, limit=100, skip=0):
@@ -152,11 +116,19 @@ def brand_key(brand):
     return re.sub(r'[^a-z0-9]', '', brand.lower())
 
 
-def newton_name(brand):
-    """Newton's names as one spelling: "Candid- Y" and "Candid-Y" are
+def maker_name(brand):
+    """One spelling of a maker's names: "Candid- Y" and "Candid-Y" are
     Candid-Y; "Bowel-Digestive Care" is "Bowel - Digestive Care"."""
-    brand = re.sub(r'\s*-\s*', '-', brand.strip())
+    brand = re.sub(r'\s+', ' ', brand.strip())
+    brand = re.sub(r'\s*-\s*', '-', brand)
     return re.sub(r'(?<=[A-Za-z]{2})-(?=[A-Za-z]{2})', ' - ', brand)
+
+
+def best_spelling(names):
+    """The way a brand is most often written, preferring any not in
+    capitals throughout (Arnicare Arthritis over ARNICARE ARTHRITIS)."""
+    mixed = [n for n in names if n != n.upper()] or [n.title() for n in names]
+    return max(set(mixed), key=mixed.count)
 
 
 def main():
@@ -178,27 +150,31 @@ def main():
         })
         print(brand, len(records))
 
-    labeler, maker = NEWTON
-    records, skip = [], 0
-    while True:
-        page = get('ndc', f'labeler_name:"{labeler}"', limit=1000, skip=skip)
-        records += page
-        if len(page) < 1000:
-            break
-        skip += 1000
-    by_brand = {}
-    for r in records:
-        if len(r.get('active_ingredients', [])) < 2:
-            continue
-        name = newton_name(r['brand_name'])
-        by_brand.setdefault(brand_key(name), (name, []))[1].append(r)
-    for name, group in sorted(by_brand.values()):
-        out.append({
-            'brand': name,
-            'maker': maker,
-            'listings': [listing(r) for r in sorted(group, key=lambda r: r['product_ndc'])],
-        })
-        print(name, len(group))
+    for search, maker in WHOLE_MAKERS:
+        records, skip = [], 0
+        while True:
+            page = get('ndc', search, limit=1000, skip=skip)
+            records += page
+            if len(page) < 1000:
+                break
+            skip += 1000
+        by_brand = {}
+        for r in records:
+            if len(r.get('active_ingredients', [])) < 2:
+                continue
+            name = maker_name(r['brand_name'])
+            by_brand.setdefault(brand_key(name), []).append((name, r))
+        for group in sorted(by_brand.values(), key=lambda g: brand_key(g[0][0])):
+            name = best_spelling([n for n, _ in group])
+            out.append({
+                'brand': name,
+                'maker': maker,
+                'listings': [
+                    listing(r)
+                    for r in sorted((r for _, r in group), key=lambda r: r['product_ndc'])
+                ],
+            })
+            print(maker, name, len(group))
 
     with open('tool/combinations_fda.json', 'w', encoding='utf-8', newline='\n') as f:
         json.dump(out, f, indent=1, ensure_ascii=False)

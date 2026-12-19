@@ -259,6 +259,30 @@ void main() {
       expect(knownCombinationWithNdc('55714-1531'), isNull);
     });
 
+    test("every Boiron and Hyland's combination, read as its label "
+        'prints it; single remedies are not combinations', () {
+      List<(String, String)> of(String ndc) =>
+          knownCombinationWithNdc(ndc)!.ingredients;
+      // "Rumex crispus 6 HPUS": a number with no scale, still read.
+      expect(of('0220-9065'), contains(('Rumex crispus', '6C')));
+      expect(of('0220-9065'), contains(('Spongia tosta', '3C')));
+      // A bracket left open does not hide the next remedy.
+      expect(of('0220-9033'), contains(('Rumex crispus', '6C')));
+      expect(
+        knownCombinationWithNdc('54973-4126')!.name,
+        'Leg Cramps With Arnica',
+      );
+      expect(of('54973-4126'), contains(('Magnesia phosphorica', '5X')));
+      expect(knownCombinationWithNdc('0220-9049')!.name, 'Children ColdCalm');
+      expect(
+        knownCombinationNamed('Sinuscalm Allergy')!.name,
+        'SinusCalm Allergy',
+      );
+      // Influenzinum lists its strains with the FDA, but is one remedy.
+      expect(knownCombinationWritten('Influenzinum'), isNull);
+      expect(knownCombinationWithNdc('0220-2727'), isNull);
+    });
+
     test('FDA names that hid a different remedy now read right', () {
       // Roasted coffee is Coffea tosta, not Coffea cruda.
       expect(remedyNameFromFda('ARABICA COFFEE BEAN, ROASTED'), 'Coffea tosta');

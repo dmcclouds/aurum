@@ -17,6 +17,7 @@ import 'package:aurum/domain/ndc_lookup.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
 import 'package:aurum/domain/remedy_matcher.dart';
+import 'package:aurum/domain/text_normalize.dart';
 
 /// How each maker writes the name, where the FDA listing differs.
 const _displayNames = {
@@ -60,6 +61,9 @@ const _labelWins = {
   '55714-4778', // Sinu-S: Arsenicum iodatum
   '55714-2565', // Thyroid - Adrenal: 10X
   '55714-2553', '55714-4773', // Varicose Veins: Lachesis mutus 10X
+  '0220-9049', // Boiron Children Coldcalm: Apis mellifica 6C
+  '54973-4126', // Hyland's Leg Cramps With Arnica: Magnesia phos, Ledum 5X
+  '54973-1129', // Hyland's Nerve Tonic Stress Relief: Ferrum phosphoricum
 };
 
 /// Labels that print a remedy under a name the remedy list does not use
@@ -79,6 +83,30 @@ const _labelNames = <String, String>{
   'hydrofluoricum ac': 'Fluoricum acidum',
   'hura bras': 'Hura brasiliensis',
 };
+
+/// A brand as its maker writes it: "Hylands Leg Cramps With Arnica" is Leg
+/// Cramps With Arnica, "Sinuscalm Allergy" is SinusCalm Allergy, "Cold N
+/// Cough" is Cold 'n Cough, "Cough And Mucus" is Cough and Mucus.
+String _withoutMaker(String brand, String maker) {
+  var name = brand
+      .replaceFirst(RegExp(r"^Hyland'?s\s+", caseSensitive: false), '')
+      .replaceAll(RegExp(r'(?<=\w) N (?=\w)'), " 'n ")
+      .replaceAll(RegExp(r'(?<=\w) And (?=\w)'), ' and ');
+  // Boiron writes its Calm range with a capital C: SinusCalm Allergy.
+  if (maker == 'Boiron') {
+    name = name.replaceAllMapped(
+      RegExp(r'\b([A-Z][a-z]+)calm\b'),
+      (m) => '${m[1]}Calm',
+    );
+  }
+  return name;
+}
+
+bool _isRemedyName(String name) {
+  final key = compactKey(name);
+  return remedyCatalog.any((n) => compactKey(n) == key) ||
+      remedyOtherNames.containsKey(key);
+}
 
 void main() {
   final raw =
@@ -100,8 +128,15 @@ void main() {
   final split = <String>[];
   for (final entry in raw.cast<Map<String, Object?>>()) {
     final brand = entry['brand']! as String;
-    final name = _displayNames[brand] ?? brand;
     final maker = entry['maker']! as String;
+    final name = _displayNames[brand] ?? _withoutMaker(brand, maker);
+    // A single remedy the FDA lists as several substances (Influenzinum
+    // as its strains, Proteus as its species): its label names one remedy,
+    // and it is no combination.
+    if (_isRemedyName(name)) {
+      report.writeln('$maker $name: a single remedy, left out.');
+      continue;
+    }
 
     // One entry per formula: listings with the same contents share it,
     // with each form and NDC they come as.
@@ -304,14 +339,19 @@ Map<String, List<Potency>>? readLabelIngredients(
       // The explanation of HPUS, wherever it is printed.
       .replaceAll(
         RegExp(
-          r'(The letters )?["“”]?HPUS["“”]? (indicates?|are|is)[^.]*?'
-          r'(United States|U\.S\.)\.?',
+          r'(The (letters|designation) )?["“”]?HPUS["“”]? '
+          r'(indicates?|are|is|means)[^.]*?(United States|U\.S\.)\.?',
           caseSensitive: false,
         ),
         ' ',
       )
-      .replaceAll(RegExp(r'\([^)]*\)'), ' ')
-      .replaceAll(RegExp(r'\bHPUS\b'), ' ')
+      // Innermost first, so one left open ("(12.35 mg Rumex crispus 6C
+      // HPUS (12.35 mg)") loses only its own bracket, not the next remedy.
+      .replaceAll(RegExp(r'\([^()]*\)'), ' ')
+      .replaceAll(RegExp(r'[()]'), ' ')
+      // HPUS ends a remedy's entry, so a number before it with no scale
+      // ("Rumex crispus 6 HPUS") is still read as its potency.
+      .replaceAll(RegExp(r'\bHPUS\b'), ',')
       // Headings, however many: Similasan prints one per remedy.
       .replaceAll(
         RegExp(

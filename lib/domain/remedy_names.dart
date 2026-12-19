@@ -240,6 +240,7 @@ Equisetum hyemale | equis | Equisetum
 Erigeron canadensis | erig |
 Eriodictyon californicum | erio |
 Eucalyptus globulus | eucal | Eucalyptus
+Eugenia jambosa | | Syzygium jambos
 Eupatorium perfoliatum | eup-per |
 Eupatorium purpureum | eup-pur |
 Euphorbium officinarum | euph |
@@ -278,6 +279,7 @@ Granatum | gran | Punica granatum
 Graphites | graph | Graphites naturalis
 Grindelia robusta | grin |
 Guaiacum | guaj | Guaiacum officinale
+Gunpowder | | Gun powder
 Hamamelis virginiana | ham | Hamamelis
 Harpagophytum procumbens | harp | Devil's claw
 Harpagophytum zeyheri | harp-z |
@@ -300,6 +302,7 @@ Hydrophobinum | hydrophob | Lyssinum; Lyssin
 Hyoscyamus niger | hyos | Hyoscyamus
 Hypericum perforatum | hyper | Hypericum
 Iberis amara | iber |
+Ichthyolum | ichth | Ichthammol
 Ignatia amara | ign | Ignatia; Strychnos ignatii
 Impatiens glandulifera | |
 Influenzinum | influ |
@@ -435,6 +438,7 @@ Plumbum metallicum | plb | Plumbum
 Podophyllum peltatum | podo | Podophyllum
 Populus candicans | pop-c |
 Populus tremuloides | pop |
+Proteus | |
 Prunus spinosa | prun |
 Psorinum | psor |
 Ptelea trifoliata | ptel |

@@ -1,9 +1,3 @@
-Boiron Arnicare Arthritis · 0220-9077 CREAM
-  Label only: ?Harpagophytum (1X) printed "Harpagophytum"
-  Structured only: Harpagophytum procumbens
-  Structured only: Harpagophytum zeyheri
-  label: Active ingredients** Arnica montana 1X HPUS 7% Harpagophytum 1X HPUS 3% The letters "HPUS" indicate that the components in this product are officially monographed in the Homeopathic Pharmacopoeia of the United States.
-  structured: Harpagophytum procumbens 1X, Harpagophytum zeyheri 1X, Arnica montana 1X
 MediNatura T-Relief · 62795-7004 OINTMENT
   No label text.
   label: null
@@ -27,3 +21,15 @@ Newton Homeopathics Tummy Upset · 55714-1531 LIQUID
   No potencies on the label.
   label: OTC - ACTIVE INGREDIENT SECTION
   structured: Chamomilla 6X, Natrum carbonicum 15X, Iris versicolor 6X, Ruta graveolens 6X, Taraxacum officinale 6X, Aloe socotrina 15X, Angelica sinensis 15X, Antimonium crudum 15X, Argentum nitricum 15X, Arnica montana 15X, Arsenicum album 15X, Baptisia tinctoria 15X, Bismuthum 15X, Bryonia alba 15X, China officinalis 15X, Graphites 15X, Hydrastis canadensis 15X, Ipecacuanha 15X, Lachesis mutus 15X, Lycopodium clavatum 15X, Myrrha 15X, Phosphorus 15X, Pulsatilla nigricans 15X, Zingiber officinale 15X, Nux vomica 15X, Echinacea angustifolia 6X
+Boiron Abies canadensis: a single remedy, left out.
+Boiron Arnicare Arthritis · 0220-9077 CREAM
+  Label only: ?Harpagophytum (1X) printed "Harpagophytum"
+  Structured only: Harpagophytum procumbens
+  Structured only: Harpagophytum zeyheri
+  label: Active ingredients** Arnica montana 1X HPUS 7% Harpagophytum 1X HPUS 3% The letters "HPUS" indicate that the components in this product are officially monographed in the Homeopathic Pharmacopoeia of the United States.
+  structured: Harpagophytum procumbens 1X, Harpagophytum zeyheri 1X, Arnica montana 1X
+Boiron Gun powder: a single remedy, left out.
+Boiron Influenzinum: a single remedy, left out.
+Boiron Juglans regia: a single remedy, left out.
+Boiron Proteus: a single remedy, left out.
+Boiron Staphylococcinum: a single remedy, left out.

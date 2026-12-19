@@ -161,7 +161,14 @@ List<KnownCombination> searchKnownCombinations(String query, {int limit = 4}) {
       contains.add(combination);
     }
   }
-  return [...starts, ...contains].take(limit).toList();
+  // The shortest first: "cold" offers Cold and ColdCalm before Cold 'n
+  // Cough 4 Kids Grape Flavor.
+  int byLength(KnownCombination a, KnownCombination b) =>
+      a.name.length.compareTo(b.name.length);
+  return [
+    ...starts..sort(byLength),
+    ...contains..sort(byLength),
+  ].take(limit).toList();
 }
 
 /// The known combination a label names, from its recognised lines, or null.

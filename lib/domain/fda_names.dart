@@ -333,4 +333,8 @@ const fdaSubstanceNames = <String, String>{
   'HURA CREPITANS SAP': 'Hura brasiliensis',
   // Syzygium jambolanum, as the HPUS names it.
   'SYZYGIUM CUMINI SEED': 'Syzygium jambolanum',
+  // Eugenia jambosa, as the HPUS names it (rose apple).
+  'SYZYGIUM JAMBOS': 'Eugenia jambosa',
+  'SYZYGIUM JAMBOS SEED': 'Eugenia jambosa',
+  'ICHTHAMMOL': 'Ichthyolum',
 };
