@@ -33,6 +33,35 @@ const _displayNames = {
 /// reader can take apart. Each says why.
 const _reviewed = <String, List<(String, String)>>{};
 
+/// Listings where the label and the structured list disagree and the label
+/// was chosen, after review (December 2026): what the label prints is
+/// written, as long as every name and potency on it reads. A name printed
+/// as a genus alone takes the one species of it the structured list gives.
+const _labelWins = {
+  '54973-3014', // Hyland's Nerve Tonic: Ferrum phosphoricum
+  '54973-3012', // Hyland's Seasonal Allergy Relief: Luffa operculata 12X
+  '51885-9487', // Heel Traumeel ointment: MT
+  '51885-9489', // Heel Zeel: Symphytum officinale 8X
+  '62795-1034', // MediNatura T-Relief tablets: Aconitum 3X
+  '62795-7005', // MediNatura T-Relief gel: Ruta 4X
+  '55714-2384', '55714-2385', // Newton Acne: Arsenicum album
+  '55714-1521', '55714-1721', // Bedwetting: Rhus aromatica
+  '55714-2548', '55714-2549', // Bowel - Digestive Care: Nux vomica 15X
+  '55714-4840', // BronCare: 13X, Eucalyptus
+  '55714-2406', '55714-2407', // Cold - Sinus: Arsenicum album 15X
+  '55714-1523', '55714-1723', // Constipation: Cascara sagrada
+  '55714-4751', // Diabase: Urtica urens 15X
+  '55714-4860', // Digestive Care: Nux vomica 20X
+  '55714-2544', '55714-2545', '55714-4835', // Food Additives: Natrum nitricum
+  '55714-4805', // Heavy Metal - Amalga Detox: Argentum metallicum, Carduus 11X
+  '55714-4845', // Hemorrhoids: Vipera berus 20X
+  '55714-4795', // Injury - Rescue: 15X and 6X
+  '55714-4801', // Poison Ivy: Anacardium occidentale
+  '55714-4778', // Sinu-S: Arsenicum iodatum
+  '55714-2565', // Thyroid - Adrenal: 10X
+  '55714-2553', '55714-4773', // Varicose Veins: Lachesis mutus 10X
+};
+
 /// Labels that print a remedy under a name the remedy list does not use
 /// for it. Lower case, as printed, to the remedy.
 const _labelNames = <String, String>{
@@ -95,7 +124,12 @@ void main() {
         ingredients = reviewed;
       } else {
         final problems = <String>[];
-        ingredients = _agreed(structured, label, problems);
+        ingredients = _agreed(
+          structured,
+          label,
+          problems,
+          labelWins: _labelWins.contains(ndc),
+        );
         if (ingredients == null) {
           held++;
           report
@@ -171,8 +205,9 @@ int _formRank(List<String> forms) {
 List<(String, String)>? _agreed(
   List<(String, Potency?)> structured,
   String? label,
-  List<String> problems,
-) {
+  List<String> problems, {
+  bool labelWins = false,
+}) {
   if (label == null) {
     problems.add('No label text.');
     return null;
@@ -181,11 +216,27 @@ List<(String, String)>? _agreed(
   final printed = <String, Set<String>>{};
   final read = readLabelIngredients(label, names, problems, printed: printed);
   if (read == null) return null;
+  final disagreements = <String>[];
+  // A genus printed alone ("Echinacea"): the one species of it the
+  // structured list gives, when the label is chosen.
+  if (labelWins) {
+    for (final genus in read.keys.where((n) => n.startsWith('?')).toList()) {
+      final word = genus.substring(1).toLowerCase();
+      final species = names
+          .difference(read.keys.toSet())
+          .where((n) => n.toLowerCase().split(' ').first == word)
+          .toList();
+      if (species.length != 1) continue;
+      read[species.single] = read.remove(genus)!;
+      printed[species.single] = printed.remove(genus) ?? {};
+      disagreements.add('Genus read as ${species.single}');
+    }
+  }
   for (final name in names.difference(read.keys.toSet())) {
-    problems.add('Structured only: $name');
+    disagreements.add('Structured only: $name');
   }
   for (final name in read.keys.toSet().difference(names)) {
-    problems.add(
+    (name.startsWith('?') ? problems : disagreements).add(
       'Label only: $name ${read[name]!.map((p) => p.label)} '
       'printed "${printed[name]!.join('", "')}"',
     );
@@ -211,14 +262,15 @@ List<(String, String)>? _agreed(
     final printed = read[name];
     if (printed == null) continue;
     if (potency == null) {
-      problems.add('No structured potency: $name');
+      disagreements.add('No structured potency: $name');
     } else if (!printed.contains(potency)) {
-      problems.add(
+      disagreements.add(
         'Potency differs: $name ${potency.label} structured, '
         '${printed.map((p) => p.label).join(', ')} on the label',
       );
     }
   }
+  if (!labelWins) problems.addAll(disagreements);
   if (problems.isNotEmpty) return null;
   final sorted = read.keys.toList()
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));

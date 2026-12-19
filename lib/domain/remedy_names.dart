@@ -512,7 +512,7 @@ Sulphuricum acidum | sul-ac | Acidum sulfuricum
 Symphoricarpus racemosus | sym-r |
 Symphytum officinale | symph | Symphytum
 Syphilinum | syph | Luesinum; Lueticum
-Syzygium jambolanum | syzyg |
+Syzygium jambolanum | syzyg | Syzygium cumini
 Tabacum | tab | Nicotiana tabacum
 Tanacetum vulgare | tanac |
 Taraxacum officinale | tarax | Taraxacum

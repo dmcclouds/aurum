@@ -331,4 +331,6 @@ const fdaSubstanceNames = <String, String>{
   'HOUSE DUST': 'House dust',
   // Hura brasiliensis, as the HPUS names it, is Hura crepitans.
   'HURA CREPITANS SAP': 'Hura brasiliensis',
+  // Syzygium jambolanum, as the HPUS names it.
+  'SYZYGIUM CUMINI SEED': 'Syzygium jambolanum',
 };

@@ -232,6 +232,33 @@ void main() {
       );
     });
 
+    test('where the label and the FDA listing disagree, the label is '
+        'written', () {
+      List<(String, String)> of(String ndc) =>
+          knownCombinationWithNdc(ndc)!.ingredients;
+      // Zeel: Symphytum officinale, which the FDA lists as coriander.
+      expect(of('51885-9489'), contains(('Symphytum officinale', '8X')));
+      expect(
+        of('51885-9489').map((i) => i.$1),
+        isNot(contains('Coriandrum sativum')),
+      );
+      // Traumeel ointment: mother tinctures; "Echinacea" is the one
+      // species the FDA lists.
+      expect(of('51885-9487'), contains(('Echinacea angustifolia', 'MT')));
+      expect(of('51885-9487'), contains(('Calendula officinalis', 'MT')));
+      // T-Relief tablets: Aconitum 3X, not the FDA's 3M.
+      expect(of('62795-1034'), contains(('Aconitum napellus', '3X')));
+      // Seasonal Allergy Relief: the six on the box; the FDA's "cucumber"
+      // is Luffa, the sponge cucumber.
+      expect(of('54973-3012'), hasLength(6));
+      expect(of('54973-3012'), contains(('Luffa operculata', '12X')));
+      // Newton Digestive Care: 20X, not the FDA's 20M.
+      expect(of('55714-4860'), contains(('Nux vomica', '20X')));
+      // A label that cannot be read whole is left out: Tummy Upset
+      // prints no potencies.
+      expect(knownCombinationWithNdc('55714-1531'), isNull);
+    });
+
     test('FDA names that hid a different remedy now read right', () {
       // Roasted coffee is Coffea tosta, not Coffea cruda.
       expect(remedyNameFromFda('ARABICA COFFEE BEAN, ROASTED'), 'Coffea tosta');
