@@ -168,8 +168,75 @@ void main() {
     await tapAndSettle(tester, find.byType(BackButton).first);
     await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-template')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('get-template')));
     expect(sent, hasLength(2));
     expect(_sharedText(sent.last), protocolTextTemplate);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Copy instructions for AI copies them; Paste protocols reads '
+      'an AI reply from the clipboard like a file, lists what to fix, and '
+      'Paste again goes on to choosing', (tester) async {
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        switch (call.method) {
+          case 'Clipboard.setData':
+            clipboard = (call.arguments as Map)['text'] as String?;
+          case 'Clipboard.getData':
+            return clipboard == null ? null : {'text': clipboard};
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final app = TestApp.create(pro: true);
+    await app.launch(tester);
+    await _openImport(tester);
+
+    // Nothing copied yet.
+    await tapAndSettle(tester, find.byKey(const ValueKey('paste-protocols')));
+    expect(
+      find.text('Nothing to paste. Copy your protocols first.'),
+      findsOneWidget,
+    );
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-template')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('copy-ai-instructions')),
+    );
+    expect(clipboard, protocolAiInstructions);
+    expect(find.textContaining('Instructions copied'), findsOneWidget);
+
+    // The chat's reply, with a line to fix.
+    clipboard =
+        'Here you go:\n```\nCONDITION: Cough\n\nDrosera rotundifolia 30C\n'
+        'IF\n  Bryonia alba 30C\n```\nAnything else?';
+    await tapAndSettle(tester, find.byKey(const ValueKey('paste-protocols')));
+    expect(find.text('Pasted text'), findsOneWidget);
+    expect(find.text('1 TO FIX'), findsOneWidget);
+    expect(find.textContaining('paste again'), findsOneWidget);
+    expect(await app.repo.protocols(), isEmpty);
+
+    clipboard =
+        '```\nCONDITION: Cough\n\nDrosera rotundifolia 30C\n'
+        'IF dry\n  Bryonia alba 30C\n---\nCONDITION: Fever\n\n'
+        'Belladonna 30C\n```';
+    await tapAndSettle(tester, find.text('Paste again'));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect(find.text('Imported 2 protocols.'), findsOneWidget);
+    final saved = await app.repo.protocols();
+    expect(saved.map((p) => p.condition).toSet(), {'Cough', 'Fever'});
     await app.close(tester);
   }, variant: ios);
 }

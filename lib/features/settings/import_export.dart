@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
@@ -67,6 +68,72 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   String? _text;
   bool _numbersAreC = false;
 
+  /// Read from the clipboard, not a file.
+  bool _pasted = false;
+
+  /// Protocols copied from anywhere, such as an AI chat: read as a file of
+  /// them would be. Only what is inside code blocks, when there are any.
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final text = unwrapPastedText(data?.text ?? '').trim();
+    if (text.isEmpty) {
+      showMessage(context, 'Nothing to paste. Copy your protocols first.');
+      return;
+    }
+    if (!looksLikeProtocolText(text)) {
+      showMessage(context, 'That is not protocols. Each starts CONDITION:.');
+      return;
+    }
+    _pasted = true;
+    await _readProtocols('Pasted text', text);
+  }
+
+  /// Protocols as text: the instructions for an AI chat, or the template.
+  Future<void> _protocolsAsText() async {
+    final choice = await showSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('copy-ai-instructions'),
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: const Text('Copy instructions for AI'),
+              subtitle: const Text(
+                'Paste them into an AI chat, then your notes',
+              ),
+              onTap: () => Navigator.pop(context, 'ai'),
+            ),
+            ListTile(
+              key: const ValueKey('get-template'),
+              leading: const Icon(Icons.notes),
+              title: const Text('Get the template'),
+              subtitle: const Text('A filled-in example to change'),
+              onTap: () => Navigator.pop(context, 'template'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'ai':
+        await Clipboard.setData(
+          const ClipboardData(text: protocolAiInstructions),
+        );
+        if (!mounted) return;
+        showMessage(
+          context,
+          'Instructions copied. Paste them into an AI chat with your notes, '
+          'then paste its reply here.',
+        );
+      case 'template':
+        await shareProtocolTemplate();
+    }
+  }
+
   /// One button for every kind: the file says what it is.
   Future<void> _pick() async {
     final picked = await FilePicker.pickFiles(
@@ -96,10 +163,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     if (name.endsWith('.$protocolTextExtension') &&
         looksLikeProtocolText(text)) {
       // Read "200" as 200C stays as the user set it, for the file fixed.
+      _pasted = false;
       await _readProtocols(file.name, text);
       return;
     }
     setState(() {
+      _pasted = false;
       _fileName = file.name;
       _result = parseProductsCsv(text);
       _summary = null;
@@ -114,7 +183,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final read = readProtocolsFile(ref, text, numbersAreC: _numbersAreC);
     if (read.ok) {
       if (read.protocols.isEmpty) {
-        showMessage(context, 'That file has no protocols.');
+        showMessage(
+          context,
+          _pasted
+              ? 'That text has no protocols.'
+              : 'That file has no protocols.',
+        );
         return;
       }
       context.pushReplacement('/protocols-import', extra: read.protocols);
@@ -271,6 +345,12 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                     textAlign: TextAlign.center,
                     style: caption,
                   ),
+                  const SizedBox(height: PasSpacing.compact),
+                  TextButton(
+                    key: const ValueKey('paste-protocols'),
+                    onPressed: _busy ? null : _paste,
+                    child: const Text('Paste protocols'),
+                  ),
                 ],
               ),
             ),
@@ -297,9 +377,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   key: const ValueKey('protocol-template'),
                   leading: IconTile.plum(context, Icons.notes),
                   title: 'Protocols as text',
-                  subtitle: 'Get the template',
+                  subtitle: 'Template, or instructions for AI',
                   subtitleColor: colors.primaryAction,
-                  onTap: shareProtocolTemplate,
+                  onTap: _protocolsAsText,
                 ),
                 PasListRow(
                   leading: IconTile.teal(context, Icons.table_chart_outlined),
@@ -315,13 +395,24 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             ),
           ] else
             FormSection(
-              title: 'File',
+              title: _pasted ? 'Pasted' : 'File',
               rows: [
                 _ImportRow(
-                  leading: IconTile.gold(context, Icons.description_outlined),
+                  leading: IconTile.gold(
+                    context,
+                    _pasted
+                        ? Icons.content_paste_outlined
+                        : Icons.description_outlined,
+                  ),
                   title: _fileName!,
                   trailing: _summary != null
                       ? null
+                      : _pasted
+                      ? TextButton(
+                          key: const ValueKey('paste-protocols'),
+                          onPressed: _busy ? null : _paste,
+                          child: const Text('Paste again'),
+                        )
                       : TextButton(
                           key: const ValueKey('choose-file'),
                           onPressed: _busy ? null : _pick,
@@ -346,8 +437,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   ),
               ],
               footer: Text(
-                'Fix them in the file and choose it again. Nothing has been '
-                'added.',
+                _pasted
+                    ? 'Fix them where you wrote them, then copy and paste '
+                          'again. Nothing has been added.'
+                    : 'Fix them in the file and choose it again. Nothing has '
+                          'been added.',
                 style: caption,
               ),
             ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../app/theme.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
@@ -115,7 +116,10 @@ class RemedyScreen extends ConsumerWidget {
               children: [
                 PageHeaderCard(
                   key: const ValueKey('remedy-header'),
-                  tile: const PageTile(),
+                  tile: const PageTile(
+                    key: ValueKey('remedy-tile'),
+                    tinted: true,
+                  ),
                   title: name,
                   subtitle: switch (products.firstOrNull?.kind) {
                     ProductKind.single => 'Remedy',
@@ -153,6 +157,7 @@ class RemedyScreen extends ConsumerWidget {
                             key: ValueKey('potency-${potency.label}'),
                             potency: potency,
                             count: _count(byPotency[potency] ?? const []),
+                            held: byPotency[potency]?.isNotEmpty ?? false,
                             combinations: comboBy[potency]?.length ?? 0,
                           )
                         : _BandText(
@@ -276,6 +281,7 @@ class _PotencyHeading extends StatelessWidget {
   const _PotencyHeading({
     required this.potency,
     required this.count,
+    this.held = false,
     this.combinations = 0,
     super.key,
   });
@@ -285,12 +291,28 @@ class _PotencyHeading extends StatelessWidget {
   /// Bottles of the remedy itself at this potency.
   final int count;
 
+  /// Whether the user has products of it at this potency, even all out.
+  final bool held;
+
   /// Combinations holding it at this potency.
   final int combinations;
 
-  /// Only in combinations: "in a combination", "in 2 combinations".
-  String get _inCombinations =>
-      combinations == 1 ? 'in a combination' : 'in $combinations combinations';
+  /// Its own products, every one out.
+  bool get _out => held && count == 0;
+
+  /// "in a combination", "in 2 combinations"; none when 0.
+  String? get _inCombinations => switch (combinations) {
+    0 => null,
+    1 => 'in a combination',
+    final n => 'in $n combinations',
+  };
+
+  /// "2 products", "Out", "Out · in a combination", "in 2 combinations".
+  String get _text => count > 0
+      ? productsLabel(count)
+      : _out
+      ? ['Out', ?_inCombinations].join(' · ')
+      : _inCombinations ?? '';
 
   @override
   Widget build(BuildContext context) {
@@ -302,11 +324,7 @@ class _PotencyHeading extends StatelessWidget {
     return Semantics(
       header: true,
       container: true,
-      label: [
-        potency.label,
-        if (count > 0) productsLabel(count),
-        if (count == 0) _inCombinations,
-      ].join(', '),
+      label: [potency.label, _text].where((t) => t.isNotEmpty).join(', '),
       excludeSemantics: true,
       child: Row(
         children: [
@@ -315,15 +333,23 @@ class _PotencyHeading extends StatelessWidget {
             potency: potency,
             large: true,
             solid: true,
-            inCombination: count == 0,
+            inCombination: count == 0 && !_out,
           ),
           const SizedBox(width: PasSpacing.compact),
-          Expanded(
-            child: Text(
-              count == 0 ? _inCombinations : productsLabel(count),
-              style: style,
+          // Out as the Remedies list marks it: a red dot.
+          if (_out) ...[
+            Container(
+              key: const ValueKey('potency-out-dot'),
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: context.aurum.empty,
+                shape: BoxShape.circle,
+              ),
             ),
-          ),
+            const SizedBox(width: 6),
+          ],
+          Expanded(child: Text(_text, style: style)),
         ],
       ),
     );

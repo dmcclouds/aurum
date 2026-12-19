@@ -1179,4 +1179,37 @@ void main() {
     expect(texts, ['Banerji', '2 lines · 2 remedies']);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('two protocols from one source for one condition show their '
+      'references, cut to one line; others show none', (tester) async {
+    const long =
+        'The Complete Guide to Homeopathic Treatment, chapter 4, Fevers in '
+        'children, page 112, second column';
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('a', 'Fever', [
+          ['Belladonna 30C'],
+        ], source: 'Banerji').copyWith(reference: () => long),
+        protocol('b', 'Fever', [
+          ['Aconitum napellus 30C'],
+        ], source: 'Banerji').copyWith(reference: () => 'p. 40'),
+        protocol('c', 'Fever', [
+          ['Ferrum phosphoricum 6X'],
+        ], source: 'Lee').copyWith(reference: () => 'p. 9'),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    final first = find.byKey(const ValueKey('protocol-reference-a'));
+    expect(first, findsOneWidget);
+    expect(tester.widget<Text>(first).maxLines, 1);
+    expect(tester.widget<Text>(first).overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('protocol-reference-b')), findsOneWidget);
+    expect(find.text('p. 40'), findsOneWidget);
+    // Lee is the only one from Lee: its title tells it apart.
+    expect(find.byKey(const ValueKey('protocol-reference-c')), findsNothing);
+    expect(find.text('p. 9'), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
 }

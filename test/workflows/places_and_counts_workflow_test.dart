@@ -452,4 +452,71 @@ void main() {
     expect(find.byKey(const ValueKey('pill-dot-out')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('a potency all out says Out on its remedy page, with a '
+      'combination count only when one holds it', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      testProduct('a', 'Sepia', potency: '30C', count: 0),
+      testProduct('b', 'Sepia', potency: '200C'),
+      testProduct('c', 'Sepia', potency: '6C', count: 0),
+      testProduct('d', 'Calm Drops').copyWith(
+        kind: ProductKind.combination,
+        ingredients: [
+          Ingredient(name: 'Sepia', potency: Potency.tryParse('6C')),
+        ],
+      ),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Sepia').first);
+    final thirty = find.byKey(const ValueKey('potency-30C'));
+    expect(
+      find.descendant(of: thirty, matching: find.text('Out')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: thirty, matching: find.textContaining('combination')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: thirty,
+        matching: find.byKey(const ValueKey('potency-out-dot')),
+      ),
+      findsOneWidget,
+    );
+    final six = find.byKey(const ValueKey('potency-6C'));
+    await reveal(tester, six);
+    expect(
+      find.descendant(of: six, matching: find.text('Out · in a combination')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('potency-200C')),
+        matching: find.text('1 product'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('in 0'), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a remedy page has a white tile, a product page the solid '
+      'gold potency', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([testProduct('a', 'Sepia', potency: '30C')]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Sepia').first);
+    final remedyTile = tester.widget<PageTile>(
+      find.byKey(const ValueKey('remedy-tile')),
+    );
+    expect(remedyTile.tinted, isTrue);
+    expect(remedyTile.text, isNull);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    final productTile = tester.widget<PageTile>(find.byType(PageTile));
+    expect(productTile.tinted, isFalse);
+    expect(productTile.text, '30C');
+    await app.close(tester);
+  }, variant: ios);
 }

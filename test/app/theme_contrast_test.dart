@@ -179,6 +179,11 @@ void main() {
         }
         expect(aurum.inventoryTint, isNot(tokens.primarySurface));
         expect(aurum.inventoryTint, isNot(tokens.pageGround));
+        // A remedy's tile: a gold bottle on white, set off from the band.
+        expect(
+          contrast(tokens.primaryAction, tokens.primarySurface),
+          greaterThanOrEqualTo(aa),
+        );
       });
 
       test('a location page: text reads on its teal band; each type’s icon '

@@ -1253,26 +1253,42 @@ class PageHeaderCard extends StatelessWidget {
   }
 }
 
-/// The gold square at the top of a page: the potency ("30C"), COMBO
-/// outlined, or a bottle.
+/// The gold square at the top of a page: solid for a product (its potency,
+/// "30C", or a bottle), COMBO outlined, or [tinted] for a remedy: a gold
+/// bottle on white, like a card on the band, so a remedy's page and a
+/// product's are told apart at a glance.
 class PageTile extends StatelessWidget {
-  const PageTile({this.text, this.outlined = false, super.key});
+  const PageTile({
+    this.text,
+    this.outlined = false,
+    this.tinted = false,
+    super.key,
+  });
 
   final String? text;
   final bool outlined;
+  final bool tinted;
 
   @override
   Widget build(BuildContext context) {
     final gold = context.pasColors.primaryAction;
-    final ink = outlined ? gold : context.aurum.onAccent;
+    final ink = outlined || tinted ? gold : context.aurum.onAccent;
     return Container(
       width: 64,
       height: 64,
       alignment: Alignment.center,
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: outlined ? null : gold,
-        border: outlined ? Border.all(color: gold, width: 2) : null,
+        color: outlined
+            ? null
+            : tinted
+            ? context.pasColors.primarySurface
+            : gold,
+        border: outlined
+            ? Border.all(color: gold, width: 2)
+            : tinted
+            ? Border.all(color: context.pasColors.divider)
+            : null,
         borderRadius: BorderRadius.circular(16),
       ),
       child: text == null

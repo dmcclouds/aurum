@@ -394,6 +394,10 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                           protocol: protocol,
                           check: checkProtocol(protocol, products),
                           withCondition: true,
+                          showReference: toldApartByReference(
+                            favorites,
+                            favoriteTitle,
+                          ).contains(protocol.id),
                         ),
                     ],
                   ),
@@ -406,6 +410,9 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                         ProtocolRow(
                           protocol: protocol,
                           check: checkProtocol(protocol, products),
+                          showReference: toldApartByReference(
+                            list,
+                          ).contains(protocol.id),
                         ),
                     ],
                   ),
@@ -423,6 +430,9 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                         ProtocolRow(
                           protocol: protocol,
                           check: checkProtocol(protocol, products),
+                          showReference: toldApartByReference(
+                            close,
+                          ).contains(protocol.id),
                         ),
                     ],
                   ),
@@ -479,6 +489,26 @@ String protocolTitle(Protocol p) {
 String favoriteTitle(Protocol p) =>
     [p.conditions.join(', '), ?p.source].join(' · ');
 
+/// The protocols in [list] that would look the same by [title] (two from
+/// one source for one condition) and have a reference to tell them apart:
+/// only these show it, so every other row stays as it is.
+Set<String> toldApartByReference(
+  List<Protocol> list, [
+  String Function(Protocol) title = protocolTitle,
+]) {
+  final counts = <String, int>{};
+  for (final p in list) {
+    final key = title(p).toLowerCase();
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return {
+    for (final p in list)
+      if ((counts[title(p).toLowerCase()] ?? 0) > 1 &&
+          (p.reference?.trim().isNotEmpty ?? false))
+        p.id,
+  };
+}
+
 /// "3 lines · 6 remedies", or "2 remedies" for one line.
 String protocolShape(Protocol p) {
   final remedies = p.remedies.length;
@@ -503,11 +533,16 @@ class ProtocolRow extends StatelessWidget {
     required this.check,
     this.withCondition = false,
     this.showTags = true,
+    this.showReference = false,
     super.key,
   });
 
   final Protocol protocol;
   final ProtocolCheck check;
+
+  /// Its reference on a line of its own, cut to fit: where another row
+  /// would read the same ([toldApartByReference]).
+  final bool showReference;
 
   /// Off on a tag's page, where the tag is the heading.
   final bool showTags;
@@ -561,6 +596,16 @@ class ProtocolRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (showReference)
+                    Text(
+                      protocol.reference!.trim(),
+                      key: ValueKey('protocol-reference-${protocol.id}'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.evidenceText,
+                      ),
+                    ),
                   const SizedBox(height: 2),
                   Text(
                     detail,

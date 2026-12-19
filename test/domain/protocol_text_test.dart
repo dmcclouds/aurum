@@ -782,4 +782,69 @@ void main() {
       }
     });
   });
+
+  group('instructions for AI, and pasting its reply', () {
+    test('the instructions name every keyword and carry the template, which '
+        'reads cleanly', () {
+      for (final keyword in [
+        'CONDITION:',
+        'AKA:',
+        'SOURCE:',
+        'REFERENCE:',
+        'TAGS:',
+        'NOTE:',
+        'FREQUENCY:',
+        'AND',
+        'OR',
+        'MIXED',
+        'ALTERNATE',
+        'IF',
+        'LATER',
+        'LINE 1',
+        '---',
+      ]) {
+        expect(protocolAiInstructions, contains(keyword), reason: keyword);
+      }
+      // Favorite is the user's to choose in Aurum, never the chat's.
+      expect(protocolAiInstructions, isNot(contains('FAVORITE')));
+      expect(protocolAiInstructions, contains(protocolTextTemplate));
+      expect(_ok(protocolTextTemplate), hasLength(2));
+      // The worked example reads as its notes say.
+      expect(protocolAiInstructions, contains(protocolAiExampleNotes));
+      expect(protocolAiInstructions, contains(protocolAiExampleOutput));
+      final example = _ok(protocolAiExampleOutput).single;
+      expect(example.condition, 'Sore throat');
+      expect(example.source, 'Dr. Lee');
+      expect(example.reference, 'p. 12');
+      expect(example.lines, hasLength(2));
+      expect(example.lines.first.steps.last.onlyIf, 'glands swollen');
+      expect(example.lines.first.note, 'Next line if not better in 2 days.');
+    });
+
+    test('a reply in a code block, with words around it, reads as the '
+        'protocols inside', () {
+      const reply =
+          'Here are your protocols:\n\n```text\nCONDITION: Cough\n\n'
+          'Drosera rotundifolia 30C\n  FREQUENCY: 3 times a day\n```\n\n'
+          'Let me know if you need anything else.';
+      final text = unwrapPastedText(reply);
+      expect(text, startsWith('CONDITION: Cough'));
+      expect(text, isNot(contains('```')));
+      expect(text, isNot(contains('Let me know')));
+      expect(looksLikeProtocolText(text), isTrue);
+      expect(_ok(text).single.condition, 'Cough');
+    });
+
+    test('two code blocks are both kept; text with none is left as it is', () {
+      const two =
+          '```\nCONDITION: Cough\n\nDrosera rotundifolia 30C\n```\n'
+          'and\n```\nCONDITION: Fever\n\nBelladonna 30C\n```';
+      expect(_ok(unwrapPastedText(two)).map((p) => p.condition), [
+        'Cough',
+        'Fever',
+      ]);
+      const plain = 'CONDITION: Cough\n\nDrosera rotundifolia 30C\n';
+      expect(unwrapPastedText(plain), plain);
+    });
+  });
 }

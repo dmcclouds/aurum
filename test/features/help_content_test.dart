@@ -240,4 +240,25 @@ void main() {
       reason: 'a number alone is asked, as Help says',
     );
   });
+
+  test('Help says how to paste protocols and copy the instructions for AI, '
+      'as Import has them', () {
+    final text = helpSection('Protocols as text')!.paragraphs.join(' ');
+    final import = File(
+      'lib/features/settings/import_export.dart',
+    ).readAsStringSync();
+    for (final label in ['Copy instructions for AI', 'Paste protocols']) {
+      expect(text, contains(label));
+      expect(import, contains("'$label'"), reason: label);
+    }
+    expect(text, contains('Aurum sends nothing anywhere'));
+    expect(
+      helpSection('Import and export')!.paragraphs.join(' '),
+      contains('Paste protocols'),
+    );
+    final inventory =
+        helpSection('Remedies')?.paragraphs.join(' ') ??
+        helpSections.expand((s) => s.paragraphs).join(' ');
+    expect(inventory, contains('says Out, with a red dot'));
+  });
 }

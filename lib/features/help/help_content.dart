@@ -153,7 +153,10 @@ const helpSections = <HelpSection>[
         'combination shows outlined with a diamond (6C ◆), and the '
         'combinations themselves are at the end, under Combinations.',
     'A remedy page lists each combination under the potency it holds the '
-        'remedy at; one that gives no potency is under Also in.',
+        'remedy at; one that gives no potency is under Also in. A potency '
+        'whose bottles are all used up says Out, with a red dot.',
+    'A remedy page has a white tile with a bottle; a product page has the '
+        'gold tile with its potency.',
   ]),
   HelpSection('Potencies', [
     'Remedies, at the top of the Inventory tab, shows each remedy once with '
@@ -362,7 +365,9 @@ const helpSections = <HelpSection>[
     'Source says who or what a protocol came from (Banerji, a book, My '
         'notes) and tells protocols for one condition apart; it suggests the '
         'ones you have used. Reference says exactly where: a page, a lesson '
-        'or a web address, which opens in Safari when tapped.',
+        'or a web address, which opens in Safari when tapped. When two '
+        'protocols for one condition have the same source, the list shows '
+        'each one’s reference under it, on one line.',
     'A protocol is one set of steps. For lines tried in order, e.g. Banerji, '
         'turn on Multi-line protocol: the 1st line is headed, and Add 2nd '
         'line adds the next, each with a note of its own if you like. On the protocol, the '
@@ -457,6 +462,15 @@ const helpSections = <HelpSection>[
     'Have protocols in notes, a document or on paper? Write them as text '
         'and import them all at once, or enter each one in the editor (+ on '
         'the Protocols tab). Either way they are the same protocols.',
+    'Let an AI chat write them: in Settings › Import, tap Protocols as '
+        'text › Copy instructions for AI. Paste them into the chat you use, '
+        'then your notes. Copy its reply and tap Paste protocols. Aurum '
+        'reads it as it would a file, and asks about anything unsure; '
+        'check each protocol before importing. Aurum sends nothing '
+        'anywhere itself.',
+    'You can paste several protocols at once, from any app. Text inside '
+        'a code block is read on its own, so the words around it do no '
+        'harm.',
     'Get the template in Settings › Import › Protocols as text. It is a '
         'filled-in example: change it in Notes or any app that saves plain '
         'text (.txt), then choose it in Settings › Import.',
@@ -584,7 +598,8 @@ const helpSections = <HelpSection>[
         'Importing it brings everything back as it was.',
     'Settings › Import has one button, Choose a file, and tells what '
         'kind it is: a backup, an Aurum file someone sent, protocols as text '
-        '(see Protocols as text), or products from a CSV file.',
+        '(see Protocols as text), or products from a CSV file. Paste '
+        'protocols reads protocols you have copied, with no file.',
     'Export › Protocols saves your protocols as text, which Import reads '
         'back.',
     'For products, Import reads a CSV file. Only a Name column is needed. '

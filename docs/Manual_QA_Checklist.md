@@ -297,7 +297,8 @@ of its own.
       location a product is in, and imports back with no changes.
 
 ## Protocols as text
-- [ ] Settings › Import › Protocols as text: the share sheet offers "Aurum protocol template.txt".
+- [ ] Settings › Import › Protocols as text opens a sheet: Copy instructions for AI, Get the
+      template. Get the template: the share sheet offers "Aurum protocol template.txt".
       Save it to Files, open it in Notes or TextEdit: the indents and capitals look as in Help.
 - [ ] Choose the template unchanged in Settings › Import: it goes straight to choosing, with two
       protocols (Muscle pain with three lines, Cough), and Import adds them. Check the Muscle pain
@@ -315,6 +316,13 @@ of its own.
 - [ ] Help › Protocols as text: the examples sit in a fixed-width box that scrolls sideways when a
       line is long, in light and dark and at the largest Dynamic Type.
 - [ ] Choose a .aurum file and a backup in Settings › Import: they open as when tapped in Files.
+- [ ] Copy instructions for AI, then paste them into ChatGPT, Claude or Gemini on the phone, with a
+      few protocols from your own notes after them. The reply is one code block. Copy it (the
+      chat's Copy button, or the whole reply), back in Aurum tap Paste protocols: iOS asks to
+      allow pasting once; allow it. The protocols go on to choosing (or, with potencies written
+      as numbers alone, the "Read 200 as 200C" switch first). Check each against your notes.
+- [ ] Paste protocols with nothing copied says so; with ordinary text copied it says it is not
+      protocols. A reply with a line to fix shows "Pasted text" and Paste again.
 
 ## Backup and restore
 - [ ] Settings › Backup & Export › Back up opens the share sheet with "Aurum backup <date>.aurumbackup".
@@ -331,11 +339,15 @@ of its own.
 
 ## Protocols
 
+- [ ] Two protocols for one condition from one source, each with a reference: both rows show
+      their reference on one line under the source, a long one cut with "…" and never wrapping.
+      A protocol whose source is the only one for its condition shows no reference. Largest
+      Dynamic Type too.
 - [ ] Editor: remedies are rows (potency, name, whether you have it). With two or more, Taken shows
       And · Alternate · Mixed · Or, and How often reads "How often, for all". Tapping a remedy shows
       the How often for all in grey with "All"; typing gives it its own, shown on its row.
       Then "How often, for all" is gone, every remedy row shows its own, and One How often for
-      all brings it back (asking first when they differ). Alternate stays on one line, also at
+      all brings it back at once, keeping the first remedy's. Alternate stays on one line, also at
       large text sizes.
 - [ ] + Add… under a line opens a menu: If… ("Only when something happens"), Later… ("After a
       time, or once something changes") and, in a Multi-line protocol, "Note for the 2nd line".
@@ -537,11 +549,14 @@ of its own.
 
 ## Remedy and product pages
 
-- [ ] Remedy page: a header card (gold bottle tile, the name, Remedy) with counts: products,
-      potencies, locations, combinations. Each potency is a card: a solid gold badge and "2
-      products" on a light gold band, then each bottle with a green pin and where, and a green
-      ×N pill; one that is out says Out. A potency only in a combination: an outlined card with
-      the ◆ badge. Light and dark.
+- [ ] Remedy page: a header card (a white tile with a gold bottle, the name, Remedy) with counts:
+      products, potencies, locations, combinations. The white tile reads clearly on the light gold
+      band, and is plainly not the solid gold tile of a product page. Each potency is a card: a
+      solid gold badge and "2 products" on a light gold band, then each bottle with a green pin
+      and where, and a green ×N pill; one that is out says Out. A potency whose bottles are all
+      out is headed "Out" with a red dot ("Out · in a combination" when one holds it), never "in
+      0 combinations". A potency only in a combination: an outlined card with the ◆ badge. Light
+      and dark.
 - [ ] Product page: the potency in a big gold tile (COMBO outlined for a combination, a bottle
       for anything else), the name beside it, maker · form · size, then counts. Each location
       has a teal pin. A combination lists its remedies with their potency badges; tapping one
