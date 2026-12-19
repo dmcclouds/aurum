@@ -268,4 +268,33 @@ void main() {
     expect((await app.repo.products()).map((p) => p.id), ['c']);
     await app.close(tester);
   }, variant: ios);
+  testWidgets('Select all, then none; delete them all, and Undo puts them '
+      'all back on the list', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProducts([
+      _arnica(),
+      testProduct('b', 'Belladonna', potency: '30C', locationId: 'k'),
+    ]);
+    await app.launch(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('select')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-all')));
+    expect(find.text('2 selected'), findsOneWidget);
+    // All selected: the same place now selects none.
+    expect(find.byKey(const ValueKey('select-all')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-none')));
+    expect(find.text('0 selected'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-all')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('bulk-delete')));
+    await tapAndSettle(tester, find.text('Delete').last);
+    expect(await app.repo.products(), isEmpty);
+    await tapAndSettle(tester, find.text('Undo'));
+
+    expect(await app.repo.products(), hasLength(2));
+    expect(find.byKey(const ValueKey('product-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-b')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
 }

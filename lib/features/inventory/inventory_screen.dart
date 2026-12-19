@@ -116,12 +116,22 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
               title: Text('${_selection!.length} selected'),
               actions: [
-                TextButton(
-                  onPressed: () => setState(
-                    () => _selection = visible.map((p) => p.id).toSet(),
+                // Everything shown selected: the same place selects none.
+                if (visible.isNotEmpty &&
+                    visible.every((p) => _selection!.contains(p.id)))
+                  TextButton(
+                    key: const ValueKey('select-none'),
+                    onPressed: () => setState(() => _selection = {}),
+                    child: const Text('None'),
+                  )
+                else
+                  TextButton(
+                    key: const ValueKey('select-all'),
+                    onPressed: () => setState(
+                      () => _selection = visible.map((p) => p.id).toSet(),
+                    ),
+                    child: const Text('All'),
                   ),
-                  child: const Text('All'),
-                ),
               ],
             )
           : AppBar(

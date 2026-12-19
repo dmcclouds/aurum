@@ -290,6 +290,40 @@ void main() {
       expect(await ipad.dirtyRecords(), isEmpty);
     });
 
+    test('Undo after the deletion reached iCloud: the products stay, here '
+        'and on the other device', () async {
+      final cloud = FakeCloud();
+      final clock = TestClock();
+      final (phone, db1) = memoryRepository(clock);
+      final (ipad, db2) = memoryRepository(clock);
+      addTearDown(db1.close);
+      addTearDown(db2.close);
+      final phoneSync = SyncEngine(cloud, phone);
+      final ipadSync = SyncEngine(cloud, ipad);
+      final service = InventoryService(phone, isPro: () => false);
+
+      await phone.saveProducts([
+        testProduct('a', 'Sepia'),
+        testProduct('b', 'Sulphur'),
+      ]);
+      await phoneSync.syncNow();
+      await ipadSync.syncNow();
+      final deleted = await phone.products();
+      clock.advance();
+      await service.deleteProducts(deleted.map((p) => p.id));
+      await phoneSync.syncNow();
+      expect(cloud.records, isEmpty);
+
+      clock.advance();
+      await service.restoreProducts(deleted);
+      // The next sync fetches the deletion this device just uploaded.
+      await phoneSync.syncNow();
+      expect((await phone.products()).map((p) => p.id), ['a', 'b']);
+      expect(cloud.records, hasLength(2));
+      await ipadSync.syncNow();
+      expect(await ipad.products(), hasLength(2));
+    });
+
     test(
       'the most recent of two conflicting edits wins on both devices',
       () async {

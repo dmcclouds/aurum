@@ -432,10 +432,18 @@ class InventoryRepository {
     }
   }
 
-  /// Applies a deletion made on another device. A local edit not yet
-  /// uploaded is dropped too: a deletion is deliberate and final.
+  /// Applies a deletion fetched from iCloud. A deletion wins over an edit
+  /// here, except a row put back after its deletion reached iCloud (Undo):
+  /// it holds no change tag, so it is new to iCloud, and the deletion
+  /// coming back from that very upload must not take it again.
   Future<void> applyRemoteDelete(RecordType type, String id) =>
-      _deleteRow(type, id);
+      _db.transaction(() async {
+        final row = await _row(type, id);
+        if (row != null && row.dirty && !row.deleted && row.changeTag == null) {
+          return;
+        }
+        await _deleteRow(type, id);
+      });
 
   /// Clears every change tag and marks every live row for upload, for when
   /// iCloud's data was reset or this device signed into another account.
