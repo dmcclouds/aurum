@@ -236,6 +236,9 @@ const helpSections = <HelpSection>[
         'or changes its type; Move to… puts it, with everything in it, inside '
         'another location or at the top level; Move contents… empties it '
         'into another location.',
+    'To change the order, tap Edit on the Locations tab and drag a '
+        "location by its handle, among those beside it. Open a location's "
+        'level to change the order inside it.',
     'Moving into a case is checked first: every bottle needs an empty slot. '
         'If they do not all fit, nothing moves and Aurum says how many slots '
         'are free. The same goes for Select › Move.',

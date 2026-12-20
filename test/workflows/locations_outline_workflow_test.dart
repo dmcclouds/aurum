@@ -357,6 +357,67 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Edit: a location is dragged by its handle among those beside '
+      'it, at the top level and inside another, and the order is kept', (
+    tester,
+  ) async {
+    final app = TestApp.create();
+    for (final location in [
+      _place('a', 'Attic'),
+      _place('b', 'Bedroom'),
+      _place('c', 'Car'),
+      _place('x', 'Drawer', parent: 'b'),
+      _place('y', 'Shelf', parent: 'b'),
+    ]) {
+      await app.repo.saveLocation(location);
+    }
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('open-b')));
+    expect(find.byKey(const ValueKey('place-handle-a')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('places-edit')));
+
+    Future<void> drag(String id, String above) async {
+      final from = tester.getCenter(find.byKey(ValueKey('place-handle-$id')));
+      final to = tester.getTopLeft(find.byKey(ValueKey('place-$above')));
+      final gesture = await tester.startGesture(from);
+      await tester.pump(const Duration(milliseconds: 100));
+      for (var i = 1; i <= 10; i++) {
+        await gesture.moveTo(
+          Offset(from.dx, from.dy + (to.dy - from.dy - 8) * i / 10),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    Future<List<String>> order(String? parent) async {
+      final tree = LocationTree(await app.repo.locations());
+      return [
+        for (final l in parent == null ? tree.roots : tree.childrenOf(parent))
+          l.name,
+      ];
+    }
+
+    // Car to the top, past Bedroom and what is open inside it.
+    await drag('c', 'a');
+    expect(await order(null), ['Car', 'Attic', 'Bedroom']);
+    // Inside Bedroom: Shelf above Drawer.
+    await drag('y', 'x');
+    expect(await order('b'), ['Shelf', 'Drawer']);
+    expect(await order(null), ['Car', 'Attic', 'Bedroom']);
+
+    // Done: the outline in the new order, without handles.
+    await tapAndSettle(tester, find.byKey(const ValueKey('places-edit')));
+    expect(find.byKey(const ValueKey('place-handle-c')), findsNothing);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('place-c'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('place-a'))).dy),
+    );
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a location page: a header with where it is and its counts, '
       'Inside over the locations in it, and + to add one inside', (
     tester,

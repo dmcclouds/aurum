@@ -46,7 +46,8 @@ String _summary(LocationTree tree, Location location, List<Product> products) {
 /// The Locations tab: every location as an outline, each level opened and
 /// closed in place, each with its type's icon. Tap a row to open it. Edit
 /// shows ⋯ on each row (as does a press and hold), for Add a location
-/// inside, Edit, Move and Delete; + adds at the top level.
+/// inside, Edit, Move and Delete, and a handle to drag it up or down among
+/// those beside it; + adds at the top level.
 class PlacesScreen extends ConsumerStatefulWidget {
   const PlacesScreen({super.key});
 
@@ -120,28 +121,31 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
         )
         .length;
 
+    final editing = _editing && !viewOnly;
+    Widget row(Location location, int depth, {Widget? handle}) {
+      final isOpen = open.contains(location.id);
+      return _OutlineRow(
+        key: ValueKey('place-${location.id}'),
+        location: location,
+        type: tree.typeOf(location),
+        depth: depth,
+        summary: _summary(tree, location, products),
+        hasChildren: tree.childrenOf(location.id).isNotEmpty,
+        isOpen: isOpen,
+        highlighted: _added == location.id,
+        onToggle: () => _setOpen(location.id, open: !isOpen),
+        onOpen: () => context.push('/places/${location.id}'),
+        onMore: viewOnly ? null : () => _menu(location),
+        editing: editing,
+        handle: handle,
+      );
+    }
+
     final rows = <Widget>[];
     void walk(Location location, int depth) {
-      final children = tree.childrenOf(location.id);
-      final isOpen = open.contains(location.id);
-      rows.add(
-        _OutlineRow(
-          key: ValueKey('place-${location.id}'),
-          location: location,
-          type: tree.typeOf(location),
-          depth: depth,
-          summary: _summary(tree, location, products),
-          hasChildren: children.isNotEmpty,
-          isOpen: isOpen,
-          highlighted: _added == location.id,
-          onToggle: () => _setOpen(location.id, open: !isOpen),
-          onOpen: () => context.push('/places/${location.id}'),
-          onMore: viewOnly ? null : () => _menu(location),
-          editing: _editing && !viewOnly,
-        ),
-      );
-      if (isOpen) {
-        for (final child in children) {
+      rows.add(row(location, depth));
+      if (open.contains(location.id)) {
+        for (final child in tree.childrenOf(location.id)) {
           walk(child, depth + 1);
         }
       }
@@ -150,6 +154,59 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     for (final root in tree.roots) {
       walk(root, 0);
     }
+
+    // Editing: each level is a list of its own, so a location is dragged
+    // only among those beside it, taking what is open inside it along.
+    Widget level(List<Location> siblings, int depth) => ReorderableListView(
+      key: ValueKey('reorder-${siblings.first.parentId ?? 'top'}'),
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      proxyDecorator: (child, _, _) => Material(
+        color: colors.elevatedSurface,
+        elevation: 4,
+        child: child,
+      ),
+      onReorderItem: (from, to) {
+        final ids = [for (final l in siblings) l.id];
+        ids.insert(to, ids.removeAt(from));
+        unawaited(HapticFeedback.selectionClick());
+        unawaited(ref.read(inventoryServiceProvider).reorderLocations(ids));
+      },
+      children: [
+        for (final (i, location) in siblings.indexed)
+          Column(
+            key: ValueKey('reorder-item-${location.id}'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (depth > 0 || i > 0)
+                Divider(height: 1, color: colors.divider),
+              row(
+                location,
+                depth,
+                handle: ReorderableDragStartListener(
+                  key: ValueKey('place-handle-${location.id}'),
+                  index: i,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PasSpacing.standard,
+                      vertical: PasSpacing.comfortable,
+                    ),
+                    child: Icon(
+                      Icons.drag_handle,
+                      semanticLabel: 'Reorder ${location.name}',
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                ),
+              ),
+              if (open.contains(location.id) &&
+                  tree.childrenOf(location.id).isNotEmpty)
+                level(tree.childrenOf(location.id), depth + 1),
+            ],
+          ),
+      ],
+    );
 
     return Scaffold(
       backgroundColor: colors.pageGround,
@@ -215,7 +272,10 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
               padding: const EdgeInsets.only(bottom: PasSpacing.section),
               children: [
                 const SizedBox(height: PasSpacing.compact),
-                CardList(children: rows),
+                if (editing)
+                  CardList(children: [level(tree.roots, 0)])
+                else
+                  CardList(children: rows),
                 if (unplaced > 0)
                   _note(
                     context,
@@ -260,6 +320,7 @@ class _OutlineRow extends StatelessWidget {
     required this.onOpen,
     required this.onMore,
     required this.editing,
+    this.handle,
     super.key,
   });
 
@@ -274,6 +335,9 @@ class _OutlineRow extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback? onMore;
   final bool editing;
+
+  /// In edit mode, the handle to drag it by.
+  final Widget? handle;
 
   /// Each level steps in less after the fourth, so deep outlines still fit.
   double get _indent {
@@ -355,6 +419,7 @@ class _OutlineRow extends StatelessWidget {
                     color: colors.conclusionText,
                   ),
                 ),
+              ?handle,
             ],
           ),
         ),

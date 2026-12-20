@@ -349,6 +349,22 @@ class InventoryService {
   Future<void> updateLocation(Location location) =>
       _repo.saveLocation(location.copyWith(updatedAt: _repo.now()));
 
+  /// Puts locations that share a parent in the order of [ids], first to
+  /// last. Only those whose place changed are saved.
+  Future<void> reorderLocations(List<String> ids) async {
+    final byId = {for (final l in await _repo.locations()) l.id: l};
+    final now = _repo.now();
+    await _repo.transaction(() async {
+      for (final (order, id) in ids.indexed) {
+        final location = byId[id];
+        if (location == null || location.sortOrder == order) continue;
+        await _repo.saveLocation(
+          location.copyWith(sortOrder: order, updatedAt: now),
+        );
+      }
+    });
+  }
+
   /// Deletes [location], moving what was in it up one level.
   Future<void> deleteLocation(Location location) async {
     final moved = contentsAfterDeleting(
