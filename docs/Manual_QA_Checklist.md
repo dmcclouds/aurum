@@ -188,7 +188,7 @@ of its own.
 - [ ] A protocol with two remedies on a card, or shorthand (2D, e3H, VMB): the card has one grey
       sentence under its heading saying how to take it; a single remedy with plain How often has
       none. The shorthand pill still shows it as written. Shorthand used here, at the end, lists each
-      once. Tapping a join (AND, ALTERNATE WITH…) opens How they are taken with that one marked.
+      once. The joins (AND, ALTERNATE WITH…) look as before, with no ⓘ.
 - [ ] Editing How often: typing 2D shows "Reads as: twice a day (morning and evening)"; typing
       BP shows that it will be shown as typed, and what to do; plain words show nothing.
 - [ ] Opening a shared .aurum file: each protocol's row ends with how many of its remedies are

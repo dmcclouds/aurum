@@ -349,7 +349,7 @@ const helpSections = <HelpSection>[
         'potency (the ones you have come first, in green). With two remedies '
         'or more, Taken says how: And (each, separately), Alternate (one, '
         'then the other at the next dose), Mixed (together: mixed in one dose, '
-        'or at the same time) or Or (any one will do); ⓘ beside it says the '
+        'or at the same time) or Or (choose one); ⓘ beside it says the '
         'same. How often takes any words, an amount too ("2D, 10 drops"); '
         'with several remedies it is for them all. Under it, Reads as shows '
         'its shorthand in plain words (2D: twice a day). Shorthand Aurum '
@@ -461,8 +461,8 @@ const helpSections = <HelpSection>[
         'is at the top. How often is at the top right of a card when it is '
         'for all, and under each remedy when each has its own. Between '
         'remedies, how they are taken: AND, ALTERNATE WITH, MIXED WITH or '
-        'OR; tap one for what it means. A group is a box of its own, headed '
-        'by how it is taken, e.g. MIXED TOGETHER.',
+        'OR. A group is a box of its own, headed by how it is taken, e.g. '
+        'MIXED TOGETHER.',
     'For anyone new to protocols, a card with two remedies or more, or '
         'with shorthand, says in a sentence how to take it: "One, then the '
         'other at the next dose, in turn, every 3 hours." Shorthand used here, '

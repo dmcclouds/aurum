@@ -71,7 +71,7 @@ void main() {
   test('the joins, true to the APH chart (+ and #) and Aurum (and, or)', () {
     final meaning = {for (final (t, _, m) in takenMeanings) t: m};
     expect(meaning[Taken.together], 'Take each one, separately.');
-    expect(meaning[Taken.either], 'Any one of them will do.');
+    expect(meaning[Taken.either], 'Choose one.');
     expect(
       meaning[Taken.mixed],
       'Take them together: mixed in one dose, or at the same time.',

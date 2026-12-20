@@ -173,7 +173,7 @@ String? takenSentence(Taken taken, int count) => switch (taken) {
     count == 2
         ? 'One, then the other at the next dose, in turn'
         : 'One at each dose, in turn',
-  Taken.either => count == 2 ? 'Either one will do' : 'Any one will do',
+  Taken.either => 'Choose one',
   Taken.unstated => null,
 };
 
@@ -191,7 +191,7 @@ const takenMeanings = [
     'Mixed',
     'Take them together: mixed in one dose, or at the same time.',
   ),
-  (Taken.either, 'Or', 'Any one of them will do.'),
+  (Taken.either, 'Or', 'Choose one.'),
 ];
 
 /// The shorthand Aurum knows anywhere in [protocol]: how often, If and

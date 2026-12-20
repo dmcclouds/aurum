@@ -608,8 +608,8 @@ void main() {
   }, variant: ios);
 
   testWidgets('in plain words: a card with remedies taken together, or '
-      'shorthand, says how in a sentence; a join explains itself; the '
-      'shorthand is spelled out once at the end; the editor says how How '
+      'shorthand, says how in a sentence; the shorthand is spelled out '
+      'once at the end; the editor says how How '
       'often will read', (tester) async {
     final app = await launchWithProtocols(
       tester,
@@ -669,16 +669,9 @@ void main() {
       );
     }
 
-    final join = find.byKey(const ValueKey('join-info-alternate'));
-    await reveal(tester, join);
-    expect(tester.getSize(join).height, greaterThanOrEqualTo(44));
-    await tapAndSettle(tester, join);
-    expect(find.text('How they are taken'), findsOneWidget);
-    expect(find.byKey(const ValueKey('meaning-alternately')), findsOneWidget);
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('taken-meanings-done')),
-    );
+    // The joins stay as they were: the sentence says how.
+    expect(find.byKey(const ValueKey('join-alternate')), findsOneWidget);
+    expect(find.byIcon(Icons.info_outline), findsNothing);
 
     // Writing How often: how it will read, and what will show as typed.
     await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
@@ -750,7 +743,7 @@ void main() {
       find.text('Take them together: mixed in one dose, or at the same time.'),
       findsOneWidget,
     );
-    expect(find.text('Any one of them will do.'), findsOneWidget);
+    expect(find.text('Choose one.'), findsOneWidget);
     expect(tester.getSize(info).height, greaterThanOrEqualTo(44));
     await tapAndSettle(
       tester,
