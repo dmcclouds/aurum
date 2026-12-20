@@ -71,6 +71,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   bool _loading = true;
 
   ProductKind _kind = ProductKind.single;
+  final _scroll = ScrollController();
   final _name = TextEditingController();
   final _potency = TextEditingController();
   final _strength = TextEditingController();
@@ -340,6 +341,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     for (final row in _ingredients) {
       row.dispose();
     }
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -621,6 +623,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _whereChosen = true;
     });
     _baseline = _snapshot();
+    // Back to the top, where the next name goes.
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
   }
 
   // ------------------------------------------------------------------- UI
@@ -667,6 +677,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       ),
       body: SafeArea(
         child: ListView(
+          controller: _scroll,
           padding: const EdgeInsets.only(
             top: PasSpacing.compact,
             bottom: PasSpacing.section,

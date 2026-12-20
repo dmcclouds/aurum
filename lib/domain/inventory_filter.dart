@@ -23,6 +23,7 @@ class InventoryFilter {
     this.makers = const {},
     this.forms = const {},
     this.locationId,
+    this.unplaced = false,
     this.statuses = const {},
     this.tags = const {},
   });
@@ -39,6 +40,9 @@ class InventoryFilter {
 
   /// Includes everything nested under this location.
   final String? locationId;
+
+  /// Only products kept in no location. [locationId] is then null.
+  final bool unplaced;
   final Set<StatusFacet> statuses;
   final Set<String> tags;
 
@@ -49,7 +53,7 @@ class InventoryFilter {
       (minPotency == null && maxPotency == null ? 0 : 1) +
       (makers.isEmpty ? 0 : 1) +
       (forms.isEmpty ? 0 : 1) +
-      (locationId == null ? 0 : 1) +
+      (locationId == null && !unplaced ? 0 : 1) +
       (statuses.isEmpty ? 0 : 1) +
       (tags.isEmpty ? 0 : 1);
 
@@ -64,6 +68,7 @@ class InventoryFilter {
     Set<String>? makers,
     Set<String>? forms,
     String? Function()? locationId,
+    bool? unplaced,
     Set<StatusFacet>? statuses,
     Set<String>? tags,
   }) => InventoryFilter(
@@ -75,6 +80,7 @@ class InventoryFilter {
     makers: makers ?? this.makers,
     forms: forms ?? this.forms,
     locationId: locationId == null ? this.locationId : locationId(),
+    unplaced: unplaced ?? this.unplaced,
     statuses: statuses ?? this.statuses,
     tags: tags ?? this.tags,
   );
@@ -88,6 +94,8 @@ class InventoryFilter {
     'makers': makers.toList(),
     'forms': forms.toList(),
     'locationId': locationId,
+    // Left out when off, so a filter saved before it reads back the same.
+    if (unplaced) 'unplaced': true,
     'statuses': statuses.map((s) => s.name).toList(),
     'tags': tags.toList(),
   };
@@ -112,6 +120,7 @@ class InventoryFilter {
       makers: strings(json['makers']),
       forms: strings(json['forms']),
       locationId: json['locationId'] as String?,
+      unplaced: json['unplaced'] == true,
       statuses: enums(StatusFacet.values, json['statuses']),
       tags: strings(json['tags']),
     );
@@ -183,6 +192,13 @@ List<Product> applyInventoryFilter(
     }
     if (locationScope != null &&
         !product.shownLocationIds.any(locationScope.contains)) {
+      return false;
+    }
+    // In no location: some kept nowhere in particular, or out with no
+    // place kept for it.
+    if (filter.unplaced &&
+        product.shownLocationIds.isNotEmpty &&
+        !product.shownLocationIds.contains(null)) {
       return false;
     }
     if (filter.statuses.isNotEmpty &&

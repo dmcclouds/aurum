@@ -440,6 +440,47 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('the filter: No location shows only products kept in no '
+      'location, and Anywhere undoes it; the potency chips are the scales '
+      'held, CK among them', (tester) async {
+    final app = TestApp.create();
+    final kit = await app.services.inventory.createLocation(name: 'Kit');
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', potency: '6C', locationId: kit.id),
+      testProduct('b', 'Belladonna', potency: '30CK'),
+    ]);
+    await app.launch(tester);
+    await showProducts(tester);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('filters')));
+    expect(find.widgetWithText(FilterChip, 'C'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'CK'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'LM / Q'), findsNothing);
+
+    await reveal(tester, find.byKey(const ValueKey('filter-location')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('filter-location')));
+    await tapAndSettle(tester, find.text('No location').last);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('filter-location')),
+        matching: find.text('No location'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Show 1 product'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('filter-show')));
+    expect(find.text('Filter · 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-b')), findsOneWidget);
+    expect(find.byKey(const ValueKey('product-a')), findsNothing);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('filters')));
+    await reveal(tester, find.byKey(const ValueKey('filter-location')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('filter-location')));
+    await tapAndSettle(tester, find.text('Anywhere').last);
+    expect(find.text('Show 2 products'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('tapping a tag on a product page shows everything with it', (
     tester,
   ) async {

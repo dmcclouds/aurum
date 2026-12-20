@@ -6,20 +6,28 @@ import '../../app/providers.dart';
 import '../../domain/location.dart';
 import '../common/widgets.dart';
 
-/// The user's answer from the picker: a place, or deliberately none.
+/// The user's answer from the picker: a place, deliberately none, or
+/// (where offered) any.
 class LocationChoice {
-  const LocationChoice(this.locationId);
+  const LocationChoice(this.locationId, {this.any = false});
   final String? locationId;
+
+  /// Anywhere: offered only when filtering.
+  final bool any;
 }
 
 /// Lets the user choose where something is kept. Returns null if
 /// dismissed, so "no place" and "cancelled" are never confused. It only
 /// chooses: locations are created on the Locations tab. [exclude] leaves
 /// out those locations and everything inside them; [noneLabel] names the
-/// choice of none ("Top level" when moving a location).
+/// choice of none ("Top level" when moving a location). [anyLabel] adds
+/// a first choice of any location, checked when [current] is null and
+/// [noneChosen] is false.
 Future<LocationChoice?> pickLocation(
   BuildContext context, {
   String? current,
+  String? anyLabel,
+  bool noneChosen = true,
   String title = 'Location',
   bool allowNone = true,
   String noneLabel = 'No location',
@@ -29,6 +37,8 @@ Future<LocationChoice?> pickLocation(
   isScrollControlled: true,
   builder: (context) => _LocationPicker(
     current: current,
+    anyLabel: anyLabel,
+    noneChosen: noneChosen,
     title: title,
     allowNone: allowNone,
     noneLabel: noneLabel,
@@ -39,6 +49,8 @@ Future<LocationChoice?> pickLocation(
 class _LocationPicker extends ConsumerWidget {
   const _LocationPicker({
     required this.current,
+    required this.anyLabel,
+    required this.noneChosen,
     required this.title,
     required this.allowNone,
     required this.noneLabel,
@@ -46,6 +58,8 @@ class _LocationPicker extends ConsumerWidget {
   });
 
   final String? current;
+  final String? anyLabel;
+  final bool noneChosen;
   final String title;
   final bool allowNone;
   final String noneLabel;
@@ -81,13 +95,25 @@ class _LocationPicker extends ConsumerWidget {
             child: ListView(
               shrinkWrap: true,
               children: [
+                if (anyLabel case final any?)
+                  _row(
+                    context,
+                    label: any,
+                    icon: Icons.all_inclusive,
+                    depth: 0,
+                    selected: current == null && !noneChosen,
+                    onTap: () => Navigator.pop(
+                      context,
+                      const LocationChoice(null, any: true),
+                    ),
+                  ),
                 if (allowNone)
                   _row(
                     context,
                     label: noneLabel,
                     icon: Icons.remove_circle_outline,
                     depth: 0,
-                    selected: current == null,
+                    selected: current == null && noneChosen,
                     onTap: () =>
                         Navigator.pop(context, const LocationChoice(null)),
                   ),

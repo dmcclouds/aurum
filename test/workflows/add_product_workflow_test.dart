@@ -372,6 +372,24 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Save and add another goes back to the top of the form, '
+      'where the next name goes', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await reveal(tester, find.byKey(const ValueKey('save-add-another')));
+    ScrollPosition position() => tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(position().pixels, greaterThan(0));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save-add-another')));
+    await answerNoLocation(tester);
+    expect(position().pixels, 0);
+    expect(find.byKey(const ValueKey('name')).hitTestable(), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Add never assumes where: the last location is not filled in, '
       'and Save asks', (tester) async {
     final app = TestApp.create();

@@ -265,7 +265,8 @@ const helpSections = <HelpSection>[
     'Products can be sorted A to Z or Recently added, to check an import or '
         'a kit you just added. Aurum remembers your choice.',
     'Filter narrows by To Buy or Out, type, potency, location, brand, form '
-        'and tags. A location includes everything inside it. Clear, beside '
+        'and tags. A location includes everything inside it; No location '
+        'shows what has none. Clear, beside '
         'Filter, clears them all.',
     'Tap a tag on a product to see everything with that tag.',
     'Each product shows where most of it is, and how many other locations: '

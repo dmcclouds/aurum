@@ -56,7 +56,8 @@ before each release.
 - [ ] More details shows Pellet size only with Pellets or Globules chosen (or one already entered).
 - [ ] On the add screen, Form → Other: type "suppositories". It saves as "Suppositories" and
       shows as a chip on the next product. Size unit → Other works the same way.
-- [ ] After Save and add another, the "Saved" message shows on the fresh form.
+- [ ] After Save and add another, the "Saved" message shows on the fresh form, scrolled back to
+      the top where Name is.
 - [ ] Save and add another into a case: the next product shows "Slot N · next free", and Save
       saves it there without asking ("Saved … · Slot N.").
 - [ ] "Brand" (not Maker) on the Add and Edit forms, in Filter, and as the CSV export column.
@@ -234,6 +235,7 @@ of its own.
 - [ ] Typing ColdCalm suggests "ColdCalm · Boiron · 9 remedies"; choosing it fills in each remedy.
 - [ ] Scanning a ColdCalm (or other US combination) barcode names its remedies as homeopaths do
       (Allium cepa, not Onion).
+- [ ] A Boiron ColdCalm barcode (tablets or pellets) is found, even in Airplane Mode.
 - [ ] A photo of a ColdCalm front label is read as ColdCalm with its remedies.
 - [ ] An unknown name offers Combination remedy; it saves with only the name.
 - [ ] Scanning Newton's Nervousness - Anxiety (NDC 55714-2491-1) fills 22 remedies, with
@@ -683,6 +685,9 @@ of its own.
 ## Filters and the guide editor
 - [ ] Inventory › Filter: small uppercase headings; From and To are rows in a card; Location is a
       row with › (Anywhere, or the place with "Includes locations inside it.").
+- [ ] Filter › Location offers Anywhere, then No location: No location shows only products kept
+      in no location; Anywhere shows all again.
+- [ ] Filter › Potency shows only the scales your products use; a 30CK product shows a CK chip.
 - [ ] Protocols › Filter: Clear · Tags · Done at the top, "For protocols and guides.", no big button.
 - [ ] A protocol's ⋯ menu has no "Add missing to To Buy…"; each missing remedy's own sheet adds it.
 - [ ] Guide editor: Title, then the question and its answers in one card; tapping an answer's

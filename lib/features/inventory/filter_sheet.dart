@@ -25,7 +25,7 @@ String scaleLabel(PotencyScale scale) => switch (scale) {
   PotencyScale.motherTincture => 'MT',
   PotencyScale.decimal => 'X / D',
   PotencyScale.centesimal => 'C',
-  PotencyScale.korsakovian => 'K',
+  PotencyScale.korsakovian => 'CK',
   PotencyScale.fiftyMillesimal => 'LM / Q',
 };
 
@@ -73,6 +73,12 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
     final makers = ref.watch(ownMakersProvider);
     final tags = ref.watch(ownTagsProvider);
     final forms = products.map((p) => p.form).nonNulls.toSet().toList()..sort();
+    // The scales held, in scale order, and any chosen before.
+    final held = {
+      for (final p in products) ...p.potencies.map((x) => x.scale),
+      ..._filter.potencyScales,
+    };
+    final scales = PotencyScale.values.where(held.contains).toList();
     final count = applyInventoryFilter(
       products,
       filter: _withRange,
@@ -149,7 +155,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                 const FormCaption('Potency'),
                 _pad(
                   chips(
-                    PotencyScale.values,
+                    scales.isEmpty ? PotencyScale.values : scales,
                     _filter.potencyScales,
                     scaleLabel,
                     (v) => setState(
@@ -203,12 +209,16 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                         final choice = await pickLocation(
                           context,
                           current: _filter.locationId,
+                          anyLabel: 'Anywhere',
+                          noneChosen: _filter.unplaced,
                           title: 'Location',
                         );
                         if (choice != null) {
                           setState(
                             () => _filter = _filter.copyWith(
                               locationId: () => choice.locationId,
+                              unplaced:
+                                  !choice.any && choice.locationId == null,
                             ),
                           );
                         }
@@ -220,7 +230,9 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                             horizontal: PasSpacing.comfortable,
                           ),
                           child: RowValue(
-                            _filter.locationId == null
+                            _filter.unplaced
+                                ? 'No location'
+                                : _filter.locationId == null
                                 ? 'Anywhere'
                                 : tree.label(_filter.locationId),
                           ),
