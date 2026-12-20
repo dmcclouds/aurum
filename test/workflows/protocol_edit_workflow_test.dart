@@ -719,6 +719,64 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a join inside a group explains itself too, the way of the group '
+      'marked', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'g',
+          conditions: const ['Sprains'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.alternately,
+                  frequency: 'e4H',
+                  remedies: [
+                    StepRemedy.group([
+                      StepRemedy.read('Rhus tox 30C'),
+                      StepRemedy.read('Ruta 30C'),
+                    ], Taken.mixed),
+                    StepRemedy.read('Arnica 30C'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-g')));
+
+    final inGroup = find.descendant(
+      of: find.byKey(const ValueKey('group-0')),
+      matching: find.byKey(const ValueKey('join-info-mixed')),
+    );
+    await reveal(tester, inGroup);
+    expect(tester.getSize(inGroup).height, greaterThanOrEqualTo(44));
+    await tapAndSettle(tester, inGroup);
+    expect(find.text('How they are taken'), findsOneWidget);
+    Color? shade(String name) =>
+        (tester
+                    .widget<Container>(find.byKey(ValueKey('meaning-$name')))
+                    .decoration!
+                as BoxDecoration)
+            .color;
+    expect(shade('mixed'), isNotNull);
+    expect(shade('alternately'), isNull);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('taken-meanings-done')),
+    );
+    // Between the group and Arnica: the step's own way.
+    expect(find.byKey(const ValueKey('join-info-alternate')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Group… is in view with three remedies or more: two or more '
       'ticked, at least one left out; ⓘ by Taken says what each way means', (
     tester,
