@@ -319,7 +319,7 @@ class _StepCard extends StatelessWidget {
                 ),
               ),
             for (final (i, remedy) in step.remedies.indexed) ...[
-              if (i > 0) JoinRule(step.taken),
+              if (i > 0) JoinRule(step.taken, explain: true),
               if (remedy.isGroup)
                 GroupBox(
                   key: ValueKey('group-$i'),
@@ -333,7 +333,12 @@ class _StepCard extends StatelessWidget {
                   frequencyKey: ValueKey('frequency-of-$i'),
                   children: [
                     for (final (p, part) in remedy.parts.indexed) ...[
-                      if (p > 0) JoinRule(remedy.groupTaken, inGroup: true),
+                      if (p > 0)
+                        JoinRule(
+                          remedy.groupTaken,
+                          inGroup: true,
+                          explain: true,
+                        ),
                       StepRemedyLine(
                         key: ValueKey('remedy-line-${part.key}'),
                         check: checkOf(part),
@@ -498,10 +503,19 @@ class GroupBox extends StatelessWidget {
 /// AND, ALTERNATE WITH, MIXED WITH, OR. In a group, which says how
 /// already, mixed is a plain "+", and the words are in the group's plum.
 class JoinRule extends StatelessWidget {
-  const JoinRule(this.taken, {this.inGroup = false, super.key});
+  const JoinRule(
+    this.taken, {
+    this.inGroup = false,
+    this.explain = false,
+    super.key,
+  });
 
   final Taken taken;
   final bool inGroup;
+
+  /// On the protocol page: ⓘ beside the words, and a tap says what they
+  /// mean.
+  final bool explain;
 
   /// The words between two remedies of a step.
   static String words(Taken taken, {bool inGroup = false}) => switch (taken) {
@@ -522,19 +536,58 @@ class JoinRule extends StatelessWidget {
       child: Row(
         children: [
           rule(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-            child: Text(
-              words(taken, inGroup: inGroup),
-              key: ValueKey('join-$word'),
-              semanticsLabel: word,
-              style: PasTypography.caption.copyWith(
-                color: ink,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
+          if (explain && taken != Taken.unstated)
+            Semantics(
+              button: true,
+              label: '$word: what it means',
+              excludeSemantics: true,
+              child: InkWell(
+                key: ValueKey('join-info-$word'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => showTakenMeanings(context, current: taken),
+                child: ConstrainedBox(
+                  // 44 points to tap, as every control.
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          words(taken, inGroup: inGroup),
+                          key: ValueKey('join-$word'),
+                          style: PasTypography.caption.copyWith(
+                            color: ink,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.info_outline,
+                          size: 14,
+                          color: colors.primaryAction,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              child: Text(
+                words(taken, inGroup: inGroup),
+                key: ValueKey('join-$word'),
+                semanticsLabel: word,
+                style: PasTypography.caption.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
               ),
             ),
-          ),
           rule(),
         ],
       ),
@@ -778,11 +831,18 @@ String? plainSentence(ProtocolStep step, {required String? frequency}) {
   final often = frequency == null ? null : spellOut(frequency);
   final spelled = often != null && often != frequency;
   if (how == null && !spelled) return null;
-  final parts = [
-    ?how,
-    if (often != null) how == null ? often : _lowerFirst(often),
-  ];
-  final sentence = _upperFirst(parts.join(', '));
+  final String sentence;
+  if (how != null && often != null && step.taken == Taken.either) {
+    // One remedy, chosen once, at that pace: not a new one each time.
+    sentence = '$how and take it ${_lowerFirst(often)}';
+  } else {
+    sentence = _upperFirst(
+      [
+        ?how,
+        if (often != null) how == null ? often : _lowerFirst(often),
+      ].join(', '),
+    );
+  }
   return RegExp(r'[.!?]$').hasMatch(sentence) ? sentence : '$sentence.';
 }
 
@@ -795,7 +855,7 @@ String _lowerFirst(String s) => s.length > 1 && s[1] == s[1].toLowerCase()
     : s;
 
 /// What each way of taking remedies means, [current] marked: from ⓘ by
-/// Taken in the editor.
+/// Taken in the editor, and by a join on the protocol page.
 Future<void> showTakenMeanings(BuildContext context, {Taken? current}) =>
     showSheet<void>(
       context: context,

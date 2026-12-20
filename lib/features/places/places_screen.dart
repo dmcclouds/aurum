@@ -162,11 +162,8 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       buildDefaultDragHandles: false,
-      proxyDecorator: (child, _, _) => Material(
-        color: colors.elevatedSurface,
-        elevation: 4,
-        child: child,
-      ),
+      proxyDecorator: (child, _, _) =>
+          Material(color: colors.elevatedSurface, elevation: 4, child: child),
       onReorderItem: (from, to) {
         final ids = [for (final l in siblings) l.id];
         ids.insert(to, ids.removeAt(from));
@@ -179,8 +176,7 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
             key: ValueKey('reorder-item-${location.id}'),
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (depth > 0 || i > 0)
-                Divider(height: 1, color: colors.divider),
+              if (depth > 0 || i > 0) Divider(height: 1, color: colors.divider),
               row(
                 location,
                 depth,

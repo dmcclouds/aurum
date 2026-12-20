@@ -1,10 +1,10 @@
 import 'potency.dart';
 import 'protocol.dart';
 
-/// Protocol shorthand Aurum can spell out, as homeopaths write it (the
-/// Academy of Practical Homeopathy's symbols, and the common Latin ones):
-/// 2D, e3H, eoD, VMB, SOS, < and >. Only these are spelled out; anything
-/// else is shown as written, never guessed.
+/// How-often shorthand Aurum can spell out, as homeopaths write it (the
+/// Academy of Practical Homeopathy's, and the common Latin ones): 2D, e3H,
+/// e15min, eoD, prn, BID. Only these are spelled out; anything else is
+/// shown as written, never guessed.
 class Shorthand {
   const Shorthand(this.written, this.meaning);
 
@@ -28,30 +28,14 @@ String _times(int n) => switch (n) {
   _ => '$n times a day',
 };
 
-String _every(int? n, String unit) => n == null || n == 1
-    ? 'every $unit'
-    : 'every $n ${unit}s';
+String _every(int? n, String unit) =>
+    n == null || n == 1 ? 'every $unit' : 'every $n ${unit}s';
 
 /// The plain words for one written word, or null when it is not
 /// shorthand Aurum knows.
 String? _meaningOf(String word) {
-  // Symbols, as written in notes and conditions: "< cold", "> rest".
-  switch (word) {
-    case '<':
-      return 'worse, or worse from';
-    case '>':
-      return 'better, or better from';
-    case '#':
-      return 'alternating with';
-    case 'VMB':
-      return 'very much better';
-    case 'SOS':
-      return 'as needed, in an acute situation';
-  }
   final lower = word.toLowerCase();
   switch (lower) {
-    case 'mw':
-      return 'mixed with';
     case 'prn':
       return 'as needed';
     case 'eod':
@@ -91,17 +75,11 @@ String? _meaningOf(String word) {
 
 final _word = RegExp(r'[^\s,;:()]+');
 
-/// Each word of [text] with where it is, a < or > written against the
-/// word after it ("<cold") taken apart.
+/// Each word of [text] with where it is.
 Iterable<(int, String)> _words(String text) sync* {
   for (final m in _word.allMatches(text)) {
     var word = m[0]!;
-    var start = m.start;
-    if (word.length > 1 && (word.startsWith('<') || word.startsWith('>'))) {
-      yield (start, word[0]);
-      word = word.substring(1);
-      start += 1;
-    }
+    final start = m.start;
     // A full stop after it is the sentence's.
     if (word.length > 1 && word.endsWith('.')) {
       word = word.substring(0, word.length - 1);
@@ -116,8 +94,8 @@ List<Shorthand> shorthandIn(String text) => {
     if (_meaningOf(word) case final meaning?) Shorthand(word, meaning),
 }.toList();
 
-/// [text] with each shorthand Aurum knows in plain words: "e3H until VMB"
-/// reads "every 3 hours until very much better". Unchanged when it has
+/// [text] with each shorthand Aurum knows in plain words: "e3H until
+/// better" reads "every 3 hours until better". Unchanged when it has
 /// none.
 String spellOut(String text) {
   final out = StringBuffer();
@@ -173,6 +151,8 @@ String? takenSentence(Taken taken, int count) => switch (taken) {
     count == 2
         ? 'One, then the other at the next dose, in turn'
         : 'One at each dose, in turn',
+  // "Choose one" reads with how often only as "Choose one and take it…":
+  // see plainSentence.
   Taken.either => 'Choose one',
   Taken.unstated => null,
 };

@@ -461,14 +461,14 @@ const helpSections = <HelpSection>[
         'is at the top. How often is at the top right of a card when it is '
         'for all, and under each remedy when each has its own. Between '
         'remedies, how they are taken: AND, ALTERNATE WITH, MIXED WITH or '
-        'OR. A group is a box of its own, headed by how it is taken, e.g. '
-        'MIXED TOGETHER.',
+        'OR; tap one for what it means. A group is a box of its own, headed '
+        'by how it is taken, e.g. MIXED TOGETHER.',
     'For anyone new to protocols, a card with two remedies or more, or '
         'with shorthand, says in a sentence how to take it: "One, then the '
         'other at the next dose, in turn, every 3 hours." Shorthand used here, '
         'at the end, spells out each one the protocol uses: 1D to 12D, eH, '
-        'e3H, e15min, eoD, e3D, e2W, VMB, SOS, prn, mw, # (alternating), '
-        '< (worse) and > (better), and the Latin BID, TID, QID and q4h. '
+        'e3H, e15min, eoD, e3D, e2W and prn, and the Latin BID, TID, QID '
+        'and q4h. '
         'Anything else is shown as written, never guessed.',
     'Each remedy shows whether you have it: a green tick and where it is, '
         'an amber ≈ for another potency (Have 200C, which you may use '

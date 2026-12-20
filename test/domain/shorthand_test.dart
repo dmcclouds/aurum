@@ -14,9 +14,6 @@ void main() {
       expect(spellOut('eoD'), 'every other day');
       expect(spellOut('e3D'), 'every 3 days');
       expect(spellOut('E14D'), 'every 14 days');
-      expect(spellOut('VMB'), 'very much better');
-      expect(spellOut('SOS'), 'as needed, in an acute situation');
-      expect(spellOut('mw'), 'mixed with');
     });
 
     test('minutes, weeks and the common Latin forms', () {
@@ -30,7 +27,7 @@ void main() {
     });
 
     test('only the shorthand changes; the rest stays as written', () {
-      expect(spellOut('e3H until VMB'), 'every 3 hours until very much better');
+      expect(spellOut('e3H until better'), 'every 3 hours until better');
       expect(
         spellOut('2D, 10 drops'),
         'twice a day (morning and evening), 10 drops',
@@ -56,9 +53,14 @@ void main() {
         for (final s in shorthandIn('e3H, then 2D. < cold, >rest; e3H'))
           s.written,
       ],
-      ['e3H', '2D', '<', '>'],
+      ['e3H', '2D'],
     );
     expect(shorthandIn('worse at night'), isEmpty);
+    // Only how often: symbols and notes' shorthand are left as written.
+    for (final text in ['VMB', 'SOS', 'mw', '<', '>', '#', 'BP']) {
+      expect(shorthandIn(text), isEmpty, reason: text);
+      expect(spellOut(text), text);
+    }
   });
 
   test('unknownShorthandIn: what looks like shorthand but is not known', () {

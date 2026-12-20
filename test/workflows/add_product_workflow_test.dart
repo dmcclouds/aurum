@@ -379,9 +379,8 @@ void main() {
     await tapAndSettle(tester, find.text('Add a remedy'));
     await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
     await reveal(tester, find.byKey(const ValueKey('save-add-another')));
-    ScrollPosition position() => tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position;
+    ScrollPosition position() =>
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
     expect(position().pixels, greaterThan(0));
     await tapAndSettle(tester, find.byKey(const ValueKey('save-add-another')));
     await answerNoLocation(tester);

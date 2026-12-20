@@ -1304,8 +1304,7 @@ class _FrequencyFieldState extends State<FrequencyField> {
             // cannot spell out, which shows as typed.
             ValueListenableBuilder(
               valueListenable: c,
-              builder: (context, value, _) =>
-                  FrequencyReading(value.text),
+              builder: (context, value, _) => FrequencyReading(value.text),
             ),
           ],
         ),

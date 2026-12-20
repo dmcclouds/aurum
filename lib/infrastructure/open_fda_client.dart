@@ -23,9 +23,7 @@ class OpenFdaClient {
   /// reached.
   Future<ProductDraft?> lookUp(String barcode) async {
     final digits = ndcDigitsFromBarcode(barcode);
-    final candidates = [
-      if (digits != null) ...packageNdcCandidates(digits),
-    ];
+    final candidates = [if (digits != null) ...packageNdcCandidates(digits)];
     for (final ndc in candidates) {
       if (await _draft(barcode, ndc) case final draft?) return draft;
     }
