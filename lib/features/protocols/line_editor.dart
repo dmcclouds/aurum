@@ -9,6 +9,7 @@ import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../../domain/shorthand.dart';
 import '../../domain/text_normalize.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
@@ -781,14 +782,6 @@ class TakenLabel extends StatelessWidget {
 
   final String text;
 
-  /// Each way, in a few plain words.
-  static const meanings = [
-    ('And', 'Take each one, separately.'),
-    ('Alternate', 'Take one, then the other, in turn.'),
-    ('Mixed', 'Take them together, in one dose.'),
-    ('Or', 'Any one of them will do.'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
@@ -804,71 +797,9 @@ class TakenLabel extends StatelessWidget {
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 44, height: 44),
           icon: Icon(Icons.info_outline, size: 18, color: colors.primaryAction),
-          onPressed: () => showSheet<void>(
-            context: context,
-            builder: (context) => const _TakenMeanings(),
-          ),
+          onPressed: () => showTakenMeanings(context),
         ),
       ],
-    );
-  }
-}
-
-class _TakenMeanings extends StatelessWidget {
-  const _TakenMeanings();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    return SafeArea(
-      child: Padding(
-        key: const ValueKey('taken-meanings'),
-        padding: const EdgeInsets.all(PasSpacing.comfortable),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Taken',
-              textAlign: TextAlign.center,
-              style: PasTypography.title.copyWith(color: colors.evidenceText),
-            ),
-            const SizedBox(height: PasSpacing.standard),
-            for (final (word, meaning) in TakenLabel.meanings)
-              Padding(
-                padding: const EdgeInsets.only(bottom: PasSpacing.standard),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 96,
-                      child: Text(
-                        word,
-                        style: PasTypography.bodyLarge.copyWith(
-                          color: colors.evidenceText,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        meaning,
-                        style: PasTypography.bodyLarge.copyWith(
-                          color: colors.evidenceText,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            FilledButton(
-              key: const ValueKey('taken-meanings-done'),
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -1253,6 +1184,56 @@ class FrequencyField extends StatefulWidget {
   State<FrequencyField> createState() => _FrequencyFieldState();
 }
 
+/// Under How often, how [text] will read on the protocol page when it
+/// has shorthand ("Reads as: every 3 hours"), and which words Aurum cannot
+/// spell out, so the writer can write them out for someone new to them.
+class FrequencyReading extends StatelessWidget {
+  const FrequencyReading(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final spelled = spellOut(text);
+    final unknown = unknownShorthandIn(text);
+    if (spelled == text && unknown.isEmpty) return const SizedBox.shrink();
+    final quoted = unknown.map((w) => '“$w”').join(', ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        PasSpacing.comfortable,
+        0,
+        PasSpacing.comfortable,
+        PasSpacing.compact,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (spelled != text)
+            Text(
+              'Reads as: $spelled',
+              key: const ValueKey('frequency-reads-as'),
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+          if (unknown.isNotEmpty)
+            Text(
+              '$quoted ${unknown.length == 1 ? 'is' : 'are'} shown as '
+              'typed: Aurum can’t spell ${unknown.length == 1 ? 'it' : 'them'} '
+              'out. Write ${unknown.length == 1 ? 'it' : 'them'} in full if '
+              'someone new will read this.',
+              key: const ValueKey('frequency-unknown'),
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FrequencyFieldState extends State<FrequencyField> {
   final _focus = FocusNode();
 
@@ -1319,6 +1300,13 @@ class _FrequencyFieldState extends State<FrequencyField> {
                   ),
                 ),
               ),
+            // How it will read on the protocol page; and shorthand it
+            // cannot spell out, which shows as typed.
+            ValueListenableBuilder(
+              valueListenable: c,
+              builder: (context, value, _) =>
+                  FrequencyReading(value.text),
+            ),
           ],
         ),
         optionsViewBuilder: (context, onSelected, options) => Align(

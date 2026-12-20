@@ -7,6 +7,8 @@ import '../../app/theme.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
+import '../../domain/shorthand.dart';
+import '../common/widgets.dart';
 import 'protocol_widgets.dart';
 
 /// A line's steps on the protocol page, each a card with an edge of its
@@ -281,6 +283,7 @@ class _StepCard extends StatelessWidget {
         ),
       );
     }
+    final plain = plainSentence(step, frequency: forAll);
     Widget line(StepRemedy r, int i) => StepRemedyLine(
       key: ValueKey('remedy-line-${r.key}'),
       check: checkOf(r),
@@ -299,8 +302,24 @@ class _StepCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             header,
+            if (plain != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.standard,
+                  6,
+                  PasSpacing.standard,
+                  2,
+                ),
+                child: Text(
+                  plain,
+                  key: const ValueKey('step-plain'),
+                  style: PasTypography.bodyStandard.copyWith(
+                    color: context.pasColors.conclusionText,
+                  ),
+                ),
+              ),
             for (final (i, remedy) in step.remedies.indexed) ...[
-              if (i > 0) JoinRule(step.taken),
+              if (i > 0) JoinRule(step.taken, explain: true),
               if (remedy.isGroup)
                 GroupBox(
                   key: ValueKey('group-$i'),
@@ -314,7 +333,12 @@ class _StepCard extends StatelessWidget {
                   frequencyKey: ValueKey('frequency-of-$i'),
                   children: [
                     for (final (p, part) in remedy.parts.indexed) ...[
-                      if (p > 0) JoinRule(remedy.groupTaken, inGroup: true),
+                      if (p > 0)
+                        JoinRule(
+                          remedy.groupTaken,
+                          inGroup: true,
+                          explain: true,
+                        ),
                       StepRemedyLine(
                         key: ValueKey('remedy-line-${part.key}'),
                         check: checkOf(part),
@@ -479,10 +503,19 @@ class GroupBox extends StatelessWidget {
 /// AND, ALTERNATE WITH, MIXED WITH, OR. In a group, which says how
 /// already, mixed is a plain "+", and the words are in the group's plum.
 class JoinRule extends StatelessWidget {
-  const JoinRule(this.taken, {this.inGroup = false, super.key});
+  const JoinRule(
+    this.taken, {
+    this.inGroup = false,
+    this.explain = false,
+    super.key,
+  });
 
   final Taken taken;
   final bool inGroup;
+
+  /// On the protocol page: ⓘ beside the words, and a tap says what they
+  /// mean.
+  final bool explain;
 
   /// The words between two remedies of a step.
   static String words(Taken taken, {bool inGroup = false}) => switch (taken) {
@@ -503,19 +536,58 @@ class JoinRule extends StatelessWidget {
       child: Row(
         children: [
           rule(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-            child: Text(
-              words(taken, inGroup: inGroup),
-              key: ValueKey('join-$word'),
-              semanticsLabel: word,
-              style: PasTypography.caption.copyWith(
-                color: ink,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
+          if (explain && taken != Taken.unstated)
+            Semantics(
+              button: true,
+              label: '$word: what it means',
+              excludeSemantics: true,
+              child: InkWell(
+                key: ValueKey('join-info-$word'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => showTakenMeanings(context, current: taken),
+                child: ConstrainedBox(
+                  // 44 points to tap, as every control.
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          words(taken, inGroup: inGroup),
+                          key: ValueKey('join-$word'),
+                          style: PasTypography.caption.copyWith(
+                            color: ink,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.info_outline,
+                          size: 14,
+                          color: colors.primaryAction,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              child: Text(
+                words(taken, inGroup: inGroup),
+                key: ValueKey('join-$word'),
+                semanticsLabel: word,
+                style: PasTypography.caption.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
               ),
             ),
-          ),
           rule(),
         ],
       ),
@@ -743,6 +815,114 @@ class RemedyPotencyBadge extends StatelessWidget {
             color: aurum.potencyInk,
             fontWeight: FontWeight.w700,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A step in one plain sentence, from what it says: how its remedies are
+/// taken, then how often, its shorthand spelled out ("Each one
+/// separately, every 3 hours."). Null when that would only repeat it: one
+/// remedy, with How often in plain words already, or none.
+String? plainSentence(ProtocolStep step, {required String? frequency}) {
+  final count = step.remedies.length;
+  final how = count > 1 ? takenSentence(step.taken, count) : null;
+  final often = frequency == null ? null : spellOut(frequency);
+  final spelled = often != null && often != frequency;
+  if (how == null && !spelled) return null;
+  final parts = [
+    ?how,
+    if (often != null) how == null ? often : _lowerFirst(often),
+  ];
+  final sentence = _upperFirst(parts.join(', '));
+  return RegExp(r'[.!?]$').hasMatch(sentence) ? sentence : '$sentence.';
+}
+
+String _upperFirst(String s) =>
+    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+/// "Every hour" to "every hour", after a comma; "VMB" and the like stay.
+String _lowerFirst(String s) =>
+    s.length > 1 && s[1] == s[1].toLowerCase()
+    ? s[0].toLowerCase() + s.substring(1)
+    : s;
+
+/// What each way of taking remedies means, [current] marked: from ⓘ by
+/// Taken in the editor, and by a join on the protocol page.
+Future<void> showTakenMeanings(BuildContext context, {Taken? current}) =>
+    showSheet<void>(
+      context: context,
+      builder: (context) => _TakenMeanings(current: current),
+    );
+
+class _TakenMeanings extends StatelessWidget {
+  const _TakenMeanings({this.current});
+
+  final Taken? current;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return SafeArea(
+      child: Padding(
+        key: const ValueKey('taken-meanings'),
+        padding: const EdgeInsets.all(PasSpacing.comfortable),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'How they are taken',
+              textAlign: TextAlign.center,
+              style: PasTypography.title.copyWith(color: colors.evidenceText),
+            ),
+            const SizedBox(height: PasSpacing.standard),
+            for (final (taken, word, meaning) in takenMeanings)
+              Container(
+                key: ValueKey('meaning-${taken.name}'),
+                margin: const EdgeInsets.only(bottom: PasSpacing.tight),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PasSpacing.compact,
+                  vertical: PasSpacing.compact,
+                ),
+                decoration: BoxDecoration(
+                  color: taken == current
+                      ? colors.primaryAction.withValues(alpha: 0.10)
+                      : null,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 96,
+                      child: Text(
+                        word,
+                        style: PasTypography.bodyLarge.copyWith(
+                          color: colors.evidenceText,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        meaning,
+                        style: PasTypography.bodyLarge.copyWith(
+                          color: colors.evidenceText,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: PasSpacing.compact),
+            FilledButton(
+              key: const ValueKey('taken-meanings-done'),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Done'),
+            ),
+          ],
         ),
       ),
     );

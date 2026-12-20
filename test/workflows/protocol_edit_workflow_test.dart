@@ -197,7 +197,14 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('e3H'), findsOneWidget);
+    // Once on the card; the Shorthand used here list spells it out.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('step-card-0')),
+        matching: find.text('e3H'),
+      ),
+      findsOneWidget,
+    );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('remedy-line-cantharis|200C')),
@@ -600,6 +607,103 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('in plain words: a card with remedies taken together, or '
+      'shorthand, says how in a sentence; a join explains itself; the '
+      'shorthand is spelled out once at the end; the editor says how How '
+      'often will read', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'p',
+          conditions: const ['Burns'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.alternately,
+                  frequency: 'e3H until VMB',
+                  remedies: [
+                    StepRemedy.read('Cantharis 30C'),
+                    StepRemedy.read('Urtica urens 30C'),
+                  ],
+                ),
+                ProtocolStep(
+                  onlyIf: 'blisters',
+                  frequency: 'Every hour',
+                  remedies: [StepRemedy.read('Apis 30C')],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-p')));
+
+    Finder plainIn(int card) => find.descendant(
+      of: find.byKey(ValueKey('step-card-$card')),
+      matching: find.byKey(const ValueKey('step-plain')),
+    );
+    expect(
+      tester.widget<Text>(plainIn(0)).data,
+      'One, then the other at the next dose, in turn, every 3 hours until '
+      'very much better.',
+    );
+    // One remedy, How often in plain words already: nothing to add.
+    expect(plainIn(1), findsNothing);
+    // As written, still, at the top of the card.
+    expect(find.text('e3H until VMB'), findsOneWidget);
+
+    await reveal(tester, find.byKey(const ValueKey('shorthand-key')));
+    for (final text in ['e3H', 'every 3 hours', 'VMB', 'very much better']) {
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('shorthand-key')),
+          matching: find.text(text),
+        ),
+        findsOneWidget,
+      );
+    }
+
+    final join = find.byKey(const ValueKey('join-info-alternate'));
+    await reveal(tester, join);
+    expect(tester.getSize(join).height, greaterThanOrEqualTo(44));
+    await tapAndSettle(tester, join);
+    expect(find.text('How they are taken'), findsOneWidget);
+    expect(find.byKey(const ValueKey('meaning-alternately')), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('taken-meanings-done')),
+    );
+
+    // Writing How often: how it will read, and what will show as typed.
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    final field = fieldIn(const ValueKey('frequency-0-0'));
+    await reveal(tester, field);
+    await enter(tester, field, '2D');
+    expect(
+      find.text('Reads as: twice a day (morning and evening)'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('frequency-unknown')), findsNothing);
+    await enter(tester, field, '2D until BP');
+    expect(
+      find.text(
+        '“BP” is shown as typed: Aurum can’t spell it out. Write it in '
+        'full if someone new will read this.',
+      ),
+      findsOneWidget,
+    );
+    await enter(tester, field, 'Twice a day');
+    expect(find.byKey(const ValueKey('frequency-reads-as')), findsNothing);
+    expect(find.byKey(const ValueKey('frequency-unknown')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Group… is in view with three remedies or more: two or more '
       'ticked, at least one left out; ⓘ by Taken says what each way means', (
     tester,
@@ -638,8 +742,14 @@ void main() {
     await tapAndSettle(tester, info);
     expect(find.byKey(const ValueKey('taken-meanings')), findsOneWidget);
     expect(find.text('Take each one, separately.'), findsOneWidget);
-    expect(find.text('Take one, then the other, in turn.'), findsOneWidget);
-    expect(find.text('Take them together, in one dose.'), findsOneWidget);
+    expect(
+      find.text('Take one, then the other at the next dose, in turn.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Take them together: mixed in one dose, or at the same time.'),
+      findsOneWidget,
+    );
     expect(find.text('Any one of them will do.'), findsOneWidget);
     expect(tester.getSize(info).height, greaterThanOrEqualTo(44));
     await tapAndSettle(

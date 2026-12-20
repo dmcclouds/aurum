@@ -348,9 +348,13 @@ const helpSections = <HelpSection>[
         'Add: "bry 30" is Bryonia alba 30C, or pick the name and tap a '
         'potency (the ones you have come first, in green). With two remedies '
         'or more, Taken says how: And (each, separately), Alternate (one, '
-        'then the other), Mixed (together, in one dose) or Or (any one will '
-        'do); ⓘ beside it says the same. How often takes any words, an amount too ("2D, 10 '
-        'drops"); with several remedies it is for them all.',
+        'then the other at the next dose), Mixed (together: mixed in one dose, '
+        'or at the same time) or Or (any one will do); ⓘ beside it says the '
+        'same. How often takes any words, an amount too ("2D, 10 drops"); '
+        'with several remedies it is for them all. Under it, Reads as shows '
+        'its shorthand in plain words (2D: twice a day). Shorthand Aurum '
+        'does not know is shown as typed; write it in full if someone new '
+        'will read it.',
     'A combination product Aurum knows (ColdCalm, Traumeel) can be one of '
         'the remedies: type its name, with its brand or not. It shows COMBO '
         'in place of a potency, and counts as on hand when you have a '
@@ -457,8 +461,15 @@ const helpSections = <HelpSection>[
         'is at the top. How often is at the top right of a card when it is '
         'for all, and under each remedy when each has its own. Between '
         'remedies, how they are taken: AND, ALTERNATE WITH, MIXED WITH or '
-        'OR. A group is a box of its own, headed by how it is taken, e.g. '
-        'MIXED TOGETHER.',
+        'OR; tap one for what it means. A group is a box of its own, headed '
+        'by how it is taken, e.g. MIXED TOGETHER.',
+    'For anyone new to protocols, a card with two remedies or more, or '
+        'with shorthand, says in a sentence how to take it: "One, then the '
+        'other at the next dose, in turn, every 3 hours." Shorthand used here, '
+        'at the end, spells out each one the protocol uses: 1D to 12D, eH, '
+        'e3H, e15min, eoD, e3D, e2W, VMB, SOS, prn, mw, # (alternating), '
+        '< (worse) and > (better), and the Latin BID, TID, QID and q4h. '
+        'Anything else is shown as written, never guessed.',
     'Each remedy shows whether you have it: a green tick and where it is, '
         'an amber ≈ for another potency (Have 200C, which you may use '
         'until you get the right one), Missing with + when you have none, '

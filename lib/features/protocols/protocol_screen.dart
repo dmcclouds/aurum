@@ -10,6 +10,7 @@ import '../../domain/product_draft.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../../domain/protocol_search.dart';
+import '../../domain/shorthand.dart';
 import '../../domain/to_buy_item.dart';
 import '../common/source_section.dart';
 import '../common/widgets.dart';
@@ -235,6 +236,46 @@ class ProtocolScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+              ],
+            ),
+          ],
+          // Its shorthand spelled out once, for anyone new to it.
+          if (shorthandInProtocol(protocol) case final terms
+              when terms.isNotEmpty) ...[
+            const SectionLabel('Shorthand used here'),
+            CardList(
+              key: const ValueKey('shorthand-key'),
+              children: [
+                for (final term in terms)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: PasSpacing.comfortable,
+                      vertical: PasSpacing.standard,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 72,
+                          child: Text(
+                            term.written,
+                            style: PasTypography.bodyStandard.copyWith(
+                              color: colors.evidenceText,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            term.meaning,
+                            style: PasTypography.bodyStandard.copyWith(
+                              color: colors.evidenceText,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ],
