@@ -185,9 +185,9 @@ of its own.
 - [ ] With a filter on, Filter reads "Filter · 1" in bold and Clear beside it clears it, leaving the
       search text. Filter and Clear look like iOS text buttons, not chips.
 - [ ] A location page's ⋯ opens the same sheet as ⋯ in the outline.
-- [ ] A protocol with two remedies on a card, or shorthand (2D, e3H): the card has one grey
+- [ ] A protocol with two remedies on a card, or shorthand (2D, e3H, VMB): the card has one grey
       sentence under its heading saying how to take it; a single remedy with plain How often has
-      none. The shorthand pill still shows it as written. Shorthand used here, at the end, lists each
+      none. The shorthand pill still shows it as written. Shorthand, at the end, lists each
       once. Tapping a join (AND, ALTERNATE WITH…) opens How they are taken with that one marked.
       An Or card reads "Choose one and take it every hour."
 - [ ] Editing How often: typing 2D shows "Reads as: twice a day (morning and evening)"; typing

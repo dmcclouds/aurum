@@ -242,7 +242,7 @@ class ProtocolScreen extends ConsumerWidget {
           // Its shorthand spelled out once, for anyone new to it.
           if (shorthandInProtocol(protocol) case final terms
               when terms.isNotEmpty) ...[
-            const SectionLabel('Shorthand used here'),
+            const SectionLabel('Shorthand'),
             CardList(
               key: const ValueKey('shorthand-key'),
               children: [

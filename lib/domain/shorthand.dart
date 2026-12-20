@@ -34,6 +34,14 @@ String _every(int? n, String unit) =>
 /// The plain words for one written word, or null when it is not
 /// shorthand Aurum knows.
 String? _meaningOf(String word) {
+  // Capitals only, as the Academy writes them, so "sos" in a sentence
+  // stays a word.
+  switch (word) {
+    case 'VMB':
+      return 'very much better';
+    case 'SOS':
+      return 'as needed, in an acute situation';
+  }
   final lower = word.toLowerCase();
   switch (lower) {
     case 'prn':

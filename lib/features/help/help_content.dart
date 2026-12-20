@@ -465,10 +465,11 @@ const helpSections = <HelpSection>[
         'by how it is taken, e.g. MIXED TOGETHER.',
     'For anyone new to protocols, a card with two remedies or more, or '
         'with shorthand, says in a sentence how to take it: "One, then the '
-        'other at the next dose, in turn, every 3 hours." Shorthand used here, '
+        'other at the next dose, in turn, every 3 hours." Shorthand, '
         'at the end, spells out each one the protocol uses: 1D to 12D, eH, '
-        'e3H, e15min, eoD, e3D, e2W and prn, and the Latin BID, TID, QID '
-        'and q4h. '
+        'e3H, e15min, eoD, e3D, e2W, VMB (very much better), SOS (as needed, '
+        'in an acute situation) and prn, and the Latin BID, TID, QID and '
+        'q4h. '
         'Anything else is shown as written, never guessed.',
     'Each remedy shows whether you have it: a green tick and where it is, '
         'an amber ≈ for another potency (Have 200C, which you may use '

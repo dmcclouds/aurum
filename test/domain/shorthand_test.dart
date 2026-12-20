@@ -27,7 +27,8 @@ void main() {
     });
 
     test('only the shorthand changes; the rest stays as written', () {
-      expect(spellOut('e3H until better'), 'every 3 hours until better');
+      expect(spellOut('e3H until VMB'), 'every 3 hours until very much better');
+      expect(spellOut('SOS'), 'as needed, in an acute situation');
       expect(
         spellOut('2D, 10 drops'),
         'twice a day (morning and evening), 10 drops',
@@ -57,7 +58,7 @@ void main() {
     );
     expect(shorthandIn('worse at night'), isEmpty);
     // Only how often: symbols and notes' shorthand are left as written.
-    for (final text in ['VMB', 'SOS', 'mw', '<', '>', '#', 'BP']) {
+    for (final text in ['mw', '<', '>', '#', 'BP', 'sos', 'vmb']) {
       expect(shorthandIn(text), isEmpty, reason: text);
       expect(spellOut(text), text);
     }

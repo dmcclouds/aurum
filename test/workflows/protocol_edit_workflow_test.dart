@@ -197,7 +197,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Once on the card; the Shorthand used here list spells it out.
+    // Once on the card; the Shorthand list spells it out.
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('step-card-0')),
@@ -622,7 +622,7 @@ void main() {
               steps: [
                 ProtocolStep(
                   taken: Taken.alternately,
-                  frequency: 'e3H until better',
+                  frequency: 'e3H until VMB',
                   remedies: [
                     StepRemedy.read('Cantharis 30C'),
                     StepRemedy.read('Urtica urens 30C'),
@@ -660,15 +660,15 @@ void main() {
     expect(
       tester.widget<Text>(plainIn(0)).data,
       'One, then the other at the next dose, in turn, every 3 hours until '
-      'better.',
+      'very much better.',
     );
     // One remedy, How often in plain words already: nothing to add.
     expect(plainIn(1), findsNothing);
     // As written, still, at the top of the card.
-    expect(find.text('e3H until better'), findsOneWidget);
+    expect(find.text('e3H until VMB'), findsOneWidget);
 
     await reveal(tester, find.byKey(const ValueKey('shorthand-key')));
-    for (final text in ['e3H', 'every 3 hours']) {
+    for (final text in ['e3H', 'every 3 hours', 'VMB', 'very much better']) {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('shorthand-key')),
