@@ -22,6 +22,7 @@ void main() {
       expect(spellOut('e2W'), 'every 2 weeks');
       expect(spellOut('prn'), 'as needed');
       expect(spellOut('BID'), 'twice a day');
+      expect(spellOut('BD'), 'twice a day');
       expect(spellOut('tds'), '3 times a day');
       expect(spellOut('q4h'), 'every 4 hours');
     });

@@ -468,7 +468,7 @@ const helpSections = <HelpSection>[
         'other at the next dose, in turn, every 3 hours." Shorthand, '
         'at the end, spells out each one the protocol uses: 1D to 12D, eH, '
         'e3H, e15min, eoD, e3D, e2W, VMB (very much better), SOS (as needed, '
-        'in an acute situation) and prn, and the Latin BID, TID, QID and '
+        'in an acute situation) and prn, and the Latin BID (or BD), TID, QID and '
         'q4h. '
         'Anything else is shown as written, never guessed.',
     'Each remedy shows whether you have it: a green tick and where it is, '

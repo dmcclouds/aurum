@@ -48,7 +48,7 @@ String? _meaningOf(String word) {
       return 'as needed';
     case 'eod':
       return 'every other day';
-    case 'bid':
+    case 'bid' || 'bd':
       return 'twice a day';
     case 'tid' || 'tds':
       return '3 times a day';
