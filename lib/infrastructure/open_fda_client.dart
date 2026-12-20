@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../domain/combination_directory.dart';
 import '../domain/ndc_lookup.dart';
 import '../domain/product_draft.dart';
 
@@ -36,27 +35,6 @@ class OpenFdaClient {
     for (final ndc in await _packagesWithUpc(barcode)) {
       if (candidates.contains(ndc)) continue;
       if (await _draft(barcode, ndc) case final draft?) return draft;
-    }
-    // A combination Aurum knows, by its product code, when the package
-    // number on the barcode is one the FDA does not list (Boiron's
-    // ColdCalm). Only the known list is matched this way, so a wrong split
-    // of the digits never finds some other product.
-    for (final ndc in candidates) {
-      final known = knownCombinationWithNdc(ndc);
-      if (known == null) continue;
-      final product = known.ndcs.firstWhere((n) => ndc.startsWith('$n-'));
-      final result = await _search(product, field: 'product_ndc');
-      if (result != null) {
-        if (draftFromOpenFdaResult(result, barcode: barcode, packageNdc: ndc)
-            case final draft?) {
-          return draft;
-        }
-      }
-      // Offline: the formula as Aurum has it.
-      return known.draft.copyWith(
-        barcode: () => barcode,
-        source: DraftSource.openFda,
-      );
     }
     return null;
   }
@@ -97,14 +75,9 @@ class OpenFdaClient {
     }
   }
 
-  /// The directory entry with [ndc] in [field]: a package code, or with
-  /// `product_ndc` a product code.
-  Future<Map<String, Object?>?> _search(
-    String ndc, {
-    String field = 'packaging.package_ndc',
-  }) async {
+  Future<Map<String, Object?>?> _search(String packageNdc) async {
     final uri = Uri.https('api.fda.gov', '/drug/ndc.json', {
-      'search': '$field:"$ndc"',
+      'search': 'packaging.package_ndc:"$packageNdc"',
       'limit': '1',
     });
     try {

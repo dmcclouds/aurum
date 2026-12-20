@@ -102,6 +102,32 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a barcode not found stays in the form: typing ColdCalm fills '
+      'it in, and the next scan finds it', (tester) async {
+    final app = TestApp.create()..scannedCode = '0306962607609';
+    await _openAdd(app, tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('scan')));
+    expect(
+      find.text('Barcode not found. Enter it once to remember it.'),
+      findsOneWidget,
+    );
+
+    await enter(tester, fieldIn(const ValueKey('name')), 'coldc');
+    await tapAndSettle(
+      tester,
+      find.textContaining('ColdCalm · Boiron · Tablets'),
+    );
+    expect(fieldWithText('Allium cepa'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
+
+    final saved = (await app.repo.products()).single;
+    expect(saved.name, 'ColdCalm');
+    expect(saved.barcode, '0306962607609');
+    expect((await app.repo.barcode('0306962607609'))?.name, 'ColdCalm');
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a known combination typed in full offers to fill it in', (
     tester,
   ) async {

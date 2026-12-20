@@ -117,6 +117,13 @@ const helpSections = <HelpSection>[
         'one left out later does not clear the one it knows. To give a product '
         'you entered by hand its barcode, tap the scan button by Barcode, '
         'under More details; only the barcode changes.',
+    'The FDA directory finds a barcode only when it holds the product’s '
+        'NDC, the US drug code. Many do not: Boiron’s single remedy tubes, '
+        'Newton’s bottles and some combinations carry a store code instead, '
+        'and products sold outside the US are not listed. When a scan finds '
+        'nothing, the barcode stays in the form: type the name, and a '
+        'combination Aurum knows, such as ColdCalm, fills in its remedies. '
+        'Save, and the next scan finds it.',
     'Read label takes a photo and reads it on your phone. Fit the remedy name '
         'in the frame; only what is inside it is read. If the name could be '
         'more than one remedy, choose it from the list or tap Other. Check each '

@@ -240,7 +240,8 @@ of its own.
 - [ ] Typing ColdCalm suggests "ColdCalm · Boiron · 9 remedies"; choosing it fills in each remedy.
 - [ ] Scanning a ColdCalm (or other US combination) barcode names its remedies as homeopaths do
       (Allium cepa, not Onion).
-- [ ] A Boiron ColdCalm barcode (tablets or pellets) is found, even in Airplane Mode.
+- [ ] A barcode that is not found stays in the form: type ColdCalm, choose it, Save. Scanning it
+      again finds the product.
 - [ ] A photo of a ColdCalm front label is read as ColdCalm with its remedies.
 - [ ] An unknown name offers Combination remedy; it saves with only the name.
 - [ ] Scanning Newton's Nervousness - Anxiety (NDC 55714-2491-1) fills 22 remedies, with
