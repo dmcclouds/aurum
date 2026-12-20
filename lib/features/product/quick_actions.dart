@@ -11,6 +11,7 @@ import '../../app/theme.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/widgets.dart';
+import '../places/fill_slot.dart';
 import '../places/place_rows.dart';
 
 /// Says what just happened, optionally with Undo and one more action. By
@@ -581,10 +582,10 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> with SheetNotes {
   }
 }
 
-enum _SlotAction { remove, move, putBack, release, list, open }
+enum _SlotAction { remove, move, putBack, release, add, list, open }
 
 /// A filled slot's press and hold: Remove (frees the slot), Move…, Add to
-/// Reorder list, Open product. A slot kept for an out product offers Put
+/// slot (another product shares it), Add to To Buy, Open product. A slot kept for an out product offers Put
 /// one back and Remove from slot (it is not coming back) instead.
 Future<void> showSlotMenu(
   BuildContext context,
@@ -646,7 +647,7 @@ Future<void> showSlotMenu(
                 title: const Text('Remove'),
                 trailing: Text(
                   // The last one: the slot stays kept for the next, as Out.
-                  at.count > 1 ? '${at.count - 1} left' : 'slot kept, Out',
+                  at.count > 1 ? '${at.count - 1} left' : 'none left',
                   style: PasTypography.bodySmall.copyWith(
                     color: colors.conclusionText,
                   ),
@@ -660,6 +661,13 @@ Future<void> showSlotMenu(
                 onTap: () => pick(_SlotAction.move),
               ),
             ],
+            // Slots can be shared: another product in this one.
+            ListTile(
+              key: const ValueKey('slot-add'),
+              leading: const Icon(Icons.add),
+              title: const Text('Add to slot'),
+              onTap: () => pick(_SlotAction.add),
+            ),
             ListTile(
               key: const ValueKey('slot-list'),
               leading: Icon(
@@ -691,6 +699,9 @@ Future<void> showSlotMenu(
       await putOneBackAndTell(context, ref, product);
     case _SlotAction.release:
       await releaseKeptPlaceAndTell(context, ref, product);
+    case _SlotAction.add:
+      final location = ref.read(locationTreeProvider)[at.locationId];
+      if (location != null) await fillSlot(context, ref, location, at.slot);
     case _SlotAction.list:
       await toggleReorder(context, ref, product);
     case _SlotAction.open:

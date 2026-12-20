@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/theme.dart';
+import '../../domain/potency.dart';
 import 'widgets.dart';
 
 /// A form in sections, as iOS Settings and Contacts lay one out: a small
@@ -323,20 +324,118 @@ class _RowAutocompleteState extends State<RowAutocomplete> {
 
   @override
   Widget build(BuildContext context) {
-    return RawAutocomplete<String>(
-      textEditingController: widget.controller,
-      focusNode: _focusNode,
-      optionsBuilder: (value) => _options(value.text),
-      fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
-          RowTextField(
-            controller: controller,
-            focusNode: focusNode,
-            placeholder: widget.placeholder,
-            textCapitalization: TextCapitalization.words,
-            onSubmitted: (_) => onSubmitted(),
+    // A tap anywhere but a text field or the suggestions ends editing, so
+    // they close: iOS keeps the focus on a tap elsewhere (a row that opens
+    // a sheet, a chip, a scroll), which left them open over the form.
+    return TextFieldTapRegion(
+      onTapOutside: (_) => _focusNode.unfocus(),
+      child: RawAutocomplete<String>(
+        textEditingController: widget.controller,
+        focusNode: _focusNode,
+        optionsBuilder: (value) => _options(value.text),
+        fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+            RowTextField(
+              controller: controller,
+              focusNode: focusNode,
+              placeholder: widget.placeholder,
+              textCapitalization: TextCapitalization.words,
+              onSubmitted: (_) => onSubmitted(),
+            ),
+        optionsViewBuilder: (context, onSelected, options) =>
+            RowOptions(options: options.toList(), onSelected: onSelected),
+      ),
+    );
+  }
+}
+
+/// A potency field that offers potencies as they are typed: the user's own
+/// first ([own]), then the usual ones. Several potencies, separated by
+/// commas ("4X, 30X"), are offered one at a time. Anything else can be
+/// typed.
+class PotencyAutocomplete extends StatefulWidget {
+  const PotencyAutocomplete({
+    required this.controller,
+    this.own = const [],
+    this.placeholder = 'Potency',
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final List<String> own;
+  final String placeholder;
+
+  @override
+  State<PotencyAutocomplete> createState() => _PotencyAutocompleteState();
+}
+
+class _PotencyAutocompleteState extends State<PotencyAutocomplete> {
+  final _focusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  /// Whole field values: what is before the last comma, then a potency
+  /// for the part being typed.
+  List<String> _options(String text) {
+    final cut = text.lastIndexOf(',');
+    final before = cut < 0 ? '' : '${text.substring(0, cut).trim()}, ';
+    final typed = (cut < 0 ? text : text.substring(cut + 1))
+        .trim()
+        .replaceAll(' ', '')
+        .toUpperCase();
+    if (typed.isEmpty) return const [];
+    final seen = <String>{};
+    final prefix = <String>[];
+    final contains = <String>[];
+    for (final label in [...widget.own, ...commonPotencies]) {
+      final key = label.toUpperCase();
+      if (!seen.add(key)) continue;
+      if (key.startsWith(typed)) {
+        prefix.add(label);
+      } else if (key.contains(typed)) {
+        contains.add(label);
+      }
+    }
+    final all = [...prefix, ...contains];
+    if (all.length == 1 && all.single.toUpperCase() == typed) return const [];
+    return [for (final label in all.take(8)) '$before$label'];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return TextFieldTapRegion(
+      onTapOutside: (_) => _focusNode.unfocus(),
+      child: RawAutocomplete<String>(
+        textEditingController: widget.controller,
+        focusNode: _focusNode,
+        optionsBuilder: (value) => _options(value.text),
+        fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+            RowTextField(
+              controller: controller,
+              focusNode: focusNode,
+              placeholder: widget.placeholder,
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: TextCapitalization.characters,
+              onSubmitted: (_) => onSubmitted(),
+            ),
+        optionsViewBuilder: (context, onSelected, options) => RowOptions(
+          options: options.toList(),
+          onSelected: onSelected,
+          // Only the potency being chosen, not the ones before it.
+          row: (option) => Text(
+            option.split(',').last.trim(),
+            key: ValueKey('potency-option-${option.split(',').last.trim()}'),
+            style: PasTypography.bodyStandard.copyWith(
+              color: colors.evidenceText,
+            ),
           ),
-      optionsViewBuilder: (context, onSelected, options) =>
-          RowOptions(options: options.toList(), onSelected: onSelected),
+        ),
+      ),
     );
   }
 }

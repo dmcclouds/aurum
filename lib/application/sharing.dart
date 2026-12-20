@@ -1,5 +1,24 @@
 import 'dart:convert';
 
+import '../data/inventory_repository.dart';
+
+/// The shared inventory this device shows, if any ([Membership]).
+const membershipKey = 'sharing.member';
+
+/// Refused: the action is only for the user's own inventory, and this
+/// device shows a shared one. Checked against what is stored, not what a
+/// screen has loaded, so it holds just after launch too.
+class OwnInventoryOnly implements Exception {
+  const OwnInventoryOnly();
+}
+
+/// Throws [OwnInventoryOnly] when this device shows a shared inventory.
+Future<void> requireOwnInventory(InventoryRepository repo) async {
+  if (await repo.setting(membershipKey) != null) {
+    throw const OwnInventoryOnly();
+  }
+}
+
 /// What a member of a shared inventory may do, as the owner set it.
 enum SharePermission {
   /// Can make changes.

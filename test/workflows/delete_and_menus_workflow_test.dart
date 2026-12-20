@@ -162,7 +162,7 @@ void main() {
 
     await tester.longPress(find.byKey(const ValueKey('slot-2')));
     await settle(tester);
-    expect(find.text('slot kept, Out'), findsOneWidget);
+    expect(find.text('none left'), findsOneWidget);
     expect(find.text('Delete'), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('slot-remove')));
 

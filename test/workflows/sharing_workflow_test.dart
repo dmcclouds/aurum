@@ -362,4 +362,24 @@ void main() {
     expect(sectionHeading('Fever'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('joining closes a form left open, so nothing it loaded from '
+      "your own inventory is saved into the owner's", (tester) async {
+    final family = await _Family.create(tester);
+    final app = family.app;
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Thuja');
+    await family.invite(tester, SharePermission.readWrite);
+    await tapAndSettle(tester, find.byKey(const ValueKey('join')));
+    expect(find.byKey(const ValueKey('save')), findsNothing);
+    expect(find.text('Arnica montana'), findsOneWidget);
+    expect(find.text('Sepia'), findsNothing);
+    await tester.runAsync(family.ownerSync.syncNow);
+    expect(
+      family.owner.world.zones['alex']!.records.keys,
+      isNot(contains('Product:s')),
+    );
+    await app.close(tester);
+  }, variant: ios);
 }

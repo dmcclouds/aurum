@@ -113,7 +113,7 @@ const helpSections = <HelpSection>[
     'Scan barcode fills the details from a barcode you have saved before, or '
         'from the FDA directory. Many remedies are not listed there; fill it in '
         'once and Aurum knows that barcode from then on: the remedy, potency, '
-        'maker, form, size and pellet size. A pellet size is never needed; '
+        'brand, form, size and pellet size. A pellet size is never needed; '
         'one left out later does not clear the one it knows. To give a product '
         'you entered by hand its barcode, tap the scan button by Barcode, '
         'under More details; only the barcode changes.',
@@ -132,8 +132,9 @@ const helpSections = <HelpSection>[
     'Choose where it goes under Location. If you have not, Save asks, '
         'with your last location highlighted and No location as a choice. '
         'Until you set up locations, there is nothing to ask.',
-    'Save and add another keeps the maker, form, size and location, and '
-        'suggests the next free slot, so a shelf or a case goes in quickly.',
+    'Save and add another keeps the brand, form, size and location, and '
+        'puts the next one in the next free slot, so a shelf or a case goes '
+        'in quickly. Tap the location to choose another.',
     'Choose Other at the top for supplements, flower essences and oils. '
         'A protocol can list one by its name, such as Vitamin D3, and Aurum '
         'checks it against your inventory too.',
@@ -147,13 +148,15 @@ const helpSections = <HelpSection>[
         "Where a brand's forms differ, such as HemCalm pellets and ointment, "
         'the form you choose picks the right list. If Aurum only knows '
         'another form, such as Camilia liquid for your tablets, it says so.',
-    'Where a maker has two formulas of one name in the same form, Aurum '
+    'Where a brand has two formulas of one name in the same form, Aurum '
         'asks which is on your label, by its NDC (printed as NDC '
         '55714-2491-1) and its potencies. Scanning the barcode picks it '
         'for you.',
     'Check them against your label.',
     'Where a label gives one remedy at several potencies, type them '
-        'together: 4X, 10X, 30X.',
+        'together: 4X, 10X, 30X. Potencies are suggested as you type, and '
+        '"arn 30" in the name of one of its remedies fills Arnica montana at '
+        '30C.',
     'Remedies lists single remedies. A potency you have only in a '
         'combination shows outlined with a diamond (6C ◆), and the '
         'combinations themselves are at the end, under Combinations.',
@@ -217,12 +220,14 @@ const helpSections = <HelpSection>[
         'as Arn. or Nat-m.; combinations and other products show their name.',
     'Tap an empty slot to put a product there: one you have, or a new one. '
         'If that product is also somewhere else, choose Moved from there or '
-        'Add new. Other products are added from Inventory. When you add to a '
-        'case, Aurum suggests the next free slot and Save asks you to confirm '
-        'it; when the case is full, choose a slot to share.',
-    'A slot can hold more than one product.',
-    'Press and hold a filled slot for Remove, Move…, Add to To Buy and Open '
-        'product. Removing the last one keeps the slot, marked Out; press and '
+        'Add new. On a location without slots, tap Add a product, which '
+        'works the same way. When you add to a case, Aurum puts it in the '
+        'next free slot, shown under Location; tap it to choose another. '
+        'When the case is full, choose a slot to share.',
+    'A slot can hold more than one product: press and hold it and tap Add '
+        'to slot.',
+    'Press and hold a filled slot for Remove, Move…, Add to slot, Add to To '
+        'Buy and Open product. Removing the last one keeps the slot, marked Out; press and '
         'hold it again for Restock, or Remove from slot to free it.',
     'List shows a case one slot per row, with full names; Grid shows it as '
         'the box looks. Aurum remembers your choice.',
@@ -241,7 +246,7 @@ const helpSections = <HelpSection>[
     "Have a manufacturer's kit from Boiron, Helios or Washington "
         'Homeopathic? Tap Kits in Locations and choose it. Aurum adds it as a case with every remedy '
         'in its slot. A remedy you already have is added to that product.',
-    "Slots follow the maker's list, which may differ from your case; move "
+    "Slots follow the brand's list, which may differ from your case; move "
         'any remedy to its real slot. Check the contents against your kit.',
   ]),
   HelpSection('Finding things', [
@@ -259,7 +264,7 @@ const helpSections = <HelpSection>[
         'another, its name filled in.',
     'Products can be sorted A to Z or Recently added, to check an import or '
         'a kit you just added. Aurum remembers your choice.',
-    'Filter narrows by To Buy or Out, type, potency, location, maker, form '
+    'Filter narrows by To Buy or Out, type, potency, location, brand, form '
         'and tags. A location includes everything inside it. Clear, beside '
         'Filter, clears them all.',
     'Tap a tag on a product to see everything with that tag.',
@@ -334,7 +339,7 @@ const helpSections = <HelpSection>[
         'do); ⓘ beside it says the same. How often takes any words, an amount too ("2D, 10 '
         'drops"); with several remedies it is for them all.',
     'A combination product Aurum knows (ColdCalm, Traumeel) can be one of '
-        'the remedies: type its name, with its maker or not. It shows COMBO '
+        'the remedies: type its name, with its brand or not. It shows COMBO '
         'in place of a potency, and counts as on hand when you have a '
         'combination of that name.',
     'Some remedies in a step can be taken their own way: Arnica, '

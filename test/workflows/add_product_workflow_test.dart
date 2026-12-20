@@ -39,7 +39,8 @@ void main() {
   }, variant: ios);
 
   testWidgets(
-    'save and add another keeps maker and place, and moves to the next slot',
+    'save and add another keeps brand and place, and moves to the next '
+    'slot, which Save then takes without asking',
     (tester) async {
       final app = TestApp.create();
       final caseB = await app.services.inventory.createLocation(
@@ -73,9 +74,10 @@ void main() {
 
       await enter(tester, fieldIn(const ValueKey('name')), 'Bryonia alba');
       await tapAndSettle(tester, find.byKey(const ValueKey('save')));
-      // The next free slot is suggested, and confirmed in one tap.
-      expect(find.text('Which slot in Case B?'), findsOneWidget);
-      await tapAndSettle(tester, find.text('Slot 3'));
+      // The slot the form shows is where it goes: Save does not ask again,
+      // and says where.
+      expect(find.text('Which slot in Case B?'), findsNothing);
+      expect(find.text('Saved Bryonia alba · Slot 3.'), findsOneWidget);
 
       final products = await app.repo.products();
       final bell = products.firstWhere((p) => p.name == 'Belladonna');
@@ -551,6 +553,23 @@ void main() {
     final saved = (await app.repo.products()).single;
     expect(saved.pelletSize, isNull);
     expect((await app.repo.barcode('306960777777'))?.pelletSize, '#35');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets("the brand's suggestions close on a tap anywhere else, as on "
+      'a chip or a row', (tester) async {
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    expect(find.text('Brand'), findsOneWidget);
+    expect(find.text('Maker'), findsNothing);
+    await enter(tester, fieldIn(const ValueKey('maker')), 'Boi');
+    expect(find.text('Boiron'), findsOneWidget);
+    // A potency chip takes no focus: the field kept it, and its list
+    // stayed open over the form.
+    await tapAndSettle(tester, find.text('30C'));
+    expect(find.text('Boiron'), findsNothing);
+    expect(fieldWithText('Boi'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

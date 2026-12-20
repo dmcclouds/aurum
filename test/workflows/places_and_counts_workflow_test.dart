@@ -537,4 +537,77 @@ void main() {
     expect(productTile.text, '30C');
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('a location without slots takes a product from its page: one '
+      'you have, or a new one, already placed there', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProducts([
+      _arnica(places: const [Stock(locationId: 'car')]),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Kitchen'));
+    expect(find.text('Nothing here yet.'), findsNothing);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-add-product')));
+    expect(find.text('Kitchen'), findsWidgets);
+    await tapAndSettle(tester, find.byKey(const ValueKey('fill-a')));
+    // Kept in the car too: moved from there, or another bottle?
+    expect(find.text('Also in Car'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('fill-new')));
+    var arnica = (await app.repo.products()).single;
+    expect(arnica.places.map((p) => (p.locationId, p.count)), [
+      ('car', 1),
+      ('k', 1),
+    ]);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-add-product')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('fill-new-product')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    // Started from Kitchen: nothing asked.
+    expect(find.text('Where is it?'), findsNothing);
+    final sepia = (await app.repo.products()).firstWhere(
+      (p) => p.name == 'Sepia',
+    );
+    expect(sepia.locationId, 'k');
+    arnica = (await app.repo.products()).firstWhere((p) => p.id == 'a');
+    expect(arnica.quantity, 2);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a filled slot takes another product: Add to slot, and both '
+      'share it', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveLocation(
+      Location(
+        id: 'kit',
+        name: 'Kit',
+        slotCount: 4,
+        createdAt: _t,
+        updatedAt: _t,
+      ),
+    );
+    await app.repo.saveProducts([
+      testProduct('s', 'Sepia', potency: '30C', locationId: 'kit', slot: 2),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Kit'));
+    await tester.longPress(find.byKey(const ValueKey('slot-2')));
+    await settle(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-add')));
+    expect(find.text('Kit · Slot 2'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('fill-new-product')));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Thuja');
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final thuja = (await app.repo.products()).firstWhere(
+      (p) => p.name == 'Thuja',
+    );
+    expect((thuja.locationId, thuja.slot), ('kit', 2));
+    final sepia = (await app.repo.products()).firstWhere((p) => p.id == 's');
+    expect((sepia.locationId, sepia.slot), ('kit', 2));
+    await app.close(tester);
+  }, variant: ios);
 }

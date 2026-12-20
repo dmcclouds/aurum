@@ -1276,66 +1276,72 @@ class _FrequencyFieldState extends State<FrequencyField> {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final onChanged = widget.onChanged;
-    return RawAutocomplete<String>(
-      textEditingController: widget.controller,
-      focusNode: _focus,
-      optionsBuilder: (value) {
-        final typed = value.text.trim().toLowerCase();
-        return frequencySuggestions.where(
-          (s) => s.toLowerCase().startsWith(typed) && s.toLowerCase() != typed,
-        );
-      },
-      onSelected: (_) => onChanged(),
-      fieldViewBuilder: (context, c, focus, submit) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Field(
-            label: widget.label,
-            child: RowTextField(
-              controller: c,
-              focusNode: focus,
-              placeholder: 'e.g. 2D, or 3 times daily',
-              onChanged: (_) => onChanged(),
-            ),
-          ),
-          if (widget.hint case final hint? when focus.hasFocus)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                PasSpacing.comfortable,
-                0,
-                PasSpacing.comfortable,
-                PasSpacing.tight,
+    // A tap anywhere but a text field or the suggestions closes them (see
+    // RowAutocomplete).
+    return TextFieldTapRegion(
+      onTapOutside: (_) => _focus.unfocus(),
+      child: RawAutocomplete<String>(
+        textEditingController: widget.controller,
+        focusNode: _focus,
+        optionsBuilder: (value) {
+          final typed = value.text.trim().toLowerCase();
+          return frequencySuggestions.where(
+            (s) =>
+                s.toLowerCase().startsWith(typed) && s.toLowerCase() != typed,
+          );
+        },
+        onSelected: (_) => onChanged(),
+        fieldViewBuilder: (context, c, focus, submit) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Field(
+              label: widget.label,
+              child: RowTextField(
+                controller: c,
+                focusNode: focus,
+                placeholder: 'e.g. 2D, or 3 times daily',
+                onChanged: (_) => onChanged(),
               ),
-              child: Text(
-                hint,
-                key: const ValueKey('frequency-hint'),
-                style: PasTypography.caption.copyWith(
-                  color: colors.conclusionText,
+            ),
+            if (widget.hint case final hint? when focus.hasFocus)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.comfortable,
+                  0,
+                  PasSpacing.comfortable,
+                  PasSpacing.tight,
+                ),
+                child: Text(
+                  hint,
+                  key: const ValueKey('frequency-hint'),
+                  style: PasTypography.caption.copyWith(
+                    color: colors.conclusionText,
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
-      optionsViewBuilder: (context, onSelected, options) => Align(
-        alignment: Alignment.topLeft,
-        child: Material(
-          elevation: 6,
-          color: colors.elevatedSurface,
-          borderRadius: BorderRadius.circular(12),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 260, maxWidth: 360),
-            child: ListView(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              children: [
-                for (final option in options)
-                  ListTile(
-                    key: ValueKey('frequency-option-$option'),
-                    dense: true,
-                    title: Text(option),
-                    onTap: () => onSelected(option),
-                  ),
-              ],
+          ],
+        ),
+        optionsViewBuilder: (context, onSelected, options) => Align(
+          alignment: Alignment.topLeft,
+          child: Material(
+            elevation: 6,
+            color: colors.elevatedSurface,
+            borderRadius: BorderRadius.circular(12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 260, maxWidth: 360),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                shrinkWrap: true,
+                children: [
+                  for (final option in options)
+                    ListTile(
+                      key: ValueKey('frequency-option-$option'),
+                      dense: true,
+                      title: Text(option),
+                      onTap: () => onSelected(option),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

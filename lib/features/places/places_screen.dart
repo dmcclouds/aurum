@@ -11,6 +11,7 @@ import '../../app/theme.dart';
 import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
+import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../product/quick_actions.dart';
 import 'case_grid.dart';
@@ -606,7 +607,9 @@ class LocationScreen extends ConsumerWidget {
                 ),
               ),
           ],
-          if (unslotted.isNotEmpty)
+          // A location without slots takes products straight from here,
+          // as a case's empty slot does.
+          if (unslotted.isNotEmpty || (!location.isCase && !viewOnly))
             SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -627,12 +630,18 @@ class LocationScreen extends ConsumerWidget {
                           onLongPress: () =>
                               showProductMenu(context, ref, product),
                         ),
+                      if (!location.isCase && !viewOnly)
+                        AddRow(
+                          key: const ValueKey('place-add-product'),
+                          label: 'Add a product',
+                          onTap: () => fillSlot(context, ref, location, null),
+                        ),
                     ],
                   ),
                 ],
               ),
             ),
-          if (here.isEmpty && children.isEmpty && !location.isCase)
+          if (here.isEmpty && children.isEmpty && !location.isCase && viewOnly)
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(

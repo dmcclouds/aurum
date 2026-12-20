@@ -2,7 +2,6 @@ import 'dart:async';
 
 import '../data/inventory_repository.dart';
 import 'sharing.dart';
-import 'sync_engine.dart';
 
 /// Where Pro comes from on this device, for the inventory it shows.
 enum ProSource {

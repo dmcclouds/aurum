@@ -109,6 +109,12 @@ Tablets
       expect(ndcDigitsFromBarcode('0306960105120'), '0696010512');
     });
 
+    test('a store barcode is searched as the FDA writes UPCs', () {
+      expect(upcForFdaSearch('788199550635'), '0788199550635');
+      expect(upcForFdaSearch('0788199550635'), '0788199550635');
+      expect(upcForFdaSearch('1234'), isNull);
+    });
+
     test('rejects codes that are not drug barcodes', () {
       expect(ndcDigitsFromBarcode('012345678905'), isNull);
       expect(ndcDigitsFromBarcode('1234'), isNull);

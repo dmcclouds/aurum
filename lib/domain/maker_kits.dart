@@ -68,8 +68,8 @@ class MakerKit {
 
 /// Where the contents come from, and when they were read.
 const makerKitsSource =
-    'Contents as listed by each maker in December 2026. Makers change kits '
-    'from time to time; check against yours. Not affiliated with any maker.';
+    'Contents as listed by each brand in December 2026. Brands change kits '
+    'from time to time; check against yours. Not affiliated with any brand.';
 
 List<(String, String)> _all(String potency, List<String> names) => [
   for (final name in names) (name, potency),

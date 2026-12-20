@@ -230,7 +230,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                   ],
                 ),
                 if (makers.isNotEmpty) ...[
-                  const FormCaption('Maker'),
+                  const FormCaption('Brand'),
                   _pad(
                     chips(
                       makers,

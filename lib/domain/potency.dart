@@ -202,3 +202,45 @@ class Potency implements Comparable<Potency> {
 /// The potency chips under the field: always these, in this order. Any
 /// other potency is typed, with autocomplete.
 const potencyChips = <String>['6X', '6C', '12C', '30C', '200C', '1M'];
+
+/// The potencies offered as one is typed, commonest first within each
+/// scale.
+const commonPotencies = <String>[
+  '1X',
+  '2X',
+  '3X',
+  '4X',
+  '5X',
+  '6X',
+  '8X',
+  '10X',
+  '12X',
+  '15X',
+  '20X',
+  '30X',
+  '60X',
+  '200X',
+  '1C',
+  '2C',
+  '3C',
+  '4C',
+  '5C',
+  '6C',
+  '7C',
+  '9C',
+  '12C',
+  '15C',
+  '30C',
+  '200C',
+  '1M',
+  '10M',
+  '50M',
+  'CM',
+  '30CK',
+  '200CK',
+
+  'LM1',
+  'LM2',
+  'LM3',
+  'LM6',
+];

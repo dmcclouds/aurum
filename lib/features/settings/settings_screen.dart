@@ -290,7 +290,11 @@ class _DeleteAllData extends ConsumerWidget {
               ),
             );
             if (ok != true || !context.mounted) return;
-            await ref.read(inventoryServiceProvider).deleteAllData();
+            try {
+              await ref.read(inventoryServiceProvider).deleteAllData();
+            } on OwnInventoryOnly {
+              return;
+            }
             // A filter on a deleted location would show nothing.
             ref.read(inventoryViewProvider.notifier).clear();
             if (context.mounted) showMessage(context, 'Everything deleted');

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:aurum/application/pro_access.dart';
 import 'package:aurum/application/sharing.dart';
-import 'package:aurum/application/sync_engine.dart';
 import 'package:aurum/data/inventory_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 

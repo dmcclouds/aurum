@@ -23,18 +23,56 @@ class OpenFdaClient {
   /// reached.
   Future<ProductDraft?> lookUp(String barcode) async {
     final digits = ndcDigitsFromBarcode(barcode);
-    if (digits == null) return null;
-    for (final ndc in packageNdcCandidates(digits)) {
-      final result = await _search(ndc);
-      if (result != null) {
-        return draftFromOpenFdaResult(
-          result,
-          barcode: barcode,
-          packageNdc: ndc,
-        );
-      }
+    final candidates = [
+      if (digits != null) ...packageNdcCandidates(digits),
+    ];
+    for (final ndc in candidates) {
+      if (await _draft(barcode, ndc) case final draft?) return draft;
+    }
+    // Many makers' barcodes are store codes that hold no NDC (Boiron's
+    // single remedies, Newton's bottles). The FDA records some of those
+    // with the label: their package codes are tried next.
+    for (final ndc in await _packagesWithUpc(barcode)) {
+      if (candidates.contains(ndc)) continue;
+      if (await _draft(barcode, ndc) case final draft?) return draft;
     }
     return null;
+  }
+
+  Future<ProductDraft?> _draft(String barcode, String packageNdc) async {
+    final result = await _search(packageNdc);
+    if (result == null) return null;
+    return draftFromOpenFdaResult(
+      result,
+      barcode: barcode,
+      packageNdc: packageNdc,
+    );
+  }
+
+  /// The package codes of the label the FDA lists with [barcode] as its
+  /// UPC, at most three. Empty when none is, or openFDA cannot be reached.
+  Future<List<String>> _packagesWithUpc(String barcode) async {
+    final upc = upcForFdaSearch(barcode);
+    if (upc == null) return const [];
+    final uri = Uri.https('api.fda.gov', '/drug/label.json', {
+      'search': 'openfda.upc:"$upc"',
+      'limit': '1',
+    });
+    try {
+      final response = await _client.get(uri).timeout(_timeout);
+      if (response.statusCode != 200) return const [];
+      final body = jsonDecode(response.body);
+      final results = body is Map ? body['results'] : null;
+      if (results is! List || results.isEmpty || results.first is! Map) {
+        return const [];
+      }
+      final openFda = (results.first as Map)['openfda'];
+      final packages = openFda is Map ? openFda['package_ndc'] : null;
+      if (packages is! List) return const [];
+      return packages.whereType<String>().take(3).toList();
+    } on Object {
+      return const [];
+    }
   }
 
   Future<Map<String, Object?>?> _search(String packageNdc) async {

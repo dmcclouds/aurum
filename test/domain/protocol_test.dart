@@ -462,6 +462,16 @@ void main() {
         Holding.notOnHand,
         reason: 'inside a combination is not the remedy',
       );
+      // Nor is it "another potency": only a single remedy is partly there.
+      expect(
+        of('Rhus tox 200C'),
+        Holding.notOnHand,
+        reason: 'a combination is never another potency of its remedies',
+      );
+      expect(
+        checkRemedy(StepRemedy.read('Rhus tox 200C'), shelf).held,
+        isEmpty,
+      );
       expect(of('Arsenicum 30C'), Holding.unclear);
     });
 

@@ -100,8 +100,31 @@ class _AurumAppState extends ConsumerState<AurumApp>
     }
   }
 
+  /// Joining, leaving or a share ending changes which inventory every
+  /// screen shows. A form or editor open from before would save what it
+  /// loaded into the other one (a member's own product into the owner's
+  /// inventory), so they all close. Settings, where Leave is, stays, with
+  /// its pages.
+  void _closeScreensOnSwitch(
+    AsyncValue<Membership?>? previous,
+    AsyncValue<Membership?> next,
+  ) {
+    if (previous == null || !previous.hasValue || !next.hasValue) return;
+    if (previous.value?.ownerName == next.value?.ownerName) return;
+    final config = _router.routerDelegate.currentConfiguration;
+    if (config.isEmpty) return;
+    // The top screen, pushed or not: Settings and its pages stay.
+    if (config.last.matchedLocation.contains('/settings')) return;
+    _router.go('/inventory');
+  }
+
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
+  Widget build(BuildContext context) {
+    ref.listen(membershipProvider, _closeScreensOnSwitch);
+    return _app();
+  }
+
+  Widget _app() => MaterialApp.router(
     title: 'Aurum',
     debugShowCheckedModeBanner: false,
     theme: AurumTheme.light,

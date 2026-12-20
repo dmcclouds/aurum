@@ -160,4 +160,17 @@ void main() {
       {'name': 'Belladonna', 'potency': '6C'},
     ]);
   });
+
+  test('the brand column is headed Brand; files headed Maker, as Aurum '
+      'wrote before, still read', () {
+    expect(csvColumns, contains('Brand'));
+    expect(csvColumns, isNot(contains('Maker')));
+    for (final header in ['Brand', 'Maker', 'Manufacturer']) {
+      final row = parseProductsCsv(
+        'Name,Potency,$header\nArnica montana,30C,Boiron\n',
+      ).rows.single;
+      expect(row.fields['name'], 'Arnica montana', reason: header);
+      expect(row.fields['maker'], 'Boiron', reason: header);
+    }
+  });
 }

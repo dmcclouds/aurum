@@ -113,16 +113,77 @@ void main() {
       expect(await client.lookUp('306960105120'), isNull);
     });
 
-    test('a barcode that is not a drug code is never sent', () async {
-      var calls = 0;
+    test('a store barcode that holds no NDC is looked for only as a UPC on '
+        'a label, and nothing that is not a UPC is sent', () async {
+      final asked = <Uri>[];
       final client = OpenFdaClient(
-        client: MockClient((_) async {
-          calls++;
+        client: MockClient((request) async {
+          asked.add(request.url);
           return http.Response('{}', 404);
         }),
       );
       expect(await client.lookUp('012345678905'), isNull);
-      expect(calls, 0);
+      expect(asked, hasLength(1));
+      expect(asked.single.path, '/drug/label.json');
+      expect(
+        asked.single.queryParameters['search'],
+        'openfda.upc:"0012345678905"',
+      );
+      expect(await client.lookUp('12345'), isNull);
+      expect(asked, hasLength(1), reason: 'not a UPC: never sent');
+    });
+
+    test("a UPC the FDA lists on a label finds the product by that label's "
+        'package code', () async {
+      final client = OpenFdaClient(
+        client: MockClient((request) async {
+          final search = request.url.queryParameters['search'] ?? '';
+          if (request.url.path == '/drug/label.json' &&
+              search == 'openfda.upc:"0788199550635"') {
+            return http.Response(
+              jsonEncode({
+                'results': [
+                  {
+                    'openfda': {
+                      'package_ndc': ['55714-9010-1'],
+                    },
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          if (search == 'packaging.package_ndc:"55714-9010-1"') {
+            return http.Response(
+              jsonEncode({
+                'results': [
+                  {
+                    'product_ndc': '55714-9010',
+                    'brand_name': 'Arnica montana',
+                    'labeler_name': 'Newton Laboratories, Inc.',
+                    'dosage_form': 'LIQUID',
+                    'active_ingredients': [
+                      {'name': 'ARNICA MONTANA', 'strength': '30 [hp_C]/mL'},
+                    ],
+                    'packaging': [
+                      {
+                        'package_ndc': '55714-9010-1',
+                        'description': '30 mL in 1 BOTTLE (55714-9010-1)',
+                      },
+                    ],
+                  },
+                ],
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 404);
+        }),
+      );
+      final draft = await client.lookUp('788199550635');
+      expect(draft?.name, 'Arnica montana');
+      expect(draft?.potency?.label, '30C');
+      expect(draft?.barcode, '788199550635');
     });
   });
 }

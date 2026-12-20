@@ -64,9 +64,9 @@ class KnownCombination {
 
 /// Shown wherever the directory's contents are offered.
 const knownCombinationsSource =
-    "Contents as printed on each maker's label filed with the FDA, and "
+    "Contents as printed on each brand's label filed with the FDA, and "
     "matching the FDA's own listing, December 2026. Formulas change: check "
-    'against your label. Not affiliated with any maker.';
+    'against your label. Not affiliated with any brand.';
 
 /// The known formula listed under FDA product code [productNdc]
 /// ("55714-2491"), or null. A package code ("55714-2491-1") is read as

@@ -81,4 +81,11 @@ void main() {
     expect(band('CM'), PotencyBand.high);
     expect(band('LM3'), PotencyBand.lm);
   });
+
+  test('every potency offered as one is typed is one Aurum reads', () {
+    for (final label in commonPotencies) {
+      expect(Potency.tryParse(label)?.label, label, reason: label);
+    }
+    expect(commonPotencies.toSet(), hasLength(commonPotencies.length));
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:uuid/uuid.dart';
 
 import '../data/inventory_repository.dart';
@@ -8,8 +10,10 @@ import '../domain/location.dart';
 import '../domain/maker_kits.dart';
 import '../domain/potency.dart';
 import '../domain/product.dart';
+import '../domain/product_merge.dart';
 import '../domain/text_normalize.dart';
 import '../domain/to_buy_item.dart';
+import 'sharing.dart';
 
 /// The outcome of an attempt to add products.
 sealed class AddOutcome {
@@ -85,9 +89,30 @@ class InventoryService {
       1;
 
   /// Saves an edited product. Editing is never limited.
-  Future<void> updateProduct(Product product) async {
-    final stamped = product.copyWith(updatedAt: _repo.now());
+  /// Saves [product] as edited. With [openedAs], what the edit started
+  /// from: when the product changed since (a sync, another screen), only
+  /// what this edit changed is applied to it, field by field and counts
+  /// combined, so the other change is not undone.
+  Future<void> updateProduct(Product product, {Product? openedAs}) async {
     await _repo.transaction(() async {
+      var edited = product;
+      final current = openedAs == null ? null : await _repo.product(product.id);
+      if (openedAs != null &&
+          current != null &&
+          !current.updatedAt.isAtSameMomentAs(openedAs.updatedAt)) {
+        final merged = mergeProductPayloads(
+          base: jsonEncode(openedAs.toJson()),
+          local: jsonEncode(product.toJson()),
+          remote: jsonEncode(current.toJson()),
+          localIsNewer: true,
+        );
+        if (merged != null) {
+          edited = Product.fromJson(
+            (jsonDecode(merged) as Map).cast<String, Object?>(),
+          );
+        }
+      }
+      final stamped = edited.copyWith(updatedAt: _repo.now());
       await _repo.saveProduct(stamped);
       await _learnBarcode(stamped);
     });
@@ -272,7 +297,10 @@ class InventoryService {
   /// iCloud and
   /// on the other devices. Learned barcodes stay, so
   /// adding things again is still quick; so do settings and Pro.
+  /// Only in the user's own inventory ([OwnInventoryOnly]): a member
+  /// leaves a shared one instead.
   Future<void> deleteAllData() async {
+    await requireOwnInventory(_repo);
     await _repo.deleteAllOf(const [
       RecordType.product,
       RecordType.location,

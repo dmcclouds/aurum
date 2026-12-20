@@ -22,6 +22,17 @@ String? ndcDigitsFromBarcode(String barcode) {
   return digits.substring(1, 11);
 }
 
+/// [barcode] as the FDA writes UPCs: 13 digits, a UPC-A with a leading 0.
+/// Null when it is not a UPC-A or EAN-13.
+String? upcForFdaSearch(String barcode) {
+  final digits = barcode.replaceAll(RegExp(r'\D'), '');
+  return switch (digits.length) {
+    12 => '0$digits',
+    13 => digits,
+    _ => null,
+  };
+}
+
 /// Makers whose US barcodes start with another company number than the
 /// labeler code they list with the FDA, though the product and package
 /// digits after it match: Boiron's SinusCalm is barcode 3 0696 9338 04 9 and

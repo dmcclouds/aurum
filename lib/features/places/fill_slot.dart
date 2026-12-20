@@ -11,14 +11,15 @@ import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import 'place_rows.dart';
 
-/// A tap on an empty slot: put one of the user's products there, or add a
+/// A tap on an empty slot, Add to slot on a filled one, or Add a product
+/// on a location's page: put one of the user's products there, or add a
 /// new product. A product kept elsewhere asks whether this one moved from
-/// there or is a new one.
+/// there or is a new one. [slot] is null for a location without slots.
 Future<void> fillSlot(
   BuildContext context,
   WidgetRef ref,
   Location caseLocation,
-  int slot,
+  int? slot,
 ) async {
   final picked = await showSheet<_Pick>(
     context: context,
@@ -38,10 +39,13 @@ Future<void> fillSlot(
   final service = ref.read(inventoryServiceProvider);
   final tree = ref.read(locationTreeProvider);
   final here = Stock(locationId: caseLocation.id, slot: slot);
-  // The place it is kept most, which is where it most likely came from.
-  final from = product.places.isEmpty
-      ? null
-      : (product.places.toList()..sort((a, b) => b.count - a.count)).first;
+  // The place it is kept most, which is where it most likely came from;
+  // never here itself.
+  final elsewhere = [
+    for (final p in product.places)
+      if (p.locationId != here.locationId || p.slot != here.slot) p,
+  ]..sort((a, b) => b.count - a.count);
+  final from = elsewhere.firstOrNull;
   var moved = false;
   if (from != null) {
     final name = placeLabel(tree, from);
@@ -84,7 +88,7 @@ Future<void> fillSlot(
   if (context.mounted) {
     showMessage(
       context,
-      '${product.title} · Slot $slot',
+      '${product.title} · ${slot == null ? caseLocation.name : 'Slot $slot'}',
       onUndo: () => service.updateProduct(product),
     );
   }
@@ -100,7 +104,7 @@ class _FillSlotSheet extends ConsumerStatefulWidget {
   const _FillSlotSheet({required this.caseLocation, required this.slot});
 
   final Location caseLocation;
-  final int slot;
+  final int? slot;
 
   @override
   ConsumerState<_FillSlotSheet> createState() => _FillSlotSheetState();
@@ -132,7 +136,10 @@ class _FillSlotSheetState extends ConsumerState<_FillSlotSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PasSheetHeader(
-              title: '${widget.caseLocation.name} · Slot ${widget.slot}',
+              title: [
+                widget.caseLocation.name,
+                if (widget.slot case final slot?) 'Slot $slot',
+              ].join(' · '),
               leadingLabel: 'Cancel',
               onLeading: () => Navigator.pop(context),
             ),

@@ -1,6 +1,10 @@
+import 'package:aurum/application/backup_service.dart';
+import 'package:aurum/application/inventory_service.dart';
 import 'package:aurum/application/sharing.dart';
 import 'package:aurum/application/sync_engine.dart';
 import 'package:aurum/data/inventory_repository.dart';
+import 'package:aurum/domain/inventory_rules.dart';
+import 'package:aurum/domain/product.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
@@ -250,5 +254,55 @@ void main() {
       '{"ownerName":"a","permission":"readOnly","ownerDisplayName":"Alex"}',
     )!;
     expect((m.ownerName, m.viewOnly, m.ownerDisplayName), ('a', true, 'Alex'));
+  });
+
+  test("a member can never restore a backup or delete everything: that "
+      "would delete the owner's records, so both are refused from what is "
+      'stored, whatever a screen has loaded', () async {
+    owner.cloud.invite(member.cloud, SharePermission.readWrite);
+    await member.sync.join(await member.accepted(), bringMine: false);
+    final backups = BackupService(member.repo);
+    final backup = await backups.current();
+    await expectLater(
+      backups.restore(backup),
+      throwsA(isA<OwnInventoryOnly>()),
+    );
+    await expectLater(
+      InventoryService(member.repo, isPro: () => true).deleteAllData(),
+      throwsA(isA<OwnInventoryOnly>()),
+    );
+    await member.sync.syncNow();
+    await owner.sync.syncNow();
+    expect(await owner.names(), ['Arnica montana']);
+    expect(await member.names(), ['Arnica montana']);
+  });
+
+  test("an edit saved after a sync keeps the other person's change: only "
+      'what the edit changed is applied, and counts combine', () async {
+    owner.cloud.invite(member.cloud, SharePermission.readWrite);
+    await member.sync.join(await member.accepted(), bringMine: false);
+    final service = InventoryService(member.repo, isPro: () => true);
+    // Sam opens Arnica's form…
+    final opened = (await member.repo.product('a'))!;
+    // …while Alex adds a bottle and a note, and it syncs to Sam.
+    clock.advance();
+    final alexs = (await owner.repo.product('a'))!;
+    await owner.repo.saveProduct(
+      withPlaces(alexs.copyWith(notes: () => 'From Alex', updatedAt: clock()), [
+        Stock(count: alexs.quantity + 1),
+      ], clock()),
+    );
+    await owner.sync.syncNow();
+    await member.sync.syncNow();
+    // Sam saves the form, having changed only the brand.
+    clock.advance();
+    await service.updateProduct(
+      opened.copyWith(maker: () => 'Boiron'),
+      openedAs: opened,
+    );
+    final saved = (await member.repo.product('a'))!;
+    expect(saved.maker, 'Boiron');
+    expect(saved.notes, 'From Alex');
+    expect(saved.quantity, opened.quantity + 1);
   });
 }

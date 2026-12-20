@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../application/sharing.dart';
 import '../../domain/backup.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
@@ -114,14 +115,18 @@ Future<void> restoreBackup(
   WidgetRef ref,
   List<int> bytes,
 ) async {
-  if (ref.read(membershipProvider).value != null ||
+  // What is stored, not what has loaded: just after launch (a backup
+  // file that opened Aurum) the screen may not know yet.
+  if (await ref.read(membershipProvider.future) != null ||
       ref.read(viewOnlyProvider)) {
+    if (!context.mounted) return;
     showMessage(
       context,
       'A backup can be restored only in your own inventory.',
     );
     return;
   }
+  if (!context.mounted) return;
   final service = ref.read(backupServiceProvider);
   final Backup backup;
   try {
@@ -146,7 +151,17 @@ Future<void> restoreBackup(
     destructive: true,
   );
   if (!ok || !context.mounted) return;
-  await service.restore(backup);
+  try {
+    await service.restore(backup);
+  } on OwnInventoryOnly {
+    if (context.mounted) {
+      showMessage(
+        context,
+        'A backup can be restored only in your own inventory.',
+      );
+    }
+    return;
+  }
   // A filter on a location the backup doesn't have would show nothing.
   ref.read(inventoryViewProvider.notifier).clear();
   if (context.mounted) showMessage(context, 'Backup restored');

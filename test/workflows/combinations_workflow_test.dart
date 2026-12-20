@@ -481,4 +481,51 @@ void main() {
     );
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets("a combination's remedies: \"arn 30\" fills the name and "
+      'potency; the potency field offers potencies, one after a comma too, '
+      'and anything can still be typed', (tester) async {
+    final app = TestApp.create();
+    await _openAdd(app, tester);
+
+    await tapAndSettle(tester, find.text('Combination'));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Mix');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-ingredient')));
+    await enter(tester, fieldIn(const ValueKey('ingredient-name-0')), 'arn 30');
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('suggestion-Arnica montana 30C')),
+    );
+    expect(fieldWithText('Arnica montana'), findsOneWidget);
+    expect(fieldWithText('30C'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-ingredient')));
+    await enter(tester, fieldIn(const ValueKey('ingredient-name-1')), 'Bell');
+    await tapAndSettle(tester, find.text('Belladonna'));
+    await enter(tester, fieldIn(const ValueKey('ingredient-potency-1')), '4');
+    await tapAndSettle(tester, find.byKey(const ValueKey('potency-option-4X')));
+    expect(fieldWithText('4X'), findsOneWidget);
+    await enter(
+      tester,
+      fieldIn(const ValueKey('ingredient-potency-1')),
+      '4X, 3',
+    );
+    // Only the potency being typed is offered, after the ones before it.
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('potency-option-30X')),
+    );
+    expect(fieldWithText('4X, 30X'), findsOneWidget);
+
+    await enter(tester, fieldIn(const ValueKey('ingredient-potency-1')), '7X');
+    expect(find.byKey(const ValueKey('potency-option-7X')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    await answerNoLocation(tester);
+    final saved = (await app.repo.products()).single;
+    expect(saved.ingredients.map((i) => i.label), [
+      'Arnica montana 30C',
+      'Belladonna 7X',
+    ]);
+    await app.close(tester);
+  }, variant: ios);
 }

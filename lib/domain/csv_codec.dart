@@ -13,7 +13,7 @@ const csvColumns = <String>[
   'Potency',
   'Ingredients',
   'Strength',
-  'Maker',
+  'Brand',
   'Form',
   'Size',
   'Size unit',
@@ -33,11 +33,12 @@ const csvColumns = <String>[
 
 const _headerAliases = <String, List<String>>{
   'Type': ['type', 'kind'],
-  'Name': ['name', 'remedy', 'product', 'brand'],
+  'Name': ['name', 'remedy', 'product'],
   'Potency': ['potency', 'strength c', 'dilution'],
   'Ingredients': ['ingredients', 'components'],
   'Strength': ['strength', 'dose'],
-  'Maker': ['maker', 'manufacturer', 'brand name', 'company'],
+  // Maker was this column's name before 2026-12-19.
+  'Brand': ['brand', 'maker', 'manufacturer', 'brand name', 'company'],
   'Form': ['form', 'dosage form'],
   'Size': ['size', 'amount'],
   'Size unit': ['size unit', 'unit', 'units'],
@@ -182,7 +183,7 @@ class CsvImportResult {
 
 /// Reads a spreadsheet exported by Aurum or written by hand. Only a Name
 /// column is required; every other column is optional and recognised by its
-/// usual names ("Manufacturer" for Maker, "Qty" for Quantity).
+/// usual names ("Manufacturer" for Brand, "Qty" for Quantity).
 CsvImportResult parseProductsCsv(String csvText) {
   final text = csvText.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
   final table = CsvToListConverter(
@@ -301,7 +302,7 @@ CsvImportResult parseProductsCsv(String csvText) {
               ? ingredients.map((i) => i.toJson()).toList()
               : const [],
           'strength': cell('Strength'),
-          'maker': cell('Maker'),
+          'maker': cell('Brand'),
           'form': cell('Form'),
           'sizeAmount': double.tryParse(cell('Size') ?? ''),
           'sizeUnit': cell('Size unit'),

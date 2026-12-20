@@ -91,8 +91,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   int? _suggestedSlot;
 
   /// On Add, whether the user has chosen where it goes. A location they
-  /// started from counts; the last one used and a suggested slot do not, so
-  /// Save asks.
+  /// started from counts, with the slot suggested in it; the last location
+  /// used does not, so Save asks.
   bool _whereChosen = true;
 
   /// No locations were set up at Save, so none was asked for.
@@ -180,11 +180,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _lastLocationId = defaults.locationId;
       final from = widget.request.locationId;
       _places = [Stock(locationId: from, slot: widget.request.slot)];
+      // A location started from is chosen, and so is the slot shown for
+      // it (Slot 14 · next free): Save takes what the form shows.
       if (from == null) {
         _whereChosen = false;
       } else if (widget.request.slot == null) {
         _suggestSlot();
-        _whereChosen = _suggestedSlot == null;
       }
       final draft = widget.request.draft;
       if (draft != null) _applyDraft(draft);
@@ -481,9 +482,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
   }
 
-  /// On Add, asks where it goes unless the user has chosen: the location
-  /// (with the last one used highlighted, and No location a choice), or,
-  /// for a suggested slot, which slot (the suggestion is one tap).
+  /// On Add, asks where it goes unless the user has chosen: the location,
+  /// with the last one used highlighted, and No location a choice.
   Future<bool> _confirmWhere() async {
     if (_isEdit || _whereChosen || _places.isEmpty) return true;
     final first = _places.first;
@@ -495,23 +495,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _noLocationsYet = true;
       return true;
     }
-    final Stock? picked;
-    if (first.locationId == null) {
-      picked = await pickPlace(
-        context,
-        ref,
-        current: _lastLocationId,
-        title: 'Where is it?',
-      );
-    } else {
-      final slot = await askSlot(context, ref, first.locationId!);
-      picked = slot == null
-          ? null
-          : Stock(locationId: first.locationId, slot: slot);
-    }
+    final picked = await pickPlace(
+      context,
+      ref,
+      current: _lastLocationId,
+      title: 'Where is it?',
+    );
     if (picked == null || !mounted) return false;
     setState(() {
-      _places[0] = picked!.withCount(first.count);
+      _places[0] = picked.withCount(first.count);
       _whereChosen = true;
       _suggestedSlot = null;
     });
@@ -550,7 +542,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     final repo = ref.read(repositoryProvider);
     try {
       if (_isEdit) {
-        await service.updateProduct(built);
+        await service.updateProduct(built, openedAs: _original);
         if (mounted) context.pop();
         return;
       }
@@ -597,7 +589,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         context,
         _noLocationsYet
             ? 'Saved ${adding.title}. $noLocationsYetNote'
-            : 'Saved ${adding.title}.',
+            : 'Saved ${[adding.title, if (_places.firstOrNull?.slot case final slot?) 'Slot $slot'].join(' · ')}.',
       );
       if (another) {
         _startAnother();
@@ -609,7 +601,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     }
   }
 
-  /// Keeps what a run of entries shares (kind, maker, form, size, place)
+  /// Keeps what a run of entries shares (kind, brand, form, size, place)
   /// and clears what each product has of its own. A case moves to the next
   /// free slot.
   void _startAnother() {
@@ -623,8 +615,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       _source = null;
       _setIngredients(const []);
       _places = [Stock(locationId: _places.firstOrNull?.locationId)];
+      // The next free slot, as shown, is where the next one goes: Save
+      // does not ask again.
       _suggestSlot();
-      _whereChosen = _suggestedSlot == null;
+      _whereChosen = true;
     });
     _baseline = _snapshot();
   }
@@ -726,7 +720,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
             FormSection(
               title: 'Details',
               rows: [
-                FormRow(label: 'Maker', child: _makerField()),
+                FormRow(label: 'Brand', child: _makerField()),
                 FormRow(
                   key: const ValueKey('form-more'),
                   label: 'Form',
@@ -768,6 +762,9 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     final ownNames = ref.watch(ownNamesProvider);
     final ownCombinations = ref.watch(ownCombinationNamesProvider);
     final makers = {...ref.watch(ownMakersProvider), ...knownMakers}.toList();
+    final ownPotencies = _ownPotencies(
+      ref.watch(productsProvider).value ?? const [],
+    );
     final colors = context.pasColors;
     final nameError = _nameError == null ? null : _error(_nameError!);
 
@@ -923,26 +920,29 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                       Expanded(
                         key: ValueKey('ingredient-name-$index'),
                         flex: 3,
+                        // "arn 30" offers Arnica montana 30C, filling the
+                        // potency too; any potency can still be typed.
                         child: RemedyNameField(
                           key: ValueKey(row),
                           inRow: true,
                           controller: row.name,
                           ownNames: ownNames,
-                          combinationNames: ownCombinations,
+                          makers: const [],
                           hint: 'Remedy ${index + 1}',
-                          quickEntry: false,
-                          onDraft: (_) {},
+                          onDraft: (draft) {
+                            if (draft.potency case final potency?) {
+                              row.potency.text = potency.label;
+                            }
+                          },
                         ),
                       ),
                       const SizedBox(width: PasSpacing.compact),
                       Expanded(
                         flex: 2,
-                        child: RowTextField(
+                        child: PotencyAutocomplete(
                           key: ValueKey('ingredient-potency-$index'),
                           controller: row.potency,
-                          placeholder: 'Potency',
-                          autocorrect: false,
-                          textCapitalization: TextCapitalization.characters,
+                          own: ownPotencies,
                         ),
                       ),
                       IconButton(
@@ -1643,6 +1643,21 @@ class _NotARemedyNote extends StatelessWidget {
         !remedyAbbreviations.containsKey(key) &&
         !ownNames.any((n) => compactKey(n) == key);
   }
+}
+
+/// The potencies in the user's products, most used first: offered first
+/// as a combination's potencies are typed.
+List<String> _ownPotencies(List<Product> products) {
+  final uses = <String, int>{};
+  for (final product in products) {
+    for (final potency in [
+      ?product.potency,
+      for (final i in product.ingredients) ?i.potency,
+    ]) {
+      uses[potency.label] = (uses[potency.label] ?? 0) + 1;
+    }
+  }
+  return uses.keys.toList()..sort((a, b) => uses[b]!.compareTo(uses[a]!));
 }
 
 /// One row per remedy, its potencies together: "Belladonna  4X, 30X".

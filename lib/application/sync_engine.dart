@@ -5,6 +5,8 @@ import 'package:veralume_domain/domain/sync/sync_transport.dart';
 import '../data/inventory_repository.dart';
 import 'sharing.dart';
 
+export 'sharing.dart' show membershipKey;
+
 /// The one iCloud zone holding all of a user's Aurum records. Never rename:
 /// a new name would look like an empty account to every device.
 const syncZoneName = 'AurumZone';
@@ -13,9 +15,6 @@ const _tokenKey = 'sync.changeToken';
 const _accountKey = 'sync.accountId';
 const _lastSyncKey = 'sync.lastSuccess';
 const _offKey = 'sync.off';
-
-/// The shared inventory this device shows, if any ([Membership]).
-const membershipKey = 'sharing.member';
 
 /// Set when the owner stopped sharing and this device went back to the
 /// user's own inventory; Settings says so once.

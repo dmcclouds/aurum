@@ -44,11 +44,22 @@ before each release.
 - [ ] Read label reads a European name (Natrium chloratum D6) and an abbreviation (Nat-m. 30C)
       as Natrum muriaticum.
 - [ ] In airplane mode, a scan falls back to typing with no hang longer than about 8 s.
+- [ ] A Boiron single-remedy tube or a Newton bottle carries a store barcode with no NDC in it
+      (Boiron 3 06960 07513 4, Newton 7 88199 …). Most are not found and say "Barcode not
+      found. Enter it once to remember it."; a few the FDA lists by UPC are found. Entering one
+      once, then scanning it again, fills everything.
+- [ ] Add product: type "Boi" in Brand, then tap a potency chip, the Form row or scroll: the
+      Brand suggestions close every time, and do not come back after the Form sheet closes.
+- [ ] Combination: in a remedy's potency, type "3" and "4X, 3": suggestions show; tap one. Type
+      "arn 30" in a remedy's name: Arnica montana 30C fills name and potency.
 
 - [ ] More details shows Pellet size only with Pellets or Globules chosen (or one already entered).
 - [ ] On the add screen, Form → Other: type "suppositories". It saves as "Suppositories" and
       shows as a chip on the next product. Size unit → Other works the same way.
 - [ ] After Save and add another, the "Saved" message shows on the fresh form.
+- [ ] Save and add another into a case: the next product shows "Slot N · next free", and Save
+      saves it there without asking ("Saved … · Slot N.").
+- [ ] "Brand" (not Maker) on the Add and Edit forms, in Filter, and as the CSV export column.
 - [ ] The home-screen icon is the gold corked vial with an "Au" label on a charcoal gradient. It still reads as
       a remedy vial at the smallest size (Settings and Spotlight).
 
@@ -154,6 +165,12 @@ of its own.
 - [ ] A: Delete all data warns it deletes for the people it is shared with.
 - [ ] B signs out of iCloud / into another Apple ID while a member: B shows that account's own
   inventory; nothing of A's is uploaded to it.
+- [ ] B, with Add product open (a name typed), taps an invitation and joins: the form closes and
+  A's inventory shows. Nothing typed reaches A.
+- [ ] B (Can make changes), Aurum closed: open a .aurum backup from Files. Aurum says a backup can
+  be restored only in your own inventory, even straight after launch; A's inventory is untouched.
+- [ ] B opens a product's Edit; A changes its count and syncs; B pulls to refresh, changes only
+  the notes and saves. A's count change is still there on both.
 
 ## Layout and Help
 
@@ -274,6 +291,13 @@ of its own.
       whether to delete the emptied one. Into a case too small (Container B with 15 into Container
       A with 5 free), "Not enough room in Container A" shows, nothing moves, and Choose another
       reopens the picker. Into a case, a location holding other locations is refused.
+
+## Adding into places
+
+- [ ] A location without slots (Kitchen): its page lists its products with Add a product at the
+      end. It offers your products or New product; New product opens Add with Kitchen set.
+- [ ] Press and hold a filled slot: Add to slot puts a second product in it (yours or a new one).
+      The Remove row says "none left" for the last bottle.
 
 ## Maker kits
 

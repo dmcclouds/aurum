@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 
 import '../data/inventory_repository.dart';
 import '../domain/backup.dart';
+import 'sharing.dart';
 
 /// Settings a backup keeps: the user's choices. Sync and sharing state,
 /// tips seen and which places are open belong to the device, not the data.
@@ -70,7 +71,10 @@ class BackupService {
   /// Replaces everything with [backup]: records here, in iCloud and on the
   /// other devices, and the settings it keeps. Not held back by the free
   /// limits: it is the user's own data coming back.
+  /// Only in the user's own inventory: a member restoring would delete
+  /// the owner's records ([OwnInventoryOnly]).
   Future<void> restore(Backup backup) async {
+    await requireOwnInventory(_repo);
     await _repo.replaceAll({
       for (final type in RecordType.content)
         type: [

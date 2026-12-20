@@ -163,101 +163,106 @@ class _RemedyNameFieldState extends State<RemedyNameField> {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    return RawAutocomplete<NameSuggestion>(
-      textEditingController: widget.controller,
-      focusNode: _focusNode,
-      displayStringForOption: (option) => option.draft?.name ?? option.name,
-      optionsBuilder: (value) => _options(value.text),
-      onSelected: (option) {
-        final draft = option.draft;
-        if (draft != null) {
-          widget.onDraft(draft);
-        } else {
-          widget.onName?.call(option.name);
-        }
-      },
-      fieldViewBuilder: (context, textController, focusNode, onSubmitted) =>
-          widget.inRow
-          ? RowTextField(
-              controller: textController,
-              focusNode: focusNode,
-              placeholder: widget.hint,
-              autofocus: widget.autofocus,
-              autocorrect: false,
-              enableSuggestions: false,
-              textCapitalization: TextCapitalization.sentences,
-              onSubmitted: (_) => onSubmitted(),
-            )
-          : PasTextField(
-              controller: textController,
-              focusNode: focusNode,
-              label: widget.label,
-              hintText: widget.hint,
-              autofocus: widget.autofocus,
-              autocorrect: false,
-              enableSuggestions: false,
-              textCapitalization: TextCapitalization.sentences,
-              onSubmitted: (_) => onSubmitted(),
-            ),
-      optionsViewBuilder: (context, onSelected, options) => Align(
-        alignment: Alignment.topLeft,
-        child: Material(
-          elevation: 6,
-          color: colors.elevatedSurface,
-          borderRadius: PasRadius.mediumRadius,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 280, maxWidth: 520),
-            child: ListView(
-              padding: EdgeInsets.zero,
-              shrinkWrap: true,
-              children: [
-                for (final option in options)
-                  InkWell(
-                    onTap: () => onSelected(option),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PasSpacing.comfortable,
-                        vertical: PasSpacing.standard,
-                      ),
-                      child: Row(
-                        children: [
-                          if (option.draft != null) ...[
-                            Icon(
-                              option.isCombination
-                                  ? Icons.workspaces_outline
-                                  : Icons.bolt,
-                              size: 18,
-                              color: colors.primaryAction,
-                            ),
-                            const SizedBox(width: PasSpacing.compact),
-                          ],
-                          Expanded(
-                            child: Text(
-                              option.label,
-                              key: ValueKey('suggestion-${option.label}'),
-                              style: PasTypography.bodyStandard.copyWith(
-                                color: colors.evidenceText,
-                                fontWeight: option.draft != null
-                                    ? FontWeight.w600
-                                    : null,
-                              ),
-                            ),
-                          ),
-                          if (widget.markOwned &&
-                              option.draft == null &&
-                              widget.ownNames.contains(option.name))
-                            Text(
-                              'You have it',
-                              style: PasTypography.caption.copyWith(
+    // A tap anywhere but a text field or the suggestions closes them (see
+    // RowAutocomplete).
+    return TextFieldTapRegion(
+      onTapOutside: (_) => _focusNode.unfocus(),
+      child: RawAutocomplete<NameSuggestion>(
+        textEditingController: widget.controller,
+        focusNode: _focusNode,
+        displayStringForOption: (option) => option.draft?.name ?? option.name,
+        optionsBuilder: (value) => _options(value.text),
+        onSelected: (option) {
+          final draft = option.draft;
+          if (draft != null) {
+            widget.onDraft(draft);
+          } else {
+            widget.onName?.call(option.name);
+          }
+        },
+        fieldViewBuilder: (context, textController, focusNode, onSubmitted) =>
+            widget.inRow
+            ? RowTextField(
+                controller: textController,
+                focusNode: focusNode,
+                placeholder: widget.hint,
+                autofocus: widget.autofocus,
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.sentences,
+                onSubmitted: (_) => onSubmitted(),
+              )
+            : PasTextField(
+                controller: textController,
+                focusNode: focusNode,
+                label: widget.label,
+                hintText: widget.hint,
+                autofocus: widget.autofocus,
+                autocorrect: false,
+                enableSuggestions: false,
+                textCapitalization: TextCapitalization.sentences,
+                onSubmitted: (_) => onSubmitted(),
+              ),
+        optionsViewBuilder: (context, onSelected, options) => Align(
+          alignment: Alignment.topLeft,
+          child: Material(
+            elevation: 6,
+            color: colors.elevatedSurface,
+            borderRadius: PasRadius.mediumRadius,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280, maxWidth: 520),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                shrinkWrap: true,
+                children: [
+                  for (final option in options)
+                    InkWell(
+                      onTap: () => onSelected(option),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: PasSpacing.comfortable,
+                          vertical: PasSpacing.standard,
+                        ),
+                        child: Row(
+                          children: [
+                            if (option.draft != null) ...[
+                              Icon(
+                                option.isCombination
+                                    ? Icons.workspaces_outline
+                                    : Icons.bolt,
+                                size: 18,
                                 color: colors.primaryAction,
-                                fontWeight: FontWeight.w600,
+                              ),
+                              const SizedBox(width: PasSpacing.compact),
+                            ],
+                            Expanded(
+                              child: Text(
+                                option.label,
+                                key: ValueKey('suggestion-${option.label}'),
+                                style: PasTypography.bodyStandard.copyWith(
+                                  color: colors.evidenceText,
+                                  fontWeight: option.draft != null
+                                      ? FontWeight.w600
+                                      : null,
+                                ),
                               ),
                             ),
-                        ],
+                            if (widget.markOwned &&
+                                option.draft == null &&
+                                widget.ownNames.contains(option.name))
+                              Text(
+                                'You have it',
+                                style: PasTypography.caption.copyWith(
+                                  color: colors.primaryAction,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
