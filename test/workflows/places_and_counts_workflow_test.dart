@@ -608,6 +608,16 @@ void main() {
     expect((thuja.locationId, thuja.slot), ('kit', 2));
     final sepia = (await app.repo.products()).firstWhere((p) => p.id == 's');
     expect((sepia.locationId, sepia.slot), ('kit', 2));
+
+    // Two in the slot now: press and hold asks which one, under a heading.
+    await tester.longPress(find.byKey(const ValueKey('slot-2')));
+    await settle(tester);
+    expect(find.text('Which product?'), findsOneWidget);
+    await tapAndSettle(
+      tester,
+      find.descendant(of: find.byType(ListTile), matching: find.text('Thuja')),
+    );
+    expect(find.byKey(const ValueKey('slot-remove')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

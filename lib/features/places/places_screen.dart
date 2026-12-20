@@ -879,6 +879,12 @@ Future<Product?> _whichOne(BuildContext context, List<Product> held) async {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Products share this slot: the menu is for one of them.
+          PasSheetHeader(
+            title: 'Which product?',
+            leadingLabel: 'Cancel',
+            onLeading: () => Navigator.pop(context),
+          ),
           for (final product in held)
             ListTile(
               title: Text(product.title),
