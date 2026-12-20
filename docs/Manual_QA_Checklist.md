@@ -185,6 +185,8 @@ of its own.
 - [ ] With a filter on, Filter reads "Filter · 1" in bold and Clear beside it clears it, leaving the
       search text. Filter and Clear look like iOS text buttons, not chips.
 - [ ] A location page's ⋯ opens the same sheet as ⋯ in the outline.
+- [ ] Opening a shared .aurum file: each protocol's row ends with how many of its remedies are
+      on hand here ("2 of 3 on hand"), before anything is imported.
 - [ ] Locations › Edit: each row has ⋯ and a drag handle. Dragging a handle moves the location
       among those beside it (an open location carries what is inside it); open a level and drag
       inside it. Done keeps the order, after relaunch and on a second device.

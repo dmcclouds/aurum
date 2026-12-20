@@ -416,8 +416,9 @@ const helpSections = <HelpSection>[
     'To send a protocol to someone with Aurum, open it and choose ⋯ › '
         'Share. It goes as a file (Fever.aurum) by Messages, Mail or '
         'AirDrop, with its notes but not your tags. Opening the file on '
-        'their iPhone opens Aurum’s import, where they see each protocol '
-        'and choose.',
+        'their iPhone opens Aurum’s import, where they see each protocol, '
+        'with how many of its remedies they have (2 of 3 on hand), and '
+        'choose.',
     'To send several at once, tap Select at the top of the Protocols tab, '
         'tick protocols and guides (or Select all), then Share: one file '
         'holds them all. A guide brings the protocols it opens, lightly '

@@ -5,6 +5,7 @@ import 'package:aurum/features/common/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/fakes.dart';
 import '../support/harness.dart';
 import 'protocols_workflow_test.dart' show launchWithProtocols;
 
@@ -75,6 +76,26 @@ void main() {
       'Belladonna 200C',
       'Bryonia alba 30C',
     ]);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('before anything is added, each protocol says how many of its '
+      'remedies are on hand here', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', potency: '200C'),
+      testProduct('b', 'Belladonna', potency: '200C'),
+    ]);
+    await _open(tester, app, [
+      _p('Sprains', ['Arnica 200C']),
+      _p('Fever', ['Belladonna 200C', 'Bryonia 30C', 'Gelsemium 30C']),
+    ]);
+    Finder rowSays(int i, String text) => find.descendant(
+      of: find.byKey(ValueKey('pick-protocol-$i')),
+      matching: find.textContaining(text, findRichText: true),
+    );
+    expect(rowSays(0, 'All 1 on hand'), findsOneWidget);
+    expect(rowSays(1, '1 of 3 on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
