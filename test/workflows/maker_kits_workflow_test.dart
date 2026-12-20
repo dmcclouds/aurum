@@ -42,6 +42,68 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets("Add's Add kit tile: the kit's case opens in Add's place, "
+      'inside the location Add was opened from', (tester) async {
+    final app = TestApp.create(pro: true);
+    final home = await app.services.inventory.createLocation(name: 'Home');
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.byKey(ValueKey('place-name-${home.id}')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-add-product')));
+    await tapAndSettle(tester, find.text('New product'));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-kit-tile')));
+    await reveal(tester, find.byKey(const ValueKey('kit-helios-basic-36')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('kit-helios-basic-36')),
+    );
+    expect(find.text('Home'), findsWidgets, reason: 'located in Home');
+    await tapAndSettle(tester, find.text('Add'));
+
+    final kit = (await app.repo.locations()).singleWhere((l) => l.isCase);
+    expect(kit.parentId, home.id);
+    expect(await app.repo.productCount(), 36);
+    expect(find.byKey(const ValueKey('save')), findsNothing, reason: 'closed');
+    expect(find.byKey(const ValueKey('place-header')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Add kit with something typed on Add keeps Add open, as typed', (
+    tester,
+  ) async {
+    final app = TestApp.create(pro: true);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.text('Add a remedy'));
+    await enter(tester, fieldIn(const ValueKey('name')), 'Sepia');
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-kit-tile')));
+    await reveal(tester, find.byKey(const ValueKey('kit-helios-basic-36')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('kit-helios-basic-36')),
+    );
+    await tapAndSettle(tester, find.text('Add'));
+    expect(await app.repo.productCount(), 36);
+    expect(fieldWithText('Sepia'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Add into a slot has no Add kit', (tester) async {
+    final app = TestApp.create();
+    final kit = await app.services.inventory.createLocation(
+      name: 'Case',
+      slotCount: 4,
+    );
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.byKey(ValueKey('place-name-${kit.id}')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('slot-1')));
+    await tapAndSettle(tester, find.text('New product'));
+    expect(find.byKey(const ValueKey('read-label')), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-kit-tile')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('on the free version, a kit over the limit offers Pro and '
       'keeps the case', (tester) async {
     final app = TestApp.create();

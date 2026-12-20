@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +20,7 @@ import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../places/case_grid.dart';
+import '../places/maker_kits_sheet.dart';
 import '../places/place_rows.dart';
 import 'remedy_name_field.dart';
 
@@ -143,6 +146,24 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   bool get _changed => _baseline != null && _snapshot() != _baseline;
 
   /// Cancel, or a back gesture: asks first when something would be lost.
+  /// Adds a maker's kit instead: a case of its own, filled. With nothing
+  /// typed here, Add closes and the kit's case opens in its place; with
+  /// something typed, it stays, so nothing is lost.
+  Future<void> _addKit() async {
+    final router = GoRouter.of(context);
+    final start = ref.read(locationTreeProvider)[widget.request.locationId];
+    final location = await addMakerKit(
+      context,
+      ref,
+      // A case holds slots, not locations.
+      parentId: start == null || start.isCase ? null : start.id,
+      open: false,
+    );
+    if (location == null || !mounted || _changed) return;
+    router.pop();
+    unawaited(router.push('/places/${location.id}'));
+  }
+
   Future<void> _cancel() async {
     if (_changed) {
       final discard = await confirm(
@@ -705,6 +726,18 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                         onTap: _readLabel,
                       ),
                     ),
+                    // Not into a slot: that is one product.
+                    if (widget.request.slot == null) ...[
+                      const SizedBox(width: PasSpacing.compact),
+                      Expanded(
+                        child: _StartTile(
+                          key: const ValueKey('add-kit-tile'),
+                          icon: Icons.grid_view_rounded,
+                          label: 'Add kit',
+                          onTap: _addKit,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -1523,23 +1556,25 @@ class _StartTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        // The icon over its label, as the action buttons on a contact
+        // card: three fit across, and the form starts no lower.
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: PasSpacing.standard,
-            vertical: PasSpacing.comfortable,
+            horizontal: PasSpacing.compact,
+            vertical: PasSpacing.standard,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: 22, color: colors.primaryAction),
-              const SizedBox(width: PasSpacing.compact),
-              Flexible(
-                child: Text(
-                  label,
-                  style: PasTypography.bodyLarge.copyWith(
-                    color: colors.primaryAction,
-                    fontWeight: FontWeight.w600,
-                  ),
+              const SizedBox(height: PasSpacing.tight),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: PasTypography.bodySmall.copyWith(
+                  color: colors.primaryAction,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],

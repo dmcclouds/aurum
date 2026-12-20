@@ -637,9 +637,14 @@ of its own.
 
 ## Add and Edit product form (sections)
 
-- [ ] Add product, light and dark: Scan barcode and Read label are two white tiles; below the
+- [ ] Add product, light and dark: Scan barcode, Read label and Add kit are three white tiles,
+      each an icon over its label, none cut off at the largest text size; below the
       Remedy / Combination / Other switch come REMEDY, DETAILS, LOCATION and MORE sections, each a
       white card with the labels in one column and the values lined up.
+- [ ] On an iPhone SE and a 16, Add opens with the keyboard up and Name, Potency and the potency
+      chips all visible without scrolling.
+- [ ] Add kit with nothing typed: after Add, the kit's case opens and Add is gone. Opened from a
+      location's Add a product, the kit is located in that location.
 - [ ] Type "arn 200 boi" in Name: the suggestion list opens under the field, not cut off, and
       choosing it fills Name, Potency and Maker. Maker suggests your makers when tapped empty.
 - [ ] Size: type 4, tap the unit (g ⇅) to change it; the number and unit stay on one line.

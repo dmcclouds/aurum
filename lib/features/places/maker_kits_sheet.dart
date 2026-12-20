@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
+import '../../domain/location.dart';
 import '../../domain/maker_kits.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
@@ -86,21 +89,23 @@ Future<MakerKit?> pickMakerKit(
 );
 
 /// Adds a maker's kit in one step: a case with a slot for each bottle,
-/// filled with its remedies, then opens it. [parentId] presets where it is
-/// located: the location the user is looking at.
-Future<void> addMakerKit(
+/// filled with its remedies, then opens it, unless [open] is false.
+/// [parentId] presets where it is located: the location the user is
+/// looking at. Returns the kit's case, or null when nothing was added.
+Future<Location?> addMakerKit(
   BuildContext context,
   WidgetRef ref, {
   String? parentId,
+  bool open = true,
 }) async {
   final kit = await pickMakerKit(context);
-  if (kit == null || !context.mounted) return;
+  if (kit == null || !context.mounted) return null;
   final details = await showSheet<(String, String?)>(
     context: context,
     isScrollControlled: true,
     builder: (context) => _KitDetails(name: kit.title, parentId: parentId),
   );
-  if (details == null || !context.mounted) return;
+  if (details == null || !context.mounted) return null;
   final (name, locatedIn) = details;
 
   final service = ref.read(inventoryServiceProvider);
@@ -109,7 +114,7 @@ Future<void> addMakerKit(
     parentId: locatedIn,
     slotCount: kit.remedies.length,
   );
-  if (!context.mounted) return;
+  if (!context.mounted) return null;
   final added = await addWithPaywall(
     context,
     ({partial = false}) => service.addKit(kit, location, partial: partial),
@@ -117,11 +122,12 @@ Future<void> addMakerKit(
   if (added == null || added.isEmpty) {
     // Declined: leave nothing behind, not even the empty case.
     await service.deleteLocation(location);
-    return;
+    return null;
   }
-  if (!context.mounted) return;
+  if (!context.mounted) return location;
   showMessage(context, 'Added ${location.name} · ${added.length} remedies');
-  await context.push('/places/${location.id}');
+  if (open) unawaited(context.push('/places/${location.id}'));
+  return location;
 }
 
 /// The kit's name and where it is located, in one step before it is added.

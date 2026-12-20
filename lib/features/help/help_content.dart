@@ -254,8 +254,10 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('Kits', [
     "Have a manufacturer's kit from Boiron, Helios or Washington "
-        'Homeopathic? Tap Kits in Locations and choose it. Aurum adds it as a case with every remedy '
-        'in its slot. A remedy you already have is added to that product.',
+        'Homeopathic? Tap Add kit at the top of Add, or Kits in Locations, '
+        'and choose it. Aurum adds it as a case with every remedy in its '
+        'slot, then opens it. A remedy you already have is added to that '
+        'product.',
     "Slots follow the brand's list, which may differ from your case; move "
         'any remedy to its real slot. Check the contents against your kit.',
   ]),
