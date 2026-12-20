@@ -297,7 +297,7 @@ of its own.
 - [ ] A location without slots (Kitchen): its page lists its products with Add a product at the
       end. It offers your products or New product; New product opens Add with Kitchen set.
 - [ ] Press and hold a filled slot: Add to slot puts a second product in it (yours or a new one).
-      The Remove row says "none left" for the last bottle.
+      The Remove row is just "Remove", with nothing beside it.
 
 ## Maker kits
 

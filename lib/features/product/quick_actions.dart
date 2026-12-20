@@ -644,14 +644,8 @@ Future<void> showSlotMenu(
               ListTile(
                 key: const ValueKey('slot-remove'),
                 leading: const Icon(Icons.remove_circle_outline),
+                // One bottle. The last one keeps the slot, marked Out.
                 title: const Text('Remove'),
-                trailing: Text(
-                  // The last one: the slot stays kept for the next, as Out.
-                  at.count > 1 ? '${at.count - 1} left' : 'none left',
-                  style: PasTypography.bodySmall.copyWith(
-                    color: colors.conclusionText,
-                  ),
-                ),
                 onTap: () => pick(_SlotAction.remove),
               ),
               ListTile(
