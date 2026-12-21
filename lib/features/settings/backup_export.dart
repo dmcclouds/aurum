@@ -63,7 +63,7 @@ class BackupExportScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            footer: Text('To restore it, choose it in Import.', style: caption),
+            footer: Text('To restore, import it.', style: caption),
           ),
           FormSection(
             title: 'Export',

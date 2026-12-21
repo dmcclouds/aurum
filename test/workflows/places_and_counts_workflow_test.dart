@@ -132,6 +132,32 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('on the page of a location the pill counts those kept there; '
+      'elsewhere, every one', (tester) async {
+    final app = TestApp.create();
+    await _places(app);
+    await app.repo.saveProducts([
+      _arnica(
+        places: const [
+          Stock(locationId: 'k', count: 3),
+          Stock(locationId: 'car', count: 2),
+        ],
+      ),
+    ]);
+    await app.launch(tester);
+    Finder pill(String text) => find.descendant(
+      of: find.byKey(const ValueKey('product-a')),
+      matching: find.text(text),
+    );
+    await showProducts(tester);
+    expect(pill('×5'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.text('Kitchen').first);
+    expect(pill('×3'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a product row shows its state as pills: how many, Out, To '
       'Buy; one location is headed Location', (tester) async {
     final app = TestApp.create();

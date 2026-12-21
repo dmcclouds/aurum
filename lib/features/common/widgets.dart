@@ -42,6 +42,7 @@ class ProductRow extends StatelessWidget {
     this.selected,
     this.showLocation = true,
     this.underRemedy = false,
+    this.count,
     super.key,
   });
 
@@ -57,6 +58,10 @@ class ProductRow extends StatelessWidget {
   /// Non-null in selection mode.
   final bool? selected;
   final bool showLocation;
+
+  /// How many to show in the pill: on a location's page, those kept
+  /// there; elsewhere, every one.
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +188,7 @@ class ProductRow extends StatelessWidget {
                     tint: context.aurum.emptyTint,
                   )
                 else
-                  CountPill(count: product.quantity),
+                  CountPill(count: count ?? product.quantity),
                 if (product.reorder == ReorderState.needed) ...[
                   const SizedBox(height: 4),
                   StatePill(

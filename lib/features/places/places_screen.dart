@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -687,6 +688,13 @@ class LocationScreen extends ConsumerWidget {
                           product: product,
                           locations: tree,
                           showLocation: false,
+                          count: [
+                            for (final s in product.places)
+                              if (location.isCase
+                                  ? outsideSlots(location, s)
+                                  : s.locationId == location.id)
+                                s.count,
+                          ].sum,
                           onTap: () => context.push('/product/${product.id}'),
                           onLongPress: () =>
                               showProductMenu(context, ref, product),
@@ -1012,6 +1020,7 @@ class _CaseList extends ConsumerWidget {
                         product: product,
                         locations: tree,
                         showLocation: false,
+                        count: _stockIn(product, location, slot).count,
                         onTap: () => context.push('/product/${product.id}'),
                         onLongPress: () => showSlotMenu(
                           context,

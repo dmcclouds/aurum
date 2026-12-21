@@ -270,7 +270,8 @@ const helpSections = <HelpSection>[
     'In Products, each row starts with its potency (30C, Ø for a mother '
         'tincture), COMBO for a combination, or a bottle for anything else, '
         'and ends with how many (×2), or Out, and To Buy. Sorted A to Z, '
-        'they are in a card for each letter.',
+        'they are in a card for each letter. On a location, ×2 counts '
+        'those kept there.',
     'A remedy page groups its products under each potency, lowest first, '
         'a card each: where each is, and how many (×2). + at the top adds '
         'another, its name filled in.',
