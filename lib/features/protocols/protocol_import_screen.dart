@@ -9,9 +9,7 @@ import '../../app/providers.dart';
 import '../../application/protocol_service.dart';
 import '../../domain/free_limit.dart';
 import '../../domain/name_choices.dart';
-import '../../domain/product.dart';
 import '../../domain/protocol.dart';
-import '../../domain/protocol_check.dart';
 import '../../domain/protocol_reimport.dart';
 import '../../domain/protocol_search.dart';
 import '../../domain/protocol_text.dart';
@@ -304,8 +302,6 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
   }
 
   Widget _previewView(BuildContext context) {
-    // Each protocol checked against this inventory before it is added.
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
     final colors = context.pasColors;
     final chosen = _chosen;
     final names = _names;
@@ -453,8 +449,6 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                         subtitle: [
                           ?_matchNote(_matches[i]),
                           protocolShape(p),
-                          if (p.remedies.isNotEmpty)
-                            checkProtocol(p, products).summary,
                         ].join(' · '),
                         onChanged: (on) => setState(() {
                           if (on) {

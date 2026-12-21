@@ -79,23 +79,22 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('before anything is added, each protocol says how many of its '
-      'remedies are on hand here', (tester) async {
+  testWidgets('a protocol to import says no on-hand count: an If… may '
+      'never be needed', (tester) async {
     final app = await launchWithProtocols(tester);
     await app.repo.saveProducts([
       testProduct('a', 'Arnica montana', potency: '200C'),
-      testProduct('b', 'Belladonna', potency: '200C'),
     ]);
     await _open(tester, app, [
-      _p('Sprains', ['Arnica 200C']),
-      _p('Fever', ['Belladonna 200C', 'Bryonia 30C', 'Gelsemium 30C']),
+      _p('Sprains', ['Arnica 200C', 'Ruta 30C']),
     ]);
-    Finder rowSays(int i, String text) => find.descendant(
-      of: find.byKey(ValueKey('pick-protocol-$i')),
-      matching: find.textContaining(text, findRichText: true),
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('pick-protocol-0')),
+        matching: find.textContaining('on hand', findRichText: true),
+      ),
+      findsNothing,
     );
-    expect(rowSays(0, 'All 1 on hand'), findsOneWidget);
-    expect(rowSays(1, '1 of 3 on hand'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
