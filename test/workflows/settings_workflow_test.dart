@@ -3,11 +3,31 @@ import 'package:aurum/features/help/help_content.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../support/harness.dart';
 
 void main() {
+  testWidgets('the version and build show at the foot of Settings', (
+    tester,
+  ) async {
+    PackageInfo.setMockInitialValues(
+      appName: 'Aurum',
+      packageName: 'app.aurum',
+      version: '1.0.0',
+      buildNumber: '42',
+      buildSignature: '',
+    );
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    final version = find.byKey(const ValueKey('app-version'));
+    await reveal(tester, version);
+    expect(find.text('Aurum 1.0.0 (42)'), findsOneWidget);
+    await app.close(tester);
+  });
+
   testWidgets('Copy ID, under Aurum Pro, copies the purchase ID without '
       'showing it', (tester) async {
     String? copied;

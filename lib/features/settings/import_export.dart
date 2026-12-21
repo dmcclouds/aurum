@@ -394,10 +394,6 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                   showChevron: false,
                 ),
               ],
-              footer: Text(
-                'Help › Import and export says how each is written.',
-                style: caption,
-              ),
             ),
           ] else
             FormSection(

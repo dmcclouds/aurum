@@ -369,21 +369,31 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('the count includes every one', (tester) async {
+  testWidgets('Products counts every one; Remedies, each remedy once, then '
+      'combinations and other products', (tester) async {
     final app = TestApp.create();
     await app.repo.saveProducts([
       testProduct('a', 'Arnica montana', potency: '30C', count: 5),
+      testProduct('a2', 'Arnica montana', potency: '200C', count: 2),
       testProduct('b', 'Belladonna', potency: '30C', count: 5),
-      testProduct('c', 'Sepia', potency: '200C', count: 5),
+      testProduct('c', 'Sepia', potency: '200C', count: 3),
     ]);
     await app.launch(tester);
 
-    expect(find.text('15 products'), findsOneWidget);
+    expect(find.text('3 remedies'), findsOneWidget);
+    await app.repo.saveProducts([
+      testProduct('k', 'Dropper bottles').copyWith(kind: ProductKind.other),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('3 remedies · 1 other product'), findsOneWidget);
+    await enter(tester, find.byType(EditableText).first, 'sepia');
+    expect(find.text('1 of 3 remedies'), findsOneWidget);
+    await enter(tester, find.byType(EditableText).first, '');
     await showProducts(tester);
-    expect(find.text('15 products'), findsOneWidget);
+    expect(find.text('16 products'), findsOneWidget);
 
     await enter(tester, find.byType(EditableText).first, 'sepia');
-    expect(find.text('5 of 15 products'), findsOneWidget);
+    expect(find.text('3 of 16 products'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

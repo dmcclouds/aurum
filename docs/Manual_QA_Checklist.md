@@ -192,6 +192,7 @@ of its own.
       An Or card reads "Choose one and take it every hour."
 - [ ] Editing How often: typing 2D shows "Reads as: twice a day (morning and evening)"; typing
       BP shows that it will be shown as typed, and what to do; plain words show nothing.
+- [ ] Settings, at the foot: "Aurum 1.0.0 (N)" with this TestFlight build's number.
 - [ ] Opening a shared .aurum file: each protocol's row ends with how many of its remedies are
       on hand here ("2 of 3 on hand"), before anything is imported.
 - [ ] Locations › Edit: each row has ⋯ and a drag handle. Dragging a handle moves the location

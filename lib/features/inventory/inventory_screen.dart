@@ -260,9 +260,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   : view.grouped
                   ? RemedyList(
                       products: visible,
-                      header: _CountLine(
-                        shown: totalQuantity(visible),
-                        total: totalQuantity(all.value),
+                      header: _CountLine.remedies(
+                        shown: remedyIndex(visible),
+                        total: remedyIndex(all.value),
                       ),
                     )
                   : _ProductCards(
@@ -345,13 +345,41 @@ class _ProductCards extends StatelessWidget {
   }
 }
 
-/// How many products there are, every bottle counted: three entries of
-/// five make 15.
+/// How many there are. In the Products view every bottle counts: three
+/// entries of five make 15.
 class _CountLine extends StatelessWidget {
-  const _CountLine({required this.shown, required this.total});
+  _CountLine({required int shown, required int total})
+    : text = shown == total
+          ? productsLabel(total)
+          : '$shown of ${productsLabel(total)}';
 
-  final int shown;
-  final int total;
+  /// The Remedies view: each remedy once, however many products hold it;
+  /// then the combinations and other products, when any are shown.
+  _CountLine.remedies({required RemedyIndex shown, required RemedyIndex total})
+    : text = [
+        _of(shown.remedies.length, total.remedies.length, 'remedy', 'remedies'),
+        if (shown.combinations.isNotEmpty)
+          _of(
+            shown.combinations.length,
+            total.combinations.length,
+            'combination',
+            'combinations',
+          ),
+        if (shown.others.isNotEmpty)
+          _of(
+            shown.others.length,
+            total.others.length,
+            'other product',
+            'other products',
+          ),
+      ].join(' · ');
+
+  static String _of(int shown, int total, String one, String many) {
+    final label = '$total ${total == 1 ? one : many}';
+    return shown == total ? label : '$shown of $label';
+  }
+
+  final String text;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -363,9 +391,7 @@ class _CountLine extends StatelessWidget {
     ),
     child: Text(
       key: const ValueKey('count-line'),
-      shown == total
-          ? productsLabel(total)
-          : '$shown of ${productsLabel(total)}',
+      text,
       style: PasTypography.caption.copyWith(
         color: context.pasColors.conclusionText,
       ),

@@ -18,6 +18,7 @@ import '../domain/location.dart';
 import '../domain/product.dart';
 import '../domain/protocol.dart';
 import '../domain/to_buy_item.dart';
+import '../infrastructure/app_version.dart';
 import 'services.dart';
 
 /// Provided once at launch (or by a test) through `ProviderScope.overrides`.
@@ -322,6 +323,16 @@ class InventoryViewController extends Notifier<InventoryViewState> {
 
 /// This install's purchase ID in RevenueCat, for help with a purchase.
 /// Null when the store is not set up.
+/// The installed version and build, for the foot of Settings. Null where
+/// it can't be read (tests).
+final appVersionProvider = FutureProvider<String?>((ref) async {
+  try {
+    return await installedVersion();
+  } on Object {
+    return null;
+  }
+});
+
 final customerIdProvider = FutureProvider<String?>(
   (ref) => ref.watch(appServicesProvider).purchases.customerId(),
 );

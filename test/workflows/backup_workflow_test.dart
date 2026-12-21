@@ -113,7 +113,7 @@ void main() {
 
     expect(find.text('Everything in Aurum, in one file'), findsOneWidget);
     expect(find.byKey(const ValueKey('back-up')), findsOneWidget);
-    expect(find.text('Restores everything in Aurum.'), findsOneWidget);
+    expect(find.text('To restore it, choose it in Import.'), findsOneWidget);
     expect(find.byKey(const ValueKey('export-inventory')), findsOneWidget);
     expect(find.text('CSV, for spreadsheets'), findsOneWidget);
     expect(find.byKey(const ValueKey('export-protocols')), findsOneWidget);

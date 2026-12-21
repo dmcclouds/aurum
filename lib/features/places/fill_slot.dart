@@ -62,7 +62,7 @@ Future<void> fillSlot(
           TextButton(
             key: const ValueKey('fill-new'),
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Add new'),
+            child: const Text('Add another'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),

@@ -131,7 +131,9 @@ void main() {
 
   for (final moved in [true, false]) {
     testWidgets('tapping an empty slot offers your products first; one kept '
-        'elsewhere asks: ${moved ? 'Moved from' : 'Add new'}', (tester) async {
+        'elsewhere asks: ${moved ? 'Moved from' : 'Add another'}', (
+      tester,
+    ) async {
       final app = TestApp.create();
       final t = DateTime.utc(2026);
       await app.repo.saveLocation(

@@ -34,7 +34,7 @@ void main() {
     // Listed under Remedies, with its potency.
     expect(find.text('Arnica montana'), findsOneWidget);
     expect(find.text('200C'), findsOneWidget);
-    expect(find.text('1 product'), findsOneWidget);
+    expect(find.text('1 remedy'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

@@ -63,7 +63,7 @@ class BackupExportScreen extends ConsumerWidget {
                 ),
               ),
             ],
-            footer: Text('Restores everything in Aurum.', style: caption),
+            footer: Text('To restore it, choose it in Import.', style: caption),
           ),
           FormSection(
             title: 'Export',

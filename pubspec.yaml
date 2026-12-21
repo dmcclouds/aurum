@@ -51,6 +51,7 @@ dependencies:
   camera: ^0.12.2
   archive: ^4.0.7
   url_launcher: ^6.3.3
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

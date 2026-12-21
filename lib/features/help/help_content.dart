@@ -227,7 +227,7 @@ const helpSections = <HelpSection>[
         'as Arn. or Nat-m.; combinations and other products show their name.',
     'Tap an empty slot to put a product there: one you have, or a new one. '
         'If that product is also somewhere else, choose Moved from there or '
-        'Add new. On a location without slots, tap Add a product, which '
+        'Add another. On a location without slots, tap Add a product, which '
         'works the same way. When you add to a case, Aurum puts it in the '
         'next free slot, shown under Location; tap it to choose another. '
         'When the case is full, choose a slot to share.',

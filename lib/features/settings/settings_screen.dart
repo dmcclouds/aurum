@@ -221,6 +221,17 @@ class SettingsScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: PasTypography.caption.copyWith(color: colors.conclusionText),
           ),
+          if (ref.watch(appVersionProvider).value case final version?) ...[
+            const SizedBox(height: PasSpacing.tight),
+            Text(
+              'Aurum $version',
+              key: const ValueKey('app-version'),
+              textAlign: TextAlign.center,
+              style: PasTypography.caption.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+          ],
           const SizedBox(height: PasSpacing.section),
         ],
       ),

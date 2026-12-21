@@ -62,7 +62,8 @@ void main() {
     expect(find.text('200C'), findsOneWidget);
     expect(find.text('6C'), findsNothing);
     expect(find.text('1M'), findsNothing);
-    expect(find.text('6 products'), findsOneWidget);
+    // One remedy, however many products hold it.
+    expect(find.text('1 remedy'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('Arnica montana'));
     expect(find.byKey(const ValueKey('remedy-screen')), findsOneWidget);
