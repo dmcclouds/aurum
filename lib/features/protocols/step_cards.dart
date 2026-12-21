@@ -734,27 +734,21 @@ class StepRemedyLine extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    if (remedy.dose case final dose?) RemedyDose(dose),
-                    if (frequency != null)
+                    // How much and how often: on one line when they fit.
+                    if (remedy.dose != null || frequency != null)
                       Padding(
-                        key: frequencyKey,
                         padding: const EdgeInsets.only(top: 2),
-                        child: Row(
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 2,
                           children: [
-                            Icon(
-                              Icons.schedule,
-                              size: 14,
-                              color: colors.conclusionText,
-                            ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                frequency!,
-                                style: PasTypography.bodySmall.copyWith(
-                                  color: colors.conclusionText,
-                                ),
+                            if (remedy.dose case final dose?) RemedyDose(dose),
+                            if (frequency case final often?)
+                              RemedyDetail(
+                                key: frequencyKey,
+                                icon: Icons.schedule,
+                                text: often,
                               ),
-                            ),
                           ],
                         ),
                       ),

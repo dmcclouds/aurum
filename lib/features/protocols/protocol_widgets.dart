@@ -47,37 +47,52 @@ class RemedyName extends StatelessWidget {
   }
 }
 
-/// How much of a remedy to take, as the protocol says it ("two drops"),
-/// on a line of its own under its name, as its How often is.
+/// How much of a remedy to take, as the protocol says it ("two drops"):
+/// a quiet icon and the words, sized to them, so its How often can sit
+/// beside it on the same line.
 class RemedyDose extends StatelessWidget {
   const RemedyDose(this.dose, {super.key});
 
   final String dose;
 
   @override
+  Widget build(BuildContext context) => RemedyDetail(
+    key: const ValueKey('remedy-dose'),
+    icon: Icons.medication_outlined,
+    text: dose,
+  );
+}
+
+/// One small detail under a remedy's name: an icon and its words, in the
+/// quiet colour, as wide as they are.
+class RemedyDetail extends StatelessWidget {
+  const RemedyDetail({required this.icon, required this.text, super.key});
+
+  final IconData icon;
+  final String text;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    return Padding(
-      key: const ValueKey('remedy-dose'),
-      padding: const EdgeInsets.only(top: 2),
-      child: Row(
-        children: [
-          Icon(
-            Icons.medication_outlined,
-            size: 14,
-            color: colors.conclusionText,
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              dose,
-              style: PasTypography.bodySmall.copyWith(
-                color: colors.conclusionText,
-              ),
-            ),
-          ),
-        ],
-      ),
+    final style = PasTypography.bodySmall.copyWith(
+      color: colors.conclusionText,
+    );
+    // The icon grows with the text, and stays by its first line when the
+    // words wrap, as a bullet does.
+    final scaler = MediaQuery.textScalerOf(context);
+    final size = scaler.scale(14);
+    final line = scaler.scale(style.fontSize ?? 13) * (style.height ?? 1.3);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: ((line - size) / 2).clamp(0, 8)),
+          child: Icon(icon, size: size, color: colors.conclusionText),
+        ),
+        const SizedBox(width: 4),
+        Flexible(child: Text(text, style: style)),
+      ],
     );
   }
 }
@@ -329,7 +344,11 @@ class RemedyRow extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      if (remedy.dose case final dose?) RemedyDose(dose),
+                      if (remedy.dose case final dose?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: RemedyDose(dose),
+                        ),
                     ],
                   ),
                 ),
