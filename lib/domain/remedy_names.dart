@@ -329,7 +329,7 @@ Kali phosphoricum | kali-p | Kalium phosphoricum; Kali phos
 Kali silicatum | kali-sil |
 Kali sulphuricum | kali-s | Kalium sulfuricum; Kali sulph
 Kalmia latifolia | kalm | Kalmia
-Kreosotum | kreos | Creosotum; Kreosote
+Kreosotum | kreos | Creosotum
 Lac caninum | lac-c |
 Lac defloratum | lac-d |
 Lac felinum | lac-f |
@@ -371,7 +371,7 @@ Mephitis putorius | meph |
 Mercurius corrosivus | merc-c | Mercurius sublimatus corrosivus
 Mercurius cyanatus | merc-cy |
 Mercurius dulcis | merc-d | Calomel
-Mercurius iodatus flavus | merc-i-f | Mercurius protoiodatus; Mercurius protoiodide
+Mercurius iodatus flavus | merc-i-f | Mercurius protoiodatus
 Mercurius iodatus ruber | merc-i-r | Mercurius biniodatus
 Mercurius solubilis | merc | Mercurius solubilis Hahnemanni; Mercurius
 Mercurius vivus | merc-v |
