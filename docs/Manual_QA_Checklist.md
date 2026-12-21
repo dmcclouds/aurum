@@ -22,11 +22,15 @@ before each release.
 ## iPad
 
 - [ ] Sideways: the sidebar (Inventory, Locations, Protocols, To Buy, then Settings) in place of the tab
-      bar, gold icons, To Buy's count. Inventory and Protocols: the list on the left, "Choose a …" on
+      bar, gold icons, To Buy's count. Inventory, Locations and Protocols: the list on the left, "Choose a …" on
       the right until something is tapped; then its page, no back button, the chosen card outlined
       (a row tinted, inside its card's corners). Another tap replaces it. A page opened from it has Back.
 - [ ] The sidebar button hides the sidebar and brings it back. Upright: folded, over the rest when
-      shown (dimmed behind), gone once a tab is chosen. Settings opens full width; Back returns.
+      shown (dimmed behind), gone once a tab is chosen. Settings opens over the list, centred at a
+      readable width; Back returns. So do Add, Help and the editors opened from the lists' +.
+- [ ] Edit on a protocol, guide or product beside its list: the editor takes the page's place, the
+      list dimmed and not tappable. Save or Cancel: the page is back, the list as it was. Delete a
+      product there: "Choose a remedy" comes back, with Undo.
 - [ ] Split View at a third, and Slide Over: the iPhone layout, tab bar at the bottom. Light and dark.
 
 ## Capture

@@ -59,16 +59,10 @@ List<RouteBase> _detailRoutes(GlobalKey<NavigatorState> rootKey) => [
     builder: (context, state) =>
         ProtocolScreen(protocolId: state.pathParameters['id']!),
     routes: [
-      GoRoute(
-        path: 'edit',
-        redirect: (context, state) => _notViewOnly(
-          '${_root(state)}/protocol/${state.pathParameters['id']}',
-        )(context, state),
-        parentNavigatorKey: rootKey,
-        pageBuilder: (context, state) => MaterialPage(
-          fullscreenDialog: true,
-          child: ProtocolEditorScreen(protocolId: state.pathParameters['id']),
-        ),
+      ..._editRoutes(
+        rootKey,
+        'protocol',
+        (id) => ProtocolEditorScreen(protocolId: id),
       ),
     ],
   ),
@@ -77,17 +71,7 @@ List<RouteBase> _detailRoutes(GlobalKey<NavigatorState> rootKey) => [
     builder: (context, state) =>
         GuideRunScreen(guideId: state.pathParameters['id']!),
     routes: [
-      GoRoute(
-        path: 'edit',
-        redirect: (context, state) => _notViewOnly(
-          '${_root(state)}/guide/${state.pathParameters['id']}',
-        )(context, state),
-        parentNavigatorKey: rootKey,
-        pageBuilder: (context, state) => MaterialPage(
-          fullscreenDialog: true,
-          child: GuideEditorScreen(guideId: state.pathParameters['id']),
-        ),
-      ),
+      ..._editRoutes(rootKey, 'guide', (id) => GuideEditorScreen(guideId: id)),
       GoRoute(
         path: 'map',
         builder: (context, state) =>
@@ -109,46 +93,64 @@ List<RouteBase> _detailRoutes(GlobalKey<NavigatorState> rootKey) => [
     builder: (context, state) =>
         ProductDetailScreen(productId: state.pathParameters['id']!),
     routes: [
-      GoRoute(
-        path: 'edit',
-        redirect: (context, state) => _notViewOnly(
-          '${_root(state)}/product/${state.pathParameters['id']}',
-        )(context, state),
-        parentNavigatorKey: rootKey,
-        pageBuilder: (context, state) => MaterialPage(
-          fullscreenDialog: true,
-          child: ProductFormScreen(productId: state.pathParameters['id']),
-        ),
+      ..._editRoutes(
+        rootKey,
+        'product',
+        (id) => ProductFormScreen(productId: id),
       ),
     ],
   ),
   GoRoute(
     path: 'settings',
-    builder: (context, state) => const SettingsScreen(),
+    builder: (context, state) => const ReadableWidth(child: SettingsScreen()),
     routes: [
       GoRoute(
         path: 'import',
         redirect: (context, state) =>
             _notViewOnly('${_root(state)}/settings')(context, state),
-        builder: (context, state) => const ImportScreen(),
+        builder: (context, state) => const ReadableWidth(child: ImportScreen()),
       ),
       GoRoute(
         path: 'backup-export',
-        builder: (context, state) => const BackupExportScreen(),
+        builder: (context, state) =>
+            const ReadableWidth(child: BackupExportScreen()),
       ),
       GoRoute(
         path: 'help',
-        builder: (context, state) => const HelpScreen(),
+        builder: (context, state) => const ReadableWidth(child: HelpScreen()),
         routes: [
           GoRoute(
             path: ':topic',
-            builder: (context, state) =>
-                HelpTopicScreen(title: state.pathParameters['topic']!),
+            builder: (context, state) => ReadableWidth(
+              child: HelpTopicScreen(title: state.pathParameters['topic']!),
+            ),
           ),
         ],
       ),
     ],
   ),
+];
+
+/// A page's editor, by two ways in: "edit", full screen above the tabs,
+/// as on iPhone; and "edit-here", in the page's own place, for a page
+/// beside its list on iPad (see [openEditor]).
+List<RouteBase> _editRoutes(
+  GlobalKey<NavigatorState> rootKey,
+  String kind,
+  Widget Function(String id) editor,
+) => [
+  for (final here in [false, true])
+    GoRoute(
+      path: here ? editHere : 'edit',
+      redirect: (context, state) => _notViewOnly(
+        '${_root(state)}/$kind/${state.pathParameters['id']}',
+      )(context, state),
+      parentNavigatorKey: here ? null : rootKey,
+      pageBuilder: (context, state) => MaterialPage(
+        fullscreenDialog: true,
+        child: ReadableWidth(child: editor(state.pathParameters['id']!)),
+      ),
+    ),
 ];
 
 /// Every screen's address. `aurum://app/find?q=Arnica` (VeraLume's "find
@@ -202,7 +204,10 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
           routes: [
             GoRoute(
               path: '/places',
-              builder: (context, state) => const PlacesScreen(),
+              builder: (context, state) => const SplitRoot(
+                nothing: 'Choose a location',
+                child: PlacesScreen(),
+              ),
               routes: [
                 ..._detailRoutes(rootKey),
                 GoRoute(
@@ -244,10 +249,12 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
       redirect: _notViewOnly('/inventory'),
       pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
-        child: ProductFormScreen(
-          request: state.extra is AddRequest
-              ? state.extra! as AddRequest
-              : const AddRequest(),
+        child: ReadableWidth(
+          child: ProductFormScreen(
+            request: state.extra is AddRequest
+                ? state.extra! as AddRequest
+                : const AddRequest(),
+          ),
         ),
       ),
     ),
@@ -258,16 +265,18 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
         fullscreenDialog: true,
         // Protocols someone sent, or read from a file: when only some of
         // a file read cleanly, those, and the others listed to fix.
-        child: switch (state.extra) {
-          final ProtocolTextRead read => ProtocolImportScreen(
-            protocols: read.readable,
-            unreadable: read.unreadable,
-          ),
-          final List<Protocol> protocols => ProtocolImportScreen(
-            protocols: protocols,
-          ),
-          _ => const ProtocolImportScreen(protocols: []),
-        },
+        child: ReadableWidth(
+          child: switch (state.extra) {
+            final ProtocolTextRead read => ProtocolImportScreen(
+              protocols: read.readable,
+              unreadable: read.unreadable,
+            ),
+            final List<Protocol> protocols => ProtocolImportScreen(
+              protocols: protocols,
+            ),
+            _ => const ProtocolImportScreen(protocols: []),
+          },
+        ),
       ),
     ),
     GoRoute(
@@ -275,9 +284,11 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
       redirect: _notViewOnly('/protocols'),
       pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
-        child: ProtocolEditorScreen(
-          initialFor: state.uri.queryParameters['for'],
-          copyOf: state.uri.queryParameters['copy'],
+        child: ReadableWidth(
+          child: ProtocolEditorScreen(
+            initialFor: state.uri.queryParameters['for'],
+            copyOf: state.uri.queryParameters['copy'],
+          ),
         ),
       ),
     ),
@@ -286,9 +297,11 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
       redirect: _notViewOnly('/protocols'),
       pageBuilder: (context, state) => MaterialPage(
         fullscreenDialog: true,
-        child: GuideEditorScreen(
-          newTitle: state.uri.queryParameters['title'],
-          copyOf: state.uri.queryParameters['copy'],
+        child: ReadableWidth(
+          child: GuideEditorScreen(
+            newTitle: state.uri.queryParameters['title'],
+            copyOf: state.uri.queryParameters['copy'],
+          ),
         ),
       ),
     ),
@@ -303,10 +316,10 @@ GoRouterRedirect _notViewOnly(String instead) =>
         ? instead
         : null;
 
-/// The tabs whose list stays beside its pages on iPad, and the pages that
-/// open beside it.
-const _splitBranches = {0, 2};
-const _splitPages = {'remedy', 'product', 'protocol', 'guide', 'tag'};
+/// The tabs whose list stays beside its pages on iPad: Inventory,
+/// Locations and Protocols. Every page in them opens beside it, but
+/// Settings, which is full width.
+const _splitBranches = [0, 1, 2];
 
 class _TabShell extends ConsumerStatefulWidget {
   const _TabShell({required this.shell});
@@ -459,7 +472,10 @@ class _TabShellState extends ConsumerState<_TabShell> {
     final segments = Uri.parse(showing).pathSegments;
     final split =
         _splitBranches.contains(branch) &&
-        (segments.length < 2 || _splitPages.contains(segments[1]));
+        (segments.length < 2 || segments[1] != 'settings');
+    // An editor open beside the list: the list waits, dimmed, so a tap
+    // there never drops what is being edited.
+    final editing = showing.endsWith('/$editHere');
     final open = _sidebar ?? docked;
     final beside = docked && open;
     final query = top.queryParameters['q'];
@@ -493,15 +509,23 @@ class _TabShellState extends ConsumerState<_TabShell> {
             decoration: BoxDecoration(
               border: Border(right: BorderSide(color: colors.divider)),
             ),
-            child: SplitList(
-              root: root,
-              showing: showing,
-              child: IndexedStack(
-                index: branch == 0 ? 0 : 1,
-                children: [
-                  InventoryScreen(initialQuery: query),
-                  const ProtocolsScreen(),
-                ],
+            child: IgnorePointer(
+              ignoring: editing,
+              child: AnimatedOpacity(
+                opacity: editing ? 0.4 : 1,
+                duration: const Duration(milliseconds: 200),
+                child: SplitList(
+                  root: root,
+                  showing: showing,
+                  child: IndexedStack(
+                    index: _splitBranches.indexOf(branch),
+                    children: [
+                      InventoryScreen(initialQuery: query),
+                      const PlacesScreen(),
+                      const ProtocolsScreen(),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

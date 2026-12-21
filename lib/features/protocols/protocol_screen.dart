@@ -81,7 +81,7 @@ class ProtocolScreen extends ConsumerWidget {
             ),
             TextButton(
               key: const ValueKey('edit-protocol'),
-              onPressed: () => context.push('/protocol/${protocol.id}/edit'),
+              onPressed: () => openEditor(context, '/protocol/${protocol.id}'),
               child: const Text('Edit'),
             ),
             IconButton(

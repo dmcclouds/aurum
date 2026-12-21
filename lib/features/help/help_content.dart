@@ -36,7 +36,7 @@ const helpGroups = <(String, List<String>)>[
     'Your data',
     ['iCloud', 'Sharing with family', 'Import and export', 'Privacy'],
   ),
-  ('Aurum', ['Light and dark', 'Free and Pro', 'VeraLume']),
+  ('Aurum', ['On iPad', 'Light and dark', 'Free and Pro', 'VeraLume']),
 ];
 
 /// Topics to read next, listed at the end of a topic.
@@ -307,6 +307,16 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('Light and dark', [
     'Settings › Appearance picks Light or Dark. Automatic follows your '
+        'iPhone.',
+  ]),
+  HelpSection('On iPad', [
+    'Held sideways, a sidebar takes the place of the tabs at the bottom; '
+        'its button at the top hides it and brings it back. Upright, it '
+        'stays hidden until you tap that button.',
+    'Inventory, Locations and Protocols keep their list on the left and '
+        'open what you tap beside it, outlined in the list. Edit opens in '
+        'its place; the list waits until you save or cancel.',
+    'In Split View at a third of the screen, Aurum looks as it does on '
         'iPhone.',
   ]),
   HelpSection('iCloud', [

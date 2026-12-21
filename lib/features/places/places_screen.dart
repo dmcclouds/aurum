@@ -126,20 +126,24 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     final editing = _editing && !viewOnly;
     Widget row(Location location, int depth, {Widget? handle}) {
       final isOpen = open.contains(location.id);
-      return _OutlineRow(
-        key: ValueKey('place-${location.id}'),
-        location: location,
-        type: tree.typeOf(location),
-        depth: depth,
-        summary: _summary(tree, location, products),
-        hasChildren: tree.childrenOf(location.id).isNotEmpty,
-        isOpen: isOpen,
-        highlighted: _added == location.id,
-        onToggle: () => _setOpen(location.id, open: !isOpen),
-        onOpen: () => context.push('/places/${location.id}'),
-        onMore: viewOnly ? null : () => _menu(location),
-        editing: editing,
-        handle: handle,
+      return SplitSelected(
+        path: '/${location.id}',
+        row: true,
+        child: _OutlineRow(
+          key: ValueKey('place-${location.id}'),
+          location: location,
+          type: tree.typeOf(location),
+          depth: depth,
+          summary: _summary(tree, location, products),
+          hasChildren: tree.childrenOf(location.id).isNotEmpty,
+          isOpen: isOpen,
+          highlighted: _added == location.id,
+          onToggle: () => _setOpen(location.id, open: !isOpen),
+          onOpen: () => openPage(context, '/places/${location.id}'),
+          onMore: viewOnly ? null : () => _menu(location),
+          editing: editing,
+          handle: handle,
+        ),
       );
     }
 
@@ -500,7 +504,7 @@ class LocationScreen extends ConsumerWidget {
 
     if (location == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(automaticallyImplyLeading: showsBack(context)),
         body: const Center(child: Text('This location was deleted.')),
       );
     }
@@ -535,6 +539,7 @@ class LocationScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
+        automaticallyImplyLeading: showsBack(context),
         actions: [
           if (!viewOnly && !location.isCase)
             IconButton(

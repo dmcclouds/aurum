@@ -1,3 +1,4 @@
+import 'package:aurum/domain/location.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,10 +75,7 @@ void main() {
     expect(find.byKey(const ValueKey('edit-protocol')), findsOneWidget);
     expect(_back, findsNothing);
 
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('sidebar-settings')),
-    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('sidebar-settings')));
     expect(find.byKey(const ValueKey('split-list')), findsNothing);
     expect(find.byKey(const ValueKey('help-row')), findsOneWidget);
     await tapAndSettle(tester, _back);
@@ -109,6 +107,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byKey(const ValueKey('sidebar-show')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('iPad: Edit opens the editor in the page’s place, the list '
+      'dimmed and waiting; saved, the page is back beside the list', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+      ],
+    );
+    await _ipad(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    expect(find.byKey(const ValueKey('split-list')), findsOneWidget);
+    expect(find.byKey(const ValueKey('save')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('split-list')),
+        matching: find.byWidgetPredicate(
+          (w) => w is IgnorePointer && w.ignoring,
+        ),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect(find.byKey(const ValueKey('edit-protocol')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('split-list')),
+        matching: find.byWidgetPredicate(
+          (w) => w is IgnorePointer && w.ignoring,
+        ),
+      ),
+      findsNothing,
+    );
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('iPad: a location opens beside the Locations list; Settings '
+      'and Add keep to a readable width', (tester) async {
+    final app = TestApp.create();
+    final t = DateTime.utc(2026);
+    await app.repo.saveLocation(
+      Location(id: 'car', name: 'Car', createdAt: t, updatedAt: t),
+    );
+    await app.repo.saveProduct(testProduct('a', 'Arnica', potency: '30C'));
+    await app.launch(tester);
+    await _ipad(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    expect(find.text('Choose a location'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('place-car')).first);
+    expect(find.text('Choose a location'), findsNothing);
+    expect(find.byKey(const ValueKey('split-list')), findsOneWidget);
+    expect(find.byKey(const ValueKey('split-selected')), findsOneWidget);
+    expect(_back, findsNothing);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('sidebar-settings')));
+    expect(find.byKey(const ValueKey('readable-width')), findsOneWidget);
+    await tapAndSettle(tester, _back);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
+    // Deleting a product beside the list: back to "Choose a remedy".
+    await showProducts(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('delete')));
+    await tapAndSettle(tester, find.text('Delete'));
+    expect(find.text('Choose a remedy'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Undo'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add')));
+    expect(find.byKey(const ValueKey('readable-width')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

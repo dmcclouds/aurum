@@ -62,17 +62,31 @@ Future<void> openPage(BuildContext context, String path) async {
     await context.push(path);
     return;
   }
-  context.go('${list.root}$path');
+  // A path already in the list's tab ("/places/x") is gone to as it is.
+  context.go(path.startsWith('${list.root}/') ? path : '${list.root}$path');
+}
+
+/// The last part of an editor's address when it opens in its page's place.
+const editHere = 'edit-here';
+
+/// Whether the page under [context] is shown beside its list.
+bool isBeside(BuildContext context) {
+  final pages = SplitPages.maybeOf(context);
+  final navigator = Navigator.maybeOf(context);
+  return pages != null && navigator != null && pages.beside(navigator);
+}
+
+/// Opens the editor of the page at [page] ("/protocol/x"): in that page's
+/// place beside its list on iPad, so the list stays; else full screen.
+Future<void> openEditor(BuildContext context, String page) async {
+  await context.push('$page/${isBeside(context) ? editHere : 'edit'}');
 }
 
 /// Whether a page's top bar shows a back button: not on the first page
 /// beside a list, which has nothing of its own to go back to.
 bool showsBack(BuildContext context) {
-  final pages = SplitPages.maybeOf(context);
-  final navigator = Navigator.maybeOf(context);
-  if (pages == null || navigator == null || !pages.beside(navigator)) {
-    return true;
-  }
+  if (!isBeside(context)) return true;
+  final navigator = Navigator.of(context);
   final settings = ModalRoute.of(context)?.settings;
   final index = navigator.widget.pages.indexWhere(
     (p) => identical(p, settings),
@@ -178,5 +192,38 @@ Widget? sidebarButton(BuildContext context) {
     tooltip: 'Show sidebar',
     icon: const Icon(Icons.view_sidebar_outlined),
     onPressed: control.show,
+  );
+}
+
+/// On iPad, [child] (Settings, a form) at a width it reads well at,
+/// centred, rather than stretched across the screen; as it is on iPhone.
+class ReadableWidth extends StatelessWidget {
+  const ReadableWidth({required this.child, super.key});
+
+  final Widget child;
+
+  static const width = 720.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (constraints.maxWidth <= width + 80) return child;
+      final colors = context.pasColors;
+      return ColoredBox(
+        color: colors.pageGround,
+        child: Center(
+          child: Container(
+            key: const ValueKey('readable-width'),
+            width: width,
+            decoration: BoxDecoration(
+              border: Border.symmetric(
+                vertical: BorderSide(color: colors.divider, width: 0.5),
+              ),
+            ),
+            child: child,
+          ),
+        ),
+      );
+    },
   );
 }

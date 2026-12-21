@@ -48,7 +48,7 @@ class ProductDetailScreen extends ConsumerWidget {
           if (!viewOnly)
             TextButton(
               key: const ValueKey('edit'),
-              onPressed: () => context.push('/product/${product.id}/edit'),
+              onPressed: () => openEditor(context, '/product/${product.id}'),
               child: const Text('Edit'),
             ),
         ],

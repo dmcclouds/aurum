@@ -125,7 +125,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             if (!viewOnly)
               TextButton(
                 key: const ValueKey('guide-edit'),
-                onPressed: () => context.push('/guide/${guide.id}/edit'),
+                onPressed: () => openEditor(context, '/guide/${guide.id}'),
                 child: const Text('Edit'),
               ),
             IconButton(

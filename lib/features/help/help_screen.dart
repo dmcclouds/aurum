@@ -139,6 +139,7 @@ Widget _topicTile(BuildContext context, String title) => switch (title) {
   'Sharing with family' => IconTile.teal(context, Icons.people_outline),
   'Import and export' => IconTile.gold(context, Icons.file_download_outlined),
   'Privacy' => IconTile.grey(context, Icons.lock_outline),
+  'On iPad' => IconTile.grey(context, Icons.tablet_mac_outlined),
   'Light and dark' => IconTile.grey(context, Icons.light_mode_outlined),
   'Free and Pro' => IconTile.gold(context, Icons.star_outline),
   _ => IconTile.grey(context, Icons.info_outline),
