@@ -1172,8 +1172,11 @@ class _Reader {
       _issue(row, 'Aurum doesn’t read “:” in a remedy. Put words in NOTE:.');
       return null;
     }
-    // A form goes on FORM:, under the remedy, never in its words.
-    if (formIn(text).$2 case final form?) {
+    // A form goes on FORM:, under the remedy, never in its words: after
+    // a potency ("Arnica 30C liquid") or set off ("Arnica, liquid"). Else
+    // it is part of the name, as it always was: "Calendula cream".
+    if (formIn(text) case (final rest, final form?)
+        when potenciesIn(rest).isNotEmpty || text.contains(RegExp('[,(]'))) {
       _issue(
         row,
         'Put the form on a line of its own, under the remedy: '

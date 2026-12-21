@@ -256,8 +256,8 @@ void main() {
       expect(r.withFrequency('3D').form, 'Liquid');
       expect(r.withForm(null).form, isNull);
       expect(StepRemedy.fromJson(r.toJson()).form, 'Liquid');
-      // Another form is another remedy of the protocol.
-      expect(r.key, isNot(r.withForm(null).key));
+      // The same remedy and potency, whatever its form.
+      expect(r.key, r.withForm(null).key);
     });
 
     test('not part of whether it is on hand: the remedy at the potency is '

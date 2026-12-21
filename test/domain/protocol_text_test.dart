@@ -1,4 +1,5 @@
 import 'package:aurum/domain/protocol.dart';
+import 'package:aurum/domain/protocol_check.dart';
 import 'package:aurum/domain/protocol_reimport.dart';
 import 'package:aurum/domain/protocol_text.dart';
 import 'package:aurum/domain/remedy_catalog.dart';
@@ -1188,5 +1189,49 @@ void main() {
       const plain = 'CONDITION: Cough\n\nDrosera rotundifolia 30C\n';
       expect(unwrapPastedText(plain), plain);
     });
+  });
+
+  test('a name ending in a form word is a name, as it always was; a form '
+      'after a potency or a comma goes on FORM:', () {
+    for (final name in [
+      'Calendula cream',
+      'Arnica gel',
+      'Bioplasma tablets',
+      'Rescue Remedy spray',
+      'Hypericum oil',
+    ]) {
+      final read = _read('CONDITION: X\n\n$name\n  FREQUENCY: 2D');
+      expect(read.issues, isEmpty, reason: name);
+      // Written out and read back, the same.
+      final again = _ok(writeProtocolText(read.protocols));
+      expect(
+        again.single.lines.single.steps.single.remedies.single.written,
+        read.protocols.single.lines.single.steps.single.remedies.single.written,
+        reason: name,
+      );
+    }
+    expect(
+      _ok(
+        'CONDITION: X\n\nArnica montana 30C AND (Bellis perennis 30C MIXED '
+        'Calendula oil)\n  FREQUENCY: 2D',
+      ),
+      hasLength(1),
+    );
+    for (final text in [
+      'Arnica montana 30C liquid',
+      'Arnica montana, liquid',
+    ]) {
+      expect(_lines('CONDITION: X\n\n$text'), [3], reason: text);
+    }
+  });
+
+  test('the same remedy and potency, with a form and without, is on hand '
+      'or not once', () {
+    final p = _ok(
+      'CONDITION: X\n\nArnica montana 30C\n  FORM: liquid\n'
+      'LATER after 3 days\n  Arnica montana 30C',
+    ).single;
+    expect(p.remedies, hasLength(1));
+    expect(checkProtocol(p, const []).total, 1);
   });
 }

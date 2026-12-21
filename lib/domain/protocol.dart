@@ -719,8 +719,9 @@ class StepRemedy {
       ? parts.map((p) => p.key).join(groupJoin(groupTaken))
       : potencyToConfirm
       ? '${(name ?? writtenName).toLowerCase()}|?${written.toLowerCase()}'
-      : '${(name ?? writtenName).toLowerCase()}|$potencyText'
-            '${form == null ? '' : '|${form!.toLowerCase()}'}';
+      // The form is no part of it: the same remedy and potency is one
+      // remedy, to have on hand or settle a name for, whatever its form.
+      : '${(name ?? writtenName).toLowerCase()}|$potencyText';
 
   /// Whether a potency was written as a number alone ("200"), read as C or
   /// left to confirm.
