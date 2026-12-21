@@ -460,7 +460,8 @@ const helpSections = <HelpSection>[
     'A protocol page shows a line’s remedies first, then each If (amber) '
         'and each Later (blue) in a card of its own. The line note, if any, '
         'is at the top. How often is at the top right of a card when it is '
-        'for all, and under each remedy when each has its own. Between '
+        'for all (on a line of its own under the heading when it is long), '
+        'and under each remedy when each has its own. Between '
         'remedies, how they are taken: AND, ALTERNATE WITH, MIXED WITH or '
         'OR; tap one for what it means. A group is a box of its own, headed '
         'by how it is taken, e.g. MIXED TOGETHER.',

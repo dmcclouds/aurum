@@ -719,6 +719,58 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a long How often has a line of its own under the heading, '
+      'and is not said twice', (tester) async {
+    const long = 'Every 15 minutes for the first hour, then every 2 hours';
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'l',
+          conditions: const ['Sprains'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.alternately,
+                  frequency: long,
+                  remedies: [
+                    StepRemedy.read('Arnica 200C'),
+                    StepRemedy.read('Ruta 30C'),
+                  ],
+                ),
+                ProtocolStep(
+                  onlyIf: 'stiff',
+                  frequency: 'Twice a day',
+                  remedies: [StepRemedy.read('Rhus tox 30C')],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-l')));
+    Finder inCard(int card, Key key) => find.descendant(
+      of: find.byKey(ValueKey('step-card-$card')),
+      matching: find.byKey(key),
+    );
+    expect(inCard(0, const ValueKey('step-frequency-long')), findsOneWidget);
+    expect(inCard(0, const ValueKey('step-frequency')), findsNothing);
+    expect(find.text(long), findsOneWidget);
+    expect(
+      tester.widget<Text>(inCard(0, const ValueKey('step-plain'))).data,
+      'One, then the other at the next dose, in turn.',
+    );
+    // Short: beside the heading, as before.
+    expect(inCard(1, const ValueKey('step-frequency')), findsOneWidget);
+    expect(inCard(1, const ValueKey('step-frequency-long')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a join inside a group explains itself too, the way of the group '
       'marked', (tester) async {
     final app = await launchWithProtocols(

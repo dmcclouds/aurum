@@ -199,7 +199,10 @@ class _StepCard extends StatelessWidget {
     final (ink, tint) = kind.colors(context);
     final each = step.hasOwnFrequencies && step.remedies.length > 1;
     final forAll = each ? null : step.frequency;
-    final frequency = forAll == null
+    // Long words read better as a line of their own than squeezed beside
+    // the heading.
+    final long = forAll != null && isLongFrequency(forAll);
+    final frequency = forAll == null || long
         ? null
         : StepFrequency(
             forAll,
@@ -284,6 +287,40 @@ class _StepCard extends StatelessWidget {
       );
     }
     final plain = plainSentence(step, frequency: forAll);
+    final longLine = !long
+        ? null
+        : Padding(
+            key: const ValueKey('step-frequency-long'),
+            padding: EdgeInsets.fromLTRB(
+              PasSpacing.standard,
+              kind == StepKind.take ? 8 : 10,
+              PasSpacing.standard,
+              0,
+            ),
+            child: Semantics(
+              label: 'How often: $forAll',
+              excludeSemantics: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Icon(Icons.schedule, size: 16, color: ink),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      forAll,
+                      style: PasTypography.bodyStandard.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
     Widget line(StepRemedy r, int i) => StepRemedyLine(
       key: ValueKey('remedy-line-${r.key}'),
       check: checkOf(r),
@@ -302,6 +339,7 @@ class _StepCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             header,
+            ?longLine,
             if (plain != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -828,7 +866,11 @@ class RemedyPotencyBadge extends StatelessWidget {
 String? plainSentence(ProtocolStep step, {required String? frequency}) {
   final count = step.remedies.length;
   final how = count > 1 ? takenSentence(step.taken, count) : null;
-  final often = frequency == null ? null : spellOut(frequency);
+  // Long words are on a line of their own, as written: not said twice.
+  // Their shorthand is spelled out in the list at the end.
+  final often = frequency == null || isLongFrequency(frequency)
+      ? null
+      : spellOut(frequency);
   final spelled = often != null && often != frequency;
   if (how == null && !spelled) return null;
   final String sentence;
@@ -844,6 +886,13 @@ String? plainSentence(ProtocolStep step, {required String? frequency}) {
     );
   }
   return RegExp(r'[.!?]$').hasMatch(sentence) ? sentence : '$sentence.';
+}
+
+/// Whether How often is too long for the pill beside a card's heading:
+/// more than three words, or more than 20 letters.
+bool isLongFrequency(String text) {
+  final t = text.trim();
+  return t.length > 20 || t.split(RegExp(r'\s+')).length > 3;
 }
 
 String _upperFirst(String s) =>
