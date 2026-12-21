@@ -40,7 +40,9 @@ import 'protocol.dart';
 /// (alternate), as older exports wrote them, read the same. A new
 /// CONDITION: starts the next protocol; --- between them is optional.
 /// Brackets
-/// make a group taken its own way, one level deep. A group whose remedies
+/// make a group taken its own way. Inside a group, a mix in brackets of
+/// its own can be one side of it: A AND (B ALTERNATE (C MIXED D)). Nothing
+/// goes deeper, and nothing else goes inside a group. A group whose remedies
 /// each have their own FREQUENCY (taken AND or OR) is written over lines,
 /// ( and ) on lines of their own:
 ///
@@ -840,7 +842,8 @@ class _Reader {
           } else if (text == '(') {
             _issue(
               row,
-              'One level of brackets only: a group can’t hold a group.',
+              'A mix inside a group goes on one line: '
+              '(Sepia 30C MIXED Ledum 30C).',
             );
           } else if (group.members.isEmpty && joiner != null) {
             _issue(
@@ -983,7 +986,7 @@ class _Reader {
     }
     if (rows.length == 1) {
       final row = rows.single;
-      final split = _split(row.row, row.text, nested: false);
+      final split = _split(row.row, row.text, depth: 2);
       if (split == null) return null;
       final (items, join) = split;
       taken = join ?? Taken.together;
@@ -1028,7 +1031,7 @@ class _Reader {
           if (group != null) remedies.add(group);
           continue;
         }
-        final split = _split(row.row, row.text, nested: false);
+        final split = _split(row.row, row.text, depth: 2);
         if (split == null) continue;
         final (items, _) = split;
         if (items.length > 1) {
@@ -1054,7 +1057,7 @@ class _Reader {
       // the same How often: that is the step's, as on one line.
       final often = {for (final r in remedies) r.frequency};
       if (remedies.any(
-            (r) => r.parts.any((p) => p.form != null || p.dose != null),
+            (r) => r.leaves.any((p) => p.form != null || p.dose != null),
           ) &&
           often.length == 1 &&
           often.single != null &&
@@ -1128,20 +1131,20 @@ class _Reader {
     final before = issues.length;
     final parts = <StepRemedy>[];
     for (final m in members) {
-      if (m.text.contains('(') || m.text.contains(')')) {
-        _issue(
-          m.row,
-          'One level of brackets only: a group can’t hold a group.',
-        );
-        continue;
-      }
-      final split = _split(m.row, m.text, nested: true);
+      final split = _split(m.row, m.text, depth: 1);
       if (split == null) continue;
       if (split.$1.length > 1) {
         _issue(m.row, 'Put one remedy on each line of the group.');
         continue;
       }
-      final r = _remedy(m.row, split.$1.single);
+      final r = _inGroup(m.row, split.$1.single, join);
+      if (r != null && r.isMix && (m.form != null || m.dose != null)) {
+        _issue(
+          (m.formRow ?? m.doseRow)!,
+          'A mix inside a group takes no FORM: or DOSE:.',
+        );
+        continue;
+      }
       if (r != null) {
         parts.add(
           r.withForm(m.form).withDose(m.dose).withFrequency(m.frequency),
@@ -1154,14 +1157,13 @@ class _Reader {
 
   /// [text] split at its joins outside brackets: the parts, and the one
   /// join between them (null for one part). Null when it cannot be read.
-  (List<String>, Taken?)? _split(
-    _Row row,
-    String text, {
-    required bool nested,
-  }) {
+  /// Brackets may go [depth] deep: 2 for a step (a mix inside a group), 1
+  /// inside a group, 0 inside a mix.
+  (List<String>, Taken?)? _split(_Row row, String text, {required int depth}) {
+    final most = depth;
     final parts = <String>[];
     final joins = <Taken>{};
-    var depth = 0;
+    depth = 0;
     var start = 0;
     var ok = true;
     bool boundary(int at) =>
@@ -1175,10 +1177,13 @@ class _Reader {
       final c = text[i];
       if (c == '(') {
         depth++;
-        if (depth > 1 || nested) {
+        if (depth > most) {
           _issue(
             row,
-            'One level of brackets only: a group can’t hold a group.',
+            most == 0
+                ? 'A mix inside a group holds remedies only.'
+                : 'Brackets go two deep only for a mix inside a group: '
+                      'A AND (B ALTERNATE (C MIXED D)).',
           );
           return null;
         }
@@ -1240,7 +1245,7 @@ class _Reader {
   StepRemedy? _item(_Row row, String text, {required Taken? outer}) {
     if (text.startsWith('(') && text.endsWith(')')) {
       final inner = text.substring(1, text.length - 1);
-      final split = _split(row, inner, nested: true);
+      final split = _split(row, inner, depth: 1);
       if (split == null) return null;
       final (items, join) = split;
       if (join == null) {
@@ -1257,15 +1262,54 @@ class _Reader {
         );
         return null;
       }
-      final remedies = [for (final item in items) ?_remedy(row, item)];
+      final remedies = [for (final item in items) ?_inGroup(row, item, join)];
       if (remedies.length != items.length) return null;
-      return remedies.first.groupWith(remedies.skip(1).toList(), join);
+      return StepRemedy.group(remedies, join);
     }
     if (text.contains('(') || text.contains(')')) {
       _issue(row, 'Brackets go around a whole group: A ALTERNATE (B MIXED C).');
       return null;
     }
     return _remedy(row, text);
+  }
+
+  /// One remedy of a group joined by [join]: a remedy, or a mix in
+  /// brackets ("Crataegus θ ALTERNATE (Hamamelis 200C MIXED Arnica 3C)"),
+  /// taken as one dose. Only a mix goes inside a group, and not inside a
+  /// mix.
+  StepRemedy? _inGroup(_Row row, String text, Taken join) {
+    if (!(text.startsWith('(') && text.endsWith(')'))) {
+      if (text.contains('(') || text.contains(')')) {
+        _issue(
+          row,
+          'Brackets go around a whole group: A ALTERNATE (B MIXED C).',
+        );
+        return null;
+      }
+      return _remedy(row, text);
+    }
+    final split = _split(row, text.substring(1, text.length - 1), depth: 0);
+    if (split == null) return null;
+    final (items, inner) = split;
+    if (inner == null) {
+      _issue(row, 'A group needs two remedies or more: (A MIXED B).');
+      return null;
+    }
+    if (inner != Taken.mixed) {
+      _issue(
+        row,
+        'Only a mix can go inside a group: A ALTERNATE (B MIXED C). For '
+        'more, write another step or line.',
+      );
+      return null;
+    }
+    if (join == Taken.mixed) {
+      _issue(row, 'A mix inside a mix is one mix: leave out the brackets.');
+      return null;
+    }
+    final remedies = [for (final item in items) ?_remedy(row, item)];
+    if (remedies.length != items.length) return null;
+    return StepRemedy.group(remedies, Taken.mixed);
   }
 
   StepRemedy? _remedy(_Row row, String text) {
@@ -1456,17 +1500,21 @@ void _writeStep(StringBuffer out, ProtocolStep step, int indent) {
   final join = joinWord(step.taken);
   // A form or a dose is said under its own remedy.
   bool formed(StepRemedy r) =>
-      r.parts.any((p) => p.form != null || p.dose != null);
+      r.leaves.any((p) => p.form != null || p.dose != null);
   void under(String at, {String? form, String? dose, String? frequency}) {
     if (form != null) out.writeln('$at  FORM: ${form.toLowerCase()}');
     if (dose != null) out.writeln('$at  DOSE: $dose');
     if (frequency != null) out.writeln('$at  FREQUENCY: $frequency');
   }
 
+  // A remedy, or a mix inside a group: (Hamamelis 200C MIXED Arnica 3C).
+  String member(StepRemedy p) => p.isGroup
+      ? '(${p.parts.map(_one).join(' ${joinWord(p.groupTaken)} ')})'
+      : _one(p);
   String item(StepRemedy r) {
     if (!r.isGroup) return _one(r);
     final inner = ' ${joinWord(r.groupTaken)} ';
-    final parts = r.parts.map(_one).join(inner);
+    final parts = r.parts.map(member).join(inner);
     return step.remedies.length > 1 ? '($parts)' : parts;
   }
 
@@ -1483,7 +1531,7 @@ void _writeStep(StringBuffer out, ProtocolStep step, int indent) {
         out.writeln('$lead(');
         for (final (p, part) in r.parts.indexed) {
           final inner = p == 0 ? '' : '${joinWord(r.groupTaken)} ';
-          out.writeln('$pad  $inner${_one(part)}');
+          out.writeln('$pad  $inner${member(part)}');
           under(
             '$pad  ',
             form: part.form,
@@ -1549,6 +1597,10 @@ LINE 4
       FREQUENCY: every 4 hours
   )
 
+LINE 5
+  Arnica montana 30C AND (Bryonia alba 30C ALTERNATE (Rhus toxicodendron 30C MIXED Ruta graveolens 30C))
+    FREQUENCY: e3H
+
 ---
 
 CONDITION: Cough
@@ -1594,7 +1646,7 @@ const protocolAiInstructions =
 FIRST, ASK ABOUT WHAT IS MISSING OR UNCLEAR
 Before writing any protocol, read all my notes and find:
 1. What Aurum needs that is missing: the condition each protocol is for, and for each IF, when it applies (such as "if pain").
-2. What you are unsure how to write: anything my notes could mean more than one way, or that does not fit the format. For example: which remedy a frequency belongs to, whether remedies are choices or all taken, whether something applies only sometimes (IF) or comes after (LATER), which line it belongs in, whether text after the lines applies to one line or all of them, whether a remedy is taken instead of the others (the format can only add), stages or phases of an illness rather than lines tried in turn, or a group that would need another group inside it.
+2. What you are unsure how to write: anything my notes could mean more than one way, or that does not fit the format. For example: which remedy a frequency belongs to, whether remedies are choices or all taken, whether something applies only sometimes (IF) or comes after (LATER), which line it belongs in, whether text after the lines applies to one line or all of them, whether a remedy is taken instead of the others (the format can only add), stages or phases of an illness rather than lines tried in turn, or a group that would need a group other than a mix inside it.
 - If there is anything to ask, do not convert yet. Ask in one message: a short numbered list, each question naming its protocol (by its condition, or its source or first remedy), quoting the words it is about, and offering the likely answers where you can. Write no code block. Wait for my answers, then convert, using them as part of my notes.
 - Never fill in a missing condition or IF yourself, however obvious it seems.
 - Ask only where the answer would change what you write and these instructions do not settle it. Most notes need few questions, or none.
@@ -1656,7 +1708,7 @@ ALTERNATE Bellis perennis 30C
   FREQUENCY: e2H
 - DOSE: how much to take each time, only when my notes give an amount (two drops, five tablets), word for word, on the line after that remedy, indented one level more, like FORM:. Leave it out when my notes give none; "one dose" gives no amount, so it stays in FREQUENCY:. Like FORM:, a remedy with DOSE: goes on a line of its own; when one amount is given for several remedies, put DOSE: under each of them. When FORM:, DOSE: and FREQUENCY: are all given, write them in that order.
 - To give each remedy its own frequency, put each on its own line, the second and later ones starting with the join word, each with its own FREQUENCY: under it.
-- Brackets make a group taken its own way, one level deep, joined differently from the remedies around it: Arnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta 30C). When the remedies of an AND or OR group each have their own frequency, or one of a group has a FORM:, write the join word and "(" on a line of their own (AND (), the group's remedies indented one level under it, each with its FORM: and FREQUENCY: if it has them, and ")" on a line of its own.
+- Brackets make a group taken its own way, joined differently from the remedies around it: Arnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta 30C). Inside a group, remedies mixed together can be one side of it, in brackets of their own, on one line: Arnica montana 30C AND (Bryonia alba 30C ALTERNATE (Rhus tox 30C MIXED Ruta 30C)). Only a MIXED group goes inside another group, and never deeper. When the remedies of an AND or OR group each have their own frequency, or one of a group has a FORM:, write the join word and "(" on a line of their own (AND (), the group's remedies indented one level under it, each with its FORM: and FREQUENCY: if it has them, and ")" on a line of its own.
 - IF when: what to take if something applies, as well as the remedies before it. Its remedies go indented one level under it. A step's own remedies come first; its IF and LATER parts come after them.
 - LATER when: what comes after, such as "then" or "after 3 days" (when is optional). Its remedies go indented one level under it.
 - Lines tried one after another (1st line, 2nd line): write LINE 1, LINE 2 and so on, with everything in that line indented one level under it, and that line's own note as NOTE: last in it. When to go on to the next line (such as "if no better after 24h") goes in the NOTE: of the line before, in my notes' words. A protocol with no such lines has no LINE and one NOTE: only, at the top.

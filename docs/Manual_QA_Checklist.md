@@ -485,6 +485,12 @@ of its own.
       rail and MIXED between, ALTERNATE above them; Taken no longer offers Mixed. Try And and Or
       groups too, and a group of three in a step of four. Check the sheet and the group in light,
       dark, the largest Dynamic Type and VoiceOver. The group's ⋯ › Separate: three remedies again.
+- [ ] Mix with…: in a step of Arnica AND (Bryonia ALTERNATE Rhus tox ALTERNATE Ruta), tap Rhus tox
+      in the group › Mix with…, tick Ruta, Mix. In Edit and on the page, Rhus tox and Ruta sit in
+      a lighter "Mixed together" box inside the Alternating box, which still reads as the whole.
+      Check light, dark, the largest Dynamic Type and VoiceOver (each box's heading is read). The
+      mix's ⋯ › Separate: three in the group again. Import Coronary Artery Disease from the Banerji
+      file and compare its page with the book (p. 17).
 - [ ] Tap a remedy in Edit › Or another potency… › 200C: the row reads "30C or 200C"; the sheet
       then offers One potency only…. The prompt's button says Add.
 - [ ] On a protocol's page, tap a missing "30C or 200C" remedy › Add to To Buy: "Which potency

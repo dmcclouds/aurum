@@ -240,8 +240,9 @@ void main() {
     expect(one.toJson().containsKey('multiLine'), isFalse);
   });
 
-  test('a group inside a group is never kept: one level only; a group '
-      'says how it is taken', () {
+  test('a mix inside a group is kept, one level deep; any other group '
+      'inside is taken apart with every remedy kept; a group says how it is '
+      'taken', () {
     final r = StepRemedy.fromJson({
       'written': 'A 30C',
       'groupTaken': 'either',
@@ -254,9 +255,34 @@ void main() {
         },
       ],
     });
-    expect(r.grouped.single.written, 'B 30C');
-    expect(r.grouped.single.isGroup, isFalse);
     expect(r.groupTaken, Taken.either);
+    final mix = r.grouped.single;
+    expect(mix.written, 'B 30C');
+    expect(mix.isMix, isTrue);
+    expect(mix.grouped.single.written, 'C 30C');
+    expect(r.leaves.map((x) => x.written), ['A 30C', 'B 30C', 'C 30C']);
+    // Read back as written.
+    expect(StepRemedy.fromJson(r.toJson()).label, r.label);
+
+    final alternating = StepRemedy.fromJson({
+      'written': 'A 30C',
+      'groupTaken': 'either',
+      'group': [
+        {
+          'written': 'B 30C',
+          'groupTaken': 'alternately',
+          'group': [
+            {'written': 'C 30C'},
+          ],
+        },
+      ],
+    });
+    expect(alternating.grouped.map((x) => x.isGroup), [false, false]);
+    expect(alternating.leaves.map((x) => x.written), [
+      'A 30C',
+      'B 30C',
+      'C 30C',
+    ]);
   });
 
   test('a guide: Source and Reference, and an ending opening conditions and '
