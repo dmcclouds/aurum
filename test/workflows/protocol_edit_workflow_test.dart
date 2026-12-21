@@ -607,10 +607,9 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('in plain words: a card with remedies taken together, or '
-      'shorthand, says how in a sentence; a join explains itself; the '
-      'shorthand is spelled out once at the end; the editor says how How '
-      'often will read', (tester) async {
+  testWidgets('in plain words: a join explains itself; the shorthand is '
+      'spelled out once at the end; the editor says how How often will '
+      'read', (tester) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [
@@ -653,17 +652,8 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-p')));
 
-    Finder plainIn(int card) => find.descendant(
-      of: find.byKey(ValueKey('step-card-$card')),
-      matching: find.byKey(const ValueKey('step-plain')),
-    );
-    expect(
-      tester.widget<Text>(plainIn(0)).data,
-      'One, then the other at the next dose, in turn, every 3 hours until '
-      'very much better.',
-    );
-    // One remedy, How often in plain words already: nothing to add.
-    expect(plainIn(1), findsNothing);
+    // How they are taken is behind ⓘ on the join, not said on the card.
+    expect(find.byKey(const ValueKey('step-plain')), findsNothing);
     // As written, still, at the top of the card.
     expect(find.text('e3H until VMB'), findsOneWidget);
 
@@ -677,12 +667,6 @@ void main() {
         findsOneWidget,
       );
     }
-
-    // One chosen, then taken at that pace: not a new one each time.
-    expect(
-      tester.widget<Text>(plainIn(2)).data,
-      'Choose one and take it every hour.',
-    );
 
     final join = find.byKey(const ValueKey('join-info-alternate'));
     await reveal(tester, join);
@@ -720,7 +704,7 @@ void main() {
   }, variant: ios);
 
   testWidgets('a long How often has a line of its own under the heading, '
-      'and is not said twice', (tester) async {
+      'short ones stay beside it', (tester) async {
     const long = 'Every 15 minutes for the first hour, then every 2 hours';
     final app = await launchWithProtocols(
       tester,
@@ -761,10 +745,6 @@ void main() {
     expect(inCard(0, const ValueKey('step-frequency-long')), findsOneWidget);
     expect(inCard(0, const ValueKey('step-frequency')), findsNothing);
     expect(find.text(long), findsOneWidget);
-    expect(
-      tester.widget<Text>(inCard(0, const ValueKey('step-plain'))).data,
-      'One, then the other at the next dose, in turn.',
-    );
     // Short: beside the heading, as before.
     expect(inCard(1, const ValueKey('step-frequency')), findsOneWidget);
     expect(inCard(1, const ValueKey('step-frequency-long')), findsNothing);

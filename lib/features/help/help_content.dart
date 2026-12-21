@@ -465,10 +465,7 @@ const helpSections = <HelpSection>[
         'remedies, how they are taken: AND, ALTERNATE WITH, MIXED WITH or '
         'OR; tap one for what it means. A group is a box of its own, headed '
         'by how it is taken, e.g. MIXED TOGETHER.',
-    'For anyone new to protocols, a card with two remedies or more, or '
-        'with shorthand, says in a sentence how to take it: "One, then the '
-        'other at the next dose, in turn, every 3 hours." Shorthand, '
-        'at the end, spells out each one the protocol uses: 1D to 12D, eH, '
+    'For anyone new to protocols, Shorthand, at the end, spells out each one the protocol uses: 1D to 12D, eH, '
         'e3H, e15min, eoD, e3D, e2W, VMB (very much better), SOS (as needed, '
         'in an acute situation) and prn, and the Latin BID (or BD), TID, QID and '
         'q4h. '

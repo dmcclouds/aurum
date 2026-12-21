@@ -150,21 +150,6 @@ List<String> unknownShorthandIn(String text) {
   return found;
 }
 
-/// How the remedies of a step are taken, as the start of a sentence; null
-/// when the source did not say. [count] is how many there are.
-String? takenSentence(Taken taken, int count) => switch (taken) {
-  Taken.together => 'Each one separately',
-  Taken.mixed => 'Mixed in one dose, or taken at the same time',
-  Taken.alternately =>
-    count == 2
-        ? 'One, then the other at the next dose, in turn'
-        : 'One at each dose, in turn',
-  // "Choose one" reads with how often only as "Choose one and take it…":
-  // see plainSentence.
-  Taken.either => 'Choose one',
-  Taken.unstated => null,
-};
-
 /// What each way of taking remedies means, as the joins between them say
 /// it: the protocol page and the editor explain them in the same words.
 const takenMeanings = [

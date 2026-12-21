@@ -286,7 +286,6 @@ class _StepCard extends StatelessWidget {
         ),
       );
     }
-    final plain = plainSentence(step, frequency: forAll);
     final longLine = !long
         ? null
         : Padding(
@@ -340,22 +339,6 @@ class _StepCard extends StatelessWidget {
           children: [
             header,
             ?longLine,
-            if (plain != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  PasSpacing.standard,
-                  6,
-                  PasSpacing.standard,
-                  2,
-                ),
-                child: Text(
-                  plain,
-                  key: const ValueKey('step-plain'),
-                  style: PasTypography.bodyStandard.copyWith(
-                    color: context.pasColors.conclusionText,
-                  ),
-                ),
-              ),
             for (final (i, remedy) in step.remedies.indexed) ...[
               if (i > 0) JoinRule(step.taken, explain: true),
               if (remedy.isGroup)
@@ -859,49 +842,12 @@ class RemedyPotencyBadge extends StatelessWidget {
   }
 }
 
-/// A step in one plain sentence, from what it says: how its remedies are
-/// taken, then how often, its shorthand spelled out ("Each one
-/// separately, every 3 hours."). Null when that would only repeat it: one
-/// remedy, with How often in plain words already, or none.
-String? plainSentence(ProtocolStep step, {required String? frequency}) {
-  final count = step.remedies.length;
-  final how = count > 1 ? takenSentence(step.taken, count) : null;
-  // Long words are on a line of their own, as written: not said twice.
-  // Their shorthand is spelled out in the list at the end.
-  final often = frequency == null || isLongFrequency(frequency)
-      ? null
-      : spellOut(frequency);
-  final spelled = often != null && often != frequency;
-  if (how == null && !spelled) return null;
-  final String sentence;
-  if (how != null && often != null && step.taken == Taken.either) {
-    // One remedy, chosen once, at that pace: not a new one each time.
-    sentence = '$how and take it ${_lowerFirst(often)}';
-  } else {
-    sentence = _upperFirst(
-      [
-        ?how,
-        if (often != null) how == null ? often : _lowerFirst(often),
-      ].join(', '),
-    );
-  }
-  return RegExp(r'[.!?]$').hasMatch(sentence) ? sentence : '$sentence.';
-}
-
 /// Whether How often is too long for the pill beside a card's heading:
 /// more than three words, or more than 20 letters.
 bool isLongFrequency(String text) {
   final t = text.trim();
   return t.length > 20 || t.split(RegExp(r'\s+')).length > 3;
 }
-
-String _upperFirst(String s) =>
-    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
-
-/// "Every hour" to "every hour", after a comma; "VMB" and the like stay.
-String _lowerFirst(String s) => s.length > 1 && s[1] == s[1].toLowerCase()
-    ? s[0].toLowerCase() + s.substring(1)
-    : s;
 
 /// What each way of taking remedies means, [current] marked: from ⓘ by
 /// Taken in the editor, and by a join on the protocol page.

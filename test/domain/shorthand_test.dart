@@ -84,6 +84,5 @@ void main() {
       meaning[Taken.alternately],
       'Take one, then the other at the next dose, in turn.',
     );
-    expect(takenSentence(Taken.unstated, 2), isNull);
   });
 }
