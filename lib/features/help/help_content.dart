@@ -557,7 +557,9 @@ const helpSections = <HelpSection>[
         'the line under it, like FREQUENCY:. Leave it out for any form, as '
         'most protocols do. A remedy with a form goes on a line of its own; '
         'the forms are those of Add: pellets, tablets, liquid, cream and '
-        'the rest.',
+        'the rest. A topical keeps its name as written, with no FORM: '
+        'Calendula cream is a remedy of its own, for you to confirm, and '
+        'pellets of Calendula are not it.',
     '```\nArnica montana 200C\n  FORM: liquid\n  FREQUENCY: e2H\nALTERNATE Bellis perennis 30C\n  FREQUENCY: e2H\n```',
     'A small "or" between potencies means either will do: Arnica 30C or '
         '200C. A number alone, like 200, is read as 200C only if you turn '

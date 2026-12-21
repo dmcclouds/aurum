@@ -1532,7 +1532,7 @@ AND Thuja 200C
   FREQUENCY: e3D
 - A lowercase "or" between two potencies of one remedy means either will do: Hypericum 30C or 200C
 - A remedy line holds only the remedy and its potency, never anything else.
-- FORM: the form to take a remedy in, only when my notes say one (pellets, tablets, liquid, drops, cream, gel, ointment and the like), on the line after that remedy, indented one level more, like FREQUENCY:. Most remedies have none: then leave FORM: out (any form will do). A remedy with FORM: goes on a line of its own: if it is joined to other remedies, put each on its own line, the second and later ones starting with the join word, each with its FREQUENCY: under it (the same frequency under each, when my notes give one for them all). In a bracketed group, write the group over lines, as below, with FORM: under its remedy:
+- FORM: the form to take a remedy in, only when my notes say one (pellets, tablets, liquid, drops, cream, gel, ointment and the like), on the line after that remedy, indented one level more, like FREQUENCY:. Most remedies have none: then leave FORM: out (any form will do). Use FORM: only when another form of the same remedy would also do (pellets, tablets, liquid, drops); a topical product keeps its name as written, with no FORM: (Calendula cream, Arnica gel). A remedy with FORM: goes on a line of its own: if it is joined to other remedies, put each on its own line, the second and later ones starting with the join word, each with its FREQUENCY: under it (the same frequency under each, when my notes give one for them all). In a bracketed group, write the group over lines, as below, with FORM: under its remedy:
 Arnica montana 200C
   FORM: liquid
   FREQUENCY: e2H
