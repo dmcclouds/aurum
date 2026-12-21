@@ -383,11 +383,16 @@ const helpSections = <HelpSection>[
         'Group…, tick Rhus tox and Ruta, choose Mixed and tap Group '
         '(or tap Rhus tox and choose Group with…). A '
         'group can be And, Mixed, Or or Alternate, but never the same as '
-        'its step, and at least one remedy stays outside it. A group holds remedies, '
-        'never another group. Tap a remedy in a group to change it, take it '
-        'out of the group, or remove it; a group left with one remedy is '
+        'its step, and at least one remedy stays outside it. Tap a remedy in '
+        'a group to change it, take it out of the group, or remove it; a '
+        'group left with one remedy is '
         "that remedy again. The group's ⋯ is for the whole group: its How "
         'often, Separate to take it apart, or Remove.',
+    'Inside a group, some remedies can be mixed as one side of it: '
+        'Bryonia, alternating with Rhus tox and Ruta mixed. In the group, '
+        'tap Rhus tox, choose Mix with…, tick Ruta and tap Mix. The mix '
+        "shows in a box of its own inside the group, with its own ⋯. A mix "
+        'holds remedies only.',
     'How often is one for all the remedies, or each its own. Tap a remedy '
         'and type one to give each its own: the others keep the one for all '
         'as theirs. One How often for all goes back, keeping the first '
@@ -576,10 +581,14 @@ const helpSections = <HelpSection>[
     'To give each remedy its own frequency, put each on a line of its own, '
         'starting with the join:',
     '```\nPulsatilla nigricans 30C\n  FREQUENCY: 3 times a day\nOR Kali bichromicum 30C\n  FREQUENCY: e4H\n```',
-    'Brackets make a group taken its own way, one level deep: Arnica, '
+    'Brackets make a group taken its own way: Arnica, '
         'alternating with Rhus tox and Ruta mixed together. A group '
         'is never joined the same way as the remedies around it.',
     '```\nArnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta graveolens 30C)\n  FREQUENCY: e3H\n```',
+    'Inside a group, remedies mixed together can be one side of it, in '
+        'brackets of their own. Only a mix goes inside a group, and nothing '
+        'deeper:',
+    '```\nArnica montana 30C AND (Bryonia alba 30C ALTERNATE (Rhus tox 30C MIXED Ruta graveolens 30C))\n  FREQUENCY: e3H\n```',
     'To give each remedy of an AND or OR group its own frequency, put ( '
         'and ) on lines of their own, with the remedies indented between '
         'them:',

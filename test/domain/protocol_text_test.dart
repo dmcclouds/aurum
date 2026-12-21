@@ -212,7 +212,7 @@ void main() {
       expect(pain.tags, ['injury', 'sport']);
       expect(pain.notes, 'After overexertion or a strain.');
       expect(pain.isMultiLine, isTrue);
-      expect(pain.lines, hasLength(4));
+      expect(pain.lines, hasLength(5));
       final first = pain.lines.first;
       expect(first.note, 'Next line if no change in 2 days');
       expect(first.steps, hasLength(3));
@@ -232,6 +232,14 @@ void main() {
       final timed = pain.lines[3].steps.single;
       expect(timed.taken, Taken.together);
       expect(timed.remedies.first.frequency, '3 times a day');
+      // A mix as one side of a group.
+      final inside = pain.lines[4].steps.single.remedies.last;
+      expect(inside.groupTaken, Taken.alternately);
+      expect(inside.parts.last.isMix, isTrue);
+      expect(inside.parts.last.parts.map((r) => r.name), [
+        'Rhus toxicodendron',
+        'Ruta graveolens',
+      ]);
       final eitherOne = timed.remedies.last;
       expect(eitherOne.groupTaken, Taken.either);
       expect(eitherOne.frequency, isNull);
@@ -540,10 +548,29 @@ void main() {
       expect(_ok('CONDITION: X\nArnica 30C or 200C'), hasLength(1));
     });
 
-    test('groups: one level, one join, never the step\'s own', () {
+    test('groups: one join, never the step\'s own; inside one, only a mix, '
+        'one deep', () {
       expect(
         _messages('CONDITION: X\nA 30C # (B 30C + (C 30C AND D 30C))'),
-        contains('One level'),
+        contains('Only a mix'),
+      );
+      expect(
+        _messages('CONDITION: X\nA 30C AND (B 30C # (C 30C OR D 30C))'),
+        contains('Only a mix'),
+      );
+      expect(
+        _messages('CONDITION: X\nA 30C # (B 30C + (C 30C + D 30C))'),
+        contains('one mix'),
+      );
+      expect(
+        _messages(
+          'CONDITION: X\nA 30C AND (B 30C # (C 30C + (D 30C + E 30C)))',
+        ),
+        contains('two deep only'),
+      );
+      expect(
+        _messages('CONDITION: X\nA 30C AND (B 30C # (C 30C))'),
+        contains('two remedies or more'),
       );
       expect(
         _messages('CONDITION: X\nThuja 30C # (Cantharis 200C # Sepia 30C)'),
@@ -624,7 +651,24 @@ void main() {
       );
       expect(
         _messages(g('AND (\n  Bryonia 30C\n  OR (Sepia 30C)\n)')),
-        contains('One level'),
+        contains('two remedies or more'),
+      );
+      expect(
+        _messages(g('AND (\n  Bryonia 30C\n  OR (Sepia 30C AND Ledum 30C)\n)')),
+        contains('Only a mix'),
+      );
+      expect(
+        _messages(g('AND (\n  Bryonia 30C\n  OR (\n    Sepia 30C\n  )\n)')),
+        isNotEmpty,
+      );
+      expect(
+        _messages(
+          g(
+            'AND (\n  Bryonia 30C\n  ALTERNATE (Sepia 30C MIXED Ledum 30C)\n'
+            '    FORM: liquid\n)',
+          ),
+        ),
+        contains('no FORM'),
       );
       expect(
         _messages(g('AND (\n  Bryonia 30C OR Sepia 30C\n  OR Ledum 30C\n)')),
@@ -920,6 +964,92 @@ void main() {
           '  OR Arsenicum album 200C\n'
           '    FREQUENCY: e4H\n'
           ')\n',
+        ),
+      );
+
+      // A mix as one side of a group: first, between or last; the group
+      // timed as one or each side its own; a form on a remedy beside it.
+      final ham = StepRemedy.read('Hamamelis virginiana 200C');
+      final arn = StepRemedy.read('Arnica montana 3C');
+      final mix = StepRemedy.group([ham, arn], Taken.mixed);
+      for (final groupTaken in [
+        Taken.alternately,
+        Taken.together,
+        Taken.either,
+      ]) {
+        // The step joined otherwise than the group, or no brackets.
+        final stepTaken = groupTaken == Taken.together
+            ? Taken.either
+            : Taken.together;
+        for (final parts in [
+          [bry, mix],
+          [mix, bry],
+          [bry, mix, canth.withForm('Liquid')],
+        ]) {
+          final group = StepRemedy.group(parts, groupTaken);
+          expect(group.parts.where((r) => r.isMix), hasLength(1));
+          roundTrips(
+            p([
+              ProtocolLine(
+                steps: [
+                  ProtocolStep(
+                    taken: stepTaken,
+                    remedies: [
+                      thuja.withFrequency('every alternate day'),
+                      group.withFrequency('every 3 hours'),
+                    ],
+                  ),
+                  ProtocolStep(
+                    onlyIf: 'wheezing',
+                    taken: stepTaken,
+                    frequency: '2D',
+                    remedies: [thuja, group],
+                  ),
+                ],
+              ),
+            ]),
+          );
+        }
+        if (groupTaken != Taken.alternately) {
+          // Each side its own How often: the mix's for its one dose.
+          roundTrips(
+            p([
+              ProtocolLine(
+                steps: [
+                  ProtocolStep(
+                    taken: stepTaken,
+                    remedies: [
+                      thuja,
+                      StepRemedy.group([
+                        bry.withFrequency('2D'),
+                        mix.withFrequency('e3H'),
+                      ], groupTaken),
+                    ],
+                  ),
+                ],
+              ),
+            ]),
+          );
+        }
+      }
+      expect(
+        writeProtocolText([
+          p([
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  remedies: [
+                    thuja,
+                    StepRemedy.group([bry, mix], Taken.alternately),
+                  ],
+                ),
+              ],
+            ),
+          ]),
+        ]),
+        contains(
+          'Thuja occidentalis 30C AND (Bryonia alba 30C ALTERNATE '
+          '(Hamamelis virginiana 200C MIXED Arnica montana 3C))',
         ),
       );
 

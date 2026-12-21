@@ -360,16 +360,47 @@ class _StepCard extends StatelessWidget {
                           inGroup: true,
                           explain: true,
                         ),
-                      StepRemedyLine(
-                        key: ValueKey('remedy-line-${part.key}'),
-                        check: checkOf(part),
-                        frequency: remedy.partsTimed
-                            ? step.frequencyOfPart(remedy, part)
-                            : null,
-                        frequencyKey: ValueKey('frequency-of-$i-$p'),
-                        onToBuy: onToBuy(part),
-                        onTap: () => onTapRemedy(checkOf(part)),
-                      ),
+                      if (part.isGroup)
+                        // A mix as one of the group: its own small box,
+                        // one dose of its remedies together.
+                        GroupBox(
+                          key: ValueKey('group-$i-$p'),
+                          taken: part.groupTaken,
+                          count: part.parts.length,
+                          nested: true,
+                          frequency: remedy.partsTimed
+                              ? step.frequencyOfPart(remedy, part)
+                              : null,
+                          frequencyKey: ValueKey('frequency-of-$i-$p'),
+                          children: [
+                            for (final (m, mixed) in part.parts.indexed) ...[
+                              if (m > 0)
+                                JoinRule(
+                                  part.groupTaken,
+                                  inGroup: true,
+                                  explain: true,
+                                ),
+                              StepRemedyLine(
+                                key: ValueKey('remedy-line-${mixed.key}'),
+                                check: checkOf(mixed),
+                                frequencyKey: ValueKey('frequency-of-$i-$p-$m'),
+                                onToBuy: onToBuy(mixed),
+                                onTap: () => onTapRemedy(checkOf(mixed)),
+                              ),
+                            ],
+                          ],
+                        )
+                      else
+                        StepRemedyLine(
+                          key: ValueKey('remedy-line-${part.key}'),
+                          check: checkOf(part),
+                          frequency: remedy.partsTimed
+                              ? step.frequencyOfPart(remedy, part)
+                              : null,
+                          frequencyKey: ValueKey('frequency-of-$i-$p'),
+                          onToBuy: onToBuy(part),
+                          onTap: () => onTapRemedy(checkOf(part)),
+                        ),
                     ],
                   ],
                 )
@@ -395,12 +426,17 @@ class GroupBox extends StatelessWidget {
     this.menuKey,
     this.frequency,
     this.frequencyKey,
+    this.nested = false,
     super.key,
   });
 
   final Taken taken;
   final int count;
   final List<Widget> children;
+
+  /// A mix inside another group: drawn lighter and closer in, so the
+  /// group around it still reads as the whole.
+  final bool nested;
 
   /// The group's own How often, in its heading: it is the whole group's,
   /// not its first remedy's.
@@ -424,14 +460,18 @@ class GroupBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final aurum = context.aurum;
     return Container(
-      margin: const EdgeInsets.fromLTRB(10, 4, 10, 6),
-      padding: const EdgeInsets.only(top: 9),
+      margin: nested
+          ? const EdgeInsets.fromLTRB(8, 2, 8, 4)
+          : const EdgeInsets.fromLTRB(10, 4, 10, 6),
+      padding: EdgeInsets.only(top: nested ? 7 : 9),
       decoration: BoxDecoration(
-        color: aurum.protocolsTint.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(12),
+        color: nested
+            ? context.pasColors.elevatedSurface.withValues(alpha: 0.7)
+            : aurum.protocolsTint.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(nested ? 10 : 12),
         border: Border.all(
-          color: aurum.protocols.withValues(alpha: 0.45),
-          width: 1.5,
+          color: aurum.protocols.withValues(alpha: nested ? 0.3 : 0.45),
+          width: nested ? 1 : 1.5,
         ),
       ),
       child: Column(

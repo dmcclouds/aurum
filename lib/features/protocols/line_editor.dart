@@ -520,7 +520,8 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       ownFrequency: several,
       groupFrequency: orNull(step.frequency.text),
       // A group needs one remedy left outside it: grouping them all is
-      // Taken. One level: a group joins no other.
+      // Taken. A group joins no other here: a mix goes inside one from
+      // its remedy's Mix with….
       canGroup:
           step.remedies.where((o) => !o.isGroup).length > 2 && !remedy.isGroup,
     );
@@ -531,9 +532,14 @@ class _LineEditorState extends ConsumerState<LineEditor> {
     }
     _change(() {
       if (identical(changed, ungroupRequested)) {
+        // A mix inside it stays one, unless the step is mixed: then its
+        // remedies are the step's, as a mix in a mix is one mix.
         step.remedies
           ..removeAt(r)
-          ..insertAll(r, remedy.ungroup());
+          ..insertAll(r, [
+            for (final o in remedy.ungroup())
+              if (o.isGroup && step.taken == Taken.mixed) ...o.ungroup() else o,
+          ]);
       } else if (identical(changed, notARemedy)) {
         step.remedies.removeAt(r);
       } else {
@@ -557,8 +563,13 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       // one dose, and remedies that alternate share one.
       ownFrequency: group.timesEach,
       groupFrequency: group.frequency ?? orNull(step.frequency.text),
+      canMix: _canMixIn(group, p),
     );
     if (changed == null || !mounted) return;
+    if (identical(changed, mixRequested)) {
+      await _mixIn(step, r, p);
+      return;
+    }
     _change(() {
       if (identical(changed, takeOutRequested)) {
         step.remedies
@@ -572,9 +583,116 @@ class _LineEditorState extends ConsumerState<LineEditor> {
     });
   }
 
+  /// Whether remedy [p] of [group] can be mixed with others of it, as one
+  /// side of the group: a group not mixed itself, with a remedy to mix
+  /// with and one left beside the mix.
+  static bool _canMixIn(StepRemedy group, int p) =>
+      group.groupTaken != Taken.mixed &&
+      !group.parts[p].isGroup &&
+      group.parts.where((o) => !o.isGroup).length > 2;
+
+  /// Mix with…: remedy [p] of the group [r] mixed with those ticked, the
+  /// mix one side of the group, where [p] was.
+  Future<void> _mixIn(StepDraft step, int r, int p) async {
+    final group = step.remedies[r];
+    final chosen = await showSheet<(Set<int>, Taken)>(
+      context: context,
+      builder: (context) => _GroupSheet(
+        remedy: group.parts[p],
+        others: [
+          for (final (i, o) in group.parts.indexed)
+            if (i != p && !o.isGroup) (i, o),
+        ],
+        choices: const {Taken.mixed},
+        // At least one beside the mix.
+        most: group.parts.length - 2,
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    final picked = chosen.$1;
+    _change(() {
+      final parts = group.parts;
+      final mix = StepRemedy.group([
+        parts[p],
+        for (final i in picked.toList()..sort()) parts[i],
+      ], Taken.mixed);
+      step.remedies[r] = StepRemedy.group(
+        [
+          for (final (i, o) in parts.indexed)
+            if (i == p) mix else if (!picked.contains(i)) o,
+        ],
+        group.groupTaken,
+        frequency: group.frequency,
+      );
+    });
+  }
+
+  /// The menu of the mix [p] inside the group [r]: its How often (if the
+  /// group times each), Separate (its remedies back into the group), or
+  /// Remove.
+  Future<void> _editMix(StepDraft step, int r, int p) async {
+    final group = step.remedies[r];
+    final mix = group.parts[p];
+    final changed = await editRemedy(
+      context,
+      ref,
+      mix,
+      ownFrequency: group.timesEach,
+      groupFrequency: group.frequency ?? orNull(step.frequency.text),
+    );
+    if (changed == null || !mounted) return;
+    _change(() {
+      if (identical(changed, ungroupRequested)) {
+        step.remedies[r] = StepRemedy.group(
+          [
+            for (final (i, o) in group.parts.indexed)
+              if (i == p)
+                for (final m in mix.parts) m.withFrequency(mix.frequency)
+              else
+                o,
+          ],
+          group.groupTaken,
+          frequency: group.frequency,
+        );
+      } else if (identical(changed, notARemedy)) {
+        step.remedies[r] = group.withoutPart(p);
+      } else {
+        step.remedies[r] = group.withPart(p, changed);
+      }
+    });
+  }
+
+  /// The sheet for remedy [m] of the mix [p] inside the group [r]: change
+  /// it, take it out of the mix (it then follows the mix in the group), or
+  /// remove it. A mix left with one remedy is that remedy again.
+  Future<void> _editMixed(StepDraft step, int r, int p, int m) async {
+    final group = step.remedies[r];
+    final mix = group.parts[p];
+    final mixed = mix.parts[m];
+    final changed = await editRemedy(context, ref, mixed, inGroup: true);
+    if (changed == null || !mounted) return;
+    _change(() {
+      final parts = [...group.parts];
+      if (identical(changed, takeOutRequested)) {
+        parts
+          ..[p] = mix.withoutPart(m)
+          ..insert(p + 1, mixed);
+      } else if (identical(changed, notARemedy)) {
+        parts[p] = mix.withoutPart(m);
+      } else {
+        parts[p] = mix.withPart(m, changed);
+      }
+      step.remedies[r] = StepRemedy.group(
+        parts,
+        group.groupTaken,
+        frequency: group.frequency,
+      );
+    });
+  }
+
   /// Whether some of [step]'s remedies can be grouped: two or more, with
   /// one left outside (grouping them all is Taken), none a group already
-  /// (one level).
+  /// (a mix goes inside one from its remedy's Mix with…).
   static bool _canGroup(StepDraft step) =>
       step.remedies.where((o) => !o.isGroup).length > 2;
 
@@ -646,13 +764,36 @@ class _LineEditorState extends ConsumerState<LineEditor> {
               children: [
                 for (final (p, part) in remedy.parts.indexed) ...[
                   if (p > 0) JoinRule(remedy.groupTaken, inGroup: true),
-                  RemedyRow(
-                    key: ValueKey('remedy-$id-$r-$p'),
-                    check: checkRemedy(part, products),
-                    frequency: remedy.partsTimed ? part.frequency : null,
-                    // One remedy of it: change it, take it out, remove it.
-                    onTap: () => _editPart(step, r, p),
-                  ),
+                  if (part.isGroup)
+                    // A mix as one side of the group: its own small box.
+                    GroupBox(
+                      key: ValueKey('group-$id-$r-$p'),
+                      taken: part.groupTaken,
+                      count: part.parts.length,
+                      nested: true,
+                      menuKey: ValueKey('group-menu-$id-$r-$p'),
+                      onMenu: () => _editMix(step, r, p),
+                      frequency: remedy.partsTimed ? part.frequency : null,
+                      frequencyKey: ValueKey('group-frequency-$id-$r-$p'),
+                      children: [
+                        for (final (m, mixed) in part.parts.indexed) ...[
+                          if (m > 0) JoinRule(part.groupTaken, inGroup: true),
+                          RemedyRow(
+                            key: ValueKey('remedy-$id-$r-$p-$m'),
+                            check: checkRemedy(mixed, products),
+                            onTap: () => _editMixed(step, r, p, m),
+                          ),
+                        ],
+                      ],
+                    )
+                  else
+                    RemedyRow(
+                      key: ValueKey('remedy-$id-$r-$p'),
+                      check: checkRemedy(part, products),
+                      frequency: remedy.partsTimed ? part.frequency : null,
+                      // One remedy of it: change it, take it out, remove it.
+                      onTap: () => _editPart(step, r, p),
+                    ),
                 ],
               ],
             )
@@ -827,7 +968,11 @@ class _GroupSheet extends StatefulWidget {
 
 class _GroupSheetState extends State<_GroupSheet> {
   final _picked = <int>{};
-  Taken? _taken;
+  // One way only (Mix with…): already chosen.
+  late Taken? _taken = widget.choices.length == 1
+      ? widget.choices.single
+      : null;
+  bool get _mixOnly => widget.choices.length == 1;
 
   @override
   Widget build(BuildContext context) {
@@ -845,6 +990,8 @@ class _GroupSheetState extends State<_GroupSheet> {
             Text(
               widget.remedy == null
                   ? 'Group remedies'
+                  : _mixOnly
+                  ? 'Mix ${widget.remedy!.label} with'
                   : 'Group ${widget.remedy!.label} with',
               textAlign: TextAlign.center,
               style: PasTypography.title.copyWith(color: colors.evidenceText),
@@ -862,47 +1009,51 @@ class _GroupSheetState extends State<_GroupSheet> {
               ),
             if (tooMany)
               Text(
-                'Leave at least one remedy out of the group.',
+                _mixOnly
+                    ? 'Leave at least one remedy beside the mix.'
+                    : 'Leave at least one remedy out of the group.',
                 key: const ValueKey('group-too-many'),
                 style: PasTypography.bodySmall.copyWith(
                   color: colors.conclusionText,
                 ),
               ),
             const SizedBox(height: PasSpacing.standard),
-            const TakenLabel(
-              'Taken in the group',
-              key: ValueKey('group-taken-label'),
-            ),
-            CupertinoSlidingSegmentedControl<Taken>(
-              key: const ValueKey('group-taken'),
-              groupValue: _taken,
-              children: {
-                for (final (taken, label) in const [
-                  (Taken.together, 'And'),
-                  (Taken.alternately, 'Alternate'),
-                  (Taken.mixed, 'Mixed'),
-                  (Taken.either, 'Or'),
-                ])
-                  if (widget.choices.contains(taken))
-                    taken: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        key: ValueKey('group-taken-${taken.name}'),
-                        maxLines: 1,
-                        softWrap: false,
+            if (!_mixOnly) ...[
+              const TakenLabel(
+                'Taken in the group',
+                key: ValueKey('group-taken-label'),
+              ),
+              CupertinoSlidingSegmentedControl<Taken>(
+                key: const ValueKey('group-taken'),
+                groupValue: _taken,
+                children: {
+                  for (final (taken, label) in const [
+                    (Taken.together, 'And'),
+                    (Taken.alternately, 'Alternate'),
+                    (Taken.mixed, 'Mixed'),
+                    (Taken.either, 'Or'),
+                  ])
+                    if (widget.choices.contains(taken))
+                      taken: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          key: ValueKey('group-taken-${taken.name}'),
+                          maxLines: 1,
+                          softWrap: false,
+                        ),
                       ),
-                    ),
-              },
-              onValueChanged: (taken) => setState(() => _taken = taken),
-            ),
+                },
+                onValueChanged: (taken) => setState(() => _taken = taken),
+              ),
+            ],
             const SizedBox(height: PasSpacing.comfortable),
             FilledButton(
               key: const ValueKey('group-go'),
               onPressed: ready
                   ? () => Navigator.pop(context, (_picked, _taken!))
                   : null,
-              child: const Text('Group'),
+              child: Text(_mixOnly ? 'Mix' : 'Group'),
             ),
           ],
         ),

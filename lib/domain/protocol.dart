@@ -280,8 +280,8 @@ class ProtocolStep {
   /// a step after the first that is not an If.
   final String? after;
 
-  /// Every remedy, a group's taken apart, in order.
-  List<StepRemedy> get allRemedies => [for (final r in remedies) ...r.parts];
+  /// Every remedy, a group's (and a mix's in it) taken apart, in order.
+  List<StepRemedy> get allRemedies => [for (final r in remedies) ...r.leaves];
 
   /// [frequency] for [remedy]: its own, else the step's.
   String? frequencyOf(StepRemedy remedy) => remedy.frequency ?? frequency;
@@ -382,6 +382,7 @@ class StepRemedy {
     this.grouped = const [],
     this.groupTaken = Taken.mixed,
     this.firstFrequency,
+    this.firstGrouped = const [],
     this.form,
     this.dose,
   });
@@ -390,17 +391,35 @@ class StepRemedy {
   /// where a group taken so allows it ([timesEach]); else [frequency], the
   /// group's. Never both: once one has its own, the others take
   /// [frequency] as theirs.
+  ///
+  /// A part may be a mix ([isMix]) when the group is not one itself: in
+  /// "Crataegus θ ⇄ (Hamamelis 200C + Arnica 3C)", the mix is one side of
+  /// the alternation, taken as one dose. Any other group among [parts] is
+  /// taken apart into it: a mix in a mix is one mix, and nothing goes
+  /// deeper.
   factory StepRemedy.group(
     List<StepRemedy> parts,
     Taken taken, {
     String? frequency,
   }) {
     final each = _timesEach(taken);
-    final own = each && parts.any((p) => p.frequency != null);
-    final list = [
+    bool keeps(StepRemedy p) => p.isMix && taken != Taken.mixed;
+    final flat = [
       for (final p in parts)
+        if (p.isGroup && !keeps(p)) ...p.leaves else p,
+    ];
+    final own = each && flat.any((p) => p.frequency != null);
+    final list = [
+      for (final p in flat)
         p
-            ._copy(grouped: const [], firstFrequency: () => null)
+            ._copy(
+              grouped: keeps(p)
+                  ? [for (final m in p.grouped) m.withFrequency(null)]
+                  : const [],
+              groupTaken: keeps(p) ? Taken.mixed : null,
+              firstFrequency: () => null,
+              firstGrouped: const [],
+            )
             .withFrequency(
               !each
                   ? null
@@ -409,9 +428,11 @@ class StepRemedy {
                   : null,
             ),
     ];
-    return list.first._copy(
+    final first = list.first;
+    return first._copy(
       frequency: () => own ? null : frequency,
-      firstFrequency: () => list.first.frequency,
+      firstFrequency: () => first.frequency,
+      firstGrouped: first.isGroup ? first.grouped : const [],
       grouped: list.skip(1).toList(),
       groupTaken: taken,
     );
@@ -528,11 +549,15 @@ class StepRemedy {
   /// others keep theirs in [grouped].
   final String? firstFrequency;
 
+  /// In a group, the remedies mixed with its first remedy, when its first
+  /// part is a mix (see [parts]); the others keep theirs in [grouped].
+  final List<StepRemedy> firstGrouped;
+
   /// The remedies grouped with this one, taken as [groupTaken]: in
   /// "Thuja # (Cantharis 200C + Arsenicum album 200C)", Cantharis with
-  /// Arsenicum, mixed. One level only: these have no group of their own.
-  /// In a group taken together or either, each may have its own How often
-  /// ([timesEach]).
+  /// Arsenicum, mixed. One may be a mix of its own when this group is not
+  /// a mix ([StepRemedy.group]); nothing goes deeper. In a group taken
+  /// together or either, each may have its own How often ([timesEach]).
   final List<StepRemedy> grouped;
 
   /// How the remedies of a group are taken: mixed, together (And), either
@@ -542,6 +567,14 @@ class StepRemedy {
 
   /// Whether it is a group of remedies.
   bool get isGroup => grouped.isNotEmpty;
+
+  /// Whether it is a group mixed together, taken as one dose.
+  bool get isMix => isGroup && groupTaken == Taken.mixed;
+
+  /// Every remedy in it, each on its own: itself, or its group's, a mix
+  /// among them taken apart too.
+  List<StepRemedy> get leaves =>
+      isGroup ? [for (final p in parts) ...p.leaves] : [this];
 
   /// Whether each remedy of this group can have its own How often: taken
   /// together or either. Mixed is one dose; remedies that alternate take
@@ -584,13 +617,15 @@ class StepRemedy {
   }
 
   /// The remedies it is: itself, or each one of its group, with its own How
-  /// often.
+  /// often. In a group, one may be a mix ([isMix]).
   List<StepRemedy> get parts => isGroup
       ? [
           _copy(
-            grouped: const [],
+            grouped: firstGrouped,
+            groupTaken: Taken.mixed,
             frequency: () => firstFrequency,
             firstFrequency: () => null,
+            firstGrouped: const [],
           ),
           ...grouped,
         ]
@@ -605,6 +640,7 @@ class StepRemedy {
     List<StepRemedy>? grouped,
     Taken? groupTaken,
     String? Function()? firstFrequency,
+    List<StepRemedy>? firstGrouped,
     String? Function()? form,
     String? Function()? dose,
   }) => StepRemedy(
@@ -621,6 +657,7 @@ class StepRemedy {
     firstFrequency: firstFrequency == null
         ? this.firstFrequency
         : firstFrequency(),
+    firstGrouped: firstGrouped ?? this.firstGrouped,
   );
 
   /// The same remedy with its own How often, or the step's when null.
@@ -668,7 +705,14 @@ class StepRemedy {
       return hit(this) ? to._copy(frequency: () => frequency) : this;
     }
     return StepRemedy.group(
-      [for (final r in parts) hit(r) ? to.withFrequency(r.frequency) : r],
+      [
+        for (final r in parts)
+          hit(r)
+              ? to.withFrequency(r.frequency)
+              : r.isGroup
+              ? r.replacing(from, to, onlyUnsettled: onlyUnsettled)
+              : r,
+      ],
       groupTaken,
       frequency: frequency,
     );
@@ -706,9 +750,14 @@ class StepRemedy {
   /// "Arsenicum album 30C"; "Arnica montana 30C / 200C" while the potency is
   /// to confirm; what was written while the name is unsettled. A group:
   /// "Cantharis 200C + Arsenicum album 200C", "… and …", "… or …",
-  /// "… ⇄ …".
+  /// "… ⇄ …"; a mix inside one in brackets: "Crataegus θ ⇄ (Hamamelis
+  /// 200C + Arnica 3C)".
   String get label {
-    if (isGroup) return parts.map((p) => p.label).join(groupJoin(groupTaken));
+    if (isGroup) {
+      return parts
+          .map((p) => p.isGroup ? '(${p.label})' : p.label)
+          .join(groupJoin(groupTaken));
+    }
     final shown = name ?? writtenName;
     if (potencyToConfirm) {
       return '$shown ${potencyChoices.map((p) => p.label).join(' / ')}';
@@ -724,7 +773,9 @@ class StepRemedy {
   /// One remedy at one potency, for counting each once; a group, its parts
   /// and how they are taken.
   String get key => isGroup
-      ? parts.map((p) => p.key).join(groupJoin(groupTaken))
+      ? parts
+            .map((p) => p.isGroup ? '(${p.key})' : p.key)
+            .join(groupJoin(groupTaken))
       : potencyToConfirm
       ? '${(name ?? writtenName).toLowerCase()}|?${written.toLowerCase()}'
       // The form is no part of it: the same remedy and potency is one
@@ -812,14 +863,24 @@ class StepRemedy {
     if (dose != null) 'dose': dose,
     if (isGroup) 'group': [for (final r in grouped) r.toJson()],
     if (isGroup) 'groupTaken': groupTaken.name,
+    if (firstGrouped.isNotEmpty)
+      'firstGroup': [for (final r in firstGrouped) r.toJson()],
   };
 
   static StepRemedy fromJson(Map<String, Object?> json) {
     final name = _text(json['name']);
     final written = _text(json['written']) ?? name ?? '';
+    // A mix may be one of a group's remedies; any other group inside is
+    // taken apart, every remedy kept. Nothing goes deeper.
     final grouped = [
       for (final r in _maps(json['group']))
-        // One level: a group inside a group is not kept.
+        if (StepRemedy.fromJson(r) case final part when part.isMix)
+          part
+        else
+          ...StepRemedy.fromJson(r).leaves,
+    ];
+    final firstGrouped = [
+      for (final r in _maps(json['firstGroup']))
         StepRemedy.fromJson(r).parts.first,
     ];
     final remedy = StepRemedy(
@@ -836,6 +897,7 @@ class StepRemedy {
       form: _text(json['form']),
       dose: _text(json['dose']),
       grouped: grouped,
+      firstGrouped: grouped.isEmpty ? const [] : firstGrouped,
       groupTaken: switch (Taken.values.asNameMap()[json['groupTaken']]) {
         null || Taken.unstated => Taken.mixed,
         final taken => taken,

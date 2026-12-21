@@ -875,6 +875,7 @@ Future<StepRemedy?> editRemedy(
   String? groupFrequency,
   bool canGroup = false,
   bool inGroup = false,
+  bool canMix = false,
 }) async {
   if (!remedy.isGroup && remedy.needsConfirming) {
     return confirmRemedy(context, ref, remedy, canRemove: true);
@@ -890,6 +891,7 @@ Future<StepRemedy?> editRemedy(
       typed: typedFrequency,
       canGroup: canGroup,
       inGroup: inGroup,
+      canMix: canMix,
     ),
   );
   final typed = typedFrequency.first.trim();
@@ -929,6 +931,8 @@ Future<StepRemedy?> editRemedy(
           : base.withDose(dose);
     case 'mix':
       return groupRequested;
+    case 'mix-in':
+      return mixRequested;
     case 'separate':
       return ungroupRequested;
     case 'take-out':
@@ -940,6 +944,10 @@ Future<StepRemedy?> editRemedy(
 
 /// What [editRemedy] returns for Mix with…: the caller asks which remedy.
 const groupRequested = StepRemedy(written: 'mix');
+
+/// What [editRemedy] returns for Mix with…, inside a group: the caller
+/// asks which of the group's remedies.
+const mixRequested = StepRemedy(written: 'mix in');
 
 /// What [editRemedy] returns for Separate: the mix becomes its remedies.
 const ungroupRequested = StepRemedy(written: 'separate');
@@ -957,10 +965,14 @@ class _RemedySheet extends StatefulWidget {
     required this.typed,
     required this.canGroup,
     required this.inGroup,
+    required this.canMix,
   });
 
   final StepRemedy remedy;
   final bool canGroup;
+
+  /// One remedy of a group not mixed: it can be mixed with others of it.
+  final bool canMix;
 
   /// One remedy of a group: it can be taken out of it.
   final bool inGroup;
@@ -1102,6 +1114,16 @@ class _RemedySheetState extends State<_RemedySheet> {
                     title: const Text('Take out of the group'),
                     subtitle: const Text('On its own in this step'),
                     onTap: () => Navigator.pop(context, 'take-out'),
+                  ),
+                if (widget.canMix)
+                  ListTile(
+                    key: const ValueKey('mix-in'),
+                    leading: const Icon(Icons.merge),
+                    title: const Text('Mix with…'),
+                    subtitle: const Text(
+                      'One dose of both, as one side of the group',
+                    ),
+                    onTap: () => Navigator.pop(context, 'mix-in'),
                   ),
                 if (widget.canGroup)
                   ListTile(

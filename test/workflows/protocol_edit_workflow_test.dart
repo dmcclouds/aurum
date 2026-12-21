@@ -509,6 +509,103 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('Mix with…: inside a group, two of its remedies mixed as one '
+      'side of it, in a box of their own, kept and shown on the page; one '
+      'stays beside the mix; Separate puts them back in the group', (
+    tester,
+  ) async {
+    StepRemedy r(String t) => StepRemedy.read(t);
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'x',
+          conditions: const ['Joint pain'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  frequency: 'e3H',
+                  remedies: [
+                    r('Arnica montana 30C'),
+                    StepRemedy.group([
+                      r('Bryonia alba 30C'),
+                      r('Rhus toxicodendron 30C'),
+                      r('Ruta graveolens 30C'),
+                    ], Taken.alternately),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await _edit(tester, 'x');
+
+    // A remedy beside the group has no Mix with…: that is Group with….
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
+    expect(find.byKey(const ValueKey('mix-in')), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Rhus tox, in the group: Mix with… asks which, Mixed already chosen.
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-1-1')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('mix-in')));
+    expect(find.text('Mix Rhus toxicodendron 30C with'), findsOneWidget);
+    expect(find.byKey(const ValueKey('group-taken')), findsNothing);
+    final go = find.byKey(const ValueKey('group-go'));
+    expect(tester.widget<FilledButton>(go).onPressed, isNull);
+    // Both others ticked: one must stay beside the mix.
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-2')));
+    expect(find.byKey(const ValueKey('group-too-many')), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-0')));
+    await tapAndSettle(tester, go);
+    expect(find.byKey(const ValueKey('group-0-0-1-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('remedy-0-0-1-1-1')), findsOneWidget);
+    // Two left in the group, one a mix: nothing more to mix.
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-1-0')));
+    expect(find.byKey(const ValueKey('mix-in')), findsNothing);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+
+    final step = (await app.repo.protocol('x'))!.lines.single.steps.single;
+    final group = step.remedies.last;
+    expect(group.groupTaken, Taken.alternately);
+    expect(
+      group.label,
+      'Bryonia alba 30C ⇄ (Rhus toxicodendron 30C + Ruta '
+      'graveolens 30C)',
+    );
+    // The page: the mix in its own box inside the group.
+    expect(find.byKey(const ValueKey('group-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('group-1-1')), findsOneWidget);
+    expect(find.text('MIXED TOGETHER'), findsOneWidget);
+    expect(find.text('ALTERNATING'), findsOneWidget);
+
+    // The mix's ⋯: Separate puts its remedies back in the group.
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('group-menu-0-0-1-1')),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('ungroup')));
+    expect(find.byKey(const ValueKey('group-0-0-1-1')), findsNothing);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final apart = (await app.repo.protocol('x'))!.lines.single.steps.single;
+    expect(apart.remedies.last.parts.map((r) => r.label), [
+      'Bryonia alba 30C',
+      'Rhus toxicodendron 30C',
+      'Ruta graveolens 30C',
+    ]);
+    expect(apart.remedies.last.groupTaken, Taken.alternately);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Or another potency… makes "30C or 200C"; One potency only… '
       'brings it back; the How often hint shows only while typing', (
     tester,

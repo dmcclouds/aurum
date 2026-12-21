@@ -168,7 +168,8 @@ String stepText(ProtocolStep step) {
     // Each remedy of a group with its own How often, beside it.
     final label = r.partsTimed
         ? [
-            for (final p in r.parts) [p.label, ?p.frequency].join(' '),
+            for (final p in r.parts)
+              [p.isGroup ? '(${p.label})' : p.label, ?p.frequency].join(' '),
           ].join(groupJoin(r.groupTaken))
         : r.labelWithForm;
     return r.isGroup && step.remedies.length > 1 ? '($label)' : label;
