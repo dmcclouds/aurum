@@ -397,7 +397,12 @@ void main() {
       );
       expect(_messages('CONDITION: X\nFAVORITE: maybe'), contains('yes'));
       expect(_messages('CONDITION:\nArnica 30C'), contains('what it is for'));
-      expect(_messages('CONDITION: X\nDose: 2 pellets'), contains('NOTE'));
+      expect(_messages('CONDITION: X\nDuration: 2 weeks'), contains('NOTE'));
+      // DOSE: is known, but under a remedy, in capitals.
+      expect(
+        _messages('CONDITION: X\nDose: 2 pellets'),
+        allOf(contains('capitals'), contains('under the remedy')),
+      );
     });
 
     test('lines: numbered in order, LINE in capitals, nothing after its '
@@ -1233,5 +1238,99 @@ void main() {
     ).single;
     expect(p.remedies, hasLength(1));
     expect(checkProtocol(p, const []).total, 1);
+  });
+
+  group('DOSE:', () {
+    test('how much, under its remedy: read, kept, written and read back '
+        'the same', () {
+      const text =
+          'CONDITION: X\n\n'
+          'Helleborus niger 30C\n'
+          '  FORM: liquid\n'
+          '  DOSE: two drops\n'
+          '  FREQUENCY: two doses daily\n'
+          'LATER after a week\n'
+          '  Kali carbonicum 200C\n'
+          '    DOSE: one dose\n'
+          '    FREQUENCY: 2D\n'
+          '  AND Thuja occidentalis 30C\n'
+          '    FREQUENCY: 2D\n'
+          'IF hemoptysis\n'
+          '  Arnica montana 30C\n'
+          '    FREQUENCY: 2D\n'
+          '  AND (\n'
+          '    Kali muriaticum 3X\n'
+          '      DOSE: two tablets\n'
+          '    MIXED Ferrum phosphoricum 3X\n'
+          '      DOSE: two tablets\n'
+          '  )\n'
+          '    FREQUENCY: two doses daily\n';
+      final p = _ok(text).single;
+      final steps = p.lines.single.steps;
+      final first = steps[0].remedies.single;
+      expect(first.dose, 'two drops');
+      expect(first.form, 'Liquid');
+      expect(steps[0].frequency, 'two doses daily');
+      // A dose alone puts remedies over lines; their How often is the
+      // step's.
+      expect(steps[1].frequency, '2D');
+      expect(steps[1].remedies.first.dose, 'one dose');
+      expect(steps[1].remedies.last.dose, isNull);
+      final group = steps[2].remedies.last;
+      expect(group.groupTaken, Taken.mixed);
+      expect(
+        [for (final x in group.parts) x.dose],
+        ['two tablets', 'two tablets'],
+      );
+      expect(steps[2].frequencyOf(group), 'two doses daily');
+
+      final written = writeProtocolText([p]);
+      expect(
+        written,
+        contains(
+          'Helleborus niger 30C\n  FORM: liquid\n  DOSE: two drops\n  FREQUENCY: two doses daily\n',
+        ),
+      );
+      final again = _ok(written).single;
+      expect(
+        again.lines.single.steps.map((s) => s.toJson()).toString(),
+        p.lines.single.steps.map((s) => s.toJson()).toString(),
+      );
+    });
+
+    test('asked about, never guessed', () {
+      expect(
+        _read(
+          'CONDITION: X\n\nArnica montana 30C AND Bellis perennis 30C\n  DOSE: two drops',
+        ).issues.single.message,
+        startsWith('Which remedy is it for?'),
+      );
+      expect(_lines('CONDITION: X\n\nArnica montana 30C\n  DOSE:'), [4]);
+      expect(
+        _lines('CONDITION: X\n\nArnica montana 30C\n  DOSE: one\n  DOSE: two'),
+        [5],
+      );
+      expect(_lines('CONDITION: X\n\nArnica montana 30C\nDOSE: two drops'), [
+        4,
+      ]);
+      expect(
+        _lines(
+          'CONDITION: X\n\nArnica montana 30C\nAND (\n  Bryonia alba 30C\n  MIXED Rhus toxicodendron 30C\n)\n  DOSE: two',
+        ),
+        [8],
+      );
+    });
+
+    test(
+      'not part of the remedy: on hand and its key are the same without',
+      () {
+        final p = _ok(
+          'CONDITION: X\n\nArnica montana 30C\n  DOSE: two drops\n'
+          'LATER after 3 days\n  Arnica montana 30C',
+        ).single;
+        expect(p.remedies, hasLength(1));
+        expect(checkProtocol(p, const []).total, 1);
+      },
+    );
   });
 }

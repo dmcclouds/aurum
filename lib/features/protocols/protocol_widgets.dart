@@ -47,6 +47,41 @@ class RemedyName extends StatelessWidget {
   }
 }
 
+/// How much of a remedy to take, as the protocol says it ("two drops"),
+/// on a line of its own under its name, as its How often is.
+class RemedyDose extends StatelessWidget {
+  const RemedyDose(this.dose, {super.key});
+
+  final String dose;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    return Padding(
+      key: const ValueKey('remedy-dose'),
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        children: [
+          Icon(
+            Icons.medication_outlined,
+            size: 14,
+            color: colors.conclusionText,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              dose,
+              style: PasTypography.bodySmall.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// "You have 30C, 200C".
 String youHave(List<Potency> held) =>
     'You have ${held.map((p) => p.label).join(', ')}';
@@ -233,6 +268,7 @@ class RemedyRow extends ConsumerWidget {
       label:
           '${remedy.labelWithForm}, ${look.state}'
           '${under == null ? '' : ', $under'}'
+          '${remedy.dose == null ? '' : ', dose ${remedy.dose}'}'
           '${frequency == null ? '' : ', $frequency'}',
       excludeSemantics: true,
       child: InkWell(
@@ -293,6 +329,7 @@ class RemedyRow extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      if (remedy.dose case final dose?) RemedyDose(dose),
                     ],
                   ),
                 ),
@@ -859,6 +896,18 @@ Future<StepRemedy?> editRemedy(
       return form == null
           ? (identical(base, remedy) ? null : base)
           : base.withForm(form.$1);
+    case 'dose':
+      final dose = await askText(
+        context,
+        title: 'Dose',
+        initial: base.dose ?? '',
+        hint: 'How much each time, e.g. two drops',
+        allowEmpty: true,
+      );
+      // Saved empty: no dose said.
+      return dose == null
+          ? (identical(base, remedy) ? null : base)
+          : base.withDose(dose);
     case 'mix':
       return groupRequested;
     case 'separate':
@@ -1005,6 +1054,14 @@ class _RemedySheetState extends State<_RemedySheet> {
                     subtitle: Text(widget.remedy.form ?? 'Any form'),
                     onTap: () => Navigator.pop(context, 'form'),
                   ),
+                // How much each time, as the protocol says it.
+                ListTile(
+                  key: const ValueKey('change-dose'),
+                  leading: const Icon(Icons.medication_outlined),
+                  title: const Text('Dose…'),
+                  subtitle: Text(widget.remedy.dose ?? 'Not said'),
+                  onTap: () => Navigator.pop(context, 'dose'),
+                ),
                 // A settled remedy with a potency: another that will do.
                 if (widget.remedy.isSettled &&
                     widget.remedy.potencyText != null &&

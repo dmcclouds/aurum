@@ -677,6 +677,7 @@ class StepRemedyLine extends ConsumerWidget {
         look.state,
         ?lead,
         ?where,
+        if (remedy.dose case final dose?) 'dose $dose',
         ?frequency,
       ].join(', '),
       excludeSemantics: true,
@@ -733,6 +734,7 @@ class StepRemedyLine extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    if (remedy.dose case final dose?) RemedyDose(dose),
                     if (frequency != null)
                       Padding(
                         key: frequencyKey,

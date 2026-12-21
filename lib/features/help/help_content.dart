@@ -375,6 +375,9 @@ const helpSections = <HelpSection>[
         'there to read: having the remedy at that potency is what counts '
         'as on hand, as pellets can be dissolved in water. Added to To Buy, '
         'it goes with the form as its note.',
+    'When it says how much to take each time (two drops, five tablets), '
+        'tap the remedy and choose Dose…. It shows under the name, above '
+        'how often.',
     'Some remedies in a step can be taken their own way: Arnica, '
         'alternating with Rhus tox and Ruta mixed. Add all three, tap '
         'Group…, tick Rhus tox and Ruta, choose Mixed and tap Group '
@@ -560,6 +563,10 @@ const helpSections = <HelpSection>[
         'the rest. A topical keeps its name as written, with no FORM: '
         'Calendula cream is a remedy of its own, for you to confirm, and '
         'pellets of Calendula are not it.',
+    'How much to take each time goes on DOSE:, under the remedy, in the '
+        'words of the protocol. Like FORM:, a remedy with DOSE: goes on a '
+        'line of its own.',
+    '```\nHelleborus niger 30C\n  FORM: liquid\n  DOSE: two drops\n  FREQUENCY: two doses daily\n```',
     '```\nArnica montana 200C\n  FORM: liquid\n  FREQUENCY: e2H\nALTERNATE Bellis perennis 30C\n  FREQUENCY: e2H\n```',
     'A small "or" between potencies means either will do: Arnica 30C or '
         '200C. A number alone, like 200, is read as 200C only if you turn '

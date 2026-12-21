@@ -383,6 +383,7 @@ class StepRemedy {
     this.groupTaken = Taken.mixed,
     this.firstFrequency,
     this.form,
+    this.dose,
   });
 
   /// [parts] as one group taken as [taken], each keeping its own How often
@@ -514,6 +515,11 @@ class StepRemedy {
   /// never part of whether it is on hand.
   final String? form;
 
+  /// How much to take each time, in the protocol's words ("two drops",
+  /// "five tablets"); null when it does not say. Not part of [key]: it
+  /// never changes what is on hand.
+  final String? dose;
+
   /// Its own How often, when it differs from the rest of its step ("e3D"
   /// beside "2D"); null takes the step's. For a group, the whole group's.
   final String? frequency;
@@ -600,9 +606,11 @@ class StepRemedy {
     Taken? groupTaken,
     String? Function()? firstFrequency,
     String? Function()? form,
+    String? Function()? dose,
   }) => StepRemedy(
     written: written,
     form: form == null ? this.form : form(),
+    dose: dose == null ? this.dose : dose(),
     name: name ?? this.name,
     potency: potency == null ? this.potency : potency(),
     potencyToConfirm: potencyToConfirm ?? this.potencyToConfirm,
@@ -772,11 +780,17 @@ class StepRemedy {
       eitherPotency: true,
       frequency: frequency,
       form: form,
+      dose: dose,
     );
   }
 
   /// The same remedy to be taken in [value] (any form when null).
   StepRemedy withForm(String? value) => _copy(form: () => value);
+
+  /// The same remedy with how much to take ("two drops"), or none said.
+  StepRemedy withDose(String? value) => _copy(
+    dose: () => value == null || value.trim().isEmpty ? null : value.trim(),
+  );
 
   /// "Arnica montana 200C, liquid", as the text format writes it.
   String get labelWithForm =>
@@ -795,6 +809,7 @@ class StepRemedy {
     if (frequency != null) 'frequency': frequency,
     if (firstFrequency != null) 'firstFrequency': firstFrequency,
     if (form != null) 'form': form,
+    if (dose != null) 'dose': dose,
     if (isGroup) 'group': [for (final r in grouped) r.toJson()],
     if (isGroup) 'groupTaken': groupTaken.name,
   };
@@ -819,6 +834,7 @@ class StepRemedy {
       frequency: _text(json['frequency']),
       firstFrequency: _text(json['firstFrequency']),
       form: _text(json['form']),
+      dose: _text(json['dose']),
       grouped: grouped,
       groupTaken: switch (Taken.values.asNameMap()[json['groupTaken']]) {
         null || Taken.unstated => Taken.mixed,

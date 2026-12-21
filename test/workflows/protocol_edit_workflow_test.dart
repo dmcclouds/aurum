@@ -604,6 +604,42 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a dose is typed on the remedy, shown under its name on the '
+      'editor and the page, and cleared again', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('d', 'Confusion', [
+          ['Helleborus niger 30C'],
+        ]),
+      ],
+    );
+    await _edit(tester, 'd');
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
+    expect(find.text('Not said'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('change-dose')));
+    await enter(tester, find.byType(TextField).last, 'two drops');
+    await tapAndSettle(tester, find.text('Save').last);
+    expect(find.byKey(const ValueKey('remedy-dose')), findsOneWidget);
+    expect(find.text('two drops'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect((await app.repo.protocol('d'))!.remedies.single.dose, 'two drops');
+    // On the page, under the name.
+    expect(find.byKey(const ValueKey('remedy-dose')), findsOneWidget);
+    expect(find.text('two drops'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('change-dose')));
+    await enter(tester, find.byType(TextField).last, '');
+    await tapAndSettle(tester, find.text('Save').last);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect((await app.repo.protocol('d'))!.remedies.single.dose, isNull);
+    expect(find.byKey(const ValueKey('remedy-dose')), findsNothing);
+
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a combination product Aurum knows is added by name, shown as '
       'COMBO with no potency to choose, and checked against the shelf', (
     tester,

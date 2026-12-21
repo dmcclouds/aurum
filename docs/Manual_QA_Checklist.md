@@ -576,6 +576,9 @@ of its own.
 - [ ] A remedy with a form (import a remedy with FORM: liquid under it, or tap the remedy in the editor › Form…):
       "Arnica montana · liquid", the form in lighter grey, on the page and in the editor, light and dark, at
       large text sizes. Held as 200C pellets it is still on hand. Add to To Buy: the entry reads Arnica montana 200C (liquid). Long names with a form wrap cleanly.
+- [ ] A remedy with a dose (DOSE: two drops under it, or the remedy in the editor › Dose…): "two drops"
+      under the name, with the medication icon, above its own How often, on the page and in the editor;
+      light and dark, large text. Saved empty, it is gone. On hand and To Buy are as without it.
 - [ ] Under the title, once: Source · Reference (a web address is a link that opens Safari); no
       Source card at the bottom. The line note ("→ Next line if no change in 2 days") sits above
       the cards; no repeated "1st line" heading under the tabs. Notes read from the left.

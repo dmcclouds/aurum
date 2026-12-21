@@ -228,6 +228,9 @@ void main() {
     // Stored before a remedy had a form: none, and written without one.
     expect(p.remedies.every((r) => r.form == null), isTrue);
     expect(p.toJson().toString(), isNot(contains('form')));
+    // Nor a dose.
+    expect(p.remedies.every((r) => r.dose == null), isTrue);
+    expect(p.toJson().toString(), isNot(contains('dose')));
     expect(Protocol.fromJson(p.toJson()).toJson(), p.toJson());
     expect(p.toJson()['multiLine'], isTrue);
     final one = Protocol.fromJson({
