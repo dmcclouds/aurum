@@ -528,7 +528,9 @@ const helpSections = <HelpSection>[
     'Let an AI chat write them: in Settings › Import, tap Protocols as '
         'text › Copy instructions for AI. Paste them into the chat you use, '
         'then your notes. If your notes leave out what a protocol is for, '
-        'or could be read more than one way, the chat asks you first. Copy its reply and tap Paste protocols. Aurum '
+        'or could be read more than one way, the chat asks you first, and '
+        'marks FLAG: whatever stays unclear. Copy its reply and tap Paste '
+        'protocols. Aurum '
         'reads it as it would a file, and asks about anything unsure; '
         'check each protocol before importing. Aurum sends nothing '
         'anywhere itself.',
@@ -599,6 +601,11 @@ const helpSections = <HelpSection>[
         'the file again. When only some protocols have a problem, the others '
         'can be imported now, and the ones to fix are listed above them. '
         'Names Aurum is unsure of are yours to confirm.',
+    'A protocol that is not ready can wait in the file: write FLAG: under '
+        'its CONDITION:, with what it needs. Aurum leaves it out of the '
+        'import, whatever the rest of it says, and counts it as flagged. '
+        'Delete the FLAG: line once it is fixed.',
+    '```\nCONDITION: Abscess\nFLAG: Which remedy alternates with Hepar sulph?\n```',
     'Export › Protocols in Settings › Backup & Export writes all your '
         'protocols this way, to read, print or change anywhere.',
   ]),

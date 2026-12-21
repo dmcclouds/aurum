@@ -223,7 +223,7 @@ void main() {
   test('every example in Protocols as text reads cleanly, as written', () {
     final section = helpSection('Protocols as text')!;
     final examples = [for (final p in section.paragraphs) ?helpExample(p)];
-    expect(examples, hasLength(9));
+    expect(examples, hasLength(10));
     for (final example in examples) {
       final text = example.startsWith('CONDITION:')
           ? '$example\nArnica 30C'
@@ -234,6 +234,12 @@ void main() {
         now: DateTime.utc(2026),
       );
       expect(read.issues, isEmpty, reason: '$example\n${read.issues}');
+      // The FLAG: example is left out, as Help says; every other reads.
+      expect(
+        read.flagged,
+        example.contains('FLAG:') ? hasLength(1) : isEmpty,
+        reason: example,
+      );
     }
     // What it says is what the parser and the screens do.
     final words = section.paragraphs.join(' ');
@@ -245,6 +251,7 @@ void main() {
       'TAGS:',
       'NOTE:',
       'FAVORITE: yes',
+      'FLAG:',
       'FREQUENCY:',
       'IF',
       'LATER',

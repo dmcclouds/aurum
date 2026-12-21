@@ -411,6 +411,12 @@ of its own.
 - [ ] Paste two protocols, one with a line to fix (an IF with no when). Import lists "1 can't be
       read" first, with its condition, source and the line in red, and the other below to tick.
       Import adds only the good one. In light and dark, and at the largest Dynamic Type.
+- [ ] Import a file where one protocol has FLAG: under its CONDITION: (and lines that would not
+      read). It has no row and no problem listed; Found says "1 flagged, left out · Marked FLAG:
+      in the file", aligned with the other counts. A file of flagged protocols alone says there
+      is nothing to import. In the AI chat, leave a question unanswered: its reply marks that
+      protocol FLAG:. On a device still on the previous build, the flagged one is listed as
+      can't be read and is not imported.
 - [ ] On the import list, tap the eye, then Edit: the editor opens as "Edit before importing",
       with Done. Change the source, tap Done: the row says Edited in gold and nothing is saved
       yet (Protocols tab unchanged). Cancel with a change asks to discard. Import saves the

@@ -270,6 +270,7 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
             final ProtocolTextRead read => ProtocolImportScreen(
               protocols: read.readable,
               unreadable: read.unreadable,
+              flagged: read.flagged.length,
             ),
             final List<Protocol> protocols => ProtocolImportScreen(
               protocols: protocols,

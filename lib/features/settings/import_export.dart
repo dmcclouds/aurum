@@ -185,15 +185,17 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final read = readProtocolsFile(ref, text, numbersAreC: _numbersAreC);
     if (read.ok) {
       if (read.protocols.isEmpty) {
+        final where = _pasted ? 'That text' : 'That file';
         showMessage(
           context,
-          _pasted
-              ? 'That text has no protocols.'
-              : 'That file has no protocols.',
+          read.flagged.isEmpty
+              ? '$where has no protocols.'
+              : '$where has only flagged protocols (FLAG:), so there is '
+                    'nothing to import.',
         );
         return;
       }
-      context.pushReplacement('/protocols-import', extra: read.protocols);
+      context.pushReplacement('/protocols-import', extra: read);
       return;
     }
     if (read.someReadable && read.numbersAlone == 0) {

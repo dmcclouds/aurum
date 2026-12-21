@@ -339,4 +339,62 @@ void main() {
     expect(saved.where((p) => p.condition == 'Cough'), isEmpty);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('a protocol marked FLAG: is left out and only counted; a file '
+      'of flagged ones alone says there is nothing to import', (tester) async {
+    final app = TestApp.create(pro: true);
+    await app.launch(tester);
+    await _openImport(tester);
+    await _choose(
+      tester,
+      'Book.txt',
+      'CONDITION: Fever\n\nBelladonna 30C\n'
+          '---\n'
+          'CONDITION: Abscess\n'
+          'FLAG: # has nothing after it.\n\n'
+          'Hypericum 200C MIXED Arsenicum album 200C #\n'
+          '---\n'
+          'CONDITION: Cough\n\nDrosera rotundifolia 30C\n',
+    );
+    // On to choosing, with no problem listed: Abscess has no row.
+    expect(find.byKey(const ValueKey('import-unreadable')), findsNothing);
+    expect(find.text('2 of 2 protocols'.toUpperCase()), findsOneWidget);
+    expect(find.textContaining('Abscess'), findsNothing);
+    final counts = find.byKey(const ValueKey('import-counts'));
+    expect(
+      find.descendant(of: counts, matching: find.text('flagged, left out')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: counts,
+        matching: find.text('Marked FLAG: in the file'),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('import-protocols-go')),
+    );
+    expect((await app.repo.protocols()).map((p) => p.condition).toSet(), {
+      'Fever',
+      'Cough',
+    });
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('import-row')));
+    await _choose(
+      tester,
+      'Flagged.txt',
+      'CONDITION: Abscess\nFLAG: unclear\n\nHepar sulph 6C\n',
+    );
+    expect(
+      find.text(
+        'That file has only flagged protocols (FLAG:), so there is nothing '
+        'to import.',
+      ),
+      findsOneWidget,
+    );
+    expect(await app.repo.protocols(), hasLength(2));
+    await app.close(tester);
+  }, variant: ios);
 }

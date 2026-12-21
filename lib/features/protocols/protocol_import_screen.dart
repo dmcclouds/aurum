@@ -30,6 +30,7 @@ class ProtocolImportScreen extends ConsumerStatefulWidget {
   const ProtocolImportScreen({
     required this.protocols,
     this.unreadable = const [],
+    this.flagged = 0,
     super.key,
   });
 
@@ -38,6 +39,10 @@ class ProtocolImportScreen extends ConsumerStatefulWidget {
   /// Protocols in the same text that could not be read: listed first, with
   /// their problems, and never imported.
   final List<UnreadableProtocol> unreadable;
+
+  /// How many in the same text are marked FLAG: as not ready: left out,
+  /// and only counted here.
+  final int flagged;
 
   @override
   ConsumerState<ProtocolImportScreen> createState() =>
@@ -358,7 +363,10 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
             children: [
               if (widget.unreadable.isNotEmpty)
                 _Unreadable(protocols: widget.unreadable),
-              if (names.isNotEmpty || _remembered > 0 || same > 0)
+              if (names.isNotEmpty ||
+                  _remembered > 0 ||
+                  same > 0 ||
+                  widget.flagged > 0)
                 FormSection(
                   key: const ValueKey('import-counts'),
                   title: 'Found',
@@ -384,6 +392,12 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                         '$same',
                         'already in Aurum',
                         'Word for word, so left unticked',
+                      ),
+                    if (widget.flagged > 0)
+                      count(
+                        '${widget.flagged}',
+                        'flagged, left out',
+                        'Marked FLAG: in the file',
                       ),
                   ],
                 ),

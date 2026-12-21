@@ -141,6 +141,62 @@ void main() {
       expect(read.ok, isTrue);
       expect(read.readable, read.protocols);
       expect(read.unreadable, isEmpty);
+      expect(read.flagged, isEmpty);
+    });
+  });
+
+  group('FLAG:', () {
+    test('leaves the protocol out, unread, with what it is for and why', () {
+      final read = _read(
+        'CONDITION: Fever\n\nBelladonna 30C\n'
+        '---\n'
+        'CONDITION: Abscess\nSOURCE: Book\n'
+        'FLAG: # has nothing after it.\n'
+        '  Which remedy alternates?\n'
+        'NOTE: x\n\n'
+        // Anything at all may follow: none of it is read.
+        'Hypericum 200C MIXED Arsenicum album 200C #\n  FREQUENCY: e3H\n'
+        'IF\nLINE x\n'
+        '---\n'
+        'CONDITION: Cough\n\nDrosera 30C\n',
+      );
+      expect(read.ok, isTrue);
+      expect(read.issues, isEmpty);
+      expect(read.protocols.map((p) => p.condition), ['Fever', 'Cough']);
+      expect(read.unreadable, isEmpty);
+      final abscess = read.flagged.single;
+      expect(abscess.condition, 'Abscess');
+      expect(abscess.source, 'Book');
+      expect(abscess.line, 5);
+      expect(
+        abscess.reason,
+        '# has nothing after it.\nWhich remedy alternates?',
+      );
+    });
+
+    test('in any case, with or without a reason; never one indented', () {
+      final read = _read(
+        'CONDITION: A\nFlag:\n\nArnica 30C\n'
+        '---\n'
+        'CONDITION: B\nNOTE: Keep warm.\n  FLAG: part of the note\n\n'
+        'Bryonia 30C\n',
+      );
+      expect(read.flagged.single.condition, 'A');
+      expect(read.flagged.single.reason, isNull);
+      expect(read.protocols.single.notes, 'Keep warm.\nFLAG: part of the note');
+    });
+
+    test('a text of flagged protocols alone imports nothing, with no '
+        'problem', () {
+      final read = _read('CONDITION: A\nFLAG: unclear\n\nArnica 30C\n');
+      expect(read.ok, isTrue);
+      expect(read.protocols, isEmpty);
+      expect(read.flagged, hasLength(1));
+    });
+
+    test('is never written: the writer has no such word', () {
+      final p = _ok('CONDITION: A\nNOTE: x\n\nArnica 30C\n');
+      expect(writeProtocolText(p), isNot(contains('FLAG')));
     });
   });
 
@@ -1049,6 +1105,17 @@ void main() {
         ),
       );
       expect(protocolAiInstructions, contains('Write no code block.'));
+      // What stays unclear after the user's answers is flagged, never
+      // guessed: the protocol is left out of the import until fixed.
+      expect(
+        protocolAiInstructions,
+        contains(
+          'or I leave a question unanswered, never guess: still convert that '
+          'protocol as far as my notes go, and add FLAG: as its second line',
+        ),
+      );
+      expect(protocolAiInstructions, isNot(contains('plainest reading')));
+      expect(protocolAiInstructions, isNot(contains('Check:')));
       expect(
         protocolAiInstructions,
         contains('Never fill in a missing condition or IF yourself'),
@@ -1097,7 +1164,7 @@ void main() {
       expect(grouped.remedies.first.frequency, 'e2H');
       expect(grouped.remedies.last.frequency, 'e3D');
       // Remedies listed without a join are AND; only said alternatives
-      // are OR; neither, nor plain abbreviations, earns a Check: line.
+      // are OR; neither, nor plain abbreviations, earns a FLAG:.
       expect(
         protocolAiInstructions,
         contains('without saying how they are taken, join them with AND'),
