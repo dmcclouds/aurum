@@ -8,6 +8,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../domain/product.dart';
 import '../domain/protocol.dart';
 import '../domain/protocol_text.dart';
+import '../features/common/split_layout.dart';
 import '../features/guides/guide_editor_screen.dart';
 import '../features/guides/guide_map_screen.dart';
 import '../features/guides/guide_run_screen.dart';
@@ -186,8 +187,12 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
           routes: [
             GoRoute(
               path: '/inventory',
-              builder: (context, state) =>
-                  InventoryScreen(initialQuery: state.uri.queryParameters['q']),
+              builder: (context, state) => SplitRoot(
+                nothing: 'Choose a remedy',
+                child: InventoryScreen(
+                  initialQuery: state.uri.queryParameters['q'],
+                ),
+              ),
               routes: _detailRoutes(rootKey),
             ),
           ],
@@ -214,7 +219,10 @@ GoRouter _buildRouter(GlobalKey<NavigatorState> rootKey) => GoRouter(
           routes: [
             GoRoute(
               path: '/protocols',
-              builder: (context, state) => const ProtocolsScreen(),
+              builder: (context, state) => const SplitRoot(
+                nothing: 'Choose a protocol',
+                child: ProtocolsScreen(),
+              ),
               routes: _detailRoutes(rootKey),
             ),
           ],
@@ -295,25 +303,63 @@ GoRouterRedirect _notViewOnly(String instead) =>
         ? instead
         : null;
 
-class _TabShell extends ConsumerWidget {
+/// The tabs whose list stays beside its pages on iPad, and the pages that
+/// open beside it.
+const _splitBranches = {0, 2};
+const _splitPages = {'remedy', 'product', 'protocol', 'guide', 'tag'};
+
+class _TabShell extends ConsumerStatefulWidget {
   const _TabShell({required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TabShell> createState() => _TabShellState();
+}
+
+class _TabShellState extends ConsumerState<_TabShell> {
+  /// Whether the sidebar shows: open beside the rest when wide (the user
+  /// may fold it), over it when not, until a tab is chosen.
+  bool? _sidebar;
+
+  StatefulNavigationShell get shell => widget.shell;
+
+  /// The tab showing, tapped again, as in iOS: back to its first screen,
+  /// or, there already, back to the top of it.
+  void _go(int branch) {
+    if (branch == shell.currentIndex) {
+      final navigator = _tabKeys[branch].currentState;
+      if (navigator != null && !navigator.canPop()) {
+        _scrollToTop(navigator.context);
+        return;
+      }
+    }
+    shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final toBuy =
         (ref.watch(productsProvider).value ?? const <Product>[])
             .where((p) => p.reorder == ReorderState.needed)
             .length +
         (ref.watch(toBuyItemsProvider).value?.length ?? 0);
-    final colors = context.pasColors;
     // Branches: 0 Inventory, 1 Locations, 2 Protocols, 3 To Buy. Protocols
     // shows only when turned on in Settings.
     final protocolsOn = ref.watch(protocolsOnProvider).value ?? false;
     final shown = [0, 1, if (protocolsOn) 2, 3];
-    final selected = shown.indexOf(shell.currentIndex);
     _currentRoot = _roots[shell.currentIndex];
+    final width = MediaQuery.sizeOf(context).width;
+    if (width >= splitWidth) {
+      return _wide(
+        context,
+        shown: shown,
+        toBuy: toBuy,
+        docked: width >= sidebarWidth,
+      );
+    }
+    final colors = context.pasColors;
+    final selected = shown.indexOf(shell.currentIndex);
     final destinations = {
       0: const NavigationDestination(
         key: ValueKey('tab-inventory'),
@@ -381,38 +427,252 @@ class _TabShell extends ConsumerWidget {
               ),
             ),
           ),
-          child: _bar(colors, selected, shown, destinations),
+          child: NavigationBar(
+            // A tab that was turned off while open shows Inventory
+            // selected.
+            selectedIndex: selected < 0 ? 0 : selected,
+            backgroundColor: colors.elevatedSurface,
+            indicatorColor: Colors.transparent,
+            elevation: 0,
+            onDestinationSelected: (index) => _go(shown[index]),
+            destinations: [for (final branch in shown) destinations[branch]!],
+          ),
         ),
       ),
     );
   }
 
-  Widget _bar(
-    PasColorTokens colors,
-    int selected,
-    List<int> shown,
-    Map<int, NavigationDestination> destinations,
-  ) => NavigationBar(
-    // A tab that was turned off while open shows Inventory selected.
-    selectedIndex: selected < 0 ? 0 : selected,
-    backgroundColor: colors.elevatedSurface,
-    indicatorColor: Colors.transparent,
-    elevation: 0,
-    onDestinationSelected: (index) {
-      final branch = shown[index];
-      // The tab showing, tapped again, as in iOS: back to its first
-      // screen, or, there already, back to the top of it.
-      if (branch == shell.currentIndex) {
-        final navigator = _tabKeys[branch].currentState;
-        if (navigator != null && !navigator.canPop()) {
-          _scrollToTop(navigator.context);
-          return;
-        }
-      }
-      shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
-    },
-    destinations: [for (final branch in shown) destinations[branch]!],
-  );
+  /// iPad: the sidebar in place of the tab bar; Inventory's and Protocols'
+  /// list beside the page chosen in it.
+  Widget _wide(
+    BuildContext context, {
+    required List<int> shown,
+    required int toBuy,
+    required bool docked,
+  }) {
+    final colors = context.pasColors;
+    final branch = shell.currentIndex;
+    final root = _roots[branch];
+    // The page on top, pushed or gone to: "/inventory/remedy/Arnica".
+    final top = GoRouter.of(context).state.uri;
+    final showing = top.path;
+    final segments = Uri.parse(showing).pathSegments;
+    final split =
+        _splitBranches.contains(branch) &&
+        (segments.length < 2 || _splitPages.contains(segments[1]));
+    final open = _sidebar ?? docked;
+    final beside = docked && open;
+    final query = top.queryParameters['q'];
+
+    final sidebar = _Sidebar(
+      shown: shown,
+      selected: showing.contains('/settings') ? -1 : branch,
+      toBuy: toBuy,
+      onTab: (b) {
+        if (!docked) setState(() => _sidebar = false);
+        _go(b);
+      },
+      onSettings: () {
+        if (!docked) setState(() => _sidebar = false);
+        unawaited(GoRouter.of(context).push('/settings'));
+      },
+      onFold: () => setState(() => _sidebar = false),
+    );
+    final pages = SplitPages(
+      beside: (navigator) =>
+          split && identical(navigator, _tabKeys[branch].currentState),
+      child: shell,
+    );
+    final body = Row(
+      children: [
+        if (beside) sidebar,
+        if (split)
+          Container(
+            key: const ValueKey('split-list'),
+            width: 360,
+            decoration: BoxDecoration(
+              border: Border(right: BorderSide(color: colors.divider)),
+            ),
+            child: SplitList(
+              root: root,
+              showing: showing,
+              child: IndexedStack(
+                index: branch == 0 ? 0 : 1,
+                children: [
+                  InventoryScreen(initialQuery: query),
+                  const ProtocolsScreen(),
+                ],
+              ),
+            ),
+          ),
+        Expanded(child: pages),
+      ],
+    );
+    return SidebarControl(
+      folded: !open,
+      show: () => setState(() => _sidebar = true),
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Positioned.fill(child: body),
+            // Narrower, the sidebar comes over the rest, which dims.
+            if (!docked && open) ...[
+              Positioned.fill(
+                child: GestureDetector(
+                  key: const ValueKey('sidebar-scrim'),
+                  onTap: () => setState(() => _sidebar = false),
+                  child: ColoredBox(color: Colors.black.withValues(alpha: 0.2)),
+                ),
+              ),
+              Positioned(top: 0, bottom: 0, left: 0, child: sidebar),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// iPad's sidebar: the tabs, with the tab bar's icons in gold, and
+/// Settings under them, as Notes and Files have.
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.shown,
+    required this.selected,
+    required this.toBuy,
+    required this.onTab,
+    required this.onSettings,
+    required this.onFold,
+  });
+
+  final List<int> shown;
+  final int selected;
+  final int toBuy;
+  final ValueChanged<int> onTab;
+  final VoidCallback onSettings;
+  final VoidCallback onFold;
+
+  static const _tabs = {
+    0: ('tab-inventory', Icons.inventory_2_outlined, 'Inventory'),
+    1: ('tab-places', Icons.place_outlined, 'Locations'),
+    2: ('tab-protocols', Icons.menu_book_outlined, 'Protocols'),
+    3: ('tab-reorder', Icons.shopping_basket_outlined, 'To Buy'),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    Widget item({
+      required String key,
+      required IconData icon,
+      required String label,
+      required bool on,
+      required VoidCallback onTap,
+      int count = 0,
+    }) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+      child: Material(
+        color: on
+            ? colors.primaryAction.withValues(alpha: 0.16)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          key: ValueKey(key),
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Semantics(
+            selected: on,
+            button: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              child: Row(
+                children: [
+                  Icon(icon, size: 22, color: colors.primaryAction),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                        fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  if (count > 0)
+                    Text(
+                      '$count',
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Container(
+      key: const ValueKey('sidebar'),
+      width: 260,
+      decoration: BoxDecoration(
+        color: colors.secondarySurface,
+        border: Border(right: BorderSide(color: colors.divider)),
+      ),
+      child: SafeArea(
+        right: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+              child: IconButton(
+                key: const ValueKey('sidebar-hide'),
+                tooltip: 'Hide sidebar',
+                icon: Icon(
+                  Icons.view_sidebar_outlined,
+                  color: colors.primaryAction,
+                ),
+                onPressed: onFold,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
+              child: Text(
+                'Aurum',
+                style: PasTypography.title.copyWith(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: colors.evidenceText,
+                ),
+              ),
+            ),
+            for (final b in shown)
+              item(
+                key: _tabs[b]!.$1,
+                icon: _tabs[b]!.$2,
+                label: _tabs[b]!.$3,
+                on: b == selected,
+                count: b == 3 ? toBuy : 0,
+                onTap: () => onTab(b),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: Divider(height: 1, color: colors.divider),
+            ),
+            item(
+              key: 'sidebar-settings',
+              icon: Icons.settings_outlined,
+              label: 'Settings',
+              on: selected == -1,
+              onTap: onSettings,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Scrolls every list on the screen under [context] up and down back to

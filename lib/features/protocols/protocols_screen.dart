@@ -12,6 +12,7 @@ import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../../domain/protocol_search.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../guides/guide_widgets.dart';
 import 'protocol_editor.dart';
@@ -244,6 +245,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
+        leading: sidebarButton(context),
         bottom: largeTitle(context, 'Protocols'),
         actions: [
           if (protocols.length + guides.length > 1)
@@ -333,8 +335,10 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                       ),
                       child: TextButton.icon(
                         key: const ValueKey('products-tagged'),
-                        onPressed: () =>
-                            context.push('/tag/${Uri.encodeComponent(tag.$1)}'),
+                        onPressed: () => openPage(
+                          context,
+                          '/tag/${Uri.encodeComponent(tag.$1)}',
+                        ),
                         icon: const Icon(Icons.chevron_right, size: 18),
                         iconAlignment: IconAlignment.end,
                         label: Text(
@@ -525,67 +529,71 @@ class ProtocolRow extends StatelessWidget {
       if (showTags) ...protocol.tags,
       ?check.toConfirm,
     ].join(' · ');
-    return InkWell(
-      key: withCondition ? null : ValueKey('protocol-${protocol.id}'),
-      onTap: () => context.push('/protocol/${protocol.id}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: PasSpacing.standard,
-          vertical: PasSpacing.standard,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: aurum.protocolsTint,
-                borderRadius: BorderRadius.circular(9),
+    return SplitSelected(
+      path: '/protocol/${protocol.id}',
+      row: true,
+      child: InkWell(
+        key: withCondition ? null : ValueKey('protocol-${protocol.id}'),
+        onTap: () => openPage(context, '/protocol/${protocol.id}'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: PasSpacing.standard,
+            vertical: PasSpacing.standard,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: aurum.protocolsTint,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  Icons.menu_book_outlined,
+                  size: 19,
+                  color: aurum.protocols,
+                ),
               ),
-              child: Icon(
-                Icons.menu_book_outlined,
-                size: 19,
-                color: aurum.protocols,
-              ),
-            ),
-            const SizedBox(width: PasSpacing.standard),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    withCondition
-                        ? favoriteTitle(protocol)
-                        : protocolTitle(protocol),
-                    style: PasTypography.bodyLarge.copyWith(
-                      color: colors.evidenceText,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  // Where exactly, when given: quiet, one line, cut to fit.
-                  if (protocol.reference?.trim() case final reference?
-                      when reference.isNotEmpty)
+              const SizedBox(width: PasSpacing.standard),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      reference,
-                      key: ValueKey('protocol-reference-${protocol.id}'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      withCondition
+                          ? favoriteTitle(protocol)
+                          : protocolTitle(protocol),
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    // Where exactly, when given: quiet, one line, cut to fit.
+                    if (protocol.reference?.trim() case final reference?
+                        when reference.isNotEmpty)
+                      Text(
+                        reference,
+                        key: ValueKey('protocol-reference-${protocol.id}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: PasTypography.bodySmall.copyWith(
+                          color: colors.conclusionText,
+                        ),
+                      ),
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
                       style: PasTypography.bodySmall.copyWith(
                         color: colors.conclusionText,
                       ),
                     ),
-                  const SizedBox(height: 2),
-                  Text(
-                    detail,
-                    style: PasTypography.bodySmall.copyWith(
-                      color: colors.conclusionText,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Icon(Icons.chevron_right, color: colors.conclusionText),
-          ],
+              Icon(Icons.chevron_right, color: colors.conclusionText),
+            ],
+          ),
         ),
       ),
     );

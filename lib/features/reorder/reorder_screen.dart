@@ -10,6 +10,7 @@ import '../../domain/inventory_rules.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../../domain/to_buy_item.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import '../product/quick_actions.dart';
@@ -35,6 +36,7 @@ class ReorderScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
+        leading: sidebarButton(context),
         bottom: largeTitle(context, 'To Buy'),
         actions: [
           if (!empty)

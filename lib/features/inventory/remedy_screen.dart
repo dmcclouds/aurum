@@ -9,6 +9,7 @@ import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import '../product/quick_actions.dart';
@@ -89,6 +90,7 @@ class RemedyScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
+        automaticallyImplyLeading: showsBack(context),
         actions: [
           // Add another of it, its name filled in: + as on the Inventory
           // tab.

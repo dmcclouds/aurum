@@ -9,6 +9,7 @@ import '../../domain/inventory_rules.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol_check.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../places/place_rows.dart';
 import '../tags/tag_screen.dart';
@@ -30,7 +31,7 @@ class ProductDetailScreen extends ConsumerWidget {
 
     if (product == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(automaticallyImplyLeading: showsBack(context)),
         body: Center(
           child: products.isLoading
               ? const CircularProgressIndicator.adaptive()
@@ -42,6 +43,7 @@ class ProductDetailScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
+        automaticallyImplyLeading: showsBack(context),
         actions: [
           if (!viewOnly)
             TextButton(

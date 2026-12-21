@@ -10,6 +10,7 @@ import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../common/form_rows.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../guides/guide_widgets.dart';
 import '../inventory/remedy_list.dart' show productsLabel;
@@ -45,7 +46,7 @@ class TagScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: colors.pageGround,
-      appBar: AppBar(),
+      appBar: AppBar(automaticallyImplyLeading: showsBack(context)),
       body: ListView(
         key: const ValueKey('tag-screen'),
         padding: const EdgeInsets.only(bottom: PasSpacing.section),

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
@@ -11,6 +10,7 @@ import '../../app/theme.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../product/quick_actions.dart';
 
@@ -121,11 +121,16 @@ class _RemedyListState extends ConsumerState<RemedyList> {
             letters.isEmpty ? PasSpacing.page : PasSpacing.page + 14,
             PasSpacing.compact,
           ),
-          child: RemedyCard(
-            key: ValueKey('remedy-${group.name}'),
-            group: group,
-            onTap: () =>
-                context.push('/remedy/${Uri.encodeComponent(group.name)}'),
+          child: SplitSelected(
+            path: '/remedy/${Uri.encodeComponent(group.name)}',
+            child: RemedyCard(
+              key: ValueKey('remedy-${group.name}'),
+              group: group,
+              onTap: () => openPage(
+                context,
+                '/remedy/${Uri.encodeComponent(group.name)}',
+              ),
+            ),
           ),
         );
         if (!first) return KeyedSubtree(key: _keyFor(group.name), child: card);
@@ -436,19 +441,28 @@ class _ProductSection extends ConsumerWidget {
           ),
           child: PasCard(
             padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (final (i, product) in products.indexed) ...[
-                  if (i > 0) Divider(height: 1, color: colors.divider),
-                  ProductRow(
-                    key: ValueKey('product-${product.id}'),
-                    product: product,
-                    locations: tree,
-                    onTap: () => context.push('/product/${product.id}'),
-                    onLongPress: () => showProductMenu(context, ref, product),
-                  ),
+            child: ClipRRect(
+              borderRadius: PasRadius.largeRadius,
+              child: Column(
+                children: [
+                  for (final (i, product) in products.indexed) ...[
+                    if (i > 0) Divider(height: 1, color: colors.divider),
+                    SplitSelected(
+                      path: '/product/${product.id}',
+                      row: true,
+                      child: ProductRow(
+                        key: ValueKey('product-${product.id}'),
+                        product: product,
+                        locations: tree,
+                        onTap: () =>
+                            openPage(context, '/product/${product.id}'),
+                        onLongPress: () =>
+                            showProductMenu(context, ref, product),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

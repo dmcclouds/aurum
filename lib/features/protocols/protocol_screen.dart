@@ -13,6 +13,7 @@ import '../../domain/protocol_search.dart';
 import '../../domain/shorthand.dart';
 import '../../domain/to_buy_item.dart';
 import '../common/source_section.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import 'protocol_editor.dart';
@@ -41,7 +42,7 @@ class ProtocolScreen extends ConsumerWidget {
     if (protocol == null) {
       return Scaffold(
         backgroundColor: colors.pageGround,
-        appBar: AppBar(),
+        appBar: AppBar(automaticallyImplyLeading: showsBack(context)),
         body: protocols == null
             ? const SizedBox.shrink()
             : Center(
@@ -62,6 +63,7 @@ class ProtocolScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
+        automaticallyImplyLeading: showsBack(context),
         actions: [
           if (!viewOnly) ...[
             IconButton(

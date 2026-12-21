@@ -13,6 +13,7 @@ import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../../domain/protocol_reimport.dart';
 import '../../domain/to_buy_item.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../product/product_form_screen.dart';
@@ -37,48 +38,52 @@ class GuideRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    return InkWell(
-      key: ValueKey('guide-${guide.id}'),
-      onTap: () => context.push('/guide/${guide.id}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: PasSpacing.comfortable,
-          vertical: PasSpacing.standard,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: context.aurum.heldTint,
-                borderRadius: BorderRadius.circular(9),
+    return SplitSelected(
+      path: '/guide/${guide.id}',
+      row: true,
+      child: InkWell(
+        key: ValueKey('guide-${guide.id}'),
+        onTap: () => openPage(context, '/guide/${guide.id}'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: PasSpacing.comfortable,
+            vertical: PasSpacing.standard,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: context.aurum.heldTint,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(guideIcon, size: 20, color: colors.evidenceText),
               ),
-              child: Icon(guideIcon, size: 20, color: colors.evidenceText),
-            ),
-            const SizedBox(width: PasSpacing.standard),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    guide.title,
-                    style: PasTypography.bodyLarge.copyWith(
-                      color: colors.evidenceText,
-                      fontWeight: FontWeight.w600,
+              const SizedBox(width: PasSpacing.standard),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      guide.title,
+                      style: PasTypography.bodyLarge.copyWith(
+                        color: colors.evidenceText,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    guideShape(guide),
-                    style: PasTypography.bodySmall.copyWith(
-                      color: colors.conclusionText,
+                    const SizedBox(height: 2),
+                    Text(
+                      guideShape(guide),
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -116,7 +121,7 @@ class GuideTile extends StatelessWidget {
           child: InkWell(
             key: ValueKey('guide-${guide.id}'),
             borderRadius: BorderRadius.circular(14),
-            onTap: () => context.push('/guide/${guide.id}'),
+            onTap: () => openPage(context, '/guide/${guide.id}'),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 96),
               child: Padding(

@@ -655,13 +655,17 @@ class CardList extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
     child: PasCard(
       padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (final (i, child) in children.indexed) ...[
-            if (i > 0) Divider(height: 1, color: context.pasColors.divider),
-            child,
+      // Rows' tints and ripples keep to the card's corners.
+      child: ClipRRect(
+        borderRadius: PasRadius.largeRadius,
+        child: Column(
+          children: [
+            for (final (i, child) in children.indexed) ...[
+              if (i > 0) Divider(height: 1, color: context.pasColors.divider),
+              child,
+            ],
           ],
-        ],
+        ),
       ),
     ),
   );

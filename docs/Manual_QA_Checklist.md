@@ -19,6 +19,16 @@ before each release.
 - [ ] iPhone stays in portrait when turned sideways; iPad turns to every orientation. Lock the
       iPhone with Aurum open, wait a minute, unlock: no squashed view that then expands.
 
+## iPad
+
+- [ ] Sideways: the sidebar (Inventory, Locations, Protocols, To Buy, then Settings) in place of the tab
+      bar, gold icons, To Buy's count. Inventory and Protocols: the list on the left, "Choose a …" on
+      the right until something is tapped; then its page, no back button, the chosen card outlined
+      (a row tinted, inside its card's corners). Another tap replaces it. A page opened from it has Back.
+- [ ] The sidebar button hides the sidebar and brings it back. Upright: folded, over the rest when
+      shown (dimmed behind), gone once a tab is chosen. Settings opens full width; Back returns.
+- [ ] Split View at a third, and Slide Over: the iPhone layout, tab bar at the bottom. Light and dark.
+
 ## Capture
 - [ ] Scan asks for camera permission once, using the wording from Info.plist.
 - [ ] Scanning a Boiron or Hyland's tube fills in name, potency and maker from openFDA. Note

@@ -8,6 +8,7 @@ import '../../app/theme.dart';
 import '../../domain/guide.dart';
 import '../../domain/protocol.dart';
 import '../common/source_section.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../protocols/protocol_sharing.dart';
 import 'guide_widgets.dart';
@@ -81,7 +82,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
     final guide = _guide();
     if (guide == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(automaticallyImplyLeading: showsBack(context)),
         body: const Center(child: Text('This guide was deleted.')),
       );
     }
@@ -92,7 +93,11 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
-        leading: _trail.isEmpty
+        automaticallyImplyLeading: showsBack(context),
+        // Beside the list on iPad, the first question has nothing to close.
+        leading: _trail.isEmpty && !showsBack(context)
+            ? null
+            : _trail.isEmpty
             ? IconButton(
                 key: const ValueKey('guide-close'),
                 tooltip: 'Close',

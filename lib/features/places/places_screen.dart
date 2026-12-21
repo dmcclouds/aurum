@@ -13,6 +13,7 @@ import '../../domain/inventory_rules.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../common/form_rows.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../product/quick_actions.dart';
 import 'case_grid.dart';
@@ -205,18 +206,29 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
       ],
     );
 
+    final editButton = viewOnly || tree.roots.isEmpty
+        ? null
+        : TextButton(
+            key: const ValueKey('places-edit'),
+            onPressed: () => setState(() => _editing = !_editing),
+            child: Text(_editing ? 'Done' : 'Edit'),
+          );
     return Scaffold(
       backgroundColor: colors.pageGround,
       appBar: AppBar(
         bottom: largeTitle(context, 'Locations'),
-        leadingWidth: 76,
-        leading: viewOnly || tree.roots.isEmpty
-            ? null
-            : TextButton(
-                key: const ValueKey('places-edit'),
-                onPressed: () => setState(() => _editing = !_editing),
-                child: Text(_editing ? 'Done' : 'Edit'),
-              ),
+        // On iPad, with the sidebar folded, its button comes first.
+        leadingWidth: sidebarButton(context) == null ? 76 : 124,
+        leading: switch ((sidebarButton(context), editButton)) {
+          (null, final edit) => edit,
+          (final side?, null) => side,
+          (final side?, final edit?) => Row(
+            children: [
+              side,
+              Expanded(child: edit),
+            ],
+          ),
+        },
         actions: [
           if (!viewOnly) ...[
             TextButton(

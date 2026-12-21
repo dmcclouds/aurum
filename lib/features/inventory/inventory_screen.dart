@@ -11,6 +11,7 @@ import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../capture/capture.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../places/location_picker.dart';
 import '../product/product_form_screen.dart';
@@ -145,12 +146,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
               // Settings at the leading edge and Add at the trailing one,
               // as iOS apps do, in place of a floating button.
-              leading: IconButton(
-                key: const ValueKey('settings'),
-                tooltip: 'Settings',
-                icon: const Icon(Icons.settings_outlined),
-                onPressed: () => context.push('/settings'),
-              ),
+              // On iPad, Settings is in the sidebar: its button instead,
+              // when it is folded away.
+              leading: isSplit(context)
+                  ? sidebarButton(context)
+                  : IconButton(
+                      key: const ValueKey('settings'),
+                      tooltip: 'Settings',
+                      icon: const Icon(Icons.settings_outlined),
+                      onPressed: () => context.push('/settings'),
+                    ),
               actions: [
                 if (!viewOnly && (all.value?.isNotEmpty ?? false))
                   TextButton(
@@ -237,14 +242,20 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         CardList(
                           children: [
                             for (final product in close)
-                              ProductRow(
-                                key: ValueKey('product-${product.id}'),
-                                product: product,
-                                locations: tree,
-                                onTap: () =>
-                                    context.push('/product/${product.id}'),
-                                onLongPress: () =>
-                                    showProductMenu(context, ref, product),
+                              SplitSelected(
+                                path: '/product/${product.id}',
+                                row: true,
+                                child: ProductRow(
+                                  key: ValueKey('product-${product.id}'),
+                                  product: product,
+                                  locations: tree,
+                                  onTap: () => openPage(
+                                    context,
+                                    '/product/${product.id}',
+                                  ),
+                                  onLongPress: () =>
+                                      showProductMenu(context, ref, product),
+                                ),
                               ),
                           ],
                         ),
@@ -272,19 +283,24 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                         shown: totalQuantity(visible),
                         total: totalQuantity(all.value),
                       ),
-                      row: (product) => ProductRow(
-                        key: ValueKey('product-${product.id}'),
-                        product: product,
-                        locations: tree,
-                        selected: _selecting
-                            ? _selection!.contains(product.id)
-                            : null,
-                        onTap: _selecting
-                            ? () => _toggleSelect(product)
-                            : () => context.push('/product/${product.id}'),
-                        onLongPress: _selecting
-                            ? () => _toggleSelect(product)
-                            : () => showProductMenu(context, ref, product),
+                      row: (product) => SplitSelected(
+                        path: '/product/${product.id}',
+                        row: true,
+                        child: ProductRow(
+                          key: ValueKey('product-${product.id}'),
+                          product: product,
+                          locations: tree,
+                          selected: _selecting
+                              ? _selection!.contains(product.id)
+                              : null,
+                          onTap: _selecting
+                              ? () => _toggleSelect(product)
+                              : () =>
+                                    openPage(context, '/product/${product.id}'),
+                          onLongPress: _selecting
+                              ? () => _toggleSelect(product)
+                              : () => showProductMenu(context, ref, product),
+                        ),
                       ),
                     ),
             ),
