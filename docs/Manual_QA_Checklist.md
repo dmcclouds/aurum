@@ -30,7 +30,10 @@ before each release.
       readable width; Back returns. So do Add, Help and the editors opened from the lists' +.
 - [ ] Edit on a protocol, guide or product beside its list: the editor takes the page's place, the
       list dimmed and not tappable. Save or Cancel: the page is back, the list as it was. Delete a
-      product there: "Choose a remedy" comes back, with Undo.
+      product there: "Choose a remedy" comes back, with Undo. While editing, the sidebar is dimmed
+      and does nothing; turned upright into Split View, no tab bar shows under the editor.
+- [ ] Scroll a list, go to To Buy and back: still where it was. Tap its tab again: to the top.
+      A product found by scanning, or a kit added, opens beside the list, not on top with Back.
 - [ ] Split View at a third, and Slide Over: the iPhone layout, tab bar at the bottom. Light and dark.
 
 ## Capture

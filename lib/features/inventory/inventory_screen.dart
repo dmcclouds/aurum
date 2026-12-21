@@ -799,7 +799,7 @@ class _FoundSheet extends ConsumerStatefulWidget {
 class _FoundSheetState extends ConsumerState<_FoundSheet> with SheetNotes {
   void _open(Product product) {
     Navigator.pop(context);
-    context.push('/product/${product.id}');
+    openPage(context, '/product/${product.id}');
   }
 
   @override
@@ -969,7 +969,8 @@ class _ProtocolsTagged extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: PasSpacing.compact),
         child: TextButton.icon(
           key: const ValueKey('protocols-tagged'),
-          onPressed: () => context.push('/tag/${Uri.encodeComponent(tag!)}'),
+          onPressed: () =>
+              openPage(context, '/tag/${Uri.encodeComponent(tag!)}'),
           icon: const Icon(Icons.chevron_right, size: 18),
           iconAlignment: IconAlignment.end,
           label: Text(

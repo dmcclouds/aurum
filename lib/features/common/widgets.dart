@@ -657,7 +657,8 @@ class CardList extends StatelessWidget {
       padding: EdgeInsets.zero,
       // Rows' tints and ripples keep to the card's corners.
       child: ClipRRect(
-        borderRadius: PasRadius.largeRadius,
+        // Inside the card's 1-point border, so a tint meets it at the corners.
+        borderRadius: BorderRadius.circular(PasRadius.large - 1),
         child: Column(
           children: [
             for (final (i, child) in children.indexed) ...[

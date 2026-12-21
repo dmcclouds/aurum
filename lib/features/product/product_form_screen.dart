@@ -17,6 +17,7 @@ import '../../domain/remedy_catalog.dart';
 import '../../domain/text_normalize.dart';
 import '../capture/capture.dart';
 import '../common/form_rows.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import '../places/case_grid.dart';
@@ -161,7 +162,12 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
     if (location == null || !mounted || _changed) return;
     router.pop();
-    unawaited(router.push('/places/${location.id}'));
+    // On iPad, beside the Locations list.
+    if (SplitList.active == null) {
+      unawaited(router.push('/places/${location.id}'));
+    } else {
+      router.go('/places/${location.id}');
+    }
   }
 
   Future<void> _cancel() async {

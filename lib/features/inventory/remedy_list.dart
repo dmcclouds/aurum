@@ -442,7 +442,8 @@ class _ProductSection extends ConsumerWidget {
           child: PasCard(
             padding: EdgeInsets.zero,
             child: ClipRRect(
-              borderRadius: PasRadius.largeRadius,
+              // Inside the card's 1-point border, so a tint meets it at the corners.
+              borderRadius: BorderRadius.circular(PasRadius.large - 1),
               child: Column(
                 children: [
                   for (final (i, product) in products.indexed) ...[

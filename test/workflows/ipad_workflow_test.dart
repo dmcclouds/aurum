@@ -185,4 +185,67 @@ void main() {
     expect(find.byKey(const ValueKey('readable-width')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('iPad: while an editor is open, the tabs wait; turned upright '
+      'narrow, no tab bar under it', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Fever', [
+          ['Belladonna 30C'],
+        ]),
+      ],
+    );
+    await _ipad(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await tester.tap(
+      find.byKey(const ValueKey('tab-protocols')),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('save')), findsOneWidget);
+
+    tester.view.physicalSize = const Size(320 * 3, 800 * 3);
+    tester.view.devicePixelRatio = 3;
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('save')), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('iPad: the list keeps its place through To Buy; the tab '
+      'tapped again takes it to the top', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        for (var i = 0; i < 30; i++)
+          protocol('p$i', 'Condition $i', [
+            ['Belladonna 30C'],
+          ]),
+      ],
+    );
+    await _ipad(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    final list = find
+        .descendant(
+          of: find.byKey(const ValueKey('split-list')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.drag(list, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    double offset() => tester.state<ScrollableState>(list).position.pixels;
+    final scrolled = offset();
+    expect(scrolled, greaterThan(0));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-reorder')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(offset(), scrolled);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(offset(), 0);
+    await app.close(tester);
+  }, variant: ios);
 }

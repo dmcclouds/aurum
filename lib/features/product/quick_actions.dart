@@ -10,6 +10,7 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../domain/location.dart';
 import '../../domain/product.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../places/fill_slot.dart';
 import '../places/place_rows.dart';
@@ -520,7 +521,7 @@ Future<void> showProductMenu(
     if (onOpen != null) {
       onOpen();
     } else {
-      unawaited(context.push('/product/${product.id}'));
+      unawaited(openPage(context, '/product/${product.id}'));
     }
   }
 

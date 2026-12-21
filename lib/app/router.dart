@@ -335,6 +335,11 @@ class _TabShellState extends ConsumerState<_TabShell> {
   /// may fold it), over it when not, until a tab is chosen.
   bool? _sidebar;
 
+  /// Inventory's, Locations' and Protocols' lists, wide: kept while
+  /// hidden (To Buy, Settings), as each tab keeps its own on iPhone.
+  final _listKeys = [for (final _ in _splitBranches) GlobalKey()];
+  int _shownList = 0;
+
   StatefulNavigationShell get shell => widget.shell;
 
   /// The tab showing, tapped again, as in iOS: back to its first screen,
@@ -343,7 +348,10 @@ class _TabShellState extends ConsumerState<_TabShell> {
     if (branch == shell.currentIndex) {
       final navigator = _tabKeys[branch].currentState;
       if (navigator != null && !navigator.canPop()) {
-        _scrollToTop(navigator.context);
+        // Wide, the tab's list is beside its pages, not in them.
+        final i = _splitBranches.indexOf(branch);
+        final list = i < 0 ? null : _listKeys[i].currentContext;
+        _scrollToTop(list ?? navigator.context);
         return;
       }
     }
@@ -363,14 +371,19 @@ class _TabShellState extends ConsumerState<_TabShell> {
     final shown = [0, 1, if (protocolsOn) 2, 3];
     _currentRoot = _roots[shell.currentIndex];
     final width = MediaQuery.sizeOf(context).width;
+    // An editor open in a page's place: the tabs wait until it is saved
+    // or cancelled, as under a full-screen editor, so no tap drops it.
+    final editing = GoRouter.of(context).state.uri.path.endsWith('/$editHere');
     if (width >= splitWidth) {
       return _wide(
         context,
         shown: shown,
         toBuy: toBuy,
         docked: width >= sidebarWidth,
+        editing: editing,
       );
     }
+    SplitList.active = null;
     final colors = context.pasColors;
     final selected = shown.indexOf(shell.currentIndex);
     final destinations = {
@@ -414,46 +427,62 @@ class _TabShellState extends ConsumerState<_TabShell> {
       body: shell,
       // iOS's tab bar: a hairline above, labels always shown, and the
       // selected tab in the gold tint with no pill behind it.
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: colors.divider, width: 0.5)),
-        ),
-        child: NavigationBarTheme(
-          data: NavigationBarThemeData(
-            height: 60,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            iconTheme: WidgetStateProperty.resolveWith(
-              (states) => IconThemeData(
-                size: 26,
-                color: states.contains(WidgetState.selected)
-                    ? colors.primaryAction
-                    : colors.conclusionText,
+      bottomNavigationBar: editing
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: colors.divider, width: 0.5),
+                ),
+              ),
+              child: NavigationBarTheme(
+                data: NavigationBarThemeData(
+                  height: 60,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  iconTheme: WidgetStateProperty.resolveWith(
+                    (states) => IconThemeData(
+                      size: 26,
+                      color: states.contains(WidgetState.selected)
+                          ? colors.primaryAction
+                          : colors.conclusionText,
+                    ),
+                  ),
+                  labelTextStyle: WidgetStateProperty.resolveWith(
+                    (states) => PasTypography.caption.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: states.contains(WidgetState.selected)
+                          ? colors.primaryAction
+                          : colors.conclusionText,
+                    ),
+                  ),
+                ),
+                child: NavigationBar(
+                  // A tab that was turned off while open shows Inventory
+                  // selected.
+                  selectedIndex: selected < 0 ? 0 : selected,
+                  backgroundColor: colors.elevatedSurface,
+                  indicatorColor: Colors.transparent,
+                  elevation: 0,
+                  onDestinationSelected: (index) => _go(shown[index]),
+                  destinations: [
+                    for (final branch in shown) destinations[branch]!,
+                  ],
+                ),
               ),
             ),
-            labelTextStyle: WidgetStateProperty.resolveWith(
-              (states) => PasTypography.caption.copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: states.contains(WidgetState.selected)
-                    ? colors.primaryAction
-                    : colors.conclusionText,
-              ),
-            ),
-          ),
-          child: NavigationBar(
-            // A tab that was turned off while open shows Inventory
-            // selected.
-            selectedIndex: selected < 0 ? 0 : selected,
-            backgroundColor: colors.elevatedSurface,
-            indicatorColor: Colors.transparent,
-            elevation: 0,
-            onDestinationSelected: (index) => _go(shown[index]),
-            destinations: [for (final branch in shown) destinations[branch]!],
-          ),
-        ),
-      ),
     );
   }
+
+  /// [child], dimmed and not tappable while an editor is open.
+  Widget _waiting(bool editing, Widget child) => IgnorePointer(
+    ignoring: editing,
+    child: AnimatedOpacity(
+      opacity: editing ? 0.4 : 1,
+      duration: const Duration(milliseconds: 200),
+      child: child,
+    ),
+  );
 
   /// iPad: the sidebar in place of the tab bar; Inventory's and Protocols'
   /// list beside the page chosen in it.
@@ -462,6 +491,7 @@ class _TabShellState extends ConsumerState<_TabShell> {
     required List<int> shown,
     required int toBuy,
     required bool docked,
+    required bool editing,
   }) {
     final colors = context.pasColors;
     final branch = shell.currentIndex;
@@ -473,26 +503,30 @@ class _TabShellState extends ConsumerState<_TabShell> {
     final split =
         _splitBranches.contains(branch) &&
         (segments.length < 2 || segments[1] != 'settings');
-    // An editor open beside the list: the list waits, dimmed, so a tap
-    // there never drops what is being edited.
-    final editing = showing.endsWith('/$editHere');
     final open = _sidebar ?? docked;
+    SplitList.active = split ? root : null;
+    if (_splitBranches.contains(branch)) {
+      _shownList = _splitBranches.indexOf(branch);
+    }
     final beside = docked && open;
     final query = top.queryParameters['q'];
 
-    final sidebar = _Sidebar(
-      shown: shown,
-      selected: showing.contains('/settings') ? -1 : branch,
-      toBuy: toBuy,
-      onTab: (b) {
-        if (!docked) setState(() => _sidebar = false);
-        _go(b);
-      },
-      onSettings: () {
-        if (!docked) setState(() => _sidebar = false);
-        unawaited(GoRouter.of(context).push('/settings'));
-      },
-      onFold: () => setState(() => _sidebar = false),
+    final sidebar = _waiting(
+      editing,
+      _Sidebar(
+        shown: shown,
+        selected: showing.contains('/settings') ? -1 : branch,
+        toBuy: toBuy,
+        onTab: (b) {
+          if (!docked) setState(() => _sidebar = false);
+          _go(b);
+        },
+        onSettings: () {
+          if (!docked) setState(() => _sidebar = false);
+          unawaited(GoRouter.of(context).push('/settings'));
+        },
+        onFold: () => setState(() => _sidebar = false),
+      ),
     );
     final pages = SplitPages(
       beside: (navigator) =>
@@ -502,33 +536,38 @@ class _TabShellState extends ConsumerState<_TabShell> {
     final body = Row(
       children: [
         if (beside) sidebar,
-        if (split)
-          Container(
+        Visibility(
+          visible: split,
+          maintainState: true,
+          child: Container(
             key: const ValueKey('split-list'),
             width: 360,
             decoration: BoxDecoration(
               border: Border(right: BorderSide(color: colors.divider)),
             ),
-            child: IgnorePointer(
-              ignoring: editing,
-              child: AnimatedOpacity(
-                opacity: editing ? 0.4 : 1,
-                duration: const Duration(milliseconds: 200),
-                child: SplitList(
-                  root: root,
-                  showing: showing,
-                  child: IndexedStack(
-                    index: _splitBranches.indexOf(branch),
-                    children: [
+            child: _waiting(
+              editing,
+              SplitList(
+                root: root,
+                showing: showing,
+                child: IndexedStack(
+                  // Hidden (To Buy), the last one shown stays.
+                  index: _splitBranches.contains(branch)
+                      ? _splitBranches.indexOf(branch)
+                      : _shownList,
+                  children: [
+                    for (final (i, list) in [
                       InventoryScreen(initialQuery: query),
                       const PlacesScreen(),
                       const ProtocolsScreen(),
-                    ],
-                  ),
+                    ].indexed)
+                      KeyedSubtree(key: _listKeys[i], child: list),
+                  ],
                 ),
               ),
             ),
           ),
+        ),
         Expanded(child: pages),
       ],
     );

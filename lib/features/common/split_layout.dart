@@ -28,6 +28,10 @@ class SplitList extends InheritedWidget {
   final String root;
   final String showing;
 
+  /// The tab whose list is beside the pages now, wide; null when the
+  /// lists are not shown (iPhone, or a page over them).
+  static String? active;
+
   static SplitList? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SplitList>();
 
@@ -57,14 +61,26 @@ class SplitPages extends InheritedWidget {
 /// Opens [path] ("/remedy/x"): from the list beside a page, as that page,
 /// in place of the one there; anywhere else, on top, as on iPhone.
 Future<void> openPage(BuildContext context, String path) async {
-  final list = SplitList.maybeOf(context);
-  if (list == null) {
+  // From a list, or from a sheet or form over it (no list above them):
+  // the list beside the pages now, if there is one.
+  // From a page beside the list, the next page goes on top, with Back.
+  final root =
+      context.getInheritedWidgetOfExactType<SplitList>()?.root ??
+      (context.getInheritedWidgetOfExactType<SplitPages>() == null
+          ? SplitList.active
+          : null);
+  if (root == null) {
     await context.push(path);
     return;
   }
-  // A path already in the list's tab ("/places/x") is gone to as it is.
-  context.go(path.startsWith('${list.root}/') ? path : '${list.root}$path');
+  // A path in a tab of its own ("/places/x") is gone to as it is, beside
+  // that tab's list.
+  final inTab = splitRoots.any((r) => path.startsWith('$r/'));
+  context.go(inTab ? path : '$root$path');
 }
+
+/// The tabs whose list stays beside their pages on iPad.
+const splitRoots = ['/inventory', '/places', '/protocols'];
 
 /// The last part of an editor's address when it opens in its page's place.
 const editHere = 'edit-here';

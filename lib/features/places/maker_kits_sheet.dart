@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../domain/location.dart';
 import '../../domain/maker_kits.dart';
+import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
 import 'location_picker.dart';
@@ -126,7 +126,7 @@ Future<Location?> addMakerKit(
   }
   if (!context.mounted) return location;
   showMessage(context, 'Added ${location.name} · ${added.length} remedies');
-  if (open) unawaited(context.push('/places/${location.id}'));
+  if (open) unawaited(openPage(context, '/places/${location.id}'));
   return location;
 }
 
