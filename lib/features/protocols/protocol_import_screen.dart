@@ -13,6 +13,7 @@ import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../../domain/protocol_reimport.dart';
+import '../../domain/protocol_search.dart';
 import '../../domain/protocol_text.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
@@ -68,6 +69,64 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
 
   /// Names settled from the user's choices in earlier imports.
   var _remembered = 0;
+
+  /// Narrows a long list, as the search on Protocols does: words first,
+  /// then, when they find nothing, the device's sense of meaning.
+  final _search = TextEditingController();
+  Set<int> _byMeaning = const {};
+  String _meaningFor = '';
+  Timer? _meaningWait;
+
+  /// From this many protocols on, the list can be searched.
+  static const searchFrom = 9;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _meaningWait?.cancel();
+    super.dispose();
+  }
+
+  /// Indexes of the protocols the search finds, best first; all of them
+  /// while there is no search.
+  List<int> get _shown {
+    final query = _search.text.trim();
+    if (query.isEmpty) return _offered;
+    final protocols = [for (final m in _matches) m.protocol];
+    final found = searchProtocols(protocols, query);
+    final byWords = [
+      for (final p in [...found.matches, ...found.close])
+        protocols.indexWhere((q) => identical(q, p)),
+    ];
+    if (byWords.isNotEmpty) return byWords;
+    return _meaningFor == _search.text ? _byMeaning.toList() : const [];
+  }
+
+  void _askMeaning() {
+    _meaningWait?.cancel();
+    final query = _search.text;
+    _meaningWait = Timer(const Duration(milliseconds: 350), () async {
+      final protocols = [for (final m in _matches) m.protocol];
+      final words = searchProtocols(protocols, query);
+      if (query.trim().length < 3 ||
+          words.matches.isNotEmpty ||
+          words.close.isNotEmpty) {
+        return;
+      }
+      final distances = await ref.read(appServicesProvider).meaning.distances(
+        query,
+        [for (final p in protocols) meaningText(p)],
+      );
+      if (!mounted || _search.text != query || distances == null) return;
+      final near = nearestInMeaning(protocols, distances);
+      setState(() {
+        _meaningFor = query;
+        _byMeaning = {
+          for (final p in near) protocols.indexWhere((q) => identical(q, p)),
+        };
+      });
+    });
+  }
 
   @override
   void initState() {
@@ -251,7 +310,9 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     final chosen = _chosen;
     final names = _names;
     final offered = _offered;
-    final all = _selected.length == offered.length;
+    final searchable = offered.length >= searchFrom;
+    final shown = searchable ? _shown : offered;
+    final all = shown.every(_selected.contains);
     final same = _matches.where((m) => m.kind == ImportKind.same).length;
 
     Widget count(String number, String text, [String? sub]) => Padding(
@@ -330,21 +391,59 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                       ),
                   ],
                 ),
+              if (searchable)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.page,
+                    PasSpacing.compact,
+                    PasSpacing.page,
+                    0,
+                  ),
+                  child: TextField(
+                    key: const ValueKey('import-search'),
+                    controller: _search,
+                    onChanged: (_) {
+                      setState(() {});
+                      _askMeaning();
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Search condition, remedy, tag…',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _search.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear',
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(_search.clear),
+                            ),
+                    ),
+                  ),
+                ),
               FormSection(
                 title: '${_selected.length} of ${offered.length} protocols',
-                trailing: TextButton(
-                  key: ValueKey(all ? 'select-none' : 'select-all'),
-                  onPressed: () => setState(() {
-                    if (all) {
-                      _selected.clear();
-                    } else {
-                      _selected.addAll(offered);
-                    }
-                  }),
-                  child: Text(all ? 'Select none' : 'Select all'),
-                ),
+                trailing: shown.isEmpty
+                    ? null
+                    : TextButton(
+                        key: ValueKey(all ? 'select-none' : 'select-all'),
+                        // While searching, for those found.
+                        onPressed: () => setState(() {
+                          if (all) {
+                            _selected.removeAll(shown);
+                          } else {
+                            _selected.addAll(shown);
+                          }
+                        }),
+                        child: Text(all ? 'Select none' : 'Select all'),
+                      ),
                 rows: [
-                  for (final i in offered)
+                  if (shown.isEmpty)
+                    PasListRow(
+                      key: const ValueKey('import-no-match'),
+                      title: 'No matches',
+                      subtitle: 'Ticked ones stay ticked',
+                      showChevron: false,
+                    ),
+                  for (final i in shown)
                     if (_matches[i].protocol case final p)
                       _PickRow(
                         key: ValueKey('pick-protocol-$i'),

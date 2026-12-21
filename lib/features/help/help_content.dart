@@ -492,6 +492,9 @@ const helpSections = <HelpSection>[
         'place of one; untick it if you did not mean to. One that is word '
         'for word the same as one of yours shows Already in your Fever and '
         'is left unticked, so importing a file again makes no copies.',
+    'A file of many protocols can be searched, as on Protocols: find '
+        'the ones you want and tick them, search again, then import them '
+        'together. Select all and Select none are for those found.',
     'Tap the eye on a protocol to see it in full before importing, beside '
         'your own for the same condition. Edit there changes it first, in '
         'the usual editor: Done takes you back to the list, where it shows '

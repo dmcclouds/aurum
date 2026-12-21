@@ -139,6 +139,56 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a long list can be searched: only those found are shown, '
+      'Select none and all are for them, and ticks stay through a search', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester);
+    const conditions = [
+      'Fever',
+      'Cough',
+      'Colds',
+      'Sprained ankle',
+      'Bruising',
+      'Burns',
+      'Stings',
+      'Teething',
+      'Travel sickness',
+      'Insomnia',
+    ];
+    await _open(tester, app, [
+      for (final c in conditions) _p(c, ['Arnica 30C']),
+    ]);
+    final search = find.byKey(const ValueKey('import-search'));
+    expect(search, findsOneWidget);
+    expect(sectionHeading('10 of 10 protocols'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-none')));
+    await enter(tester, search, 'ankle');
+    expect(find.text('Sprained ankle'), findsOneWidget);
+    expect(find.text('Fever'), findsNothing);
+    // Select all: those found only.
+    await tapAndSettle(tester, find.byKey(const ValueKey('select-all')));
+    expect(sectionHeading('1 of 10 protocols'), findsOneWidget);
+
+    await enter(tester, search, 'zzzz');
+    expect(find.byKey(const ValueKey('import-no-match')), findsOneWidget);
+    await enter(tester, search, '');
+    expect(find.text('Fever'), findsOneWidget);
+    expect(sectionHeading('1 of 10 protocols'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a short list has no search', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await _open(tester, app, [
+      _p('Fever', ['Belladonna 30C']),
+      _p('Cough', ['Bryonia 30C']),
+    ]);
+    expect(find.byKey(const ValueKey('import-search')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('more than the free limit: the paywall, then the first two', (
     tester,
   ) async {

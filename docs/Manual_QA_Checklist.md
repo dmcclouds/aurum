@@ -190,6 +190,8 @@ of its own.
       opens How they are taken with that one marked.
 - [ ] A How often of more than three words sits on its own line under the card's heading, wrapped,
       never cut off; short ones stay at the top right. On a location's page, ×N counts those kept there.
+- [ ] Importing a file of 9 or more protocols: a search field above the list. A word with no
+      match ("ankle" for "Sprains") still finds it by meaning on a device; ticks stay through searches.
 - [ ] Editing How often: typing 2D shows "Reads as: twice a day (morning and evening)"; typing
       BP shows that it will be shown as typed, and what to do; plain words show nothing.
 - [ ] Settings, at the foot: "Aurum 1.0.0 (N)" with this TestFlight build's number.
