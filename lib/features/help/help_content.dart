@@ -547,7 +547,7 @@ const helpSections = <HelpSection>[
         'top it is the protocol note, and last in a LINE, that line’s note. '
         'A protocol of one line has one NOTE:, at the top or after its '
         'remedies; both is an error.',
-    '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: Winter\nNOTE: Rest.\n  Keep warm.\n```',
+    '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: winter\nNOTE: Rest.\n  Keep warm.\n```',
     'Write each remedy with its potency: Arnica 30C. Between remedies, the '
         'words of Taken in the editor: AND (each, separately), OR (any one), '
         'MIXED (together, in one dose) or ALTERNATE: one kind in a step. '

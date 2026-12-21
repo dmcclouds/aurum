@@ -153,7 +153,7 @@ void main() {
       expect(pain.alsoCalled, ['Myalgia']);
       expect(pain.source, 'My notes');
       expect(pain.reference, 'p. 60');
-      expect(pain.tags, ['Injury', 'Sport']);
+      expect(pain.tags, ['injury', 'sport']);
       expect(pain.notes, 'After overexertion or a strain.');
       expect(pain.isMultiLine, isTrue);
       expect(pain.lines, hasLength(4));
@@ -1109,9 +1109,24 @@ void main() {
       expect(
         protocolAiInstructions,
         contains(
-          'Abbreviations such as 2D, e3H, eoD, SOS or MT are written '
+          'Otherwise write abbreviations such as 2D, e3H, eoD, SOS or MT '
           'as they are.',
         ),
+      );
+      // A key in the notes spells them out; "one dose" is not a DOSE:;
+      // tags are lowercase; text after the lines is asked about.
+      expect(
+        protocolAiInstructions,
+        contains('write each frequency spelled out as the key says'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('"one dose" gives no amount, so it stays in FREQUENCY:'),
+      );
+      expect(protocolAiInstructions, contains('in lowercase'));
+      expect(
+        protocolAiInstructions,
+        contains('go into every LINE, the same in each'),
       );
       // Plain conventions are settled, not asked about.
       expect(
