@@ -14,6 +14,11 @@ before each release.
       them up on the Locations tab." With one or more, Save asks Where is it?.
 - [ ] Dynamic Type at the largest size: no clipped text on the inventory, product, or reorder screens.
 
+## Orientation
+
+- [ ] iPhone stays in portrait when turned sideways; iPad turns to every orientation. Lock the
+      iPhone with Aurum open, wait a minute, unlock: no squashed view that then expands.
+
 ## Capture
 - [ ] Scan asks for camera permission once, using the wording from Info.plist.
 - [ ] Scanning a Boiron or Hyland's tube fills in name, potency and maker from openFDA. Note
