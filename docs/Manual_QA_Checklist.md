@@ -556,7 +556,7 @@ of its own.
 - [ ] A protocol page: the line's remedies first in a card with a plum edge and no heading; each If (amber
       band and edge, "↳ If blisters") and each Later (blue band and edge, "→ Later · after 3
       days") in its own card. Light and dark mode, at large text sizes; no "X of Y on hand" line.
-- [ ] A remedy with a form (import "Arnica montana 200C, in liquid", or tap the remedy in the editor › Form…):
+- [ ] A remedy with a form (import a remedy with FORM: liquid under it, or tap the remedy in the editor › Form…):
       "Arnica montana · liquid", the form in lighter grey, on the page and in the editor, light and dark, at
       large text sizes. Held as 200C pellets it is still on hand. Long names with a form wrap cleanly.
 - [ ] Under the title, once: Source · Reference (a web address is a link that opens Safari); no

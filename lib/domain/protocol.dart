@@ -441,27 +441,24 @@ class StepRemedy {
     final lower = written.toLowerCase();
     final ownedName = owned.firstWhereOrNull((n) => n.toLowerCase() == lower);
     if (ownedName != null) return StepRemedy(written: written, name: ownedName);
-    // The form it is to be taken in, when the protocol says ("200C, in
-    // liquid"): read out, so the name is the remedy's alone.
-    final (unformed, form) = formIn(written);
     // A combination Aurum knows, by its name ("ColdCalm", "Boiron
     // ColdCalm"): that product, whole. Before potencies, as some names
     // hold a number ("Cold 'n Cough 4 Kids").
-    if (knownCombinationWritten(unformed) case final known?) {
-      return StepRemedy(written: written, name: known.name, form: form);
+    if (knownCombinationWritten(written) case final known?) {
+      return StepRemedy(written: written, name: known.name);
     }
     final potencies = potenciesIn(
-      unformed,
+      written,
       numbersAs: numbersAs ?? PotencyScale.centesimal,
     );
     // A number alone ("200") is not read as any scale when asked not to,
     // nor ever when it is 3, 6 or 12: those are as often X as C.
-    final numbers = unformed.split(RegExp(r'[\s,;/]+')).where(_isNumber);
+    final numbers = written.split(RegExp(r'[\s,;/]+')).where(_isNumber);
     final askScale =
         potencies.length == 1 &&
         numbers.isNotEmpty &&
         (numbersAs == null || numbers.any(_eitherScale.contains));
-    final typedName = _nameIn(unformed);
+    final typedName = _nameIn(written);
     String? name;
     if (typedName.isNotEmpty) {
       final match = matchRemedyLine(typedName, owned: owned);
@@ -471,15 +468,14 @@ class StepRemedy {
     final either =
         potencies.length > 1 &&
         !(numbersAs == null &&
-            unformed.split(RegExp(r'[\s,;/]+')).any(_isNumber)) &&
-        _onlyOrBetween(unformed);
+            written.split(RegExp(r'[\s,;/]+')).any(_isNumber)) &&
+        _onlyOrBetween(written);
     return StepRemedy(
       written: written,
       name: name,
       potency: potencies.length == 1 && !askScale ? potencies.single : null,
       potencyToConfirm: (potencies.length > 1 && !either) || askScale,
       eitherPotency: either,
-      form: form,
     );
   }
 
@@ -679,14 +675,14 @@ class StepRemedy {
 
   /// What was written, without the potencies: what an unsettled name shows.
   String get writtenName {
-    final shown = _nameIn(formIn(written).$1);
+    final shown = _nameIn(written);
     return shown.isEmpty ? written : shown;
   }
 
   /// The potencies written, in order: the choices when [potencyToConfirm]
   /// or [eitherPotency].
   List<Potency> get potencyChoices {
-    final written = potenciesIn(formIn(this.written).$1);
+    final written = potenciesIn(this.written);
     // A number alone left to confirm: C or X.
     if (written.length == 1 &&
         this.written.split(RegExp(r'[\s,;/]+')).any(_isNumber)) {
@@ -861,6 +857,12 @@ final _formWords = {
   },
 };
 
+/// The one of [productForms] that [word] names, in any case, singular or
+/// plural ("liquid", "Pellet"); null for any other word.
+String? formNamed(String word) => _formWords[word.trim().toLowerCase()];
+
+/// Not how a form is written (that is FORM:, apart from the remedy): only
+/// to see one written into a remedy's words, and say where it goes.
 /// [text] without the form it says to take a remedy in, and that form:
 /// "Arnica montana 200C, in liquid" is "Arnica montana 200C" and Liquid;
 /// "(liquid)", "as pellets", "liquid form" read the same. A form is read

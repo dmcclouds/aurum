@@ -361,8 +361,7 @@ const helpSections = <HelpSection>[
         'in place of a potency, and counts as on hand when you have a '
         'combination of that name.',
     'When a protocol says the form to take a remedy in (Arnica 200C, '
-        'liquid), type it after the remedy, or tap the remedy and choose '
-        'Form…. It shows after the name: Arnica montana · liquid. It is '
+        'in liquid), tap the remedy and choose Form…. It shows after the name: Arnica montana · liquid. It is '
         'there to read: having the remedy at that potency is what counts '
         'as on hand, as pellets can be dissolved in water.',
     'Some remedies in a step can be taken their own way: Arnica, '
@@ -543,9 +542,12 @@ const helpSections = <HelpSection>[
     '```\nBryonia 30C ALTERNATE Rhus tox 30C\n  FREQUENCY: e2H\n```',
     'A combination product goes by its name alone, as one remedy: '
         'Arsenicum album 6C OR AllergyCalm.',
-    'When a protocol says what form to take a remedy in, write it after a '
-        'comma: Arnica montana 200C, liquid. The forms are those of Add: '
-        'pellets, tablets, liquid, cream and the rest.',
+    'When a protocol says what form to take a remedy in, write FORM: on '
+        'the line under it, like FREQUENCY:. Leave it out for any form, as '
+        'most protocols do. A remedy with a form goes on a line of its own; '
+        'the forms are those of Add: pellets, tablets, liquid, cream and '
+        'the rest.',
+    '```\nArnica montana 200C\n  FORM: liquid\n  FREQUENCY: e2H\nALTERNATE Bellis perennis 30C\n  FREQUENCY: e2H\n```',
     'A small "or" between potencies means either will do: Arnica 30C or '
         '200C. A number alone, like 200, is read as 200C only if you turn '
         'that on when importing.',

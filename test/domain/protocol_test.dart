@@ -237,37 +237,19 @@ void main() {
   });
 
   group('the form a remedy is to be taken in', () {
-    test('read after the name and potency, however it is written', () {
-      for (final text in [
-        'Arnica montana 200C, liquid',
-        'Arnica montana 200C, in liquid',
-        'Arnica montana 200C liquid',
-        'Arnica montana 200C (liquid)',
-        'Arnica montana 200C, liquid form',
-        'arn 200 liquid',
-      ]) {
-        final r = StepRemedy.read(text);
-        expect(
-          (r.name, r.potency?.label, r.form),
-          ('Arnica montana', '200C', 'Liquid'),
-          reason: text,
-        );
-      }
-      expect(StepRemedy.read('Bellis 30C as pellets').form, 'Pellets');
-      expect(StepRemedy.read('Calendula cream').form, 'Cream');
+    test('never read from the words of a remedy: those are its name and '
+        'potency; a form is set apart (FORM:, Form…)', () {
+      final r = StepRemedy.read('Arnica montana 200C, liquid');
+      expect(r.form, isNull);
+      expect(r.isSettled, isFalse);
       expect(StepRemedy.read('Arnica montana 200C').form, isNull);
-    });
-
-    test('never guessed: two forms, or an amount, are left to the user', () {
-      final two = StepRemedy.read('Arnica 30C pellets or liquid');
-      expect((two.form, two.isSettled), (null, false));
-      final amount = StepRemedy.read('Arnica 30C, 10 drops');
-      expect(amount.form, isNull);
-      expect(amount.isSettled, isFalse);
+      expect(formNamed('liquid'), 'Liquid');
+      expect(formNamed('Pellet'), 'Pellets');
+      expect(formNamed('tincture'), isNull);
     });
 
     test('shown after the name; kept through changes and storage', () {
-      final r = StepRemedy.read('Arnica montana 200C, in liquid');
+      final r = StepRemedy.read('Arnica montana 200C').withForm('Liquid');
       expect(r.label, 'Arnica montana 200C');
       expect(r.labelWithForm, 'Arnica montana 200C, liquid');
       expect(r.withPotency(Potency.tryParse('30C')).form, 'Liquid');
@@ -287,7 +269,7 @@ void main() {
           potency: '200C',
         ).copyWith(form: () => 'Pellets'),
       ];
-      final liquid = StepRemedy.read('Arnica montana 200C, liquid');
+      final liquid = StepRemedy.read('Arnica montana 200C').withForm('Liquid');
       expect(checkRemedy(liquid, shelf).holding, Holding.onHand);
     });
   });
@@ -549,9 +531,7 @@ void main() {
         );
       }
       expect(StepRemedy.read('Arnica 30C').isCombination, isFalse);
-      // A form after the name is the form, not part of it.
-      final tablets = StepRemedy.read('ColdCalm tablets');
-      expect((tablets.isCombination, tablets.form), (true, 'Tablets'));
+      expect(StepRemedy.read('ColdCalm tablets').isCombination, isFalse);
       // Checked against the shelf like any remedy: missing until owned.
       final cold = StepRemedy.read('ColdCalm');
       expect(checkRemedy(cold, shelf).holding, Holding.notOnHand);

@@ -223,7 +223,7 @@ void main() {
   test('every example in Protocols as text reads cleanly, as written', () {
     final section = helpSection('Protocols as text')!;
     final examples = [for (final p in section.paragraphs) ?helpExample(p)];
-    expect(examples, hasLength(7));
+    expect(examples, hasLength(8));
     for (final example in examples) {
       final text = example.startsWith('CONDITION:')
           ? '$example\nArnica 30C'

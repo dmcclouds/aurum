@@ -873,38 +873,102 @@ void main() {
       roundTrips(p(one, multiLine: true));
     });
 
-    test('a form after a comma: read, written back, in a group too', () {
+    test('FORM: under a remedy: read, written back, in a group, with the '
+        'step How often', () {
       final p = _ok(
         'CONDITION: Bruising\n\n'
-        'Arnica montana 200C, in liquid AND Bellis perennis 30C, pellets\n'
+        'Arnica montana 200C\n'
+        '  FORM: liquid\n'
+        '  FREQUENCY: 3D\n'
+        'AND Bellis perennis 30C\n'
         '  FREQUENCY: 3D\n'
         'IF swelling\n'
-        '  Apis mellifica 30C ALTERNATE (Rhus tox 30C, liquid MIXED '
-        'Ruta 6C)\n',
+        '  Apis mellifica 30C\n'
+        '  ALTERNATE (\n'
+        '    Rhus tox 30C\n'
+        '      FORM: Pellet\n'
+        '    MIXED Ruta 6C\n'
+        '  )\n'
+        'LATER\n'
+        '  Calendula MT\n'
+        '    FREQUENCY: twice daily\n'
+        '    FORM: cream\n',
       ).single;
-      final first = p.lines.single.steps.first;
-      expect([for (final r in first.remedies) r.form], ['Liquid', 'Pellets']);
-      final group = p.lines.single.steps.last.remedies.last;
-      expect([for (final r in group.parts) r.form], ['Liquid', null]);
+      final steps = p.lines.single.steps;
+      expect([for (final r in steps[0].remedies) r.form], ['Liquid', null]);
+      // The same How often under each: the step's, as on one line.
+      expect(steps[0].frequency, '3D');
+      expect(steps[0].remedies.every((r) => r.frequency == null), isTrue);
+      expect(
+        [for (final r in steps[1].remedies.last.parts) r.form],
+        ['Pellets', null],
+      );
+      expect(steps[2].remedies.single.form, 'Cream');
+      expect(steps[2].frequency, 'twice daily');
       final text = writeProtocolText([p]);
       expect(
         text,
         contains(
-          'Arnica montana 200C, liquid AND Bellis perennis 30C, pellets',
+          'Arnica montana 200C\n  FORM: liquid\n  FREQUENCY: 3D\n'
+          'AND Bellis perennis 30C\n  FREQUENCY: 3D\n',
         ),
       );
+      expect(text, contains('  Calendula officinalis MT\n    FORM: cream\n'));
       roundTrips(p);
+      // With How often of their own, and in a group over lines.
+      roundTrips(
+        p.copyWith(
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  taken: Taken.either,
+                  remedies: [
+                    thuja.withForm('Liquid').withFrequency('3D'),
+                    StepRemedy.group([
+                      canth.withForm('Pellets').withFrequency('e2H'),
+                      ars.withFrequency('e4H'),
+                    ], Taken.together),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
     });
 
-    test('a comma that is not before a form is still a missing join', () {
+    test('a form in the words of a remedy, or a FORM: Aurum cannot place, is '
+        'asked about, never guessed', () {
+      expect(
+        _messages('CONDITION: X\n\nArnica 30C, liquid\n'),
+        'Line 3: Put the form on a line of its own, under the remedy: '
+        'FORM: liquid.',
+      );
       expect(
         _messages('CONDITION: X\n\nArnica 30C, Bryonia 30C\n'),
         contains('not a comma'),
       );
-      // Without its comma, a form is a word too many.
+      // Under two remedies on one line: which one?
       expect(
-        _messages('CONDITION: X\n\nArnica 30C liquid\n'),
-        contains('Two remedies here?'),
+        _messages(
+          'CONDITION: X\n\nArnica 30C AND Bryonia 30C\n  FORM: liquid\n',
+        ),
+        contains('Which remedy is it for?'),
+      );
+      expect(
+        _messages('CONDITION: X\n\nArnica 30C\n  FORM: tincture\n'),
+        contains('doesn’t know the form “tincture”'),
+      );
+      expect(
+        _messages('CONDITION: X\n\nArnica 30C\nFORM: liquid\n'),
+        contains('Indent FORM: under the remedy'),
+      );
+      expect(
+        _messages(
+          'CONDITION: X\n\nArnica 30C\n  FORM: liquid\n  FORM: pellets\n',
+        ),
+        contains('FORM: is given twice'),
       );
     });
 

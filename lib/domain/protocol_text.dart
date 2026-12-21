@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 
 import 'potency.dart';
+import 'product.dart' show productForms;
 import 'protocol.dart';
 
 /// Protocols as plain text: what Export writes and Import reads, so a
@@ -55,7 +56,9 @@ import 'protocol.dart';
 /// ```
 ///
 /// A small "or" goes only between potencies: "Arnica 30C or 200C". A
-/// form follows a comma, and only a form: "Arnica montana 200C, liquid".
+/// remedy's words are its name and potency alone. The form to take it in,
+/// when a protocol says one, is FORM: under it, like FREQUENCY:; a remedy
+/// with one is on a line of its own. With none, any form will do.
 
 /// A problem in the text: the line it is on, counted from 1, and what is
 /// wrong, in plain words.
@@ -149,7 +152,7 @@ const _headerKeys = [
 /// line, the line's. NOTES:, as older exports wrote the protocol's, reads
 /// as NOTE: anywhere.
 String _canonical(String upper) => upper == 'NOTES' ? 'NOTE' : upper;
-const _bodyKeys = ['FREQUENCY', 'NOTE'];
+const _bodyKeys = ['FREQUENCY', 'FORM', 'NOTE'];
 
 /// The extension a protocols text file is written with.
 const protocolTextExtension = 'txt';
@@ -226,6 +229,10 @@ class _RemedyRow {
   final Taken? joiner;
   final String text;
   String? frequency;
+
+  /// The FORM: under it, one of productForms, and the row it is on.
+  String? form;
+  _Row? formRow;
 }
 
 /// A group written over lines ("AND (" … ")"), from its ( row.
@@ -358,7 +365,7 @@ class _Reader {
   /// keyword in capitals at its start, as remedies indented under a NOTE:
   /// by mistake would have.
   static final _formatRow = RegExp(
-    r'^(?:(?:IF|LATER|AND|OR|MIXED|ALTERNATE)(?:\s|\(|$)|FREQUENCY\s*:|'
+    r'^(?:(?:IF|LATER|AND|OR|MIXED|ALTERNATE)(?:\s|\(|$)|FREQUENCY\s*:|FORM\s*:|'
     r'NOTE\s*:|LINE\s+\d+\s*$)',
   );
 
@@ -616,13 +623,39 @@ class _Reader {
           i = next.clamp(i + 1, to);
           continue;
         }
-        // FREQUENCY: under the last remedy row; in a group written over
-        // lines, under the last of its remedies.
+        // FREQUENCY: or FORM: under the last remedy row; in a group
+        // written over lines, under the last of its remedies.
         final step = steps.lastOrNull;
         final open = step?.open;
         final last = open != null
             ? open.members.lastOrNull
             : step?.rows.lastOrNull;
+        if (upper == 'FORM') {
+          final form = formNamed(value);
+          if (last == null ||
+              row.indent <= last.row.indent ||
+              (open == null && !identical(last, _lastRowOverall(steps)))) {
+            _issue(row, 'Indent FORM: under the remedy it is for.');
+          } else if (last is _GroupRow) {
+            _issue(row, 'Give FORM: under each remedy of the group.');
+          } else if (value.isEmpty) {
+            _issue(row, 'Say which form after FORM:, e.g. FORM: liquid.');
+          } else if (form == null) {
+            _issue(
+              row,
+              'Aurum doesn’t know the form “$value”. Use one of: '
+              '${[for (final f in productForms) f.toLowerCase()].join(', ')}.',
+            );
+          } else if (last.form != null) {
+            _issue(row, 'FORM: is given twice for this remedy.');
+          } else {
+            last
+              ..form = form
+              ..formRow = row;
+          }
+          i++;
+          continue;
+        }
         if (last == null || row.indent <= last.row.indent) {
           _issue(row, 'Indent FREQUENCY: under the remedies it is for.');
         } else if (value.isEmpty) {
@@ -865,9 +898,17 @@ class _Reader {
       final (items, join) = split;
       taken = join ?? Taken.together;
       frequency = row.frequency;
+      if (row.form != null && items.length > 1) {
+        _issue(
+          row.formRow!,
+          'Which remedy is it for? Put each remedy on a line of its own, '
+          'starting with the join, and FORM: under the one it is for.',
+        );
+        return null;
+      }
       for (final item in items) {
         final r = _item(row.row, item, outer: join);
-        if (r != null) remedies.add(r);
+        if (r != null) remedies.add(r.withForm(row.form));
       }
       if (items.length == 1 && items.single.startsWith('(')) {
         _issue(
@@ -906,7 +947,21 @@ class _Reader {
           continue;
         }
         final r = _item(row.row, items.single, outer: taken);
-        if (r != null) remedies.add(r.withFrequency(row.frequency));
+        if (r != null) {
+          remedies.add(r.withForm(row.form).withFrequency(row.frequency));
+        }
+      }
+      // Remedies over lines only to give one a form, each with the same
+      // How often: that is the step's, as on one line.
+      final often = {for (final r in remedies) r.frequency};
+      if (remedies.any((r) => r.parts.any((p) => p.form != null)) &&
+          often.length == 1 &&
+          often.single != null &&
+          !remedies.any((r) => r.partsTimed)) {
+        frequency = often.single;
+        for (final (i, r) in remedies.indexed) {
+          remedies[i] = r.withFrequency(null);
+        }
       }
     }
     if (issues.length > before) return null;
@@ -986,7 +1041,7 @@ class _Reader {
         continue;
       }
       final r = _remedy(m.row, split.$1.single);
-      if (r != null) parts.add(r.withFrequency(m.frequency));
+      if (r != null) parts.add(r.withForm(m.form).withFrequency(m.frequency));
     }
     if (issues.length > before) return null;
     return StepRemedy.group(parts, join, frequency: group.frequency);
@@ -1117,19 +1172,23 @@ class _Reader {
       _issue(row, 'Aurum doesn’t read “:” in a remedy. Put words in NOTE:.');
       return null;
     }
-    // One comma may come before the form: "Arnica montana 200C, liquid".
-    final (unformed, form) = formIn(text);
-    // All that follows the last comma is the form ("in liquid").
-    final tail = text.substring(text.lastIndexOf(',') + 1);
-    final rest = form != null && formIn('x $tail').$1 == 'x' ? unformed : text;
-    if (rest.contains(',') || rest.contains(';')) {
+    // A form goes on FORM:, under the remedy, never in its words.
+    if (formIn(text).$2 case final form?) {
+      _issue(
+        row,
+        'Put the form on a line of its own, under the remedy: '
+        'FORM: ${form.toLowerCase()}.',
+      );
+      return null;
+    }
+    if (text.contains(',') || text.contains(';')) {
       _issue(
         row,
         'Put AND, OR, MIXED or ALTERNATE between remedies, not a comma.',
       );
       return null;
     }
-    final words = rest.split(RegExp(r'\s+'));
+    final words = text.split(RegExp(r'\s+'));
     if (words.any((w) => w.toLowerCase() == 'and')) {
       _issue(row, 'Write AND in capitals between remedies.');
       return null;
@@ -1187,12 +1246,12 @@ class _Reader {
     if (_isPotencyWord(words.first)) {
       _issue(
         row,
-        '“$rest” has no remedy name. For either potency, write a small '
+        '“$text” has no remedy name. For either potency, write a small '
         '“or”: Arnica 30C or 200C.',
       );
       return null;
     }
-    var written = rest;
+    var written = text;
     final numbers = [
       for (final w in words.skip(1))
         if (RegExp(r'^\d+$').hasMatch(w)) w,
@@ -1214,7 +1273,6 @@ class _Reader {
         return null;
       }
     }
-    if (!identical(rest, text)) written = '$written, ${form!.toLowerCase()}';
     return StepRemedy.read(written);
   }
 
@@ -1279,13 +1337,19 @@ String _writeProtocol(Protocol p) {
   return out.toString();
 }
 
-/// One remedy as written: a potency still to confirm as it was written;
-/// its form after a comma ("Arnica montana 200C, liquid").
-String _one(StepRemedy x) => x.potencyToConfirm ? x.written : x.labelWithForm;
+/// One remedy as written: a potency still to confirm as it was written.
+/// Its form is not in its words: it goes on FORM:, under it.
+String _one(StepRemedy x) => x.potencyToConfirm ? x.written : x.label;
 
 void _writeStep(StringBuffer out, ProtocolStep step, int indent) {
   final pad = ' ' * indent;
   final join = joinWord(step.taken);
+  bool formed(StepRemedy r) => r.parts.any((p) => p.form != null);
+  void under(String at, {String? form, String? frequency}) {
+    if (form != null) out.writeln('$at  FORM: ${form.toLowerCase()}');
+    if (frequency != null) out.writeln('$at  FREQUENCY: $frequency');
+  }
+
   String item(StepRemedy r) {
     if (!r.isGroup) return _one(r);
     final inner = ' ${joinWord(r.groupTaken)} ';
@@ -1293,30 +1357,40 @@ void _writeStep(StringBuffer out, ProtocolStep step, int indent) {
     return step.remedies.length > 1 ? '($parts)' : parts;
   }
 
-  if (step.remedies.length > 1 && step.hasOwnFrequencies) {
+  if (step.remedies.isEmpty) return;
+  // A remedy with a form, or remedies with their own How often: each on a
+  // line of its own, starting with the join.
+  final own = step.hasOwnFrequencies;
+  if (step.remedies.length > 1 && (own || step.remedies.any(formed))) {
     for (final (i, r) in step.remedies.indexed) {
       final lead = '$pad${i == 0 ? '' : '$join '}';
-      // A group whose remedies have their own: over lines, ( to ).
-      if (r.partsTimed) {
+      // A group whose remedies have their own How often or form: over
+      // lines, ( to ).
+      if (r.isGroup && (r.partsTimed || formed(r))) {
         out.writeln('$lead(');
         for (final (p, part) in r.parts.indexed) {
           final inner = p == 0 ? '' : '${joinWord(r.groupTaken)} ';
           out.writeln('$pad  $inner${_one(part)}');
-          final f = step.frequencyOfPart(r, part);
-          if (f != null) out.writeln('$pad    FREQUENCY: $f');
+          under(
+            '$pad  ',
+            form: part.form,
+            frequency: r.partsTimed ? step.frequencyOfPart(r, part) : null,
+          );
         }
         out.writeln('$pad)');
+        if (!r.partsTimed) under(pad, frequency: step.frequencyOf(r));
         continue;
       }
       out.writeln('$lead${item(r)}');
-      final f = step.frequencyOf(r);
-      if (f != null) out.writeln('$pad  FREQUENCY: $f');
+      // Over lines only for a form: the step's How often under each, read
+      // back as the step's.
+      under(pad, form: r.form, frequency: step.frequencyOf(r));
     }
     return;
   }
-  if (step.remedies.isEmpty) return;
   out.writeln('$pad${step.remedies.map(item).join(' $join ')}');
-  if (step.frequency != null) out.writeln('$pad  FREQUENCY: ${step.frequency}');
+  final single = step.remedies.length == 1 ? step.remedies.single : null;
+  under(pad, form: single?.form, frequency: step.frequency);
 }
 
 /// A filled-in example, to start a file from: every part of the format,
@@ -1344,7 +1418,8 @@ LINE 2
     FREQUENCY: e3H
 
 LINE 3
-  Bellis perennis 30C, liquid
+  Bellis perennis 30C
+    FORM: liquid
     FREQUENCY: 3 times a day
   OR Hypericum perforatum 30C or 200C
     FREQUENCY: e4H
@@ -1453,14 +1528,20 @@ Remedies:
 AND Thuja 200C
   FREQUENCY: e3D
 - A lowercase "or" between two potencies of one remedy means either will do: Hypericum 30C or 200C
-- When my notes say the form to take a remedy in (pellets, tablets, liquid, drops, cream, gel, ointment and the like), write it after the potency and a comma, in my notes' word: Arnica montana 200C, liquid. Nothing else ever follows a comma in a remedy.
+- A remedy line holds only the remedy and its potency, never anything else.
+- FORM: the form to take a remedy in, only when my notes say one (pellets, tablets, liquid, drops, cream, gel, ointment and the like), on the line after that remedy, indented one level more, like FREQUENCY:. Most remedies have none: then leave FORM: out (any form will do). A remedy with FORM: goes on a line of its own: if it is joined to other remedies, put each on its own line, the second and later ones starting with the join word, each with its FREQUENCY: under it (the same frequency under each, when my notes give one for them all). In a bracketed group, write the group over lines, as below, with FORM: under its remedy:
+Arnica montana 200C
+  FORM: liquid
+  FREQUENCY: e2H
+ALTERNATE Bellis perennis 30C
+  FREQUENCY: e2H
 - To give each remedy its own frequency, put each on its own line, the second and later ones starting with the join word, each with its own FREQUENCY: under it.
-- Brackets make a group taken its own way, one level deep, joined differently from the remedies around it: Arnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta 30C). When the remedies of an AND or OR group each have their own frequency, write the join word and "(" on a line of their own (AND (), the group's remedies indented one level under it, each with its FREQUENCY:, and ")" on a line of its own.
+- Brackets make a group taken its own way, one level deep, joined differently from the remedies around it: Arnica montana 30C ALTERNATE (Rhus tox 30C MIXED Ruta 30C). When the remedies of an AND or OR group each have their own frequency, or one of a group has a FORM:, write the join word and "(" on a line of their own (AND (), the group's remedies indented one level under it, each with its FORM: and FREQUENCY: if it has them, and ")" on a line of its own.
 - IF when: what to take if something applies. Its remedies go indented one level under it.
 - LATER when: what comes after, such as "then" or "after 3 days" (when is optional). Its remedies go indented one level under it.
 - Lines tried one after another (1st line, 2nd line): write LINE 1, LINE 2 and so on, with everything in that line indented one level under it, and that line's own note as NOTE: last in it. When to go on to the next line (such as "if no better after 24h") goes in the NOTE: of the line before, in my notes' words. A protocol with no such lines has no LINE and one NOTE: only, at the top.
 
-Before replying, check that every protocol starts with CONDITION: and says what it is for, every IF says when, every keyword is spelled as shown, every indent is a multiple of 2 spaces, every line of joined remedies followed by a line starting with AND, OR, MIXED or ALTERNATE is in brackets, and nothing is in your reply that is not in my notes, apart from keywords and Check: lines.
+Before replying, check that every protocol starts with CONDITION: and says what it is for, every IF says when, every keyword is spelled as shown, every indent is a multiple of 2 spaces, every line of joined remedies followed by a line starting with AND, OR, MIXED or ALTERNATE is in brackets, every remedy line holds only a remedy and potency, every FORM: is under one remedy on a line of its own, and nothing is in your reply that is not in my notes, apart from keywords and Check: lines.
 
 EXAMPLE (it shows the format only: never copy its remedies or wording)
 Notes: $protocolAiExampleNotes
