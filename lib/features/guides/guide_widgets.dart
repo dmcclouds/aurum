@@ -289,7 +289,7 @@ Future<void> tapGuideRemedy(
           Padding(
             padding: const EdgeInsets.all(PasSpacing.comfortable),
             child: Text(
-              remedy.label,
+              remedy.labelWithForm,
               textAlign: TextAlign.center,
               style: PasTypography.title.copyWith(
                 color: context.pasColors.evidenceText,

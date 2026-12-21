@@ -13,6 +13,40 @@ import '../../domain/remedy_catalog.dart';
 import '../common/widgets.dart';
 import '../places/place_rows.dart';
 
+/// A remedy's name, with the form the protocol says after it, quieter:
+/// "Arnica montana · liquid".
+class RemedyName extends StatelessWidget {
+  const RemedyName(this.remedy, {super.key});
+
+  final StepRemedy remedy;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final style = PasTypography.bodyLarge.copyWith(
+      color: colors.evidenceText,
+      fontWeight: FontWeight.w600,
+    );
+    return Text.rich(
+      TextSpan(
+        text: remedy.name ?? remedy.writtenName,
+        children: [
+          if (remedy.form case final form?)
+            TextSpan(
+              text: ' · ${form.toLowerCase()}',
+              style: style.copyWith(
+                color: colors.conclusionText,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+        ],
+      ),
+      key: const ValueKey('remedy-name'),
+      style: style,
+    );
+  }
+}
+
 /// "You have 30C, 200C".
 String youHave(List<Potency> held) =>
     'You have ${held.map((p) => p.label).join(', ')}';
@@ -102,7 +136,9 @@ class RemedyChip extends ConsumerWidget {
     return Semantics(
       container: true,
       button: onTap != null,
-      label: '${check.remedy.label}, $state${under == null ? '' : ', $under'}',
+      label:
+          '${check.remedy.labelWithForm}, $state'
+          '${under == null ? '' : ', $under'}',
       excludeSemantics: true,
       child: Material(
         color: fill,
@@ -125,7 +161,7 @@ class RemedyChip extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          check.remedy.label,
+                          check.remedy.labelWithForm,
                           style: PasTypography.bodySmall.copyWith(
                             color: colors.evidenceText,
                             fontWeight: FontWeight.w600,
@@ -195,7 +231,8 @@ class RemedyRow extends ConsumerWidget {
       container: true,
       button: true,
       label:
-          '${remedy.label}, ${look.state}${under == null ? '' : ', $under'}'
+          '${remedy.labelWithForm}, ${look.state}'
+          '${under == null ? '' : ', $under'}'
           '${frequency == null ? '' : ', $frequency'}',
       excludeSemantics: true,
       child: InkWell(
@@ -233,13 +270,7 @@ class RemedyRow extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        remedy.name ?? remedy.writtenName,
-                        style: PasTypography.bodyLarge.copyWith(
-                          color: colors.evidenceText,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      RemedyName(remedy),
                       Row(
                         children: [
                           HoldingSymbol(
@@ -299,6 +330,47 @@ Future<StepRemedy?> askPotency(BuildContext context, StepRemedy remedy) async {
   );
   return potency == null ? null : remedy.withPotency(potency);
 }
+
+/// Asks for the form [remedy] is to be taken in, or none. The record
+/// tells "no form" from cancelling, which is null.
+Future<(String?,)?> askForm(BuildContext context, StepRemedy remedy) =>
+    showSheet<(String?,)>(
+      context: context,
+      builder: (context) {
+        final colors = context.pasColors;
+        Widget row(String? form) => ListTile(
+          key: ValueKey('form-${form ?? 'none'}'),
+          title: Text(form ?? 'Any form'),
+          trailing: remedy.form == form
+              ? Icon(Icons.check, color: colors.primaryAction)
+              : null,
+          onTap: () => Navigator.pop(context, (form,)),
+        );
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(PasSpacing.comfortable),
+                child: Text(
+                  'Form of ${remedy.name ?? remedy.writtenName}',
+                  textAlign: TextAlign.center,
+                  style: PasTypography.title.copyWith(
+                    color: colors.evidenceText,
+                  ),
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [row(null), for (final f in productForms) row(f)],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
 
 /// The potency of [remedy] to buy or add: its own, or for "30C or 200C"
 /// the one chosen, asked under [title]. A record, so that no potency at all
@@ -782,6 +854,11 @@ Future<StepRemedy?> editRemedy(
     case 'or-potency':
       return await askOrPotency(context, base) ??
           (identical(base, remedy) ? null : base);
+    case 'form':
+      final form = await askForm(context, base);
+      return form == null
+          ? (identical(base, remedy) ? null : base)
+          : base.withForm(form.$1);
     case 'mix':
       return groupRequested;
     case 'separate':
@@ -852,7 +929,7 @@ class _RemedySheetState extends State<_RemedySheet> {
               Padding(
                 padding: const EdgeInsets.all(PasSpacing.comfortable),
                 child: Text(
-                  widget.remedy.label,
+                  widget.remedy.labelWithForm,
                   textAlign: TextAlign.center,
                   style: PasTypography.title.copyWith(
                     color: colors.evidenceText,
@@ -918,6 +995,16 @@ class _RemedySheetState extends State<_RemedySheet> {
                   ),
                   onTap: () => Navigator.pop(context, 'potency'),
                 ),
+                // The form the protocol says, if any: for reading, not
+                // for whether it is on hand.
+                if (!widget.remedy.isCombination)
+                  ListTile(
+                    key: const ValueKey('change-form'),
+                    leading: const Icon(Icons.water_drop_outlined),
+                    title: const Text('Form…'),
+                    subtitle: Text(widget.remedy.form ?? 'Any form'),
+                    onTap: () => Navigator.pop(context, 'form'),
+                  ),
                 // A settled remedy with a potency: another that will do.
                 if (widget.remedy.isSettled &&
                     widget.remedy.potencyText != null &&

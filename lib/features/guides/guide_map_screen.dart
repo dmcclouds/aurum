@@ -100,7 +100,7 @@ class GuideMapScreen extends ConsumerWidget {
               ? 'Protocols: ${endingName(e.copyWith(title: () => null), protocols)}'
               : e.remedies.isEmpty
               ? (e.note ?? 'A note')
-              : e.remedies.map((r) => r.label).join(' · '),
+              : e.remedies.map((r) => r.labelWithForm).join(' · '),
           kind: e.leadsToProtocols
               ? MapKind.protocols
               : e.remedies.isEmpty

@@ -672,7 +672,13 @@ class StepRemedyLine extends ConsumerWidget {
     return Semantics(
       container: true,
       button: true,
-      label: [remedy.label, look.state, ?lead, ?where, ?frequency].join(', '),
+      label: [
+        remedy.labelWithForm,
+        look.state,
+        ?lead,
+        ?where,
+        ?frequency,
+      ].join(', '),
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -689,13 +695,7 @@ class StepRemedyLine extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      remedy.name ?? remedy.writtenName,
-                      style: PasTypography.bodyLarge.copyWith(
-                        color: colors.evidenceText,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    RemedyName(remedy),
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
                       child: Row(

@@ -570,6 +570,39 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a form is chosen from the remedy, shown after its name on '
+      'the editor and the page, and taken off again', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('f', 'Bruising', [
+          ['Arnica montana 200C'],
+        ]),
+      ],
+    );
+    await _edit(tester, 'f');
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
+    expect(find.text('Form…'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('change-form')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-Liquid')));
+    final shown = find.textContaining(
+      'Arnica montana · liquid',
+      findRichText: true,
+    );
+    expect(shown, findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect((await app.repo.protocol('f'))!.remedies.single.form, 'Liquid');
+    expect(shown, findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('change-form')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('form-none')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    expect((await app.repo.protocol('f'))!.remedies.single.form, isNull);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('a combination product Aurum knows is added by name, shown as '
       'COMBO with no potency to choose, and checked against the shelf', (
     tester,

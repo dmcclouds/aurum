@@ -419,7 +419,7 @@ class ProtocolScreen extends ConsumerWidget {
                 child: Column(
                   children: [
                     Text(
-                      remedy.label,
+                      remedy.labelWithForm,
                       textAlign: TextAlign.center,
                       style: PasTypography.title.copyWith(
                         color: colors.evidenceText,

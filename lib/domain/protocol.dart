@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 
 import 'combination_directory.dart';
 import 'potency.dart';
+import 'product.dart' show productForms;
 import 'remedy_catalog.dart';
 import 'remedy_matcher.dart';
 import 'text_normalize.dart';
@@ -381,6 +382,7 @@ class StepRemedy {
     this.grouped = const [],
     this.groupTaken = Taken.mixed,
     this.firstFrequency,
+    this.form,
   });
 
   /// [parts] as one group taken as [taken], each keeping its own How often
@@ -439,24 +441,27 @@ class StepRemedy {
     final lower = written.toLowerCase();
     final ownedName = owned.firstWhereOrNull((n) => n.toLowerCase() == lower);
     if (ownedName != null) return StepRemedy(written: written, name: ownedName);
+    // The form it is to be taken in, when the protocol says ("200C, in
+    // liquid"): read out, so the name is the remedy's alone.
+    final (unformed, form) = formIn(written);
     // A combination Aurum knows, by its name ("ColdCalm", "Boiron
     // ColdCalm"): that product, whole. Before potencies, as some names
     // hold a number ("Cold 'n Cough 4 Kids").
-    if (knownCombinationWritten(written) case final known?) {
-      return StepRemedy(written: written, name: known.name);
+    if (knownCombinationWritten(unformed) case final known?) {
+      return StepRemedy(written: written, name: known.name, form: form);
     }
     final potencies = potenciesIn(
-      written,
+      unformed,
       numbersAs: numbersAs ?? PotencyScale.centesimal,
     );
     // A number alone ("200") is not read as any scale when asked not to,
     // nor ever when it is 3, 6 or 12: those are as often X as C.
-    final numbers = written.split(RegExp(r'[\s,;/]+')).where(_isNumber);
+    final numbers = unformed.split(RegExp(r'[\s,;/]+')).where(_isNumber);
     final askScale =
         potencies.length == 1 &&
         numbers.isNotEmpty &&
         (numbersAs == null || numbers.any(_eitherScale.contains));
-    final typedName = _nameIn(written);
+    final typedName = _nameIn(unformed);
     String? name;
     if (typedName.isNotEmpty) {
       final match = matchRemedyLine(typedName, owned: owned);
@@ -466,14 +471,15 @@ class StepRemedy {
     final either =
         potencies.length > 1 &&
         !(numbersAs == null &&
-            written.split(RegExp(r'[\s,;/]+')).any(_isNumber)) &&
-        _onlyOrBetween(written);
+            unformed.split(RegExp(r'[\s,;/]+')).any(_isNumber)) &&
+        _onlyOrBetween(unformed);
     return StepRemedy(
       written: written,
       name: name,
       potency: potencies.length == 1 && !askScale ? potencies.single : null,
       potencyToConfirm: (potencies.length > 1 && !either) || askScale,
       eitherPotency: either,
+      form: form,
     );
   }
 
@@ -506,6 +512,11 @@ class StepRemedy {
   /// Potencies written as alternatives ("30C or 200C"): any of
   /// [potencyChoices] will do, and having one counts as on hand.
   final bool eitherPotency;
+
+  /// The form the protocol says to take it in ("Liquid"), one of
+  /// [productForms]; null when it says none. Shown with the remedy, and
+  /// never part of whether it is on hand.
+  final String? form;
 
   /// Its own How often, when it differs from the rest of its step ("e3D"
   /// beside "2D"); null takes the step's. For a group, the whole group's.
@@ -592,8 +603,10 @@ class StepRemedy {
     List<StepRemedy>? grouped,
     Taken? groupTaken,
     String? Function()? firstFrequency,
+    String? Function()? form,
   }) => StepRemedy(
     written: written,
+    form: form == null ? this.form : form(),
     name: name ?? this.name,
     potency: potency == null ? this.potency : potency(),
     potencyToConfirm: potencyToConfirm ?? this.potencyToConfirm,
@@ -666,14 +679,14 @@ class StepRemedy {
 
   /// What was written, without the potencies: what an unsettled name shows.
   String get writtenName {
-    final shown = _nameIn(written);
+    final shown = _nameIn(formIn(written).$1);
     return shown.isEmpty ? written : shown;
   }
 
   /// The potencies written, in order: the choices when [potencyToConfirm]
   /// or [eitherPotency].
   List<Potency> get potencyChoices {
-    final written = potenciesIn(this.written);
+    final written = potenciesIn(formIn(this.written).$1);
     // A number alone left to confirm: C or X.
     if (written.length == 1 &&
         this.written.split(RegExp(r'[\s,;/]+')).any(_isNumber)) {
@@ -710,7 +723,8 @@ class StepRemedy {
       ? parts.map((p) => p.key).join(groupJoin(groupTaken))
       : potencyToConfirm
       ? '${(name ?? writtenName).toLowerCase()}|?${written.toLowerCase()}'
-      : '${(name ?? writtenName).toLowerCase()}|$potencyText';
+      : '${(name ?? writtenName).toLowerCase()}|$potencyText'
+            '${form == null ? '' : '|${form!.toLowerCase()}'}';
 
   /// Whether a potency was written as a number alone ("200"), read as C or
   /// left to confirm.
@@ -760,8 +774,16 @@ class StepRemedy {
       name: name,
       eitherPotency: true,
       frequency: frequency,
+      form: form,
     );
   }
+
+  /// The same remedy to be taken in [value] (any form when null).
+  StepRemedy withForm(String? value) => _copy(form: () => value);
+
+  /// "Arnica montana 200C, liquid", as the text format writes it.
+  String get labelWithForm =>
+      form == null ? label : '$label, ${form!.toLowerCase()}';
 
   /// Settles the name: a remedy chosen from [choices], or the name exactly
   /// as written.
@@ -775,6 +797,7 @@ class StepRemedy {
     if (eitherPotency) 'eitherPotency': true,
     if (frequency != null) 'frequency': frequency,
     if (firstFrequency != null) 'firstFrequency': firstFrequency,
+    if (form != null) 'form': form,
     if (isGroup) 'group': [for (final r in grouped) r.toJson()],
     if (isGroup) 'groupTaken': groupTaken.name,
   };
@@ -798,6 +821,7 @@ class StepRemedy {
       eitherPotency: json['eitherPotency'] == true,
       frequency: _text(json['frequency']),
       firstFrequency: _text(json['firstFrequency']),
+      form: _text(json['form']),
       grouped: grouped,
       groupTaken: switch (Taken.values.asNameMap()[json['groupTaken']]) {
         null || Taken.unstated => Taken.mixed,
@@ -817,6 +841,75 @@ class StepRemedy {
 }
 
 bool _isNumber(String word) => RegExp(r'^\d{1,6}$').hasMatch(word);
+
+/// Forms counted in units: after a number, an amount ("10 drops").
+const _countable = {
+  'Pellets',
+  'Globules',
+  'Tablets',
+  'Drops',
+  'Granules',
+  'Capsules',
+};
+
+/// The words for each of [productForms], singular and plural.
+final _formWords = {
+  for (final form in productForms) ...{
+    form.toLowerCase(): form,
+    if (form.endsWith('s'))
+      form.substring(0, form.length - 1).toLowerCase(): form,
+  },
+};
+
+/// [text] without the form it says to take a remedy in, and that form:
+/// "Arnica montana 200C, in liquid" is "Arnica montana 200C" and Liquid;
+/// "(liquid)", "as pellets", "liquid form" read the same. A form is read
+/// only after the name, and only when one is written: two ("pellets or
+/// liquid") are left as written, for the user to settle. "10 drops" is an
+/// amount, not a form.
+(String, String?) formIn(String text) {
+  final words = [for (final m in RegExp(r'[A-Za-z]+').allMatches(text)) m];
+  final found = <String>{};
+  // Every form named, anywhere: two ("pellets or liquid") are not chosen
+  // between.
+  final named = <String>{};
+  RegExpMatch? at;
+  for (final (i, m) in words.indexed) {
+    final form = _formWords[m[0]!.toLowerCase()];
+    if (form == null || i == 0) continue;
+    named.add(form);
+    // Only at the end ("… 200C, liquid", "… liquid form)"): a word inside
+    // the name is extra words, asked about.
+    if (!RegExp(
+      r'^\s*(?:form\b)?\s*\)?\s*$',
+      caseSensitive: false,
+    ).hasMatch(text.substring(m.end))) {
+      continue;
+    }
+    // "30C, 10 drops": an amount, when a potency is written besides the
+    // number. "Arnica 200 pellets" is 200C, in pellets.
+    final before = RegExp(r'(\d+)\s*$').firstMatch(text.substring(0, m.start));
+    if (before != null &&
+        _countable.contains(form) &&
+        potenciesIn(text).any((p) => p.value != int.parse(before[1]!))) {
+      continue;
+    }
+    found.add(form);
+    at = m;
+  }
+  if (found.length != 1 || named.length != 1 || at == null) {
+    return (text, null);
+  }
+  final word = RegExp.escape(at[0]!);
+  final phrase = RegExp(
+    r'[\s,;]*\(?\s*(?:\b(?:in|as)\s+(?:an?\s+)?)?\b' +
+        word +
+        r'\b(?:\s+form\b)?\s*\)?',
+    caseSensitive: false,
+  );
+  final rest = text.replaceFirst(phrase, ' ').replaceAll(RegExp(r'\s+'), ' ');
+  return (rest.trim().replaceAll(RegExp(r'[\s,;]+$'), ''), found.single);
+}
 
 /// Potencies written as a number alone that are as often X as C: always
 /// asked, never read as C.

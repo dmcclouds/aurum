@@ -170,7 +170,7 @@ String stepText(ProtocolStep step) {
         ? [
             for (final p in r.parts) [p.label, ?p.frequency].join(' '),
           ].join(groupJoin(r.groupTaken))
-        : r.label;
+        : r.labelWithForm;
     return r.isGroup && step.remedies.length > 1 ? '($label)' : label;
   }
 

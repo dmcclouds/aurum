@@ -873,6 +873,41 @@ void main() {
       roundTrips(p(one, multiLine: true));
     });
 
+    test('a form after a comma: read, written back, in a group too', () {
+      final p = _ok(
+        'CONDITION: Bruising\n\n'
+        'Arnica montana 200C, in liquid AND Bellis perennis 30C, pellets\n'
+        '  FREQUENCY: 3D\n'
+        'IF swelling\n'
+        '  Apis mellifica 30C ALTERNATE (Rhus tox 30C, liquid MIXED '
+        'Ruta 6C)\n',
+      ).single;
+      final first = p.lines.single.steps.first;
+      expect([for (final r in first.remedies) r.form], ['Liquid', 'Pellets']);
+      final group = p.lines.single.steps.last.remedies.last;
+      expect([for (final r in group.parts) r.form], ['Liquid', null]);
+      final text = writeProtocolText([p]);
+      expect(
+        text,
+        contains(
+          'Arnica montana 200C, liquid AND Bellis perennis 30C, pellets',
+        ),
+      );
+      roundTrips(p);
+    });
+
+    test('a comma that is not before a form is still a missing join', () {
+      expect(
+        _messages('CONDITION: X\n\nArnica 30C, Bryonia 30C\n'),
+        contains('not a comma'),
+      );
+      // Without its comma, a form is a word too many.
+      expect(
+        _messages('CONDITION: X\n\nArnica 30C liquid\n'),
+        contains('Two remedies here?'),
+      );
+    });
+
     test('every remedy Aurum knows reads back as itself', () {
       for (final name in remedyCatalog) {
         final r = StepRemedy.read('$name 30C');
