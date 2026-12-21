@@ -333,7 +333,11 @@ Future<void> tapGuideRemedy(
       if (buy == null) return;
       await ref
           .read(inventoryServiceProvider)
-          .addToBuy(remedy.name ?? remedy.writtenName, buy.$1);
+          .addToBuy(
+            remedy.name ?? remedy.writtenName,
+            buy.$1,
+            note: remedy.form?.toLowerCase(),
+          );
       if (context.mounted) showMessage(context, 'Added to To Buy');
     case 'add':
       final add = await potencyToGet(

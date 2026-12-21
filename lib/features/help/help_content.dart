@@ -363,7 +363,8 @@ const helpSections = <HelpSection>[
     'When a protocol says the form to take a remedy in (Arnica 200C, '
         'in liquid), tap the remedy and choose Form…. It shows after the name: Arnica montana · liquid. It is '
         'there to read: having the remedy at that potency is what counts '
-        'as on hand, as pellets can be dissolved in water.',
+        'as on hand, as pellets can be dissolved in water. Added to To Buy, '
+        'it goes with the form as its note.',
     'Some remedies in a step can be taken their own way: Arnica, '
         'alternating with Rhus tox and Ruta mixed. Add all three, tap '
         'Group…, tick Rhus tox and Ruta, choose Mixed and tap Group '

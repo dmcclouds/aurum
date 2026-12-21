@@ -122,9 +122,10 @@ class InventoryService {
     products.map((p) => p.copyWith(updatedAt: _repo.now())),
   );
 
-  /// Puts a remedy the user does not keep on To Buy, once. Returns false
-  /// when it was already there.
-  Future<bool> addToBuy(String name, Potency? potency) async {
+  /// Puts a remedy the user does not keep on To Buy, once, with [note]
+  /// (the form a protocol says, "liquid"). Returns false when it was
+  /// already there.
+  Future<bool> addToBuy(String name, Potency? potency, {String? note}) async {
     final key = toBuyKey(name, potency);
     if ((await _repo.toBuyItems()).any((i) => i.key == key)) return false;
     final now = _repo.now().toUtc();
@@ -133,6 +134,7 @@ class InventoryService {
         id: newId(),
         name: tidy(name),
         potency: potency,
+        note: note,
         createdAt: now,
         updatedAt: now,
       ),

@@ -510,7 +510,11 @@ class ProtocolScreen extends ConsumerWidget {
           title: 'Which potency to buy?',
         );
         if (buy == null) return;
-        await ref.read(inventoryServiceProvider).addToBuy(remedy.name!, buy.$1);
+        // The form, when the protocol says one, as a note: any form will
+        // do, but it is there to see when buying.
+        await ref
+            .read(inventoryServiceProvider)
+            .addToBuy(remedy.name!, buy.$1, note: remedy.form?.toLowerCase());
         if (context.mounted) showMessage(context, 'Added to To Buy');
       case 'add':
         final add = await potencyToGet(

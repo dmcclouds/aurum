@@ -874,6 +874,42 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a remedy with a form goes on To Buy with the form as its '
+      'note', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'f',
+          conditions: const ['Bruises'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  remedies: [
+                    StepRemedy.read('Arnica montana 200C').withForm('Liquid'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-f')));
+    await tapAndSettle(tester, remedyOnPage('Arnica montana 200C'));
+    await tapAndSettle(tester, find.byKey(const ValueKey('remedy-to-buy')));
+    final item = (await app.repo.toBuyItems()).single;
+    expect(
+      (item.name, item.potency?.label, item.note),
+      ('Arnica montana', '200C', 'liquid'),
+    );
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('"30C or 200C" missing: To Buy asks which potency, and the '
       'one chosen counts as on the list', (tester) async {
     final app = await launchWithProtocols(
