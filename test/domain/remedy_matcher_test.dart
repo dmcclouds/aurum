@@ -27,6 +27,7 @@ void main() {
       expect(clear('Mercurius Proto Iodide 200C'), 'Mercurius iodatus flavus');
       expect(clear('Sarsaparilla Officinalis 30C'), 'Sarsaparilla');
       expect(clear('Teucrium Marum Verum 200C'), 'Teucrium marum');
+      expect(clear('Staphisagria 200C'), 'Staphysagria');
     });
 
     test('reads shorthand made of the start of each word', () {

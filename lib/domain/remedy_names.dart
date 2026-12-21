@@ -501,7 +501,7 @@ Spongia tosta | spong | Spongia
 Squilla maritima | squil | Scilla; Urginea maritima
 Stannum metallicum | stann | Stannum
 Staphylococcinum | staphycoc |
-Staphysagria | staph | Delphinium staphisagria
+Staphysagria | staph | Delphinium staphisagria; Staphisagria
 Stellaria media | stel |
 Sticta pulmonaria | stict | Lobaria pulmonaria
 Stigmata maydis | stigm |
