@@ -102,7 +102,7 @@ Bacillinum | bac |
 Badiaga | bad | Spongilla fluviatilis
 Baptisia tinctoria | bapt | Baptisia
 Baryta acetica | bar-act |
-Baryta carbonica | bar-c | Barium carbonicum; Baryta carbonicum
+Baryta carbonica | bar-c | Barium carbonicum
 Baryta iodata | bar-i |
 Baryta muriatica | bar-m | Barium chloratum
 Baryta sulphurica | bar-s |
@@ -371,7 +371,7 @@ Mephitis putorius | meph |
 Mercurius corrosivus | merc-c | Mercurius sublimatus corrosivus
 Mercurius cyanatus | merc-cy |
 Mercurius dulcis | merc-d | Calomel
-Mercurius iodatus flavus | merc-i-f | Mercurius protoiodatus; Mercurius proto iodide
+Mercurius iodatus flavus | merc-i-f | Mercurius protoiodatus; Mercurius protoiodide
 Mercurius iodatus ruber | merc-i-r | Mercurius biniodatus
 Mercurius solubilis | merc | Mercurius solubilis Hahnemanni; Mercurius
 Mercurius vivus | merc-v |

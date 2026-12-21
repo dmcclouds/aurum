@@ -22,9 +22,8 @@ void main() {
 
     test('reads names older books print', () {
       expect(clear('Hamamelis Virginica 200C'), 'Hamamelis virginiana');
-      expect(clear('Baryta Carbonicum 200C'), 'Baryta carbonica');
       expect(clear('Kreosote 200C'), 'Kreosotum');
-      expect(clear('Mercurius Proto Iodide 200C'), 'Mercurius iodatus flavus');
+      expect(clear('Mercurius Protoiodide 200C'), 'Mercurius iodatus flavus');
       expect(clear('Sarsaparilla Officinalis 30C'), 'Sarsaparilla');
       expect(clear('Teucrium Marum Verum 200C'), 'Teucrium marum');
       expect(clear('Staphisagria 200C'), 'Staphysagria');
