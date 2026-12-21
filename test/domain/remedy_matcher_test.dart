@@ -20,6 +20,15 @@ void main() {
       expect(clear('Oscillococcinum'), contains('Anas barbariae'));
     });
 
+    test('reads names older books print', () {
+      expect(clear('Hamamelis Virginica 200C'), 'Hamamelis virginiana');
+      expect(clear('Baryta Carbonicum 200C'), 'Baryta carbonica');
+      expect(clear('Kreosote 200C'), 'Kreosotum');
+      expect(clear('Mercurius Proto Iodide 200C'), 'Mercurius iodatus flavus');
+      expect(clear('Sarsaparilla Officinalis 30C'), 'Sarsaparilla');
+      expect(clear('Teucrium Marum Verum 200C'), 'Teucrium marum');
+    });
+
     test('reads shorthand made of the start of each word', () {
       expect(clear('Nat mur 6X'), 'Natrum muriaticum');
       expect(clear('Rhus tox 200C'), 'Rhus toxicodendron');

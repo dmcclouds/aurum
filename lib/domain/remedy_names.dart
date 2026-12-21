@@ -102,7 +102,7 @@ Bacillinum | bac |
 Badiaga | bad | Spongilla fluviatilis
 Baptisia tinctoria | bapt | Baptisia
 Baryta acetica | bar-act |
-Baryta carbonica | bar-c | Barium carbonicum
+Baryta carbonica | bar-c | Barium carbonicum; Baryta carbonicum
 Baryta iodata | bar-i |
 Baryta muriatica | bar-m | Barium chloratum
 Baryta sulphurica | bar-s |
@@ -280,7 +280,7 @@ Graphites | graph | Graphites naturalis
 Grindelia robusta | grin |
 Guaiacum | guaj | Guaiacum officinale
 Gunpowder | | Gun powder
-Hamamelis virginiana | ham | Hamamelis
+Hamamelis virginiana | ham | Hamamelis; Hamamelis virginica
 Harpagophytum procumbens | harp | Devil's claw
 Harpagophytum zeyheri | harp-z |
 Hedera helix | hed |
@@ -329,7 +329,7 @@ Kali phosphoricum | kali-p | Kalium phosphoricum; Kali phos
 Kali silicatum | kali-sil |
 Kali sulphuricum | kali-s | Kalium sulfuricum; Kali sulph
 Kalmia latifolia | kalm | Kalmia
-Kreosotum | kreos | Creosotum
+Kreosotum | kreos | Creosotum; Kreosote
 Lac caninum | lac-c |
 Lac defloratum | lac-d |
 Lac felinum | lac-f |
@@ -371,7 +371,7 @@ Mephitis putorius | meph |
 Mercurius corrosivus | merc-c | Mercurius sublimatus corrosivus
 Mercurius cyanatus | merc-cy |
 Mercurius dulcis | merc-d | Calomel
-Mercurius iodatus flavus | merc-i-f | Mercurius protoiodatus
+Mercurius iodatus flavus | merc-i-f | Mercurius protoiodatus; Mercurius proto iodide
 Mercurius iodatus ruber | merc-i-r | Mercurius biniodatus
 Mercurius solubilis | merc | Mercurius solubilis Hahnemanni; Mercurius
 Mercurius vivus | merc-v |
@@ -480,7 +480,7 @@ Sanicula aqua | sanic |
 Santoninum | santin | Santonin
 Sarcolacticum acidum | sarcol-ac |
 Sarracenia purpurea | sarr |
-Sarsaparilla | sars | Smilax
+Sarsaparilla | sars | Smilax; Sarsaparilla officinalis
 Scarlatinum | scarl |
 Scrophularia nodosa | scroph-n |
 Scutellaria lateriflora | scut |
@@ -524,7 +524,7 @@ Tarentula cubensis | tarent-c |
 Tarentula hispanica | tarent | Lycosa tarantula; Tarentula hispana
 Tellurium | tell |
 Terebinthina | ter | Terebinthinae oleum
-Teucrium marum | teucr |
+Teucrium marum | teucr | Teucrium marum verum
 Thallium | thal |
 Theridion | ther | Theridion curassavicum
 Thiosinaminum | thiosin |
