@@ -1042,11 +1042,12 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
                       _known = true;
                     })
                   : _add(
+                      // A form typed with it is kept: "arn 200c, liquid".
                       StepRemedy(
                         written: '${draft.name} ${draft.potency!.label}',
                         name: draft.name,
                         potency: draft.potency,
-                      ),
+                      ).withForm(draft.form),
                     ),
             ),
           ),

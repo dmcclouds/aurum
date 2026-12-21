@@ -600,6 +600,22 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('form-none')));
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
     expect((await app.repo.protocol('f'))!.remedies.single.form, isNull);
+
+    // Typed with a remedy, after a comma: kept.
+    await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('add-remedy-open-0-0')),
+    );
+    await enter(
+      tester,
+      fieldIn(const ValueKey('remedy-entry-0-0')),
+      'hyper 30c, liquid',
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-remedy-0-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('save')));
+    final added = (await app.repo.protocol('f'))!.remedies.last;
+    expect((added.name, added.form), ('Hypericum perforatum', 'Liquid'));
     await app.close(tester);
   }, variant: ios);
 
