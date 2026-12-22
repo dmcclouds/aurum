@@ -265,6 +265,8 @@ const helpSections = <HelpSection>[
     'Search by any mix of words: "arnica 1m", "kitchen boiron" or "out". '
         'A potency in the search matches that potency exactly. A misspelled '
         'name (Brionia) shows what it is close to under Close matches.',
+    'To copy a name, to paste it elsewhere, press and hold the title of '
+        'a remedy, product or protocol page, then tap Copy.',
     'With many remedies, the letters down the right of Remedies jump to '
         'that letter: tap one, or drag along them. With combinations, a + at the '
         'bottom jumps to them.',
@@ -397,7 +399,7 @@ const helpSections = <HelpSection>[
     'How often is one for all the remedies, or each its own. Tap a remedy '
         'and type one to give each its own: the others keep the one for all '
         'as theirs. One How often for all goes back, keeping the first '
-        "remedy's.",
+        "remedy's; Undo puts each one's own back.",
     "A group's How often shows at the top of the group. In an And or Or "
         'group, each remedy can have its own instead: tap it and type one. '
         "To share one again, clear each remedy's, then set it in the "

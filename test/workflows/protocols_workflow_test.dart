@@ -4,6 +4,7 @@ import 'package:aurum/domain/protocol.dart';
 import 'package:aurum/features/protocols/step_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
@@ -93,6 +94,63 @@ void main() {
     expect(find.byKey(const ValueKey('tab-protocols')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets(
+    'Copy on the title of a protocol or a product (the header a remedy '
+    'shares) '
+    'copies the whole title',
+    (tester) async {
+      final app = await launchWithProtocols(
+        tester,
+        protocols: [
+          protocol('a', 'Anaphylaxis', [
+            ['Apis mellifica 30C'],
+          ]),
+        ],
+      );
+      await app.repo.saveProduct(
+        testProduct('p', 'Apis mellifica', potency: '30C'),
+      );
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String?;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      // Copy, then the whole title is on the clipboard.
+      Future<void> copies(Finder title, String text) async {
+        await tester.longPress(title);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Copy'));
+        await tester.pumpAndSettle();
+        expect(copied, text);
+        expect(find.text('Copy'), findsNothing);
+      }
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('protocol-a')));
+      await copies(find.byKey(const ValueKey('protocol-title')), 'Anaphylaxis');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab-inventory')));
+      // The product page; the remedy page has the same header.
+      await showProducts(tester);
+      await tapAndSettle(tester, productRow('Apis mellifica 30C'));
+      expect(find.byKey(const ValueKey('product-header')), findsOneWidget);
+      await copies(find.byKey(const ValueKey('page-title')), 'Apis mellifica');
+      await app.close(tester);
+    },
+    variant: ios,
+  );
 
   testWidgets('a protocol of IF steps alone shows each as its own card, with '
       'nothing empty before them', (tester) async {
@@ -430,11 +488,12 @@ void main() {
     expect(find.byKey(const ValueKey('confirm-action')), findsNothing);
     expect(fieldWithText('2D'), findsOneWidget);
     expect(find.text('e3D'), findsNothing);
-    // And each its own again.
-    await tapAndSettle(tester, remedyRow('Arsenicum album 200C'));
-    await enter(tester, fieldIn(const ValueKey('remedy-frequency')), 'e3D');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await settle(tester);
+    // Undo puts each remedy's own back.
+    expect(find.text('One How often for all'), findsWidgets);
+    await tapAndSettle(tester, find.text('Undo'));
+    expect(find.byKey(const ValueKey('frequency-0-0')), findsNothing);
+    expect(find.text('2D'), findsOneWidget);
+    expect(find.text('e3D'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 
     final step = (await app.repo.protocols()).single.lines.single.steps.single;

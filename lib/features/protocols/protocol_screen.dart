@@ -108,9 +108,11 @@ class ProtocolScreen extends ConsumerWidget {
               children: [
                 Semantics(
                   header: true,
-                  child: Text(
+                  // Long-press to copy it, as in Notes.
+                  child: SelectableText(
                     protocol.conditions.join(', '),
                     key: const ValueKey('protocol-title'),
+                    contextMenuBuilder: titleCopyMenu,
                     style: PasTypography.display.copyWith(
                       color: colors.evidenceText,
                     ),

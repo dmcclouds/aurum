@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/theme.dart';
@@ -396,6 +399,30 @@ PreferredSizeWidget largeTitle(
     ),
   ),
 );
+
+/// The menu a long-press on a title opens: Copy, always the whole title,
+/// however much of it the long-press selected; Look Up and the like stay.
+Widget titleCopyMenu(BuildContext context, EditableTextState state) {
+  final items = [
+    ContextMenuButtonItem(
+      type: ContextMenuButtonType.copy,
+      onPressed: () {
+        unawaited(
+          Clipboard.setData(ClipboardData(text: state.textEditingValue.text)),
+        );
+        state.hideToolbar();
+      },
+    ),
+    for (final item in state.contextMenuButtonItems)
+      if (item.type != ContextMenuButtonType.copy &&
+          item.type != ContextMenuButtonType.selectAll)
+        item,
+  ];
+  return AdaptiveTextSelectionToolbar.buttonItems(
+    anchors: state.contextMenuAnchors,
+    buttonItems: items,
+  );
+}
 
 /// Shows a short message at the bottom of the screen, optionally with Undo.
 /// How long a message stays. Long enough to reach Undo.
@@ -1211,9 +1238,11 @@ class PageHeaderCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        // Long-press to copy it, as in Notes.
+                        SelectableText(
                           title,
                           key: const ValueKey('page-title'),
+                          contextMenuBuilder: titleCopyMenu,
                           style: PasTypography.title.copyWith(
                             color: colors.evidenceText,
                             fontSize: 26,

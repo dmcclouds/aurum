@@ -782,3 +782,16 @@ of its own.
 - [ ] Opening a guide file sent from another iPhone: "Add the guide …?" with "Includes N protocols.";
       Add adds the guide and every protocol at once, no list to tick. Free version past the limit:
       Pro is offered first, and Not now adds nothing.
+
+## Copying titles, potency choices and import names
+
+- [ ] Press and hold the title of a protocol, a remedy and a product page: iOS's menu shows Copy;
+      Copy puts the whole title on the clipboard (paste it in Notes to check), however much the
+      press selected.
+- [ ] A remedy written "Apis 30C or 200C or 1M": its badge on the protocol page shows the three
+      stacked, each readable, also with Larger Text on; with one of them on hand the row says
+      "Have 200C".
+- [ ] Protocol editor: give two remedies their own How often, then tap One How often for all; the
+      message offers Undo, which puts each remedy's own back.
+- [ ] Importing a file with a name Aurum asks about: under the name, the protocols it is in (3,
+      then Show all); tapping one opens its preview, and closing it keeps the choice made.

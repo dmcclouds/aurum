@@ -1132,7 +1132,9 @@ void main() {
     // address as a link.
     await tapAndSettle(tester, find.byKey(const ValueKey('protocol-o')));
     expect(
-      tester.widget<Text>(find.byKey(const ValueKey('protocol-title'))).data,
+      tester
+          .widget<SelectableText>(find.byKey(const ValueKey('protocol-title')))
+          .data,
       'Flu',
     );
     expect(

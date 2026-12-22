@@ -220,10 +220,26 @@ class _LineEditorState extends ConsumerState<LineEditor> {
   }
 
   /// Back to one How often for all, the first remedy's; the others' own
-  /// go. Nothing is kept until Save, so Cancel undoes it.
+  /// go, with Undo to put each back.
   void _oneForAll(StepDraft step) {
     final own = {for (final r in step.remedies) ...r.ownFrequencies}.toList();
+    final before = [...step.remedies];
+    final forAllBefore = step.frequency.text;
     _change(() => step.oneFrequencyForAll(own.firstOrNull));
+    showMessage(
+      context,
+      'One How often for all',
+      onUndo: () {
+        // The step may have gone since.
+        if (!mounted || !line.steps.contains(step)) return;
+        _change(() {
+          step.remedies
+            ..clear()
+            ..addAll(before);
+          step.frequency.text = forAllBefore;
+        });
+      },
+    );
   }
 
   @override
