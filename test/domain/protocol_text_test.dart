@@ -1252,6 +1252,19 @@ void main() {
         ),
       );
       expect(protocolAiInstructions, contains('Write no code block.'));
+      // Learned from converting: "if X fails" before other remedies is
+      // the next line; instead is OR; a named kind is its own protocol
+      // with a type; several potencies are one remedy.
+      expect(
+        protocolAiInstructions,
+        contains('means those remedies replace X: they are the next LINE'),
+      );
+      expect(
+        protocolAiInstructions,
+        contains('is joined to them with OR, and when it applies goes at'),
+      );
+      expect(protocolAiInstructions, contains('CONDITION: Anemia › Aplastic'));
+      expect(protocolAiInstructions, contains('Apis 30C or 200C or 1M'));
       // What stays unclear after the user's answers is flagged, never
       // guessed: the protocol is left out of the import until fixed.
       expect(
