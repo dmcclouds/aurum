@@ -17,7 +17,8 @@ import '../product/quick_actions.dart';
 /// One card per remedy, with a chip for each potency, lowest first; a
 /// potency with none left is marked out. Tapping a card opens the remedy's page.
 /// From [indexFrom] remedies on, an A–Z index down the right edge jumps to
-/// a letter, as in Contacts.
+/// a letter, as in Contacts, and its last mark, [endMark], to the
+/// Combinations below the remedies, when there are any.
 class RemedyList extends ConsumerStatefulWidget {
   const RemedyList({required this.products, this.header, super.key});
 
@@ -29,6 +30,10 @@ class RemedyList extends ConsumerStatefulWidget {
   /// Fewer remedies than this scroll easily, so show no index.
   static const indexFrom = 30;
 
+  /// The index's last mark, only when a combination is held: to
+  /// Combinations (a mix, as protocols write it).
+  static const endMark = '+';
+
   @override
   ConsumerState<RemedyList> createState() => _RemedyListState();
 }
@@ -36,6 +41,9 @@ class RemedyList extends ConsumerStatefulWidget {
 class _RemedyListState extends ConsumerState<RemedyList> {
   final _scroll = ScrollController();
   final _keys = <String, GlobalKey>{};
+
+  /// On Combinations, where [RemedyList.endMark] lands.
+  final _endKey = GlobalKey();
   String? _current;
 
   @override
@@ -53,9 +61,12 @@ class _RemedyListState extends ConsumerState<RemedyList> {
     if (letter == _current) return;
     _current = letter;
     unawaited(HapticFeedback.selectionClick());
-    final index = groups.indexWhere((g) => indexLetter(g.name) == letter);
+    final end = letter == RemedyList.endMark;
+    final index = end
+        ? groups.length
+        : groups.indexWhere((g) => indexLetter(g.name) == letter);
     if (index < 0) return;
-    final key = _keyFor(groups[index].name);
+    final key = end ? _endKey : _keyFor(groups[index].name);
     for (var attempt = 0; attempt < 4; attempt++) {
       final target = key.currentContext;
       if (target != null && target.mounted) {
@@ -90,6 +101,9 @@ class _RemedyListState extends ConsumerState<RemedyList> {
         : {for (final g in groups) indexLetter(g.name)}.toList();
     // # (numbers and symbols) sorts last, as in Contacts.
     if (letters.remove('#')) letters.add('#');
+    if (letters.isNotEmpty && index.combinations.isNotEmpty) {
+      letters.add(RemedyList.endMark);
+    }
     final list = ListView.builder(
       key: const ValueKey('remedy-list'),
       controller: _scroll,
@@ -98,14 +112,17 @@ class _RemedyListState extends ConsumerState<RemedyList> {
       itemBuilder: (context, index) {
         if (index < extra) return header!;
         if (index >= groups.length + extra) {
-          final (title, key, products) =
-              sections[index - groups.length - extra];
-          return _ProductSection(
+          final at = index - groups.length - extra;
+          final (title, key, products) = sections[at];
+          final section = _ProductSection(
             key: ValueKey('section-$key'),
             title: title,
             products: products,
             indexed: letters.isNotEmpty,
           );
+          return key == 'combinations'
+              ? KeyedSubtree(key: _endKey, child: section)
+              : section;
         }
         final at = index - extra;
         final group = groups[at];
@@ -201,7 +218,9 @@ class _AzIndex extends StatelessWidget {
                     Flexible(
                       child: Semantics(
                         button: true,
-                        label: 'Jump to $letter',
+                        label: letter == RemedyList.endMark
+                            ? 'Jump to Combinations'
+                            : 'Jump to $letter',
                         excludeSemantics: true,
                         child: InkWell(
                           key: ValueKey('az-$letter'),

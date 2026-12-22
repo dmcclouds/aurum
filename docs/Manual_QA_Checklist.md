@@ -222,7 +222,9 @@ of its own.
       inside it. Done keeps the order, after relaunch and on a second device.
 - [ ] With 30 or more remedies, the A–Z index shows down the right of Remedies, beside (not over)
       the cards. Tapping a letter lands on its first remedy; dragging scrolls with the finger, with a
-      light tick per letter. Fewer than 30: no index.
+      light tick per letter. Fewer than 30: no index. With at least one combination, a gold + ends
+      the index and lands on Combinations; VoiceOver reads "Jump to Combinations". With none
+      (even with Other products): no +.
 - [ ] Products › Sort › Recently added: an import or kit you just added is at the top. The choice
       stays after relaunch. At the largest text size, Filter and Sort shorten, never overlap.
 - [ ] Settings › Import on the free version says it holds 20 products before a file is chosen.
@@ -574,7 +576,7 @@ of its own.
 - [ ] A protocol listing "Vitamin D3" (owned as an Other product) shows it as on hand, with no
       3X potency; a To Buy entry for it comes off the list when it is received.
 - [ ] Inventory › Remedies: no combination or Other product cards among the remedies; they are
-      under Combinations and Other products at the end (A–Z index skips them). A remedy held
+      under Combinations and Other products at the end (the A–Z index's + jumps to Combinations). A remedy held
       only in a combination has a card with no count. A potency only in a combination is an
       outlined gold pill with ◆; one you also have a bottle of is the usual grey pill.
 - [ ] Its page: a combination sits under the potency it holds the remedy at ("6C ◆ in a
