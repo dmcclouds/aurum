@@ -68,6 +68,9 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
 
   /// The remedy chosen for each unsure name.
   final _choices = <String, String>{};
+
+  /// Names whose every protocol is listed, not only the first few.
+  final _showAllIn = <String>{};
   var _busy = false;
 
   /// Names settled from the user's choices in earlier imports.
@@ -175,6 +178,24 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
     for (final (i, m) in _matches.indexed)
       if (_selected.contains(i)) m.protocol,
   ];
+
+  /// The protocols chosen (indexes into [_matches]) with [written] as an
+  /// unsure name, in the order of the file.
+  List<int> _protocolsWith(String written) {
+    final lower = written.toLowerCase();
+    return [
+      for (final (i, m) in _matches.indexed)
+        if (_selected.contains(i) &&
+            m.protocol.lines.any(
+              (line) => line.steps.any(
+                (step) => step.allRemedies.any(
+                  (r) => !r.isSettled && r.writtenName.toLowerCase() == lower,
+                ),
+              ),
+            ))
+          i,
+    ];
+  }
 
   /// Unsure names among the protocols chosen, each once, most used first.
   List<NameToConfirm> get _names {
@@ -550,6 +571,47 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                   '"${name.written}" · ${name.rows} '
                   '${name.rows == 1 ? 'time' : 'times'}',
                 ),
+                // Where it is written: each opens, to read before choosing.
+                if (_protocolsWith(name.written) case final where
+                    when where.isNotEmpty) ...[
+                  CardList(
+                    children: [
+                      for (final i in where.take(
+                        _showAllIn.contains(name.written) ? where.length : 3,
+                      ))
+                        if (_matches[i].protocol case final p)
+                          PasListRow(
+                            key: ValueKey('name-${name.written}-in-$i'),
+                            title: p.conditions.join(', '),
+                            subtitle: p.source == null && p.reference == null
+                                ? null
+                                : [?p.source, ?p.reference].join(' · '),
+                            showChevron: false,
+                            trailing: Icon(
+                              Icons.visibility_outlined,
+                              color: colors.conclusionText,
+                              semanticLabel: 'Preview',
+                            ),
+                            onTap: () => showImportPreview(
+                              context,
+                              _matches[i],
+                              onEdit: () => _edit(i),
+                            ),
+                          ),
+                      if (where.length > 3 &&
+                          !_showAllIn.contains(name.written))
+                        PasListRow(
+                          key: ValueKey('name-${name.written}-show-all'),
+                          title: 'Show all ${where.length}',
+                          isAction: true,
+                          showChevron: false,
+                          onTap: () =>
+                              setState(() => _showAllIn.add(name.written)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: PasSpacing.comfortable),
+                ],
                 CardList(
                   children: [
                     _Tiles(

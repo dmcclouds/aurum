@@ -119,6 +119,52 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a name to confirm lists the protocols it is in, the first 3 '
+      'then Show all; each opens to read, and the choice is kept', (
+    tester,
+  ) async {
+    final app = await launchWithProtocols(tester, pro: true);
+    await _open(tester, app, [
+      for (final c in ['Flu', 'Colds', 'Aches', 'Chills', 'Fever'])
+        _p(c, ['Eupat 30C'], source: 'My notes'),
+      _p('Cough', ['Bryonia 30C']),
+    ]);
+    await tapAndSettle(tester, find.byKey(const ValueKey('check-names')));
+    expect(sectionHeading('"Eupat" · 5 times'), findsOneWidget);
+    Finder inRow(int i) => find.byKey(ValueKey('name-Eupat-in-$i'));
+    for (final i in [0, 1, 2]) {
+      expect(inRow(i), findsOneWidget);
+    }
+    expect(inRow(3), findsNothing);
+    // Not one without the name.
+    expect(inRow(5), findsNothing);
+    expect(find.text('My notes'), findsNWidgets(3));
+
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('name-Eupat-show-all')),
+    );
+    for (final i in [3, 4]) {
+      expect(inRow(i), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('name-Eupat-show-all')), findsNothing);
+
+    // Chosen first, then read: the choice stays.
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('name-Eupat-as-written')),
+    );
+    await tapAndSettle(tester, inRow(1));
+    expect(find.byKey(const ValueKey('import-preview')), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    final go = find.byKey(const ValueKey('import-protocols-go'));
+    expect(tester.widget<MainButton>(go).onPressed, isNotNull);
+    await tapAndSettle(tester, go);
+    expect((await app.repo.protocols()).length, 6);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('Select none, then Select all; nothing ticked imports nothing', (
     tester,
   ) async {

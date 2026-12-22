@@ -537,8 +537,9 @@ const helpSections = <HelpSection>[
         'Edited. Nothing is saved until you tap Import.',
     'Names Aurum is not sure of are asked once each before anything is '
         'added: choose the remedy, search every remedy with Choose another '
-        'remedy, or keep the name as written. A name you settle is settled '
-        'the same way next time.',
+        'remedy, or keep the name as written. Above the choices are the '
+        'protocols it is in: tap one to read it first. A name you settle is '
+        'settled the same way next time.',
   ]),
   HelpSection('Protocols as text', [
     'Have protocols in notes, a document or on paper? Write them as text '
