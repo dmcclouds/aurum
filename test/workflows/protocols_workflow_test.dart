@@ -94,6 +94,42 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('a protocol of IF steps alone shows each as its own card, with '
+      'nothing empty before them', (tester) async {
+    final t = DateTime.utc(2026);
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        Protocol(
+          id: 'h',
+          conditions: const ['Headaches'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(
+                  onlyIf: 'with nausea',
+                  remedies: [StepRemedy.read('Sanguinaria 200C')],
+                ),
+                ProtocolStep(
+                  onlyIf: 'basic migraine',
+                  remedies: [StepRemedy.read('Sepia 200C')],
+                ),
+              ],
+            ),
+          ],
+          createdAt: t,
+          updatedAt: t,
+        ),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-h')));
+    expect(find.text('If with nausea'), findsOneWidget);
+    expect(find.text('If basic migraine'), findsOneWidget);
+    expect(find.byType(RemedyPotencyBadge), findsNWidgets(2));
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('"30C or 200C or 1M": one potency a line in the badge, each '
       'full size; the row says which the user has', (tester) async {
     final app = await launchWithProtocols(

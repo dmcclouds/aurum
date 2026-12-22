@@ -839,6 +839,23 @@ void main() {
       expect(writeProtocolText([back]), text);
     }
 
+    test('a protocol of IF steps alone, nothing before them: each its own '
+        'case, read and written back the same', () {
+      final read = _ok(
+        'CONDITION: Headaches\n'
+        'IF with nausea\n'
+        '  Sanguinaria 200C MIXED Belladonna 3C\n'
+        '    FREQUENCY: as needed, every 3 hours\n'
+        'IF basic migraine\n'
+        '  Sepia 200C\n'
+        '    FREQUENCY: every other day\n',
+      ).single;
+      final steps = read.lines.single.steps;
+      expect(steps.map((s) => s.onlyIf), ['with nausea', 'basic migraine']);
+      expect(steps.every((s) => s.remedies.isNotEmpty), isTrue);
+      roundTrips(p(read.lines));
+    });
+
     test('joins as the words of Taken, never + or #', () {
       final text = writeProtocolText(
         _ok(
