@@ -1,6 +1,7 @@
 import 'package:aurum/app/providers.dart';
 import 'package:aurum/domain/location.dart';
 import 'package:aurum/domain/protocol.dart';
+import 'package:aurum/features/protocols/step_cards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,6 +91,38 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('protocols-switch')));
     await goBack(tester);
     expect(find.byKey(const ValueKey('tab-protocols')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('"30C or 200C or 1M": one potency a line in the badge, each '
+      'full size; the row says which the user has', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('a', 'Stings', [
+          ['Apis mellifica 30C or 200C or 1M'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('protocol-a')));
+    final badge = find.byType(RemedyPotencyBadge);
+    for (final p in ['30C', '200C', '1M']) {
+      expect(find.descendant(of: badge, matching: find.text(p)), findsOne);
+    }
+    // Stacked, not squeezed onto one line: each is read at its own size.
+    final size = tester.getSize(
+      find.descendant(of: badge, matching: find.text('200C')),
+    );
+    expect(size.height, greaterThanOrEqualTo(12));
+    expect(find.text('Missing'), findsOneWidget);
+
+    await app.repo.saveProduct(
+      testProduct('1', 'Apis mellifica', potency: '200C'),
+    );
+    await settle(tester);
+    expect(find.text('Have 200C'), findsOneWidget);
+    expect(find.text('In your inventory'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 

@@ -695,6 +695,11 @@ class StepRemedyLine extends ConsumerWidget {
       _ => null,
     };
     final (String? lead, bool pin) = switch (check.holding) {
+      // "30C or 200C": which of them the user has.
+      Holding.onHand when remedy.eitherPotency => (
+        'Have ${check.held.where(remedy.potencyChoices.contains).map((p) => p.label).join(', ')}',
+        true,
+      ),
       Holding.onHand => (where == null ? 'In your inventory' : null, true),
       Holding.otherPotency => (
         'Have ${check.held.map((p) => p.label).join(', ')}',
@@ -849,30 +854,40 @@ class RemedyPotencyBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final aurum = context.aurum;
     // A combination product has no potency of its own.
-    final potency = remedy.isCombination
-        ? 'COMBO'
+    // "30C or 200C or 1M": one potency a line, each full size, rather
+    // than all three shrunk to fit one.
+    final lines = remedy.isCombination
+        ? const ['COMBO']
         : remedy.potencyToConfirm
-        ? '?'
-        : remedy.potencyText;
+        ? const ['?']
+        : remedy.eitherPotency
+        ? [for (final p in remedy.potencyChoices) p.label]
+        : [remedy.potencyText ?? 'Any'];
+    final style = PasTypography.label.copyWith(
+      color: aurum.potencyInk,
+      fontWeight: FontWeight.w700,
+    );
     return Container(
       width: small ? 50 : 56,
-      height: small ? 28 : 32,
+      constraints: BoxConstraints(minHeight: small ? 28 : 32),
       alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: 6,
+        vertical: lines.length > 1 ? 5 : 0,
+      ),
       decoration: BoxDecoration(
         color: aurum.potencyTint,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          potency ?? 'Any',
-          maxLines: 1,
-          style: PasTypography.label.copyWith(
-            color: aurum.potencyInk,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final line in lines)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(line, maxLines: 1, style: style),
+            ),
+        ],
       ),
     );
   }
