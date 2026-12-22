@@ -266,7 +266,8 @@ const helpSections = <HelpSection>[
         'A potency in the search matches that potency exactly. A misspelled '
         'name (Brionia) shows what it is close to under Close matches.',
     'With many remedies, the letters down the right of Remedies jump to '
-        'that letter: tap one, or drag along them.',
+        'that letter: tap one, or drag along them. With combinations, a + at the '
+        'bottom jumps to them.',
     'In Products, each row starts with its potency (30C, Ø for a mother '
         'tincture), COMBO for a combination, or a bottle for anything else, '
         'and ends with how many (×2), or Out, and To Buy. Sorted A to Z, '

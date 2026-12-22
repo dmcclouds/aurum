@@ -1,4 +1,6 @@
 import 'package:aurum/domain/inventory_filter.dart';
+import 'package:aurum/domain/potency.dart';
+import 'package:aurum/domain/product.dart';
 import 'package:aurum/features/inventory/remedy_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +67,57 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('az-A')));
     await settle(tester);
     expect(find.text('Aremedy one'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('with a combination, + ends the index and jumps to '
+      'Combinations', (tester) async {
+    final app = TestApp.create(pro: true);
+    await app.repo.saveProducts([
+      for (final (i, name) in _names().indexed) testProduct('$i', name),
+      testProduct('c', 'Cold Mix').copyWith(
+        kind: ProductKind.combination,
+        ingredients: [
+          Ingredient(
+            name: 'Aconitum napellus',
+            potency: Potency.tryParse('200C'),
+          ),
+          Ingredient(name: 'Bryonia alba', potency: Potency.tryParse('30C')),
+        ],
+      ),
+      testProduct('o', 'Fish oil').copyWith(kind: ProductKind.other),
+    ]);
+    await app.launch(tester);
+
+    final plus = find.byKey(const ValueKey('az-${RemedyList.endMark}'));
+    expect(plus, findsOneWidget);
+    // Last, below Z.
+    expect(
+      tester.getTopLeft(plus).dy,
+      greaterThan(tester.getTopLeft(find.byKey(const ValueKey('az-Z'))).dy),
+    );
+    expect(find.text('Cold Mix'), findsNothing, reason: 'far down');
+
+    await tester.tap(plus);
+    await settle(tester);
+    expect(find.byKey(const ValueKey('section-combinations')), findsOneWidget);
+    expect(find.text('Cold Mix'), findsOneWidget);
+    expect(find.bySemanticsLabel('Jump to Combinations'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('no combination: no +, even with Other products', (tester) async {
+    final app = TestApp.create(pro: true);
+    await app.repo.saveProducts([
+      for (final (i, name) in _names().indexed) testProduct('$i', name),
+      testProduct('o', 'Fish oil').copyWith(kind: ProductKind.other),
+    ]);
+    await app.launch(tester);
+    expect(find.byKey(const ValueKey('az-index')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('az-${RemedyList.endMark}')),
+      findsNothing,
+    );
     await app.close(tester);
   }, variant: ios);
 
