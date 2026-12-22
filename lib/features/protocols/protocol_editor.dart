@@ -5,6 +5,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../application/protocol_service.dart';
+import '../../domain/condition_type.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_search.dart';
 import '../../domain/text_normalize.dart';
@@ -80,6 +81,9 @@ class ProtocolEditorScreen extends ConsumerStatefulWidget {
 class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   final _condition = TextEditingController();
 
+  /// The first condition's type, if any: "Gagging" for "Cough › Gagging".
+  final _type = TextEditingController();
+
   /// Where it came from: [Protocol.source], which tells protocols for one
   /// condition apart.
   final _name = TextEditingController();
@@ -118,7 +122,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     final id = widget.protocolId;
     final all = await ref.read(repositoryProvider).protocols();
     if (id == null && widget.initialFor != null) {
-      _condition.text = widget.initialFor!;
+      _fillConditions([widget.initialFor!]);
       _alsoCalled = alsoCalledForConditions([widget.initialFor!], all);
     }
     final from = id ?? widget.copyOf;
@@ -129,7 +133,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
       if (protocol != null) {
         // A copy keeps everything but is new: its own id, not a favourite.
         if (id != null || draft != null) _original = protocol;
-        _condition.text = protocol.conditions.join(', ');
+        _fillConditions(protocol.conditions);
         _name.text = protocol.source ?? '';
         _reference.text = protocol.reference ?? '';
         // A protocol being imported keeps its own other names: it is
@@ -152,6 +156,21 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
     if (mounted) setState(() => _loaded = true);
   }
 
+  /// The conditions into the boxes: the first one's type in Type, the rest
+  /// as they are ("Cough, Colds › Early" with Type "Gagging").
+  void _fillConditions(List<String> conditions) {
+    if (conditions.isEmpty) return;
+    final first = splitCondition(conditions.first);
+    _condition.text = [first.condition, ...conditions.skip(1)].join(', ');
+    _type.text = first.type ?? '';
+  }
+
+  /// The condition the Type is a type of: the first one typed.
+  String get _firstCondition {
+    final parts = _split(_condition.text);
+    return parts.isEmpty ? '' : splitCondition(parts.first).condition;
+  }
+
   /// Adds names typed or pasted with commas between them as each its own.
   void _addAlsoCalled(String typed) => setState(() {
     for (final n in typed.split(RegExp('[,;]'))) {
@@ -166,7 +185,7 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
 
   @override
   void dispose() {
-    for (final c in [_condition, _name, _reference, _notes]) {
+    for (final c in [_condition, _type, _name, _reference, _notes]) {
       c.dispose();
     }
     for (final line in _lines) {
@@ -185,10 +204,24 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   ];
 
   Future<void> _save() async {
-    final conditions = _split(_condition.text);
+    final conditions = [
+      for (final c in _split(_condition.text)) tidyCondition(c),
+    ];
     if (conditions.isEmpty) {
       setState(() => _conditionError = 'Add a condition, e.g. Fever.');
       return;
+    }
+    if (tidy(_type.text) case final type when type.isNotEmpty) {
+      conditions[0] = joinCondition(
+        splitCondition(conditions.first).condition,
+        type,
+      );
+    }
+    for (final c in conditions) {
+      if (conditionProblem(c) case final problem?) {
+        setState(() => _conditionError = problem);
+        return;
+      }
     }
     // An If needs a when and a remedy: the box says which it lacks.
     if (_lines.any((line) => line.problem != null)) {
@@ -267,8 +300,15 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final protocols = ref.watch(protocolsProvider).value ?? const <Protocol>[];
-    final conditions = {for (final p in protocols) ...p.conditions}.toList()
-      ..sort();
+    final conditions = {
+      for (final p in protocols)
+        for (final c in p.conditions) splitCondition(c).condition,
+    }.toList()..sort();
+    final typed = _type.text.trim().toLowerCase();
+    final types = [
+      for (final t in typesOf(_firstCondition, protocols))
+        if (typed.isEmpty || t.toLowerCase().startsWith(typed)) t,
+    ];
 
     return PopScope(
       canPop: !_changed,
@@ -325,7 +365,10 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                                   c.toLowerCase() != typed,
                             );
                           },
-                          onSelected: (_) => _touch(),
+                          onSelected: (picked) => setState(() {
+                            _condition.text = picked;
+                            _changed = true;
+                          }),
                           fieldViewBuilder:
                               (context, controller, focus, submit) {
                                 if (controller.text != _condition.text &&
@@ -339,11 +382,11 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                                   placeholder: 'e.g. Fever',
                                   textCapitalization:
                                       TextCapitalization.sentences,
-                                  onChanged: (text) {
+                                  onChanged: (text) => setState(() {
                                     _condition.text = text;
                                     _conditionError = null;
-                                    _touch();
-                                  },
+                                    _changed = true;
+                                  }),
                                 );
                               },
                           optionsViewBuilder: (context, onSelected, options) =>
@@ -352,6 +395,80 @@ class _ProtocolEditorScreenState extends ConsumerState<ProtocolEditorScreen> {
                                 onSelected: onSelected,
                               ),
                         ),
+                      ),
+                      // A type of the condition, optional: "Cough › Gagging".
+                      // The types already used for it are offered, so one
+                      // is written the same each time.
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FormRow(
+                            label: 'Type',
+                            child: Row(
+                              children: [
+                                if (_firstCondition case final first
+                                    when first.isNotEmpty)
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 120,
+                                    ),
+                                    child: Text(
+                                      '$first $typeMark ',
+                                      key: const ValueKey('protocol-type-of'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: PasTypography.bodyLarge.copyWith(
+                                        color: colors.conclusionText,
+                                      ),
+                                    ),
+                                  ),
+                                Expanded(
+                                  child: RowTextField(
+                                    key: const ValueKey('protocol-type'),
+                                    controller: _type,
+                                    placeholder: 'Optional, e.g. Gagging',
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    onChanged: (_) => setState(() {
+                                      _conditionError = null;
+                                      _changed = true;
+                                    }),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (types.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                FormRow.valueInset,
+                                0,
+                                PasSpacing.comfortable,
+                                PasSpacing.standard,
+                              ),
+                              child: Wrap(
+                                spacing: PasSpacing.compact,
+                                runSpacing: PasSpacing.compact,
+                                children: [
+                                  for (final t in types)
+                                    ChoiceChip(
+                                      key: ValueKey('type-chip-$t'),
+                                      label: Text(t),
+                                      showCheckmark: false,
+                                      visualDensity: VisualDensity.compact,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      selected: t.toLowerCase() == typed,
+                                      onSelected: (_) => setState(() {
+                                        _type.text = t;
+                                        _conditionError = null;
+                                        _changed = true;
+                                      }),
+                                    ),
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
                       // Suggests the sources already used, so one is typed
                       // once.

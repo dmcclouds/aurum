@@ -1545,4 +1545,36 @@ void main() {
       },
     );
   });
+
+  group('a condition with a type (Cough › Gagging)', () {
+    Protocol read(String text) {
+      final result = readProtocolText(
+        text,
+        newId: () => 'x',
+        now: DateTime.utc(2026),
+      );
+      expect(result.issues, isEmpty, reason: '${result.issues}');
+      return result.protocols.single;
+    }
+
+    test('› or > read as a type, written back with ›, the same again', () {
+      final p = read('CONDITION: Cough > Gagging; Colds\n\nDrosera 30C\n');
+      expect(p.conditions, ['Cough › Gagging', 'Colds']);
+      final text = writeProtocolText([p]);
+      expect(text, startsWith('CONDITION: Cough › Gagging; Colds\n'));
+      expect(read(text).conditions, p.conditions);
+    });
+
+    test('a type with no condition, or a type of a type, is an issue', () {
+      for (final bad in ['› Gagging', 'Cough › Dry › Night']) {
+        final result = readProtocolText(
+          'CONDITION: $bad\n\nDrosera 30C\n',
+          newId: () => 'x',
+          now: DateTime.utc(2026),
+        );
+        expect(result.issues, hasLength(1), reason: bad);
+        expect(result.protocols, isEmpty, reason: bad);
+      }
+    });
+  });
 }

@@ -119,6 +119,7 @@ void main() {
       ]),
     );
     expect(backupSettings, isNot(contains(openLocationsKey)));
+    expect(backupSettings, isNot(contains(openConditionsKey)));
     expect(backupSettings, isNot(contains(viewsTipKey)));
     expect(backupSettings.where((k) => k.startsWith('sync.')), isEmpty);
     expect(backupSettings.where((k) => k.startsWith('sharing.')), isEmpty);

@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 
+import 'condition_type.dart';
 import 'potency.dart';
 import 'product.dart' show productForms;
 import 'protocol.dart';
@@ -39,6 +40,8 @@ import 'protocol.dart';
 /// step, the same words as the editor's Taken. "+" (mixed) and "#"
 /// (alternate), as older exports wrote them, read the same. A new
 /// CONDITION: starts the next protocol; --- between them is optional.
+/// A condition's type follows it after › (or >, read as ›): "CONDITION:
+/// Cough › Gagging" is listed under Cough as Gagging. One › at most.
 /// Brackets
 /// make a group taken its own way. Inside a group, a mix in brackets of
 /// its own can be one side of it: A AND (B ALTERNATE (C MIXED D)). Nothing
@@ -542,6 +545,11 @@ class _Reader {
       if (upper == 'CONDITION' && _list(value).isEmpty) {
         _issue(row, 'Say what it is for after CONDITION:.');
       }
+      if (upper == 'CONDITION') {
+        for (final c in _list(value)) {
+          if (conditionProblem(c) case final problem?) _issue(row, problem);
+        }
+      }
       if (upper == 'FAVORITE' && !['yes', 'no'].contains(value.toLowerCase())) {
         _issue(row, 'Write FAVORITE: yes, or leave it out.');
       }
@@ -578,7 +586,9 @@ class _Reader {
 
     return Protocol(
       id: newId(),
-      conditions: _list(header['CONDITION'] ?? ''),
+      conditions: [
+        for (final c in _list(header['CONDITION'] ?? '')) tidyCondition(c),
+      ],
       alsoCalled: _list(header['AKA'] ?? ''),
       source: text('SOURCE'),
       reference: text('REFERENCE'),
@@ -1603,7 +1613,7 @@ LINE 5
 
 ---
 
-CONDITION: Cough
+CONDITION: Cough › Dry
 NOTE: Steam in the bathroom helps.
 
 Drosera rotundifolia 30C
@@ -1678,7 +1688,7 @@ THE FORMAT
 Indent with exactly 2 spaces for each level. Write keywords in capitals, exactly as shown, and use no others.
 
 Each protocol starts with its details, each on its own line, only those my notes give:
-CONDITION: the condition, exactly as my notes name it, words in brackets included (always, and always first; several names separated by "; ")
+CONDITION: the condition, exactly as my notes name it, words in brackets included (always, and always first; several names separated by "; "). Where my notes show it as a type of a condition, under that condition as a heading or written with › or >, write the condition, then ›, then the type: Cough › Gagging. One › at most.
 AKA: other names for the condition
 SOURCE: who or what it came from (a person, book or course)
 REFERENCE: where exactly (a page, chapter or web address)

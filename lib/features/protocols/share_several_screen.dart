@@ -4,6 +4,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../domain/condition_type.dart';
 import '../../domain/guide.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_share.dart';
@@ -112,14 +113,21 @@ class _ShareSeveralState extends ConsumerState<ShareSeveralScreen> {
               ],
             ),
           ],
-          for (final (condition, list) in groupByCondition(protocols)) ...[
-            SectionLabel(condition),
+          for (final group in groupConditions(protocols, protocolTitle)) ...[
+            SectionLabel(group.name),
             CardList(
               children: [
-                for (final p in list)
+                for (final (protocol: p, :type) in group.entries)
                   _Pick(
-                    key: ValueKey('pick-${condition.toLowerCase()}-${p.id}'),
-                    title: protocolTitle(p),
+                    key: ValueKey(
+                      type == null
+                          ? 'pick-${group.name.toLowerCase()}-${p.id}'
+                          : 'pick-${group.name.toLowerCase()}-'
+                                '${type.toLowerCase()}-${p.id}',
+                    ),
+                    title: type == null
+                        ? protocolTitle(p)
+                        : '$type · ${protocolTitle(p)}',
                     detail: _protocols.contains(p.id) || !sent.contains(p.id)
                         ? protocolShape(p)
                         : 'Shared with the guide, not deleted',

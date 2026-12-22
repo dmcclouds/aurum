@@ -81,6 +81,10 @@ final caseAsListProvider = StreamProvider<bool>(
 /// The locations opened in the Locations outline, on this device.
 const openLocationsKey = 'locations.open';
 
+/// Conditions opened or closed on the Protocols tab: this device's view,
+/// not backed up, as [openLocationsKey].
+const openConditionsKey = 'protocols.open';
+
 final openLocationsProvider = StreamProvider<Set<String>>(
   (ref) => ref
       .watch(repositoryProvider)

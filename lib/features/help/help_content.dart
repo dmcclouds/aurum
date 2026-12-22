@@ -438,6 +438,19 @@ const helpSections = <HelpSection>[
         'Add another starts one for the same condition, and the list groups '
         'them. Each protocol lists the others for its condition under Also '
         'for.',
+    'A condition can have types, as a repertory does: Cough › Gagging, '
+        'Cough › Phlegm. In Edit, type the condition, then its Type; the '
+        'types you already use for it are offered, so they stay the same. '
+        'On the list, its protocols sit under Cough, each named by its type. '
+        'A type is optional, and goes one level only.',
+    'Tap a condition’s heading to close or open it: closed, it shows its '
+        'types on one line. Aurum remembers which are open; with more than '
+        '10 conditions, they start closed. A search shows everything open.',
+    'The ⋯ beside a heading has Rename…, for the condition on every '
+        'protocol under it, and Move under…, to make it a type of another '
+        'condition: Colds under Colds and Flu '
+        'becomes Colds and Flu › Colds. A condition with types of its own '
+        'cannot move, as nothing goes deeper than a type.',
     'Everything is editable in Edit. Tap a remedy there to change the '
         'remedy (search every remedy), change its potency, or remove it.',
     'Tap the star on a protocol to keep it under Favorites, at the top '
@@ -556,6 +569,9 @@ const helpSections = <HelpSection>[
         'A protocol of one line has one NOTE:, at the top or after its '
         'remedies; both is an error.',
     '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: winter\nNOTE: Rest.\n  Keep warm.\n```',
+    'A condition’s type follows it after ›, as in the editor; > reads the '
+        'same. One › at most:',
+    '```\nCONDITION: Cough › Gagging\n```',
     'Write each remedy with its potency: Arnica 30C. Between remedies, the '
         'words of Taken in the editor: AND (each, separately), OR (any one), '
         'MIXED (together, in one dose) or ALTERNATE: one kind in a step. '

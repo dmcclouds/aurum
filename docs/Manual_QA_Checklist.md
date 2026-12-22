@@ -282,6 +282,24 @@ of its own.
 - [ ] A remedy page lists the combinations it is in, under Also in.
 - [ ] Korsakovian potencies show as CK (Joette Calabrese kit: 200CK).
 
+## Conditions and their types (Cough › Gagging)
+
+- [ ] Protocols tab: protocols for Cough › Gagging and Cough › Phlegm sit under one Cough heading,
+      each row titled by its type with source · reference under it. Two of one type sit together.
+- [ ] Tap a heading: it closes with its types on one grey line (Gagging · Phlegm); the gold › turns.
+      Quit and reopen Aurum: it is still closed. With more than 10 conditions, all start closed.
+      A search shows everything found, open.
+- [ ] VoiceOver on a heading reads "Cough, 3 protocols", a heading and button, expanded or
+      collapsed; double-tap opens or closes it. The ⋯ reads "More for Cough".
+- [ ] ⋯ › Rename…: every protocol under it changes, types kept, on every synced device; Undo puts
+      them back. ⋯ › Move under…: Colds becomes a type under Colds and Flu; a condition with types
+      shows Move under… greyed, "Not while it has types of its own".
+- [ ] New protocol: type Cough, and Type shows "Cough ›" with your Cough types as chips; typing
+      narrows them; a chip fills Type. Large text: the chips wrap, nothing is cut.
+- [ ] A device on the previous build, syncing: the protocol shows under one heading "Cough ›
+      Gagging", and nothing of it changes. A view-only member sees the headings but no ⋯.
+- [ ] iPad sideways: the list beside the page opens and closes conditions the same.
+
 ## Select on Protocols: Share and Delete
 
 - [ ] Protocols tab › Select: tick two protocols and a guide; the bar says what Share sends;
@@ -383,7 +401,7 @@ of its own.
       template. Get the template: the share sheet offers "Aurum protocol template.txt".
       Save it to Files, open it in Notes or TextEdit: the indents and capitals look as in Help.
 - [ ] Choose the template unchanged in Settings › Import: it goes straight to choosing, with two
-      protocols (Muscle pain with three lines, Cough), and Import adds them. Check the Muscle pain
+      protocols (Muscle pain with three lines, Cough › Dry), and Import adds them. Check the Muscle pain
       page: the group in LINE 2 (Rhus tox MIXED Ruta, alternating with Arnica), the either-potency
       Hypericum in LINE 3, IF and LATER in LINE 1. No remedy in the template shows "?".
 - [ ] Joins as words: a file with ALTERNATE and MIXED reads; an older export with # and + reads the

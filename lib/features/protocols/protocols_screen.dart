@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../domain/condition_type.dart';
 import '../../domain/guide.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
@@ -41,6 +43,165 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
 
   /// Tags to show; a protocol with any of them is shown, as on Inventory.
   final _tags = <String>{};
+
+  /// Conditions the user opened or closed, by name in lowercase: true for
+  /// open. The rest are open, or closed with more than [_openUpTo].
+  Map<String, bool> _open = {};
+
+  /// Up to this many conditions, all start open; with more, closed.
+  static const _openUpTo = 10;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreOpen());
+  }
+
+  Future<void> _restoreOpen() async {
+    final raw = await ref.read(repositoryProvider).setting(openConditionsKey);
+    if (raw == null || !mounted) return;
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      setState(
+        () => _open = {for (final e in map.entries) e.key: e.value == true},
+      );
+    } on FormatException {
+      // Unreadable: every condition as it starts.
+    }
+  }
+
+  void _setOpen(String condition, bool open) {
+    setState(() => _open[condition.toLowerCase()] = open);
+    unawaited(
+      ref
+          .read(repositoryProvider)
+          .setSetting(openConditionsKey, jsonEncode(_open)),
+    );
+  }
+
+  /// A condition heading's ⋯: rename it, or move it under another.
+  Future<void> _conditionMenu(ConditionGroup group) async {
+    final all = ref.read(protocolsProvider).value ?? const <Protocol>[];
+    final others = [
+      for (final g in groupConditions(all, protocolTitle))
+        if (g.name.toLowerCase() != group.name.toLowerCase()) g,
+    ];
+    final choice = await showSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('condition-rename'),
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Rename…'),
+              subtitle: const Text('On every protocol under it'),
+              onTap: () => Navigator.pop(context, 'rename'),
+            ),
+            if (others.isNotEmpty)
+              ListTile(
+                key: const ValueKey('condition-move'),
+                enabled: !group.hasTypes,
+                leading: const Icon(Icons.subdirectory_arrow_right),
+                title: const Text('Move under…'),
+                subtitle: Text(
+                  group.hasTypes
+                      ? 'Not while it has types of its own'
+                      : 'Make it a type of another condition',
+                ),
+                onTap: () => Navigator.pop(context, 'move'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'rename':
+        await _rename(group);
+      case 'move':
+        await _move(group, others);
+    }
+  }
+
+  Future<void> _rename(ConditionGroup group) async {
+    final name = await askText(
+      context,
+      title: 'Rename condition',
+      initial: group.name,
+      action: 'Rename',
+    );
+    if (name == null || !mounted || name == group.name) return;
+    if (name.contains(RegExp('[›>]'))) {
+      showMessage(context, 'To make it a type, use Move under….');
+      return;
+    }
+    final service = ref.read(protocolServiceProvider);
+    final before = await service.renameCondition(group.name, name);
+    final open = _open.remove(group.name.toLowerCase());
+    if (open != null) _setOpen(name, open);
+    if (!mounted) return;
+    showMessage(
+      context,
+      'Renamed $name',
+      onUndo: () => unawaited(service.restore(before)),
+    );
+  }
+
+  Future<void> _move(ConditionGroup group, List<ConditionGroup> others) async {
+    final under = await showSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PasSheetHeader(
+              title: 'Move under',
+              leadingLabel: 'Cancel',
+              onLeading: () => Navigator.pop(context),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final g in others)
+                    ListTile(
+                      key: ValueKey('move-under-${g.name.toLowerCase()}'),
+                      title: Text(g.name),
+                      subtitle: Text(
+                        '${g.name} $typeMark ${group.name}',
+                        style: PasTypography.bodySmall.copyWith(
+                          color: context.pasColors.conclusionText,
+                        ),
+                      ),
+                      trailing: Text(
+                        '${g.entries.length}',
+                        style: PasTypography.bodyStandard.copyWith(
+                          color: context.pasColors.conclusionText,
+                        ),
+                      ),
+                      onTap: () => Navigator.pop(context, g.name),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (under == null || !mounted) return;
+    final service = ref.read(protocolServiceProvider);
+    final before = await service.moveCondition(group.name, under);
+    if (!mounted) return;
+    showMessage(
+      context,
+      'Moved under $under',
+      onUndo: () => unawaited(service.restore(before)),
+    );
+  }
 
   @override
   void dispose() {
@@ -232,7 +393,11 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
           _meaningFor == _search.text)
         ..._byMeaning,
     ].where(tagged).toList();
-    final groups = groupByCondition(shown);
+    final groups = groupConditions(shown, protocolTitle);
+    // Searching or filtering shows everything found.
+    final finding = _search.text.trim().isNotEmpty || _tags.isNotEmpty;
+    bool isOpen(ConditionGroup g) =>
+        finding || (_open[g.name.toLowerCase()] ?? groups.length <= _openUpTo);
     // Favorites first, while not searching or filtering.
     final favorites = _search.text.trim().isEmpty && _tags.isEmpty
         ? (protocols.where((p) => p.favorite).toList()..sort(
@@ -402,17 +567,27 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                     ],
                   ),
                 ],
-                for (final (condition, list) in groups) ...[
-                  SectionLabel(condition),
-                  CardList(
-                    children: [
-                      for (final protocol in list)
-                        ProtocolRow(
-                          protocol: protocol,
-                          check: checkProtocol(protocol, products),
-                        ),
-                    ],
+                for (final group in groups) ...[
+                  ConditionHeading(
+                    key: ValueKey('condition-${group.name.toLowerCase()}'),
+                    group: group,
+                    open: isOpen(group),
+                    onToggle: finding
+                        ? null
+                        : () => _setOpen(group.name, !isOpen(group)),
+                    onMenu: viewOnly ? null : () => _conditionMenu(group),
                   ),
+                  if (isOpen(group))
+                    CardList(
+                      children: [
+                        for (final entry in group.entries)
+                          ProtocolRow(
+                            protocol: entry.protocol,
+                            type: entry.type,
+                            check: checkProtocol(entry.protocol, products),
+                          ),
+                      ],
+                    ),
                 ],
                 // Close matches: a typo, another form of a word, or a word
                 // that means much the same ("muscle aches", "sore muscles").
@@ -437,36 +612,129 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
   }
 }
 
-/// Protocols whose condition, name, source, tags, notes or remedies hold
-/// every word of [query]. The forgiving search comes later; this one
-/// matches the start of words.
+/// A condition's heading on the list: tap it to open or close it. Closed,
+/// its types show on one line under it, as a repertory's index; its ⋯
+/// renames it or moves it under another.
+class ConditionHeading extends StatelessWidget {
+  const ConditionHeading({
+    required this.group,
+    required this.open,
+    this.onToggle,
+    this.onMenu,
+    super.key,
+  });
 
-/// Protocols under each of their conditions, A to Z, and A to Z within.
-List<(String, List<Protocol>)> groupByCondition(List<Protocol> protocols) {
-  final groups = <String, List<Protocol>>{};
-  final shown = <String, String>{};
-  for (final protocol in protocols) {
-    final conditions = protocol.conditions.isEmpty
-        ? const ['Other']
-        : protocol.conditions;
-    for (final condition in conditions) {
-      final key = condition.toLowerCase();
-      shown.putIfAbsent(key, () => condition);
-      groups.putIfAbsent(key, () => []).add(protocol);
-    }
-  }
-  final keys = groups.keys.toList()..sort();
-  return [
-    for (final key in keys)
-      (
-        shown[key]!,
-        groups[key]!..sort(
-          (a, b) => protocolTitle(
-            a,
-          ).toLowerCase().compareTo(protocolTitle(b).toLowerCase()),
+  final ConditionGroup group;
+  final bool open;
+
+  /// Null while searching, when everything found shows.
+  final VoidCallback? onToggle;
+
+  /// Null where the protocols are only viewed (shared, view only).
+  final VoidCallback? onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final count = group.entries.length;
+    final types = group.types;
+    final heading = Row(
+      children: [
+        if (onToggle != null) ...[
+          AnimatedRotation(
+            turns: open ? 0.25 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: Icon(
+              Icons.chevron_right,
+              size: 24,
+              color: colors.primaryAction,
+            ),
+          ),
+          const SizedBox(width: PasSpacing.tight),
+        ],
+        Expanded(
+          child: Text(
+            group.name,
+            style: PasTypography.title.copyWith(
+              fontSize: 20,
+              color: colors.evidenceText,
+            ),
+          ),
         ),
+        Text(
+          '$count',
+          style: PasTypography.bodyStandard.copyWith(
+            color: colors.conclusionText,
+          ),
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        PasSpacing.compact,
+        PasSpacing.standard,
+        PasSpacing.compact,
+        0,
       ),
-  ];
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              button: onToggle != null,
+              expanded: onToggle == null ? null : open,
+              label:
+                  '${group.name}, $count '
+                  '${count == 1 ? 'protocol' : 'protocols'}',
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: onToggle,
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    PasSpacing.tight,
+                    PasSpacing.compact,
+                    PasSpacing.tight,
+                    PasSpacing.compact,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      heading,
+                      if (!open && types.isNotEmpty)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            top: 2,
+                            left: onToggle == null ? 0 : 24 + PasSpacing.tight,
+                          ),
+                          child: Text(
+                            types.join(' · '),
+                            key: ValueKey(
+                              'condition-types-${group.name.toLowerCase()}',
+                            ),
+                            style: PasTypography.bodySmall.copyWith(
+                              color: colors.conclusionText,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (onMenu != null)
+            IconButton(
+              key: ValueKey('condition-menu-${group.name.toLowerCase()}'),
+              tooltip: 'More for ${group.name}',
+              icon: Icon(Icons.more_horiz, color: colors.conclusionText),
+              onPressed: onMenu,
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// What a protocol's row is called under its condition: its source, else
@@ -508,10 +776,15 @@ class ProtocolRow extends StatelessWidget {
     required this.check,
     this.withCondition = false,
     this.showTags = true,
+    this.type,
     super.key,
   });
 
   final Protocol protocol;
+
+  /// Its type under the heading ("Gagging", under Cough): then the type is
+  /// its title, and what tells it apart (its source) goes under it.
+  final String? type;
   final ProtocolCheck check;
 
   /// Off on a tag's page, where the tag is the heading.
@@ -561,17 +834,24 @@ class ProtocolRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      withCondition
-                          ? favoriteTitle(protocol)
-                          : protocolTitle(protocol),
+                      type ??
+                          (withCondition
+                              ? favoriteTitle(protocol)
+                              : protocolTitle(protocol)),
                       style: PasTypography.bodyLarge.copyWith(
                         color: colors.evidenceText,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     // Where exactly, when given: quiet, one line, cut to fit.
-                    if (protocol.reference?.trim() case final reference?
-                        when reference.isNotEmpty)
+                    // Under a type, what it is from goes before it.
+                    if ([
+                          if (type != null) protocolTitle(protocol),
+                          if (protocol.reference?.trim() case final r?
+                              when r.isNotEmpty)
+                            r,
+                        ].join(' · ')
+                        case final reference when reference.isNotEmpty)
                       Text(
                         reference,
                         key: ValueKey('protocol-reference-${protocol.id}'),

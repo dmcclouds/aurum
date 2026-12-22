@@ -331,6 +331,7 @@ void main() {
     );
     await _edit(tester, 'n');
     expect(find.text('Note for the 1st line'), findsOneWidget);
+    await reveal(tester, find.text('Note for the 2nd line'));
     expect(find.text('Note for the 2nd line'), findsOneWidget);
 
     // ✕ takes the 2nd line's note away, card and all.

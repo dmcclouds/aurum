@@ -10,6 +10,7 @@ import 'package:aurum/features/capture/capture.dart';
 import 'package:aurum/features/common/form_rows.dart';
 import 'package:aurum/features/common/widgets.dart';
 import 'package:aurum/features/protocols/protocol_sharing.dart';
+import 'package:aurum/features/protocols/protocols_screen.dart';
 import 'package:aurum/features/protocols/step_cards.dart';
 import 'package:aurum/infrastructure/app_group_summary.dart';
 import 'package:aurum/infrastructure/meaning.dart';
@@ -254,6 +255,12 @@ Finder sectionHeading(String text) => find.byElementPredicate((element) {
   if (widget is! Text) return false;
   if (widget.data == text &&
       element.findAncestorWidgetOfExactType<SectionLabel>() != null) {
+    return true;
+  }
+  // A condition on the Protocols tab: its name, not its closed types.
+  if (widget.data == text &&
+      widget.key == null &&
+      element.findAncestorWidgetOfExactType<ConditionHeading>() != null) {
     return true;
   }
   // A FormCaption (a FormSection's title): in capitals, a heading.

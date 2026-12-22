@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../data/inventory_repository.dart';
+import '../domain/condition_type.dart' as condition_type;
 import '../domain/free_limit.dart';
 import '../domain/protocol.dart';
 
@@ -71,6 +72,45 @@ class ProtocolService {
       }
     });
     return toSave;
+  }
+
+  /// Renames [from] on every protocol under it, its types kept: "Cough ›
+  /// Dry" becomes "[to] › Dry". Gives back the protocols as they were, for
+  /// Undo ([restore]).
+  Future<List<Protocol>> renameCondition(String from, String to) =>
+      _changeConditions((c) => condition_type.renameCondition(c, from, to));
+
+  /// Makes [from] a type of [under] on every protocol for it: "Colds"
+  /// becomes "[under] › Colds". Gives back the protocols as they were.
+  Future<List<Protocol>> moveCondition(String from, String under) =>
+      _changeConditions((c) => condition_type.moveUnder(c, from, under));
+
+  Future<List<Protocol>> _changeConditions(
+    List<String> Function(List<String>) change,
+  ) async {
+    final before = <Protocol>[];
+    final now = _repo.now().toUtc();
+    await _repo.transaction(() async {
+      for (final p in await _repo.protocols()) {
+        final conditions = change(p.conditions);
+        if (conditions.join('|') == p.conditions.join('|')) continue;
+        before.add(p);
+        await _repo.saveProtocol(
+          p.copyWith(conditions: conditions, updatedAt: now),
+        );
+      }
+    });
+    return before;
+  }
+
+  /// Puts back [protocols] as they were: Undo after a rename or move.
+  Future<void> restore(List<Protocol> protocols) async {
+    final now = _repo.now().toUtc();
+    await _repo.transaction(() async {
+      for (final p in protocols) {
+        await _repo.saveProtocol(p.copyWith(updatedAt: now));
+      }
+    });
   }
 
   Future<void> delete(String id) => _repo.deleteProtocol(id);
