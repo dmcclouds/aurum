@@ -1333,14 +1333,15 @@ void main() {
     final row = find.byKey(const ValueKey('protocol-b'));
     expect(
       find.descendant(of: row, matching: find.byIcon(Icons.menu_book_outlined)),
-      findsOneWidget,
+      findsNothing,
     );
     final texts = tester
         .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
         .map((t) => t.data)
         .toList();
     // Its condition, though the heading says it too, then its source.
-    expect(texts, ['Chest cold', 'Banerji', '2 lines · 2 remedies']);
+    // Lines, but not remedies, counted.
+    expect(texts, ['Chest cold', 'Banerji', '2 lines']);
     await app.close(tester);
   }, variant: ios);
 
@@ -1354,9 +1355,14 @@ void main() {
     final app = await launchWithProtocols(
       tester,
       protocols: [
-        protocol('a', 'Fever', [
-          ['Belladonna 30C'],
-        ], source: 'Banerji').copyWith(reference: () => long),
+        protocol(
+          'a',
+          'Fever',
+          [
+            ['Belladonna 30C'],
+          ],
+          source: 'Banerji',
+        ).copyWith(reference: () => long, tags: const ['children']),
         protocol('b', 'Fever', [
           ['Aconitum napellus 30C'],
         ], source: 'Banerji').copyWith(reference: () => 'p. 40'),
@@ -1376,7 +1382,7 @@ void main() {
     expect(text.overflow, TextOverflow.ellipsis);
     expect(tester.takeException(), isNull);
     // Quiet: the same grey as the line under it, not the title's ink.
-    final detail = tester.widget<Text>(find.text('1 remedy').first);
+    final detail = tester.widget<Text>(find.text('children'));
     expect(text.style?.color, detail.style?.color);
     expect(find.text('Banerji · p. 40'), findsOneWidget);
     // Lee is the only one from Lee, and still shows its reference.
@@ -1395,7 +1401,7 @@ void main() {
         .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
         .map((t) => t.data)
         .toList();
-    expect(texts, ['Fever', 'Lee · p. 9', '1 remedy']);
+    expect(texts, ['Fever', 'Lee · p. 9']);
     await app.close(tester);
   }, variant: ios);
 }

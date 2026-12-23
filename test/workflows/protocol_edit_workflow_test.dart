@@ -281,7 +281,7 @@ void main() {
     await reveal(tester, find.byKey(const ValueKey('line-menu-0')));
     await tapAndSettle(tester, find.byKey(const ValueKey('line-menu-0')));
     expect(find.byKey(const ValueKey('line-down')), findsOneWidget);
-    expect(find.text('Rename…'), findsNothing);
+    expect(find.text('Rename'), findsNothing);
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
 

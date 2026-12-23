@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/providers.dart';
-import '../../app/theme.dart';
 import '../../domain/condition_type.dart';
 import '../../domain/guide.dart';
 import '../../domain/product.dart';
@@ -79,8 +80,53 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     );
   }
 
-  /// A condition heading's ⋯: rename it, or move it under another.
-  Future<void> _conditionMenu(ConditionGroup group) async {
+  /// Every condition in [groups] opened or closed, kept as one.
+  void _setAllOpen(List<ConditionGroup> groups, bool open) {
+    setState(() {
+      for (final g in groups) {
+        _open[g.name.toLowerCase()] = open;
+      }
+    });
+    unawaited(
+      ref
+          .read(repositoryProvider)
+          .setSetting(openConditionsKey, jsonEncode(_open)),
+    );
+  }
+
+  /// A condition heading's menu, on a long press: open or close every
+  /// condition, and, where the protocols can be changed, rename it or move
+  /// it under another. Null when it would have nothing in it.
+  VoidCallback? _menuFor(
+    ConditionGroup group,
+    List<ConditionGroup> groups, {
+    required bool Function(ConditionGroup) isOpen,
+    required bool finding,
+    required bool viewOnly,
+  }) {
+    // While searching, everything found shows open.
+    final canOpen = !finding && groups.any((g) => !isOpen(g));
+    final canClose = !finding && groups.any(isOpen);
+    if (viewOnly && !canOpen && !canClose) return null;
+    return () => unawaited(
+      _conditionMenu(
+        group,
+        groups,
+        canOpen: canOpen,
+        canClose: canClose,
+        canEdit: !viewOnly,
+      ),
+    );
+  }
+
+  Future<void> _conditionMenu(
+    ConditionGroup group,
+    List<ConditionGroup> groups, {
+    required bool canOpen,
+    required bool canClose,
+    required bool canEdit,
+  }) async {
+    unawaited(HapticFeedback.mediumImpact());
     final all = ref.read(protocolsProvider).value ?? const <Protocol>[];
     final others = [
       for (final g in groupConditions(all, protocolTitle))
@@ -92,32 +138,50 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              key: const ValueKey('condition-rename'),
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Rename…'),
-              subtitle: const Text('On every protocol under it'),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            if (others.isNotEmpty)
+            if (canOpen)
               ListTile(
-                key: const ValueKey('condition-move'),
-                enabled: !group.hasTypes,
-                leading: const Icon(Icons.subdirectory_arrow_right),
-                title: const Text('Move under…'),
-                subtitle: Text(
-                  group.hasTypes
-                      ? 'Not while it has types of its own'
-                      : 'Make it a type of another condition',
-                ),
-                onTap: () => Navigator.pop(context, 'move'),
+                key: const ValueKey('conditions-open-all'),
+                leading: const Icon(Icons.unfold_more),
+                title: const Text('Expand All'),
+                onTap: () => Navigator.pop(context, 'open'),
               ),
+            if (canClose)
+              ListTile(
+                key: const ValueKey('conditions-close-all'),
+                leading: const Icon(Icons.unfold_less),
+                title: const Text('Collapse All'),
+                onTap: () => Navigator.pop(context, 'close'),
+              ),
+            if (canEdit) ...[
+              ListTile(
+                key: const ValueKey('condition-rename'),
+                leading: const Icon(Icons.edit_outlined),
+                title: const Text('Rename'),
+                onTap: () => Navigator.pop(context, 'rename'),
+              ),
+              if (others.isNotEmpty)
+                ListTile(
+                  key: const ValueKey('condition-move'),
+                  enabled: !group.hasTypes,
+                  leading: const Icon(Icons.subdirectory_arrow_right),
+                  title: const Text('Move Under'),
+                  // Why it is greyed: a type goes one level only.
+                  subtitle: group.hasTypes
+                      ? const Text('It has types of its own')
+                      : null,
+                  onTap: () => Navigator.pop(context, 'move'),
+                ),
+            ],
           ],
         ),
       ),
     );
     if (!mounted) return;
     switch (choice) {
+      case 'open':
+        _setAllOpen(groups, true);
+      case 'close':
+        _setAllOpen(groups, false);
       case 'rename':
         await _rename(group);
       case 'move':
@@ -134,7 +198,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     );
     if (name == null || !mounted || name == group.name) return;
     if (name.contains(RegExp('[›>]'))) {
-      showMessage(context, 'To make it a type, use Move under….');
+      showMessage(context, 'To make it a type, use Move Under.');
       return;
     }
     final service = ref.read(protocolServiceProvider);
@@ -159,7 +223,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PasSheetHeader(
-              title: 'Move under',
+              title: 'Move Under',
               leadingLabel: 'Cancel',
               onLeading: () => Navigator.pop(context),
             ),
@@ -575,7 +639,13 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                     onToggle: finding
                         ? null
                         : () => _setOpen(group.name, !isOpen(group)),
-                    onMenu: viewOnly ? null : () => _conditionMenu(group),
+                    onMenu: _menuFor(
+                      group,
+                      groups,
+                      isOpen: isOpen,
+                      finding: finding,
+                      viewOnly: viewOnly,
+                    ),
                   ),
                   if (isOpen(group))
                     CardList(
@@ -613,9 +683,10 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
   }
 }
 
-/// A condition's heading on the list: tap it to open or close it. Closed,
-/// its types show on one line under it, as a repertory's index; its ⋯
-/// renames it or moves it under another.
+/// A condition's heading on the list: tap it to open or close it, its
+/// chevron at the end as in iOS's collapsible sections. Closed, its types
+/// show on one line under it, as a repertory's index. Pressed and held,
+/// its menu: Expand All, Collapse All, Rename, Move Under.
 class ConditionHeading extends StatelessWidget {
   const ConditionHeading({
     required this.group,
@@ -631,7 +702,7 @@ class ConditionHeading extends StatelessWidget {
   /// Null while searching, when everything found shows.
   final VoidCallback? onToggle;
 
-  /// Null where the protocols are only viewed (shared, view only).
+  /// Its menu on a long press; null when it would have nothing in it.
   final VoidCallback? onMenu;
 
   @override
@@ -639,100 +710,90 @@ class ConditionHeading extends StatelessWidget {
     final colors = context.pasColors;
     final count = group.entries.length;
     final types = group.types;
-    final heading = Row(
-      children: [
-        if (onToggle != null) ...[
-          AnimatedRotation(
-            turns: open ? 0.25 : 0,
-            duration: const Duration(milliseconds: 180),
-            child: Icon(
-              Icons.chevron_right,
-              size: 24,
-              color: colors.primaryAction,
-            ),
-          ),
-          const SizedBox(width: PasSpacing.tight),
-        ],
-        Expanded(
-          child: Text(
-            group.name,
-            style: PasTypography.title.copyWith(
-              fontSize: 20,
-              color: colors.evidenceText,
-            ),
-          ),
-        ),
-        Text(
-          '$count',
-          style: PasTypography.bodyStandard.copyWith(
-            color: colors.conclusionText,
-          ),
-        ),
-      ],
-    );
+    // Its name in line with the page title and the cards' edge, its
+    // chevron in line with the rows' chevrons.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        PasSpacing.compact,
+        PasSpacing.page - PasSpacing.tight,
         PasSpacing.standard,
-        PasSpacing.compact,
+        PasSpacing.page + PasSpacing.comfortable - PasSpacing.tight,
         0,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              button: onToggle != null,
-              expanded: onToggle == null ? null : open,
-              label:
-                  '${group.name}, $count '
-                  '${count == 1 ? 'protocol' : 'protocols'}',
-              excludeSemantics: true,
-              child: InkWell(
-                onTap: onToggle,
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    PasSpacing.tight,
-                    PasSpacing.compact,
-                    PasSpacing.tight,
-                    PasSpacing.compact,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      heading,
-                      if (!open && types.isNotEmpty)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            top: 2,
-                            left: onToggle == null ? 0 : 24 + PasSpacing.tight,
-                          ),
-                          child: Text(
-                            types.join(' · '),
-                            key: ValueKey(
-                              'condition-types-${group.name.toLowerCase()}',
-                            ),
-                            style: PasTypography.bodySmall.copyWith(
-                              color: colors.conclusionText,
-                            ),
-                          ),
+      child: Semantics(
+        header: true,
+        button: onToggle != null,
+        expanded: onToggle == null ? null : open,
+        label:
+            '${group.name}, $count '
+            '${count == 1 ? 'protocol' : 'protocols'}',
+        customSemanticsActions: {
+          CustomSemanticsAction(label: 'More for ${group.name}'): ?onMenu,
+        },
+        excludeSemantics: true,
+        child: InkWell(
+          key: ValueKey('condition-heading-${group.name.toLowerCase()}'),
+          onTap: onToggle,
+          onLongPress: onMenu,
+          borderRadius: BorderRadius.circular(10),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.tight,
+              PasSpacing.compact,
+              PasSpacing.tight,
+              PasSpacing.compact,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        group.name,
+                        style: PasTypography.title.copyWith(
+                          fontSize: 20,
+                          color: colors.evidenceText,
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: PasSpacing.tight),
+                    Text(
+                      '$count',
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                    if (onToggle != null) ...[
+                      const SizedBox(width: PasSpacing.tight),
+                      AnimatedRotation(
+                        turns: open ? 0.25 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          Icons.chevron_right,
+                          size: 24,
+                          color: colors.conclusionText,
+                        ),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
-              ),
+                if (!open && types.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      types.join(' · '),
+                      key: ValueKey(
+                        'condition-types-${group.name.toLowerCase()}',
+                      ),
+                      style: PasTypography.bodySmall.copyWith(
+                        color: colors.conclusionText,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          if (onMenu != null)
-            IconButton(
-              key: ValueKey('condition-menu-${group.name.toLowerCase()}'),
-              tooltip: 'More for ${group.name}',
-              icon: Icon(Icons.more_horiz, color: colors.conclusionText),
-              onPressed: onMenu,
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -803,7 +864,6 @@ class ProtocolRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final aurum = context.aurum;
     // With no condition (under Other), what tells it apart is its title.
     final forSomething = protocol.conditions.isNotEmpty;
     final title = !forSomething
@@ -811,8 +871,9 @@ class ProtocolRow extends StatelessWidget {
         : type ??
               (withCondition ? null : heading) ??
               protocol.conditions.join(', ');
+    // Its remedies are not counted: nothing to act on in the list.
     final detail = [
-      protocolShape(protocol),
+      if (protocol.lines.length > 1) '${protocol.lines.length} lines',
       if (showTags) ...protocol.tags,
       ?check.toConfirm,
     ].join(' · ');
@@ -823,26 +884,13 @@ class ProtocolRow extends StatelessWidget {
         key: withCondition ? null : ValueKey('protocol-${protocol.id}'),
         onTap: () => openPage(context, '/protocol/${protocol.id}'),
         child: Padding(
+          // No icon: every row here is a protocol.
           padding: const EdgeInsets.symmetric(
-            horizontal: PasSpacing.standard,
+            horizontal: PasSpacing.comfortable,
             vertical: PasSpacing.standard,
           ),
           child: Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: aurum.protocolsTint,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(
-                  Icons.menu_book_outlined,
-                  size: 19,
-                  color: aurum.protocols,
-                ),
-              ),
-              const SizedBox(width: PasSpacing.standard),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -873,13 +921,15 @@ class ProtocolRow extends StatelessWidget {
                           color: colors.conclusionText,
                         ),
                       ),
-                    const SizedBox(height: 2),
-                    Text(
-                      detail,
-                      style: PasTypography.bodySmall.copyWith(
-                        color: colors.conclusionText,
+                    if (detail.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        detail,
+                        style: PasTypography.bodySmall.copyWith(
+                          color: colors.conclusionText,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

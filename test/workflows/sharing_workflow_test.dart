@@ -254,6 +254,28 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('View only: holding a condition offers Collapse All, not '
+      'Rename or Move Under', (tester) async {
+    final family = await _Family.create(tester, withGuide: true);
+    final app = family.app;
+    await app.launch(tester);
+    await family.invite(tester, SharePermission.readOnly);
+    await tapAndSettle(tester, find.byKey(const ValueKey('join')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tester.longPress(
+      find.byKey(const ValueKey('condition-heading-fever')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('condition-rename')), findsNothing);
+    expect(find.byKey(const ValueKey('condition-move')), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('conditions-close-all')),
+    );
+    expect(find.byKey(const ValueKey('protocol-f')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('the owner sees who they share with, and opens Apple\'s '
       'sharing screen from Settings', (tester) async {
     final family = await _Family.create(tester);

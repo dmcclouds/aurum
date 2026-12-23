@@ -680,7 +680,7 @@ class CardList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
-    child: PasCard(
+    child: FlatCard(
       padding: EdgeInsets.zero,
       // Rows' tints and ripples keep to the card's corners.
       child: ClipRRect(
@@ -1364,9 +1364,8 @@ class PageTile extends StatelessWidget {
   }
 }
 
-/// A card's edge as every other card in the app has it ([PasCard]): a
-/// hairline border and a soft shadow, so white on the near-white page
-/// still reads as a card. Material inside, for taps.
+/// A card's edge as every other card in the app has it ([FlatCard]): a
+/// hairline border, flat as an iOS grouped list. Material inside, for taps.
 class _CardEdge extends StatelessWidget {
   const _CardEdge({required this.radius, required this.child});
 
@@ -1382,13 +1381,6 @@ class _CardEdge extends StatelessWidget {
         color: colors.primarySurface,
         borderRadius: shape,
         border: Border.all(color: colors.divider),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: shape,
@@ -1425,4 +1417,73 @@ class LetterHeading extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A white card on the page, flat as an iOS grouped list: a hairline edge
+/// and no shadow, the warm grey page around it setting it apart. As
+/// [PasCard] otherwise: tappable when given [onTap], pressing in a little
+/// on iOS.
+class FlatCard extends StatefulWidget {
+  const FlatCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(PasSpacing.comfortable),
+    this.onTap,
+    this.onLongPress,
+    super.key,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  State<FlatCard> createState() => _FlatCardState();
+}
+
+class _FlatCardState extends State<FlatCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.pasColors;
+    final shape = RoundedRectangleBorder(
+      borderRadius: PasRadius.largeRadius,
+      side: BorderSide(color: colors.divider),
+    );
+    if (!isApplePlatform) {
+      return Material(
+        color: colors.elevatedSurface,
+        shape: shape,
+        child: InkWell(
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          borderRadius: PasRadius.largeRadius,
+          child: Padding(padding: widget.padding, child: widget.child),
+        ),
+      );
+    }
+    final card = DecoratedBox(
+      decoration: ShapeDecoration(color: colors.elevatedSurface, shape: shape),
+      child: Padding(padding: widget.padding, child: widget.child),
+    );
+    if (widget.onTap == null && widget.onLongPress == null) return card;
+    return GestureDetector(
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
+      child: AnimatedScale(
+        scale: _pressed ? 0.98 : 1.0,
+        duration: PasMotion.immediate,
+        curve: Curves.easeOut,
+        child: card,
+      ),
+    );
+  }
 }

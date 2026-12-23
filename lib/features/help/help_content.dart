@@ -449,10 +449,10 @@ const helpSections = <HelpSection>[
     'Tap a condition’s heading to close or open it: closed, it shows its '
         'types on one line. Aurum remembers which are open; with more than '
         '10 conditions, they start closed. A search shows everything open.',
-    'The ⋯ beside a heading has Rename…, for the condition on every '
-        'protocol under it, and Move under…, to make it a type of another '
-        'condition: Colds under Colds and Flu '
-        'becomes Colds and Flu › Colds. A condition with types of its own '
+    'Press and hold a heading for Expand All and Collapse All, Rename, '
+        'which changes the condition on all its protocols, and Move Under, '
+        'which makes it a type of another condition: Colds under Colds and '
+        'Flu becomes Colds and Flu › Colds. A condition with types of its own '
         'cannot move, as nothing goes deeper than a type.',
     'Everything is editable in Edit. Tap a remedy there to change the '
         'remedy (search every remedy), change its potency, or remove it.',

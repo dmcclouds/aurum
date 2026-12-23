@@ -290,10 +290,14 @@ of its own.
       Quit and reopen Aurum: it is still closed. With more than 10 conditions, all start closed.
       A search shows everything found, open.
 - [ ] VoiceOver on a heading reads "Cough, 3 protocols", a heading and button, expanded or
-      collapsed; double-tap opens or closes it. The ⋯ reads "More for Cough".
-- [ ] ⋯ › Rename…: every protocol under it changes, types kept, on every synced device; Undo puts
-      them back. ⋯ › Move under…: Colds becomes a type under Colds and Flu; a condition with types
-      shows Move under… greyed, "Not while it has types of its own".
+      collapsed; double-tap opens or closes it. Its actions (swipe up or down) include "More for
+      Cough", which opens its menu.
+- [ ] Press and hold a heading: a firm tap is felt and its menu opens. Expand All opens every
+      condition and Collapse All closes them; quit and reopen Aurum, and they stay so. View-only
+      members see only these two.
+- [ ] Hold › Rename: every protocol under it changes, types kept, on every synced device; Undo puts
+      them back. Hold › Move Under: Colds becomes a type under Colds and Flu; a condition with
+      types shows Move Under greyed, "It has types of its own".
 - [ ] New protocol: type Cough, and Type shows "Cough ›" with your Cough types as chips; typing
       narrows them; a chip fills Type. Large text: the chips wrap, nothing is cut.
 - [ ] A device on the previous build, syncing: the protocol shows under one heading "Cough ›

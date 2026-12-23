@@ -287,7 +287,7 @@ class RemedyCard extends StatelessWidget {
         ? details.first
         : '${group.products.length} kinds';
 
-    return PasCard(
+    return FlatCard(
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -458,7 +458,7 @@ class _ProductSection extends ConsumerWidget {
             indexed ? PasSpacing.page + 14 : PasSpacing.page,
             PasSpacing.compact,
           ),
-          child: PasCard(
+          child: FlatCard(
             padding: EdgeInsets.zero,
             child: ClipRRect(
               // Inside the card's 1-point border, so a tint meets it at the corners.

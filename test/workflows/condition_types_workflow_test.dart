@@ -39,10 +39,10 @@ void main() {
     expect(sectionHeading('Cough'), findsOneWidget);
     // Not a heading of its own: a type sits under its condition.
     expect(sectionHeading('Cough › Gagging'), findsNothing);
-    expect(_texts(tester, 'b'), ['Gagging', 'Banerji · p. 18', '1 remedy']);
-    expect(_texts(tester, 'a'), ['Gagging', 'Allergic (5)', '1 remedy']);
+    expect(_texts(tester, 'b'), ['Gagging', 'Banerji · p. 18']);
+    expect(_texts(tester, 'a'), ['Gagging', 'Allergic (5)']);
     // No type: named by its condition, as every row is, its source under.
-    expect(_texts(tester, 'd'), ['Fever', 'Lee', '1 remedy']);
+    expect(_texts(tester, 'd'), ['Fever', 'Lee']);
     // Two of one type sit together, by source.
     final aY = tester.getTopLeft(find.byKey(const ValueKey('protocol-a'))).dy;
     final bY = tester.getTopLeft(find.byKey(const ValueKey('protocol-b'))).dy;
@@ -155,9 +155,9 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets("a condition's ⋯: Rename… on every protocol under it, types "
-      'kept, with Undo; Move under… makes it a type of another; one with '
-      'types of its own cannot move', (tester) async {
+  testWidgets('press and hold a condition: Rename on every protocol under '
+      'it, types kept, with Undo; Move Under makes it a type of another; one '
+      'with types of its own cannot move, and says why', (tester) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [
@@ -168,14 +168,15 @@ void main() {
       ],
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('condition-menu-cough')),
+    await tester.longPress(
+      find.byKey(const ValueKey('condition-heading-cough')),
     );
+    await tester.pumpAndSettle();
     final move = tester.widget<ListTile>(
       find.byKey(const ValueKey('condition-move')),
     );
     expect(move.enabled, isFalse);
+    expect(find.text('It has types of its own'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('condition-rename')));
     await enter(tester, fieldWithText('Cough'), 'Chest cough');
     await tapAndSettle(tester, find.text('Rename'));
@@ -188,10 +189,10 @@ void main() {
     expect((await app.repo.protocol('a'))!.conditions, ['Cough › Gagging']);
     expect((await app.repo.protocol('b'))!.conditions, ['Cough']);
 
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('condition-menu-colds')),
+    await tester.longPress(
+      find.byKey(const ValueKey('condition-heading-colds')),
     );
+    await tester.pumpAndSettle();
     await tapAndSettle(tester, find.byKey(const ValueKey('condition-move')));
     expect(find.text('Colds and Flu › Colds'), findsOneWidget);
     await tapAndSettle(
@@ -220,13 +221,9 @@ void main() {
       ],
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    expect(_texts(tester, 'plain'), [
-      'Colds and Flu',
-      'Banerji · p. 3',
-      '1 remedy',
-    ]);
-    expect(_texts(tester, 'colds'), ['Colds', 'Banerji', '1 remedy']);
-    expect(_texts(tester, 'first'), ['First Sign', 'Lee', '1 remedy']);
+    expect(_texts(tester, 'plain'), ['Colds and Flu', 'Banerji · p. 3']);
+    expect(_texts(tester, 'colds'), ['Colds', 'Banerji']);
+    expect(_texts(tester, 'first'), ['First Sign', 'Lee']);
     // The plain one first, its types under it.
     final plainY = tester
         .getTopLeft(find.byKey(const ValueKey('protocol-plain')))
@@ -236,10 +233,49 @@ void main() {
         .dy;
     expect(plainY < coldsY, isTrue);
     // Alone under its heading, named the same way.
-    expect(_texts(tester, 'alone'), ['Bursitis', 'Banerji', '1 remedy']);
+    expect(_texts(tester, 'alone'), ['Bursitis', 'Banerji']);
     // Under Other, with no condition, its source tells it apart.
     await reveal(tester, find.byKey(const ValueKey('protocol-none')));
-    expect(_texts(tester, 'none'), ['My notes', '1 remedy']);
+    expect(_texts(tester, 'none'), ['My notes']);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('press and hold a condition: Expand All and Collapse All open '
+      'and close every condition, remembered; no ⋯ beside it', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [_for('a', 'Cough › Gagging'), _for('b', 'Fever')],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
+    // All open: only Collapse All.
+    await tester.longPress(
+      find.byKey(const ValueKey('condition-heading-fever')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('conditions-open-all')), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('conditions-close-all')),
+    );
+    expect(find.byKey(const ValueKey('protocol-a')), findsNothing);
+    expect(find.byKey(const ValueKey('protocol-b')), findsNothing);
+    expect(
+      await app.repo.setting('protocols.open'),
+      '{"cough":false,"fever":false}',
+    );
+    // All closed: only Expand All.
+    await tester.longPress(
+      find.byKey(const ValueKey('condition-heading-cough')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('conditions-close-all')), findsNothing);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('conditions-open-all')),
+    );
+    expect(find.byKey(const ValueKey('protocol-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey('protocol-b')), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 }

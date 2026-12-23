@@ -203,7 +203,7 @@ class ProductDetailScreen extends ConsumerWidget {
                 case final uses when uses.isNotEmpty) ...[
               const SectionLabel('In protocols'),
               _padded(
-                PasCard(
+                FlatCard(
                   padding: EdgeInsets.zero,
                   child: Material(
                     type: MaterialType.transparency,
@@ -416,7 +416,7 @@ class _Section extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => PasCard(
+  Widget build(BuildContext context) => FlatCard(
     padding: EdgeInsets.zero,
     child: ClipRRect(
       borderRadius: PasRadius.largeRadius,
