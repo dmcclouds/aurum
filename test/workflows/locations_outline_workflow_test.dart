@@ -5,6 +5,7 @@ import 'package:aurum/features/common/widgets.dart';
 import 'package:aurum/features/product/product_form_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../support/fakes.dart';
 import '../support/harness.dart';
@@ -457,6 +458,27 @@ void main() {
     );
     expect(shelf.parentId, 'k');
     expect(headerStat('2', 'locations inside'), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a sheet leaves no status bar gap above its title: the kit '
+      'list starts right under the handle', (tester) async {
+    // An iPhone's status bar and home indicator.
+    tester.view.padding = const FakeViewPadding(top: 59 * 3, bottom: 34 * 3);
+    addTearDown(tester.view.resetPadding);
+    final app = TestApp.create();
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-places')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('add-kit')));
+    final title = find.text("Add a manufacturer's kit");
+    expect(title, findsOneWidget);
+    // The header sits at the top of the sheet's own SafeArea, not a status
+    // bar's height below it.
+    final header = find.byType(PasSheetHeader);
+    final safeArea = find
+        .ancestor(of: header, matching: find.byType(SafeArea))
+        .first;
+    expect(tester.getTopLeft(header).dy - tester.getTopLeft(safeArea).dy, 0);
     await app.close(tester);
   }, variant: ios);
 }

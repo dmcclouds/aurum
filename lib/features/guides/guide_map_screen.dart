@@ -97,7 +97,9 @@ class GuideMapScreen extends ConsumerWidget {
         ),
         final GuideEnding e => _Box(
           text: e.leadsToProtocols
-              ? 'Protocols: ${endingName(e.copyWith(title: () => null), protocols)}'
+              ? _protocolsLabel(
+                  endingName(e.copyWith(title: () => null), protocols),
+                )
               : e.remedies.isEmpty
               ? (e.note ?? 'A note')
               : e.remedies.map((r) => r.labelWithForm).join(' · '),
@@ -266,3 +268,10 @@ class _Box extends StatelessWidget {
     );
   }
 }
+
+/// "Bruising protocols" already says what it is; "Croup, Chest cold" is
+/// labelled "Protocols: Croup, Chest cold".
+String _protocolsLabel(String name) =>
+    name == 'Protocols' || name.endsWith(' protocols')
+    ? name
+    : 'Protocols: $name';

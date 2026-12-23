@@ -295,6 +295,36 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('the map names a protocols end once: "Croup protocols", and '
+      'several conditions as "Protocols: Croup, Eczema"', (tester) async {
+    final app = await launchWithProtocols(tester);
+    await app.repo.saveGuide(
+      coughGuide().withNode(
+        const GuideEnding(id: 'chesty', conditions: ['Croup']),
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-menu')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-map')));
+    expect(find.text('Croup protocols'), findsOneWidget);
+    expect(find.textContaining('Protocols: Croup'), findsNothing);
+    await app.close(tester);
+
+    final two = await launchWithProtocols(tester);
+    await two.repo.saveGuide(
+      coughGuide().withNode(
+        const GuideEnding(id: 'chesty', conditions: ['Croup', 'Eczema']),
+      ),
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-menu')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-map')));
+    expect(find.text('Protocols: Croup, Eczema'), findsOneWidget);
+    await two.close(tester);
+  }, variant: ios);
+
   testWidgets('a guide is listed first and runs: answers, the trail, and '
       'what it recommends, checked against the shelf', (tester) async {
     final app = await launchWithProtocols(tester);
