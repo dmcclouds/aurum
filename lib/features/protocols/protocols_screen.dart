@@ -94,38 +94,9 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     );
   }
 
-  /// A condition heading's menu, on a long press: open or close every
-  /// condition, and, where the protocols can be changed, rename it or move
-  /// it under another. Null when it would have nothing in it.
-  VoidCallback? _menuFor(
-    ConditionGroup group,
-    List<ConditionGroup> groups, {
-    required bool Function(ConditionGroup) isOpen,
-    required bool finding,
-    required bool viewOnly,
-  }) {
-    // While searching, everything found shows open.
-    final canOpen = !finding && groups.any((g) => !isOpen(g));
-    final canClose = !finding && groups.any(isOpen);
-    if (viewOnly && !canOpen && !canClose) return null;
-    return () => unawaited(
-      _conditionMenu(
-        group,
-        groups,
-        canOpen: canOpen,
-        canClose: canClose,
-        canEdit: !viewOnly,
-      ),
-    );
-  }
-
-  Future<void> _conditionMenu(
-    ConditionGroup group,
-    List<ConditionGroup> groups, {
-    required bool canOpen,
-    required bool canClose,
-    required bool canEdit,
-  }) async {
+  /// A condition heading's menu, on a long press: rename it, or move it
+  /// under another. Only where the protocols can be changed.
+  Future<void> _conditionMenu(ConditionGroup group) async {
     unawaited(HapticFeedback.mediumImpact());
     final all = ref.read(protocolsProvider).value ?? const <Protocol>[];
     final others = [
@@ -138,50 +109,30 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (canOpen)
+            ListTile(
+              key: const ValueKey('condition-rename'),
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Rename'),
+              onTap: () => Navigator.pop(context, 'rename'),
+            ),
+            if (others.isNotEmpty)
               ListTile(
-                key: const ValueKey('conditions-open-all'),
-                leading: const Icon(Icons.unfold_more),
-                title: const Text('Expand All'),
-                onTap: () => Navigator.pop(context, 'open'),
+                key: const ValueKey('condition-move'),
+                enabled: !group.hasTypes,
+                leading: const Icon(Icons.subdirectory_arrow_right),
+                title: const Text('Move Under'),
+                // Why it is greyed: a type goes one level only.
+                subtitle: group.hasTypes
+                    ? const Text('Unavailable when it has types')
+                    : null,
+                onTap: () => Navigator.pop(context, 'move'),
               ),
-            if (canClose)
-              ListTile(
-                key: const ValueKey('conditions-close-all'),
-                leading: const Icon(Icons.unfold_less),
-                title: const Text('Collapse All'),
-                onTap: () => Navigator.pop(context, 'close'),
-              ),
-            if (canEdit) ...[
-              ListTile(
-                key: const ValueKey('condition-rename'),
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('Rename'),
-                onTap: () => Navigator.pop(context, 'rename'),
-              ),
-              if (others.isNotEmpty)
-                ListTile(
-                  key: const ValueKey('condition-move'),
-                  enabled: !group.hasTypes,
-                  leading: const Icon(Icons.subdirectory_arrow_right),
-                  title: const Text('Move Under'),
-                  // Why it is greyed: a type goes one level only.
-                  subtitle: group.hasTypes
-                      ? const Text('It has types of its own')
-                      : null,
-                  onTap: () => Navigator.pop(context, 'move'),
-                ),
-            ],
           ],
         ),
       ),
     );
     if (!mounted) return;
     switch (choice) {
-      case 'open':
-        _setAllOpen(groups, true);
-      case 'close':
-        _setAllOpen(groups, false);
       case 'rename':
         await _rename(group);
       case 'move':
@@ -462,6 +413,9 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
     final finding = _search.text.trim().isNotEmpty || _tags.isNotEmpty;
     bool isOpen(ConditionGroup g) =>
         finding || (_open[g.name.toLowerCase()] ?? groups.length <= _openUpTo);
+    // Expand All or Collapse All, with conditions to open or close. A
+    // search shows everything found open.
+    final canFold = !finding && groups.length > 1;
     // Favorites first, while not searching or filtering.
     final favorites = _search.text.trim().isEmpty && _tags.isEmpty
         ? (protocols.where((p) => p.favorite).toList()..sort(
@@ -527,28 +481,43 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                     ),
                   ),
                 ),
-                if (allTags.isNotEmpty)
+                if (allTags.isNotEmpty || canFold)
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: PasSpacing.compact,
                     ),
                     child: Row(
                       children: [
-                        TextButton.icon(
-                          key: const ValueKey('protocol-filter'),
-                          onPressed: () => _chooseTags(allTags),
-                          icon: const Icon(Icons.filter_list, size: 18),
-                          label: Text(
-                            _tags.isEmpty
-                                ? 'Filter'
-                                : 'Filter · ${_tags.length}',
+                        if (allTags.isNotEmpty)
+                          TextButton.icon(
+                            key: const ValueKey('protocol-filter'),
+                            onPressed: () => _chooseTags(allTags),
+                            icon: const Icon(Icons.filter_list, size: 18),
+                            label: Text(
+                              _tags.isEmpty
+                                  ? 'Filter'
+                                  : 'Filter · ${_tags.length}',
+                            ),
                           ),
-                        ),
                         if (_tags.isNotEmpty)
                           TextButton(
                             key: const ValueKey('protocol-filter-clear'),
                             onPressed: () => setState(_tags.clear),
                             child: const Text('Clear'),
+                          ),
+                        const Spacer(),
+                        // For the whole list, so here rather than on a
+                        // heading: Collapse All while any is open.
+                        if (canFold)
+                          TextButton(
+                            key: const ValueKey('conditions-fold'),
+                            onPressed: () =>
+                                _setAllOpen(groups, !groups.any(isOpen)),
+                            child: Text(
+                              groups.any(isOpen)
+                                  ? 'Collapse All'
+                                  : 'Expand All',
+                            ),
                           ),
                       ],
                     ),
@@ -639,13 +608,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                     onToggle: finding
                         ? null
                         : () => _setOpen(group.name, !isOpen(group)),
-                    onMenu: _menuFor(
-                      group,
-                      groups,
-                      isOpen: isOpen,
-                      finding: finding,
-                      viewOnly: viewOnly,
-                    ),
+                    onMenu: viewOnly ? null : () => _conditionMenu(group),
                   ),
                   if (isOpen(group))
                     CardList(
@@ -683,10 +646,10 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
   }
 }
 
-/// A condition's heading on the list: tap it to open or close it, its
-/// chevron at the end as in iOS's collapsible sections. Closed, its types
-/// show on one line under it, as a repertory's index. Pressed and held,
-/// its menu: Expand All, Collapse All, Rename, Move Under.
+/// A condition's heading on the list: tap it to open or close it. Its gold
+/// chevron leads, so it is not taken for a row's ›, which opens a page.
+/// Closed, its types show on one line under it, as a repertory's index.
+/// Pressed and held, its menu: Rename, Move Under.
 class ConditionHeading extends StatelessWidget {
   const ConditionHeading({
     required this.group,
@@ -710,11 +673,10 @@ class ConditionHeading extends StatelessWidget {
     final colors = context.pasColors;
     final count = group.entries.length;
     final types = group.types;
-    // Its name in line with the page title and the cards' edge, its
-    // chevron in line with the rows' chevrons.
+    // Its count in line with the rows' chevrons.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        PasSpacing.page - PasSpacing.tight,
+        PasSpacing.compact,
         PasSpacing.standard,
         PasSpacing.page + PasSpacing.comfortable - PasSpacing.tight,
         0,
@@ -747,6 +709,18 @@ class ConditionHeading extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    if (onToggle != null) ...[
+                      AnimatedRotation(
+                        turns: open ? 0.25 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: Icon(
+                          Icons.chevron_right,
+                          size: 24,
+                          color: colors.primaryAction,
+                        ),
+                      ),
+                      const SizedBox(width: PasSpacing.tight),
+                    ],
                     Expanded(
                       child: Text(
                         group.name,
@@ -763,23 +737,15 @@ class ConditionHeading extends StatelessWidget {
                         color: colors.conclusionText,
                       ),
                     ),
-                    if (onToggle != null) ...[
-                      const SizedBox(width: PasSpacing.tight),
-                      AnimatedRotation(
-                        turns: open ? 0.25 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        child: Icon(
-                          Icons.chevron_right,
-                          size: 24,
-                          color: colors.conclusionText,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
                 if (!open && types.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                    // Under the name, past the chevron.
+                    padding: EdgeInsets.only(
+                      top: 2,
+                      left: onToggle == null ? 0 : 24 + PasSpacing.tight,
+                    ),
                     child: Text(
                       types.join(' · '),
                       key: ValueKey(

@@ -254,8 +254,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('View only: holding a condition offers Collapse All, not '
-      'Rename or Move Under', (tester) async {
+  testWidgets('View only: holding a condition opens no menu', (tester) async {
     final family = await _Family.create(tester, withGuide: true);
     final app = family.app;
     await app.launch(tester);
@@ -268,11 +267,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('condition-rename')), findsNothing);
     expect(find.byKey(const ValueKey('condition-move')), findsNothing);
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('conditions-close-all')),
-    );
-    expect(find.byKey(const ValueKey('protocol-f')), findsNothing);
     await app.close(tester);
   }, variant: ios);
 

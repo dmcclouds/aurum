@@ -176,7 +176,7 @@ void main() {
       find.byKey(const ValueKey('condition-move')),
     );
     expect(move.enabled, isFalse);
-    expect(find.text('It has types of its own'), findsOneWidget);
+    expect(find.text('Unavailable when it has types'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('condition-rename')));
     await enter(tester, fieldWithText('Cough'), 'Chest cough');
     await tapAndSettle(tester, find.text('Rename'));
@@ -240,42 +240,65 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('press and hold a condition: Expand All and Collapse All open '
-      'and close every condition, remembered; no ⋯ beside it', (tester) async {
+  testWidgets('Collapse All and Expand All, at the end of the Filter row, '
+      'close and open every condition, remembered; holding a heading '
+      'offers only what is about it; no ⋯ beside it', (tester) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [_for('a', 'Cough › Gagging'), _for('b', 'Fever')],
     );
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
     expect(find.byIcon(Icons.more_horiz), findsNothing);
-    // All open: only Collapse All.
-    await tester.longPress(
-      find.byKey(const ValueKey('condition-heading-fever')),
+    final fold = find.byKey(const ValueKey('conditions-fold'));
+    expect(
+      find.descendant(of: fold, matching: find.text('Collapse All')),
+      findsOneWidget,
     );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('conditions-open-all')), findsNothing);
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('conditions-close-all')),
-    );
+    await tapAndSettle(tester, fold);
     expect(find.byKey(const ValueKey('protocol-a')), findsNothing);
     expect(find.byKey(const ValueKey('protocol-b')), findsNothing);
     expect(
       await app.repo.setting('protocols.open'),
       '{"cough":false,"fever":false}',
     );
-    // All closed: only Expand All.
-    await tester.longPress(
-      find.byKey(const ValueKey('condition-heading-cough')),
+    // One open is enough for Collapse All.
+    await tapAndSettle(tester, sectionHeading('Fever'));
+    expect(
+      find.descendant(of: fold, matching: find.text('Collapse All')),
+      findsOneWidget,
     );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('conditions-close-all')), findsNothing);
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('conditions-open-all')),
+    await tapAndSettle(tester, fold);
+    expect(
+      find.descendant(of: fold, matching: find.text('Expand All')),
+      findsOneWidget,
     );
+    await tapAndSettle(tester, fold);
     expect(find.byKey(const ValueKey('protocol-a')), findsOneWidget);
     expect(find.byKey(const ValueKey('protocol-b')), findsOneWidget);
+
+    await tester.longPress(
+      find.byKey(const ValueKey('condition-heading-fever')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('condition-rename')), findsOneWidget);
+    expect(find.text('Expand All'), findsNothing);
+    expect(find.text('Collapse All'), findsOneWidget); // the row's, behind
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+
+    // A search shows everything found open: nothing to fold.
+    await enter(tester, fieldIn(const ValueKey('protocol-search')), 'fever');
+    expect(fold, findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('with one condition, no Collapse All', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [_for('b', 'Fever')],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.byKey(const ValueKey('conditions-fold')), findsNothing);
     await app.close(tester);
   }, variant: ios);
 }

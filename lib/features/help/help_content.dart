@@ -449,7 +449,8 @@ const helpSections = <HelpSection>[
     'Tap a condition’s heading to close or open it: closed, it shows its '
         'types on one line. Aurum remembers which are open; with more than '
         '10 conditions, they start closed. A search shows everything open.',
-    'Press and hold a heading for Expand All and Collapse All, Rename, '
+    'Collapse All, at the right of the Filter row, closes every condition, '
+        'and Expand All opens them. Press and hold a heading for Rename, '
         'which changes the condition on all its protocols, and Move Under, '
         'which makes it a type of another condition: Colds under Colds and '
         'Flu becomes Colds and Flu › Colds. A condition with types of its own '
