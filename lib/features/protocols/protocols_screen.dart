@@ -584,6 +584,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                           ProtocolRow(
                             protocol: entry.protocol,
                             type: entry.type,
+                            heading: group.name,
                             check: checkProtocol(entry.protocol, products),
                           ),
                       ],
@@ -761,11 +762,13 @@ String protocolShape(Protocol p) {
   return parts.join(' · ');
 }
 
-/// A protocol in a list, under its condition's heading: a plum book, what
-/// tells it apart (its name, else its source, else its first remedies),
-/// its reference when it has one, then its shape, tags and anything to
-/// confirm. Where no heading says the
-/// condition (Favorites), its title says it too: "Fever · Banerji".
+/// A protocol in a list: a plum book, what it is for as its title (its
+/// type under a heading, else its condition, even where the heading says
+/// it too, so every row reads the same way), then what tells it apart
+/// (its source, else its first remedies) with its reference, then its
+/// shape, tags and anything to confirm. Where no heading says the
+/// condition (Favorites, a tag, close matches), the title is its
+/// conditions in full: "Cough › Gagging".
 ///
 /// What is on hand shows on the protocol itself, per line or option:
 /// across a whole protocol, or several, a count would mislead (an If… or
@@ -777,14 +780,18 @@ class ProtocolRow extends StatelessWidget {
     this.withCondition = false,
     this.showTags = true,
     this.type,
+    this.heading,
     super.key,
   });
 
   final Protocol protocol;
 
   /// Its type under the heading ("Gagging", under Cough): then the type is
-  /// its title, and what tells it apart (its source) goes under it.
+  /// its title.
   final String? type;
+
+  /// The condition heading it is under, its title when it has no type.
+  final String? heading;
   final ProtocolCheck check;
 
   /// Off on a tag's page, where the tag is the heading.
@@ -797,6 +804,13 @@ class ProtocolRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final aurum = context.aurum;
+    // With no condition (under Other), what tells it apart is its title.
+    final forSomething = protocol.conditions.isNotEmpty;
+    final title = !forSomething
+        ? protocolTitle(protocol)
+        : type ??
+              (withCondition ? null : heading) ??
+              protocol.conditions.join(', ');
     final detail = [
       protocolShape(protocol),
       if (showTags) ...protocol.tags,
@@ -834,19 +848,17 @@ class ProtocolRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      type ??
-                          (withCondition
-                              ? favoriteTitle(protocol)
-                              : protocolTitle(protocol)),
+                      title,
+                      key: ValueKey('protocol-title-${protocol.id}'),
                       style: PasTypography.bodyLarge.copyWith(
                         color: colors.evidenceText,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    // Where exactly, when given: quiet, one line, cut to fit.
-                    // Under a type, what it is from goes before it.
+                    // What it is from, and where exactly when given: quiet,
+                    // one line, cut to fit.
                     if ([
-                          if (type != null) protocolTitle(protocol),
+                          if (forSomething) protocolTitle(protocol),
                           if (protocol.reference?.trim() case final r?
                               when r.isNotEmpty)
                             r,

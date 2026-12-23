@@ -31,7 +31,16 @@ void main() {
     await tapAndSettle(tester, find.byType(BackButton).first);
 
     expect(find.byKey(const ValueKey('favorites')), findsOneWidget);
-    expect(find.text('Fever · Banerji'), findsOneWidget);
+    // What it is for, its source under it, as on every row.
+    final favorite = find.byKey(const ValueKey('favorite-f'));
+    expect(
+      find.descendant(of: favorite, matching: find.text('Fever')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: favorite, matching: find.text('Banerji')),
+      findsOneWidget,
+    );
     await tapAndSettle(tester, find.byKey(const ValueKey('favorite-f')));
     expect(find.byKey(const ValueKey('favorite-protocol')), findsOneWidget);
     await tapAndSettle(tester, find.byType(BackButton).first);

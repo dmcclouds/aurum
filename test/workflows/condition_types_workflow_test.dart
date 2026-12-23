@@ -41,8 +41,8 @@ void main() {
     expect(sectionHeading('Cough › Gagging'), findsNothing);
     expect(_texts(tester, 'b'), ['Gagging', 'Banerji · p. 18', '1 remedy']);
     expect(_texts(tester, 'a'), ['Gagging', 'Allergic (5)', '1 remedy']);
-    // No type: as before, its source is its name.
-    expect(_texts(tester, 'd'), ['Lee', '1 remedy']);
+    // No type: named by its condition, as every row is, its source under.
+    expect(_texts(tester, 'd'), ['Fever', 'Lee', '1 remedy']);
     // Two of one type sit together, by source.
     final aY = tester.getTopLeft(find.byKey(const ValueKey('protocol-a'))).dy;
     final bY = tester.getTopLeft(find.byKey(const ValueKey('protocol-b'))).dy;
@@ -203,6 +203,43 @@ void main() {
     ]);
     expect(sectionHeading('Colds'), findsNothing);
     expect(_texts(tester, 'd').first, 'Colds');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('every row is titled by what it is for: one with no type, '
+      'beside types or alone, is named by its condition, its source under '
+      'it; one for no condition is named by its source', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        _for('plain', 'Colds and Flu', source: 'Banerji', ref: 'p. 3'),
+        _for('colds', 'Colds and Flu › Colds', source: 'Banerji'),
+        _for('first', 'Colds and Flu › First Sign', source: 'Lee'),
+        _for('alone', 'Bursitis', source: 'Banerji'),
+        _for('none', 'x', source: 'My notes').copyWith(conditions: const []),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(_texts(tester, 'plain'), [
+      'Colds and Flu',
+      'Banerji · p. 3',
+      '1 remedy',
+    ]);
+    expect(_texts(tester, 'colds'), ['Colds', 'Banerji', '1 remedy']);
+    expect(_texts(tester, 'first'), ['First Sign', 'Lee', '1 remedy']);
+    // The plain one first, its types under it.
+    final plainY = tester
+        .getTopLeft(find.byKey(const ValueKey('protocol-plain')))
+        .dy;
+    final coldsY = tester
+        .getTopLeft(find.byKey(const ValueKey('protocol-colds')))
+        .dy;
+    expect(plainY < coldsY, isTrue);
+    // Alone under its heading, named the same way.
+    expect(_texts(tester, 'alone'), ['Bursitis', 'Banerji', '1 remedy']);
+    // Under Other, with no condition, its source tells it apart.
+    await reveal(tester, find.byKey(const ValueKey('protocol-none')));
+    expect(_texts(tester, 'none'), ['My notes', '1 remedy']);
     await app.close(tester);
   }, variant: ios);
 }

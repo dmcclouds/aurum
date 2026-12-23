@@ -427,7 +427,8 @@ const helpSections = <HelpSection>[
         'notes) and tells protocols for one condition apart; it suggests the '
         'ones you have used. Reference says exactly where: a page, a lesson '
         'or a web address, which opens in Safari when tapped. In the list, '
-        'a protocol’s reference shows under its source, on one line.',
+        'each protocol is titled by what it is for, its type or its '
+        'condition, with its source and reference under it on one line.',
     'A protocol is one set of steps. For lines tried in order, e.g. Banerji, '
         'turn on Multi-line protocol: the 1st line is headed, and Add 2nd '
         'line adds the next, each with a note of its own if you like. On the protocol, the '

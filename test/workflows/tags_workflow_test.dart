@@ -178,7 +178,11 @@ void main() {
     expect(sectionHeading('Products'), findsNothing);
     final row = find.byKey(const ValueKey('protocol-w'));
     expect(
-      find.descendant(of: row, matching: find.text('Chest cold · Banerji')),
+      find.descendant(of: row, matching: find.text('Chest cold')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('Banerji')),
       findsOneWidget,
     );
     expect(

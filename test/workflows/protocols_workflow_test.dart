@@ -1313,10 +1313,9 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('the list: under each condition, a row says which protocol '
-      '(its source) and its shape, and nothing about what is on hand', (
-    tester,
-  ) async {
+  testWidgets('the list: under each condition, a row says what it is for, '
+      'which protocol (its source) and its shape, and nothing about what is '
+      'on hand', (tester) async {
     final app = await launchWithProtocols(
       tester,
       protocols: [
@@ -1340,12 +1339,15 @@ void main() {
         .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
         .map((t) => t.data)
         .toList();
-    expect(texts, ['Banerji', '2 lines · 2 remedies']);
+    // Its condition, though the heading says it too, then its source.
+    expect(texts, ['Chest cold', 'Banerji', '2 lines · 2 remedies']);
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('every protocol with a reference shows it under its source, '
-      'quiet and cut to one line; one without shows none', (tester) async {
+  testWidgets('every protocol with a reference shows it after its source, '
+      'quiet and cut to one line; one without shows its source alone', (
+    tester,
+  ) async {
     const long =
         'The Complete Guide to Homeopathic Treatment, chapter 4, Fevers in '
         'children, page 112, second column';
@@ -1376,18 +1378,24 @@ void main() {
     // Quiet: the same grey as the line under it, not the title's ink.
     final detail = tester.widget<Text>(find.text('1 remedy').first);
     expect(text.style?.color, detail.style?.color);
-    expect(find.text('p. 40'), findsOneWidget);
+    expect(find.text('Banerji · p. 40'), findsOneWidget);
     // Lee is the only one from Lee, and still shows its reference.
     expect(find.byKey(const ValueKey('protocol-reference-c')), findsOneWidget);
-    expect(find.text('p. 9'), findsOneWidget);
-    expect(find.byKey(const ValueKey('protocol-reference-d')), findsNothing);
+    expect(find.text('Lee · p. 9'), findsOneWidget);
+    // One without: its source alone.
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('protocol-reference-d')))
+          .data,
+      'My notes',
+    );
     // Under the source, above the shape.
     final row = find.byKey(const ValueKey('protocol-c'));
     final texts = tester
         .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
         .map((t) => t.data)
         .toList();
-    expect(texts, ['Lee', 'p. 9', '1 remedy']);
+    expect(texts, ['Fever', 'Lee · p. 9', '1 remedy']);
     await app.close(tester);
   }, variant: ios);
 }
