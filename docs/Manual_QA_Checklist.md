@@ -49,6 +49,7 @@ before each release.
       and form, and Add it.
 - [ ] Editing a product, the scan button by Barcode (More details) scans with the camera and fills
       only the barcode; after saving, scanning that barcode finds the product.
+- [ ] Settings › Privacy Policy, under Help, opens xaleth.com/aurum-privacy in Safari.
 - [ ] Unlock Pro with RevenueCat or the App Store misconfigured names the RevenueCat error code.
 - [ ] Pro bought on the iPhone; install on the iPad (same Apple ID), open it, no Restore: within a
       moment Settings reads Pro unlocked, and no Apple ID sign-in is asked for. With the iPad

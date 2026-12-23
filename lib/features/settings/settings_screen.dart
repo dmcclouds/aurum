@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:veralume_domain/domain/sync/sync_transport.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
@@ -13,6 +14,9 @@ import '../../domain/free_limit.dart';
 import '../common/form_rows.dart';
 import '../common/widgets.dart';
 import '../paywall/paywall.dart';
+
+/// Aurum's privacy policy on its website, opened in the browser.
+final privacyPolicyUrl = Uri.parse('https://xaleth.com/aurum-privacy');
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -46,6 +50,15 @@ class SettingsScreen extends ConsumerWidget {
                 leading: IconTile.grey(context, Icons.help_outline),
                 title: 'Help',
                 onTap: () => context.push('/settings/help'),
+              ),
+              PasListRow(
+                key: const ValueKey('privacy-row'),
+                leading: IconTile.grey(context, Icons.lock_outline),
+                title: 'Privacy Policy',
+                onTap: () => launchUrl(
+                  privacyPolicyUrl,
+                  mode: LaunchMode.externalApplication,
+                ),
               ),
             ],
           ),

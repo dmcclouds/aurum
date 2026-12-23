@@ -1,5 +1,6 @@
 import 'package:aurum/app/providers.dart';
 import 'package:aurum/features/help/help_content.dart';
+import 'package:aurum/features/settings/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +69,7 @@ void main() {
     final app = TestApp.create();
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    await reveal(tester, find.byKey(const ValueKey('appearance')));
 
     final control = tester.widget<PasSegmentedControl<ThemeMode>>(
       find.byKey(const ValueKey('appearance')),
@@ -90,6 +92,7 @@ void main() {
     final app = TestApp.create();
     await app.launch(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+    await reveal(tester, find.byKey(const ValueKey('appearance')));
     Brightness shown() => Theme.of(
       tester.element(find.byKey(const ValueKey('appearance'))),
     ).brightness;
@@ -126,6 +129,14 @@ void main() {
     final help = tester.getTopLeft(find.byKey(const ValueKey('help-row'))).dy;
     final pro = tester.getTopLeft(find.text('Unlock Pro')).dy;
     expect(help, lessThan(pro));
+    // The privacy policy, under Help, as Apple asks: Aurum's own page.
+    final privacy = tester
+        .getTopLeft(find.byKey(const ValueKey('privacy-row')))
+        .dy;
+    expect(privacy, greaterThan(help));
+    expect(privacy, lessThan(pro));
+    expect(find.text('Privacy Policy'), findsOneWidget);
+    expect('$privacyPolicyUrl', 'https://xaleth.com/aurum-privacy');
 
     await tapAndSettle(tester, find.byKey(const ValueKey('help-row')));
     // Every topic is listed, under its group.
