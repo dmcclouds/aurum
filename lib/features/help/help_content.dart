@@ -371,9 +371,11 @@ const helpSections = <HelpSection>[
         'its name. It shows COMBO in place of a potency, and counts as on '
         'hand when you have a combination of that name.',
     'If a protocol says the form to take (Arnica 200C, in liquid), tap the '
-        'remedy and choose Form: Arnica montana · liquid. It is there to '
-        'read: the remedy at that potency counts as on hand, as pellets can '
-        'be dissolved in water. On To Buy, the form becomes its note.',
+        'remedy and choose Form: Arnica montana · liquid. Pellets, tablets '
+        'and liquid stand in for each other, as pellets can be dissolved in '
+        'water. A cream, ointment, gel, lotion, oil or spray counts as on '
+        'hand only when you have it in that form, and stands in for nothing '
+        'else. On To Buy, the form becomes its note.',
     'For how much to take each time (two drops, five tablets), tap the '
         'remedy and choose Dose. It shows under the name.',
     'Some remedies in a step can be taken their own way: Arnica, '

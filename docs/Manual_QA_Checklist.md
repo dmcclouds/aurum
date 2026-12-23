@@ -510,6 +510,9 @@ of its own.
       Add to inventory opens Add filled in with the name and potency.
 - [ ] The protocol and guide limits show the same Pro unlock and App Store price as products.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
+- [ ] A protocol remedy with Form › Cream shows as not on hand when you have that remedy only as
+      pellets; adding a cream product of it makes it on hand. Arnica with no form ignores an
+      Arnica gel.
 - [ ] Multi-line protocol is always in the editor. On with one line: headed 1st line, Add 2nd
       line below. Off with 2+ lines asks "Keep only the 1st line?"; Cancel keeps them all.
 - [ ] Protocol page: 2–4 lines show as tabs; 5+ lines show a menu button with ‹ ›, "2 of 5"

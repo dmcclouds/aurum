@@ -48,6 +48,23 @@ class RemedyCheck {
 /// product. A protocol may also name a product by itself, with no potency:
 /// a combination by its brand ("Arnicare") or anything else ("Vitamin D3"),
 /// and then that product counts too.
+/// Forms put on the skin, not taken: one does not stand in for another,
+/// nor for pellets, tablets or liquid, which stand in for each other.
+const topicalForms = {'cream', 'gel', 'ointment', 'lotion', 'oil', 'spray'};
+
+bool isTopicalForm(String? form) =>
+    form != null && topicalForms.contains(form.trim().toLowerCase());
+
+/// Whether [product]'s form will do for [remedy]: a topical the protocol
+/// asks for only in that form; otherwise any form that is not a topical.
+bool formWillDo(StepRemedy remedy, Product product) {
+  if (isTopicalForm(remedy.form)) {
+    return product.form?.trim().toLowerCase() ==
+        remedy.form!.trim().toLowerCase();
+  }
+  return !isTopicalForm(product.form);
+}
+
 RemedyCheck checkRemedy(StepRemedy remedy, Iterable<Product> products) {
   final name = remedy.name;
   if (name == null) return RemedyCheck(remedy, Holding.unclear);
@@ -56,7 +73,8 @@ RemedyCheck checkRemedy(StepRemedy remedy, Iterable<Product> products) {
     for (final product in products)
       if (product.kind == ProductKind.single &&
           !product.isOut &&
-          product.name.toLowerCase() == lower)
+          product.name.toLowerCase() == lower &&
+          formWillDo(remedy, product))
         product,
   ];
   final held = {for (final product in ofRemedy) ?product.potency}.toList()
@@ -155,7 +173,8 @@ ProtocolCheck checkProtocol(Protocol protocol, Iterable<Product> products) {
 typedef ProtocolUse = ({Protocol protocol, bool anyPotency});
 
 /// The protocols that list [product]'s remedy and potency, a pair: the same
-/// remedy at another potency does not count, nor a name still to confirm.
+/// remedy at another potency does not count, nor a name still to confirm,
+/// nor a form it cannot stand in for (a cream for pellets, or the reverse).
 /// Only a single remedy is in protocols; a combination is not.
 List<ProtocolUse> protocolsUsing(
   Product product,
@@ -167,7 +186,9 @@ List<ProtocolUse> protocolsUsing(
   for (final protocol in protocols) {
     bool? any;
     for (final remedy in protocol.remedies) {
-      if (remedy.name?.toLowerCase() != name || remedy.potencyToConfirm) {
+      if (remedy.name?.toLowerCase() != name ||
+          remedy.potencyToConfirm ||
+          !formWillDo(remedy, product)) {
         continue;
       }
       if (remedy.eitherPotency) {

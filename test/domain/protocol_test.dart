@@ -272,6 +272,59 @@ void main() {
       final liquid = StepRemedy.read('Arnica montana 200C').withForm('Liquid');
       expect(checkRemedy(liquid, shelf).holding, Holding.onHand);
     });
+
+    test('a topical (cream, ointment, gel, lotion, oil, spray) is on hand '
+        'only in that form, and stands in for nothing else', () {
+      final pellets = testProduct(
+        'p',
+        'Calendula officinalis',
+        potency: '30C',
+      ).copyWith(form: () => 'Pellets');
+      final cream = testProduct(
+        'c',
+        'Calendula officinalis',
+      ).copyWith(form: () => 'Cream');
+      final asCream = StepRemedy.read(
+        'Calendula officinalis',
+      ).withForm('Cream');
+
+      // Pellets do not make a cream on hand.
+      expect(checkRemedy(asCream, [pellets]).holding, Holding.notOnHand);
+      expect(checkRemedy(asCream, [pellets, cream]).holding, Holding.onHand);
+      expect(
+        checkRemedy(asCream.withForm('Ointment'), [cream]).holding,
+        Holding.notOnHand,
+      );
+      expect(
+        checkRemedy(asCream.withForm('cream'), [cream]).holding,
+        Holding.onHand,
+      );
+
+      // A cream is not the remedy to take: not for 30C, nor for any form.
+      final taken = StepRemedy.read('Calendula officinalis');
+      expect(checkRemedy(taken, [cream]).holding, Holding.notOnHand);
+      expect(checkRemedy(taken, [cream, pellets]).holding, Holding.onHand);
+      expect(checkRemedy(taken, [cream, pellets]).products, [pellets]);
+
+      // The product pages agree.
+      final protocols = [
+        Protocol(
+          id: 'cut',
+          conditions: const ['Cut'],
+          lines: [
+            ProtocolLine(
+              steps: [
+                ProtocolStep(remedies: [asCream]),
+              ],
+            ),
+          ],
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        ),
+      ];
+      expect(protocolsUsing(pellets, protocols), isEmpty);
+      expect(protocolsUsing(cream, protocols), hasLength(1));
+    });
   });
 
   group('storing a protocol', () {
