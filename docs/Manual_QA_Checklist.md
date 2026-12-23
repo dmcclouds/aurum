@@ -508,7 +508,7 @@ of its own.
       each show in a tinted box with their remedies; Instructions show last, under a line.
 - [ ] Tapping a remedy you have opens it (or its remedy page when you have it in several products);
       Add to inventory opens Add filled in with the name and potency.
-- [ ] The Protocols paywall shows the Protocols price from App Store Connect, not Pro's.
+- [ ] The protocol and guide limits show the same Pro unlock and App Store price as products.
 - [ ] A product page lists "In protocols" (only with Protocols on); each opens its protocol.
 - [ ] Multi-line protocol is always in the editor. On with one line: headed 1st line, Add 2nd
       line below. Off with 2+ lines asks "Keep only the 1st line?"; Cancel keeps them all.
