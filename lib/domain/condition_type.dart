@@ -24,6 +24,19 @@ String joinCondition(String condition, String? type) {
   return t.isEmpty ? condition.trim() : '${condition.trim()} $typeMark $t';
 }
 
+/// Whether [full] is [whole], or one of its types when [whole] has none
+/// of its own: "Cough › Gagging" is under Cough; Cough is not under
+/// "Cough › Gagging". Any case, and > as ›.
+bool isUnderCondition(String full, String whole) {
+  String key(String s) => tidyCondition(s).toLowerCase();
+  final w = key(whole);
+  if (w.isEmpty) return key(full).isEmpty;
+  if (key(full) == w) return true;
+  if (splitCondition(whole).type != null) return false;
+  final parts = splitCondition(full);
+  return parts.type != null && parts.condition.toLowerCase() == w;
+}
+
 /// [full] as Aurum keeps it: "Cough>gagging" becomes "Cough › gagging".
 /// Only text being entered or imported is tidied; what is stored is never
 /// rewritten.

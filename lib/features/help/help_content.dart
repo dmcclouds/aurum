@@ -427,7 +427,7 @@ const helpSections = <HelpSection>[
         'types you already use are offered. In the list, they sit under '
         'Cough. A type is optional, and goes one level only.',
     'Tap a condition’s heading to open or close it; closed, it lists its '
-        'types. Aurum remembers which are open; with more than 10 '
+        'types, as many as fit. Aurum remembers which are open; with more than 10 '
         'conditions, they start closed, and a search shows everything open. '
         'Collapse All, at the right of the Filter row, closes them all, and '
         'Expand All opens them.',
@@ -624,9 +624,10 @@ const helpSections = <HelpSection>[
         'How often and + Add (If, Later) work as in a protocol. With '
         'more than one group, each can have a Note for these remedies; '
         'Note for this ending is for the whole ending.',
-    'Ending with protocols lists every protocol under its condition. Tick '
-        'a condition to open all of its protocols, new ones too, or tick '
-        'single protocols, from any condition. Changing a protocol changes '
+    'Ending with protocols lists every protocol under its condition, its '
+        'types inside it. Tick a condition to open all of its protocols, its '
+        'types and new ones too; tick a type for that type only, or single '
+        'protocols, from any condition. Changing a protocol changes '
         'what the guide leads to. Use the note to say which to start with.',
     'Two answers can share an ending: ⋯ › Same ending as. Changing it '
         'changes it for both. Unlink gives one its own copy. Copy from '

@@ -1,3 +1,4 @@
+import 'package:aurum/domain/condition_type.dart';
 import 'package:aurum/domain/free_limit.dart';
 import 'package:aurum/domain/guide.dart';
 import 'package:aurum/domain/protocol.dart';
@@ -321,5 +322,26 @@ void main() {
       all: all,
     );
     expect(sent.protocols.map((x) => x.id), ['both', 'cold', 'fever']);
+  });
+
+  test('a condition opened whole opens its types, new ones too; a type '
+      'opens only itself', () {
+    expect(isUnderCondition('Cough › Gagging', 'Cough'), isTrue);
+    expect(isUnderCondition('cough>gagging', 'COUGH'), isTrue);
+    expect(isUnderCondition('Cough', 'Cough › Gagging'), isFalse);
+    expect(isUnderCondition('Cough › Phlegm', 'Cough › Gagging'), isFalse);
+    expect(isUnderCondition('Coughing', 'Cough'), isFalse);
+    final cough = protocol('a', 'Cough', [
+      ['Drosera 30C'],
+    ]);
+    final gagging = protocol('b', 'Cough › Gagging', [
+      ['Ipecacuanha 30C'],
+    ]);
+    const whole = GuideEnding(id: 'e', conditions: ['Cough']);
+    const type = GuideEnding(id: 'e', conditions: ['Cough › Gagging']);
+    expect(endingOpens(whole, cough), isTrue);
+    expect(endingOpens(whole, gagging), isTrue);
+    expect(endingOpens(type, gagging), isTrue);
+    expect(endingOpens(type, cough), isFalse);
   });
 }

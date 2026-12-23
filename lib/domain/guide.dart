@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'condition_type.dart';
 import 'protocol.dart';
 
 /// A guide the user writes: their own questions, each answer leading to
@@ -561,24 +562,13 @@ class GuideEnding extends GuideNode {
   }
 }
 
-/// The protocols for [condition]: those with it among their conditions,
-/// any case.
-List<Protocol> protocolsForCondition(
-  String condition,
-  Iterable<Protocol> protocols,
-) {
-  final key = condition.trim().toLowerCase();
-  return [
-    for (final p in protocols)
-      if (p.conditions.any((c) => c.trim().toLowerCase() == key)) p,
-  ];
-}
-
-/// Whether [ending] opens [p]: chosen, or of a condition it opens whole.
+/// Whether [ending] opens [p]: chosen, or of a condition it opens whole,
+/// with its types (Cough opens Cough › Gagging too, new ones included).
 bool endingOpens(GuideEnding ending, Protocol p) {
   if (ending.protocolIds.contains(p.id)) return true;
-  final whole = {for (final c in ending.conditions) c.trim().toLowerCase()};
-  return p.conditions.any((c) => whole.contains(c.trim().toLowerCase()));
+  return p.conditions.any(
+    (c) => ending.conditions.any((whole) => isUnderCondition(c, whole)),
+  );
 }
 
 /// The protocols [ending] opens, from [all], under their conditions: each

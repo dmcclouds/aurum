@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
 import '../../app/theme.dart';
+import '../../domain/condition_type.dart';
 import '../../domain/guide.dart';
 import '../../domain/protocol.dart';
 import '../common/widgets.dart';
@@ -57,24 +58,32 @@ class ProtocolPickerScreen extends StatefulWidget {
 }
 
 class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
-  /// Conditions ticked whole, by key, with how they are written.
+  /// Conditions ticked whole, by key, with how they are written. A
+  /// condition ticked whole opens its types too.
   late final Map<String, String> _whole = {
     for (final c in widget.conditions) _key(c): c,
   };
   late final Set<String> _ids = {...widget.protocolIds};
+
+  /// Conditions open, by the key of the condition (not its types).
   late final Set<String> _open = {};
   final _search = TextEditingController();
 
-  /// Each condition, by key: how it is written, and its protocols. A
-  /// protocol with none is under ''.
+  /// Each condition or type, by key: how it is written, and its
+  /// protocols. A protocol with none is under ''.
   late Map<String, (String, List<Protocol>)> _byCondition;
+
+  /// Each condition, by key: how it is written, and the keys under it,
+  /// its own (when it has protocols of its own) first, then its types A
+  /// to Z.
+  late Map<String, (String, List<String>)> _tops;
 
   @override
   void initState() {
     super.initState();
     _group();
-    for (final key in _byCondition.keys) {
-      if (_state(key) != _Tick.off) _open.add(key);
+    for (final top in _tops.keys) {
+      if (_topState(top) != _Tick.off) _open.add(top);
     }
   }
 
@@ -83,6 +92,9 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
     _search.dispose();
     super.dispose();
   }
+
+  static String _topOf(String full) =>
+      full.isEmpty ? '' : splitCondition(full).condition;
 
   void _group() {
     final by = <String, (String, List<Protocol>)>{
@@ -95,32 +107,96 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
       }
     }
     _byCondition = by;
+    final tops = <String, (String, List<String>)>{};
+    for (final key in by.keys.toList()..sort()) {
+      final name = by[key]!.$1;
+      final top = _topOf(name);
+      final entry = tops.putIfAbsent(_key(top), () => (top, <String>[]));
+      // Its own protocols before its types.
+      key == _key(top) ? entry.$2.insert(0, key) : entry.$2.add(key);
+    }
+    _tops = tops;
+  }
+
+  /// The key of the condition ticked whole that opens [key]: itself, or
+  /// the condition it is a type of. Null when none does.
+  String? _covering(String key) {
+    if (_whole.containsKey(key)) return key;
+    final top = _key(_topOf(_byCondition[key]?.$1 ?? key));
+    return top != key && _whole.containsKey(top) ? top : null;
   }
 
   bool _on(Protocol p) =>
       _ids.contains(p.id) ||
-      p.conditions.any((c) => _whole.containsKey(_key(c)));
+      p.conditions.any((c) => _covering(_key(c)) != null);
+
+  List<Protocol> _under(String top) => [
+    for (final key in _tops[top]!.$2) ..._byCondition[key]!.$2,
+  ];
 
   _Tick _state(String key) {
-    if (_whole.containsKey(key)) return _Tick.on;
+    if (_covering(key) != null) return _Tick.on;
     return _byCondition[key]!.$2.any(_on) ? _Tick.some : _Tick.off;
   }
 
-  void _tickCondition(String key) {
-    final (name, protocols) = _byCondition[key]!;
+  _Tick _topState(String top) {
+    if (_whole.containsKey(top)) return _Tick.on;
+    return _under(top).any(_on) ? _Tick.some : _Tick.off;
+  }
+
+  /// [top] ticked whole no more: what it opened stays chosen, but for
+  /// [except] (a type, or a protocol's id).
+  void _breakUp(String top, {String? exceptKey, String? exceptId}) {
+    _whole.remove(top);
+    for (final key in _tops[top]!.$2) {
+      if (key == exceptKey) continue;
+      if (key == top) {
+        // Its own protocols, one by one: ticking it whole would open its
+        // types again.
+        _ids.addAll([
+          for (final p in _byCondition[key]!.$2)
+            if (p.id != exceptId) p.id,
+        ]);
+      } else {
+        _whole[key] = _byCondition[key]!.$1;
+      }
+    }
+  }
+
+  void _tickTop(String top) {
+    final (name, keys) = _tops[top]!;
+    final protocols = _under(top);
     setState(() {
-      if (_whole.containsKey(key)) {
-        _whole.remove(key);
+      if (_whole.containsKey(top)) {
+        _whole.remove(top);
+        keys.forEach(_whole.remove);
         _ids.removeAll(protocols.map((p) => p.id));
-      } else if (key.isEmpty) {
+      } else if (top.isEmpty) {
         // No condition to open whole: each of them instead.
         final all = protocols.every(_on);
         all
             ? _ids.removeAll(protocols.map((p) => p.id))
             : _ids.addAll(protocols.map((p) => p.id));
       } else {
+        keys.forEach(_whole.remove);
+        _whole[top] = name;
+        _open.add(top);
+      }
+    });
+  }
+
+  void _tickType(String key) {
+    final (name, protocols) = _byCondition[key]!;
+    final top = _key(_topOf(name));
+    setState(() {
+      if (_covering(key) == top && top != key) {
+        _breakUp(top, exceptKey: key);
+        _ids.removeAll(protocols.map((p) => p.id));
+      } else if (_whole.containsKey(key)) {
+        _whole.remove(key);
+        _ids.removeAll(protocols.map((p) => p.id));
+      } else {
         _whole[key] = name;
-        _open.add(key);
       }
     });
   }
@@ -132,10 +208,19 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
         return;
       }
       _ids.remove(p.id);
-      // Opened by a whole condition: that condition becomes its others.
+      // Opened by a whole condition: the rest of it stays chosen.
       for (final c in p.conditions) {
-        if (_whole.remove(_key(c)) == null) continue;
-        for (final other in _byCondition[_key(c)]!.$2) {
+        final key = _key(c);
+        final by = _covering(key);
+        if (by == null) continue;
+        if (by == key && _tops.containsKey(key)) {
+          _breakUp(key, exceptId: p.id);
+        } else if (by == key) {
+          _whole.remove(key);
+        } else {
+          _breakUp(by, exceptKey: key);
+        }
+        for (final other in _byCondition[key]!.$2) {
           if (other.id != p.id) _ids.add(other.id);
         }
       }
@@ -154,14 +239,14 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
     setState(() {
       _whole[_key(name)] = _byCondition[_key(name)]?.$1 ?? name;
       _group();
-      _open.add(_key(name));
+      _open.add(_key(_topOf(name)));
     });
   }
 
   int get _chosen => widget.protocols.where(_on).length;
 
   int get _conditionsUsed =>
-      _byCondition.keys.where((k) => _state(k) != _Tick.off).length;
+      _tops.keys.where((k) => _topState(k) != _Tick.off).length;
 
   void _done() {
     final whole = _whole.values.toList();
@@ -171,7 +256,7 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
       protocolIds: [
         for (final p in widget.protocols)
           if (_ids.contains(p.id) &&
-              !p.conditions.any((c) => _whole.containsKey(_key(c))))
+              !p.conditions.any((c) => _covering(_key(c)) != null))
             p.id,
       ],
     ));
@@ -181,7 +266,7 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
   Widget build(BuildContext context) {
     final colors = context.pasColors;
     final query = _search.text.trim().toLowerCase();
-    final keys = _byCondition.keys.toList()..sort();
+    final tops = _tops.keys.toList()..sort();
     final any = _whole.isNotEmpty || _chosen > 0;
     return Scaffold(
       appBar: AppBar(
@@ -230,8 +315,8 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
               ),
               child: Text(
                 !any
-                    ? 'Tick a condition for all of its protocols, or tap '
-                          'single ones.'
+                    ? 'Tick a condition for all of its protocols, its types '
+                          'too, or tap single ones.'
                     : '$_chosen chosen, from $_conditionsUsed '
                           '${_conditionsUsed == 1 ? 'condition' : 'conditions'}',
                 key: const ValueKey('picker-count'),
@@ -240,7 +325,7 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
                 ),
               ),
             ),
-            for (final key in keys) ?_section(key, query),
+            for (final top in tops) ?_section(top, query),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 PasSpacing.page,
@@ -261,30 +346,59 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
     );
   }
 
-  /// A condition's card: its tick and name, and its protocols when open
-  /// (or searched for). Null when the search matches none of it.
-  Widget? _section(String key, String query) {
-    final (name, protocols) = _byCondition[key]!;
-    final named = query.isEmpty || name.toLowerCase().contains(query);
-    final shown = named
-        ? protocols
-        : [
-            for (final p in protocols)
-              if (protocolTitle(p).toLowerCase().contains(query)) p,
-          ];
-    if (!named && shown.isEmpty) return null;
-    final open = query.isNotEmpty || _open.contains(key);
-    final state = _state(key);
-    final colors = context.pasColors;
-    final aurum = context.aurum;
+  String _countOf(
+    _Tick state,
+    List<Protocol> protocols, {
+    required bool whole,
+  }) {
     final picked = protocols.where(_on).length;
-    final label = key.isEmpty ? 'No condition' : name;
-    final detail = switch (state) {
-      _Tick.on when key.isNotEmpty => 'All · new ones too',
+    return switch (state) {
+      _Tick.on when whole => 'All · new ones too',
       _Tick.some || _Tick.on => '$picked of ${protocols.length}',
       _Tick.off =>
         protocols.length == 1 ? '1 protocol' : '${protocols.length} protocols',
     };
+  }
+
+  /// A condition's card: its tick and name, then (open, or searched for)
+  /// its own protocols and each type with its tick and protocols. Closed,
+  /// its types show on one line under its name. Null when the search
+  /// matches none of it.
+  Widget? _section(String top, String query) {
+    final (name, keys) = _tops[top]!;
+    final all = _under(top);
+    final named = query.isEmpty || name.toLowerCase().contains(query);
+    bool matches(Protocol p) =>
+        named || protocolTitle(p).toLowerCase().contains(query);
+    // What shows under each key while searching: a type named in the
+    // search shows all of its protocols.
+    List<Protocol> shownIn(String key) {
+      final (written, protocols) = _byCondition[key]!;
+      if (query.isEmpty || written.toLowerCase().contains(query)) {
+        return protocols;
+      }
+      return [
+        for (final p in protocols)
+          if (matches(p)) p,
+      ];
+    }
+
+    final shown = {for (final key in keys) key: shownIn(key)};
+    if (shown.values.every((list) => list.isEmpty) &&
+        !named &&
+        !keys.any((k) => _byCondition[k]!.$1.toLowerCase().contains(query))) {
+      return null;
+    }
+    final open = query.isNotEmpty || _open.contains(top);
+    final state = _topState(top);
+    final colors = context.pasColors;
+    final aurum = context.aurum;
+    final label = top.isEmpty ? 'No condition' : name;
+    final types = [
+      for (final key in keys)
+        if (key != top) splitCondition(_byCondition[key]!.$1).type!,
+    ];
+    final hasAny = all.isNotEmpty || types.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         PasSpacing.page,
@@ -307,43 +421,58 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
                   _TickButton(
                     key: ValueKey('picker-tick-$label'),
                     state: state,
-                    label: key.isEmpty
+                    label: top.isEmpty
                         ? 'All with no condition'
                         : 'All protocols for $label',
-                    onTap: () => _tickCondition(key),
+                    onTap: () => _tickTop(top),
                   ),
                   Expanded(
                     child: InkWell(
                       key: ValueKey('picker-open-$label'),
-                      onTap: protocols.isEmpty
+                      onTap: !hasAny
                           ? null
                           : () => setState(
                               () => open && query.isEmpty
-                                  ? _open.remove(key)
-                                  : _open.add(key),
+                                  ? _open.remove(top)
+                                  : _open.add(top),
                             ),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 48),
                         child: Padding(
-                          padding: const EdgeInsets.only(right: 12),
+                          padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
                           child: Row(
                             children: [
                               Expanded(
-                                child: Text(
-                                  label,
-                                  style: PasTypography.bodyLarge.copyWith(
-                                    color: aurum.protocols,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      label,
+                                      style: PasTypography.bodyLarge.copyWith(
+                                        color: aurum.protocols,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    // Closed, its types, as on the list.
+                                    if (!open && types.isNotEmpty)
+                                      TypesPreview(
+                                        types,
+                                        key: ValueKey('picker-types-$label'),
+                                        style: PasTypography.caption.copyWith(
+                                          color: aurum.protocols,
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
+                              const SizedBox(width: PasSpacing.compact),
                               Text(
-                                detail,
+                                _countOf(state, all, whole: top.isNotEmpty),
                                 style: PasTypography.caption.copyWith(
                                   color: aurum.protocols,
                                 ),
                               ),
-                              if (protocols.isNotEmpty)
+                              if (hasAny)
                                 Icon(
                                   open ? Icons.expand_less : Icons.expand_more,
                                   size: 20,
@@ -359,46 +488,99 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
               ),
             ),
             if (open)
-              for (final p in shown) ...[
-                Divider(height: 1, color: colors.divider),
-                InkWell(
-                  key: ValueKey('picker-protocol-${p.id}'),
-                  onTap: () => _tickProtocol(p),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-                    child: Row(
-                      children: [
-                        _TickMark(state: _on(p) ? _Tick.on : _Tick.off),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                protocolTitle(p),
-                                style: PasTypography.bodyStandard.copyWith(
-                                  color: colors.evidenceText,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(
-                                protocolShape(p),
-                                style: PasTypography.caption.copyWith(
-                                  color: colors.conclusionText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              for (final key in keys) ...[
+                if (key != top &&
+                    (shown[key]!.isNotEmpty ||
+                        _byCondition[key]!.$1.toLowerCase().contains(query)))
+                  ..._typeRow(key),
+                for (final p in shown[key]!)
+                  ..._protocolRow(p, indent: key != top),
               ],
           ],
         ),
       ),
     );
+  }
+
+  /// A type inside its condition's card: its own tick, its name and count.
+  List<Widget> _typeRow(String key) {
+    final (written, protocols) = _byCondition[key]!;
+    final type = splitCondition(written).type!;
+    final state = _state(key);
+    final colors = context.pasColors;
+    return [
+      Divider(height: 1, color: colors.divider),
+      Row(
+        children: [
+          _TickButton(
+            key: ValueKey('picker-tick-$written'),
+            state: state,
+            label: 'All protocols for $written',
+            onTap: () => _tickType(key),
+          ),
+          Expanded(
+            child: Text(
+              type,
+              style: PasTypography.bodyStandard.copyWith(
+                color: colors.evidenceText,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: Text(
+              _countOf(state, protocols, whole: _whole.containsKey(key)),
+              style: PasTypography.caption.copyWith(
+                color: colors.conclusionText,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _protocolRow(Protocol p, {required bool indent}) {
+    final colors = context.pasColors;
+    return [
+      Divider(height: 1, indent: indent ? 48 : 0, color: colors.divider),
+      InkWell(
+        key: ValueKey('picker-protocol-${p.id}'),
+        onTap: () => _tickProtocol(p),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(indent ? 48 : 12, 10, 14, 10),
+          child: Row(
+            children: [
+              _TickMark(state: _on(p) ? _Tick.on : _Tick.off),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      protocolTitle(p),
+                      style: PasTypography.bodyStandard.copyWith(
+                        color: colors.evidenceText,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    // Lines, as on the list; remedies are not counted.
+                    if (p.lines.length > 1)
+                      Text(
+                        '${p.lines.length} lines',
+                        style: PasTypography.caption.copyWith(
+                          color: colors.conclusionText,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
   }
 }
 

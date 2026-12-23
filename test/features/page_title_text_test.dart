@@ -59,4 +59,54 @@ void main() {
     );
     expect(style.fontSize, 34);
   });
+
+  testWidgets('types show on one line, as many as fit, then how many more', (
+    tester,
+  ) async {
+    const types = [
+      'Abdominal',
+      'Back',
+      'Chest',
+      'Face',
+      'Heels',
+      'Joints',
+      'Knee',
+      'Lower Back',
+      'Neck',
+      'Ovulation',
+      'Stomach',
+      'Teeth',
+    ];
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              child: TypesPreview(types, style: TextStyle(fontSize: 14)),
+            ),
+          ),
+        ),
+      ),
+    );
+    final line = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(TypesPreview),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(line.data, startsWith('Abdominal · '));
+    expect(line.data, matches(RegExp(r' and \d+ more$')));
+    expect(line.maxLines, 1);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: TypesPreview(['Gagging', 'Phlegm'], style: TextStyle()),
+        ),
+      ),
+    );
+    expect(find.text('Gagging · Phlegm'), findsOneWidget);
+  });
 }

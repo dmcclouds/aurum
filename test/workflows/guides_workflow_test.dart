@@ -1136,4 +1136,63 @@ void main() {
     expect(saved.tags, ['winter']);
     await app.close(tester);
   }, variant: ios);
+
+  testWidgets('in the picker, a condition holds its types: ticking Cough '
+      'opens its types too; unticking one type keeps the rest', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      pro: true,
+      protocols: [
+        protocol('a', 'Cough', [
+          ['Drosera 30C'],
+        ], source: 'Kent'),
+        protocol('b', 'Cough › Gagging', [
+          ['Ipecacuanha 30C'],
+        ], source: 'Banerji'),
+        protocol('c', 'Cough › Phlegm', [
+          ['Kali bichromicum 30C'],
+        ], source: 'Banerji'),
+      ],
+    );
+    final guide = Guide.start(
+      id: 'g',
+      title: 'Cough',
+      newId: () => 'q',
+      now: DateTime.utc(2026, 12, 22),
+      question: 'Barking?',
+    );
+    await app.repo.saveGuide(guide);
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('follow-protocols')));
+
+    // One card for Cough, its types on a line under it.
+    expect(
+      find.byKey(const ValueKey('picker-condition-Cough')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('picker-condition-Cough › Gagging')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('picker-types-Cough')), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('picker-tick-Cough')));
+    expect(find.text('3 chosen, from 1 condition'), findsOneWidget);
+    // Open, each type has its own tick: Phlegm off, the rest stays.
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('picker-tick-Cough › Phlegm')),
+    );
+    expect(find.text('2 chosen, from 1 condition'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('picker-done')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+
+    final saved = (await app.repo.guide('g'))!.endings.single;
+    expect(saved.conditions, ['Cough › Gagging']);
+    expect(saved.protocolIds, ['a']);
+    await app.close(tester);
+  }, variant: ios);
 }

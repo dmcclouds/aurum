@@ -1512,12 +1512,13 @@ class PageTitleText extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         var fitted = style;
+        final drawn = DefaultTextStyle.of(context).style.merge(style);
         if (constraints.hasBoundedWidth) {
           var widest = 0.0;
           for (final word in text.split(RegExp(r'\s+'))) {
             if (word.isEmpty) continue;
             final painter = TextPainter(
-              text: TextSpan(text: word, style: style),
+              text: TextSpan(text: word, style: drawn),
               textScaler: scaler,
               textDirection: direction,
               maxLines: 1,
@@ -1528,7 +1529,7 @@ class PageTitleText extends StatelessWidget {
           // A little room, so rounding never pushes a letter over.
           final room = constraints.maxWidth - 2;
           if (widest > room && widest > 0) {
-            final size = style.fontSize ?? 14;
+            final size = drawn.fontSize ?? 14;
             fitted = style.copyWith(fontSize: size * room / widest);
           }
         }
@@ -1537,6 +1538,62 @@ class PageTitleText extends StatelessWidget {
           key: textKey,
           contextMenuBuilder: titleCopyMenu,
           style: fitted,
+        );
+      },
+    );
+  }
+}
+
+/// A condition's types on one quiet line, as many as fit, then how many
+/// more: "Abdominal · Back · Chest and 12 more". Never wraps, and never
+/// cuts a type in two; VoiceOver reads them all.
+class TypesPreview extends StatelessWidget {
+  const TypesPreview(this.types, {required this.style, super.key});
+
+  final List<String> types;
+  final TextStyle style;
+
+  static String _line(List<String> types, int shown) {
+    final head = types.take(shown).join(' · ');
+    final more = types.length - shown;
+    return more == 0 ? head : '$head and $more more';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var shown = types.length;
+        // Measured as it is drawn: in the text style around it.
+        final drawn = DefaultTextStyle.of(context).style.merge(style);
+        if (constraints.hasBoundedWidth) {
+          bool fits(int n) {
+            final painter = TextPainter(
+              text: TextSpan(text: _line(types, n), style: drawn),
+              textScaler: scaler,
+              textDirection: direction,
+              maxLines: 1,
+            )..layout(maxWidth: constraints.maxWidth);
+            final over = painter.didExceedMaxLines;
+            painter.dispose();
+            return !over;
+          }
+
+          while (shown > 1 && !fits(shown)) {
+            shown--;
+          }
+        }
+        return Semantics(
+          label: types.join(', '),
+          excludeSemantics: true,
+          child: Text(
+            _line(types, shown),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
         );
       },
     );

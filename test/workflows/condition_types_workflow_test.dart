@@ -53,7 +53,12 @@ void main() {
     expect(find.byKey(const ValueKey('protocol-b')), findsNothing);
     expect(
       tester
-          .widget<Text>(find.byKey(const ValueKey('condition-types-cough')))
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const ValueKey('condition-types-cough')),
+              matching: find.byType(Text),
+            ),
+          )
           .data,
       'Gagging · Phlegm',
     );

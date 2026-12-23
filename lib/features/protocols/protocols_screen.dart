@@ -746,8 +746,8 @@ class ConditionHeading extends StatelessWidget {
                       top: 2,
                       left: onToggle == null ? 0 : 24 + PasSpacing.tight,
                     ),
-                    child: Text(
-                      types.join(' · '),
+                    child: TypesPreview(
+                      types,
                       key: ValueKey(
                         'condition-types-${group.name.toLowerCase()}',
                       ),
