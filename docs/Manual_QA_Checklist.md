@@ -50,6 +50,11 @@ before each release.
 - [ ] Editing a product, the scan button by Barcode (More details) scans with the camera and fills
       only the barcode; after saving, scanning that barcode finds the product.
 - [ ] Unlock Pro with RevenueCat or the App Store misconfigured names the RevenueCat error code.
+- [ ] Pro bought on the iPhone; install on the iPad (same Apple ID), open it, no Restore: within a
+      moment Settings reads Pro unlocked, and no Apple ID sign-in is asked for. With the iPad
+      shared to someone, they stay covered throughout (the iPad never tells them "no Pro").
+- [ ] Install on a device first, then buy Pro on the other device: after both sync, the first
+      unlocks on its own.
 - [ ] Read label works on a curved tube and on a flat box. Lot and expiry lines are ignored.
 - [ ] Read label from a photo-library image works (Photos, on the label camera).
 - [ ] The label camera shows a frame with dimmed surroundings. Text outside the frame (a second
@@ -284,6 +289,10 @@ of its own.
 
 ## Conditions and their types (Cough › Gagging)
 
+- [ ] Protocols tab: under search and Filter, "N protocols · N guides" in the same place and look
+      as Inventory's count; searching reads "N of N protocols".
+- [ ] A remedy's page (Remedies view › Arnica): In protocols lists every protocol with Arnica at
+      any potency, each showing its potency ("200C", "Any potency"); tap opens it.
 - [ ] Protocols tab: protocols for Cough › Gagging and Cough › Phlegm sit under one Cough heading,
       each row titled by its type with source · reference under it. Two of one type sit together.
 - [ ] Tap a heading: it closes with its types on one grey line (Gagging · Phlegm); the gold › turns.

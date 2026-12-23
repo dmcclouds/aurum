@@ -21,8 +21,9 @@ class _Device {
   final InventoryRepository repo;
   late final SyncEngine sync;
 
-  /// Whether this user bought Pro.
-  bool pro = false;
+  /// Whether this user bought Pro; null while this device does not know
+  /// yet (a new install before the store answers).
+  bool? pro = false;
 
   Future<List<String>> names() async =>
       [for (final p in await repo.products()) p.name]..sort();
@@ -100,6 +101,28 @@ void main() {
 
     // Back in their own inventory, their own Pro again.
     await member.sync.leave();
+    expect(await member.repo.ownerPro(), isTrue);
+  });
+
+  test("a new install of the owner's, before the store answers, never "
+      "tells the people they share with that the owner has no Pro", () async {
+    owner.pro = true;
+    await owner.sync.syncNow();
+    owner.cloud.invite(member.cloud, SharePermission.readWrite);
+    await member.sync.join(await member.accepted(), bringMine: false);
+    expect(await member.repo.ownerPro(), isTrue);
+
+    // The owner's iPad: same iCloud account, Pro not known yet.
+    final iPad = _Device(world, 'alex', clock)..pro = null;
+    await iPad.sync.syncNow();
+    expect(await iPad.repo.ownerPro(), isTrue);
+    await member.sync.syncNow();
+    expect(await member.repo.ownerPro(), isTrue);
+
+    // Once its store answers, it says what it knows.
+    iPad.pro = true;
+    await iPad.sync.syncNow();
+    await member.sync.syncNow();
     expect(await member.repo.ownerPro(), isTrue);
   });
 

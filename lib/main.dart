@@ -14,6 +14,9 @@ import 'infrastructure/text_recognition.dart';
 
 const _proCacheKey = 'pro.cached';
 
+/// Set once this install has looked for a purchase from another device.
+const _proSearchedKey = 'pro.searched';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final database = AurumDatabase.open();
@@ -25,6 +28,8 @@ Future<void> main() async {
   final purchases = await RevenueCatPurchaseService.start(
     cachedPro: await repository.setting(_proCacheKey) == 'true',
     saveCache: (pro) => repository.setSetting(_proCacheKey, '$pro'),
+    searchedBefore: await repository.setting(_proSearchedKey) == 'true',
+    markSearched: () => repository.setSetting(_proSearchedKey, 'true'),
   );
 
   final cloudKit = CloudKitSyncTransport();

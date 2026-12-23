@@ -12,6 +12,7 @@ import '../../domain/protocol_check.dart';
 import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../places/place_rows.dart';
+import '../protocols/in_protocols.dart';
 import '../tags/tag_screen.dart';
 import 'quick_actions.dart';
 
@@ -200,54 +201,16 @@ class ProductDetailScreen extends ConsumerWidget {
                   product,
                   ref.watch(protocolsProvider).value ?? const [],
                 )
-                case final uses when uses.isNotEmpty) ...[
-              const SectionLabel('In protocols'),
-              _padded(
-                FlatCard(
-                  padding: EdgeInsets.zero,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      children: [
-                        for (final (i, use) in uses.indexed) ...[
-                          if (i > 0) Divider(height: 1, color: colors.divider),
-                          Container(
-                            decoration: BoxDecoration(
-                              border: Border(
-                                left: BorderSide(
-                                  color: context.aurum.protocols,
-                                  width: 5,
-                                ),
-                              ),
-                            ),
-                            child: ListTile(
-                              key: ValueKey('in-protocol-${use.protocol.id}'),
-                              title: Text(
-                                [
-                                  use.protocol.conditions.join(', '),
-                                  ?use.protocol.source,
-                                ].join(' · '),
-                              ),
-                              subtitle: use.anyPotency
-                                  ? Text(
-                                      'Any potency',
-                                      style: TextStyle(
-                                        color: context.aurum.protocols,
-                                      ),
-                                    )
-                                  : null,
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () =>
-                                  context.push('/protocol/${use.protocol.id}'),
-                            ),
-                          ),
-                        ],
-                      ],
+                case final uses when uses.isNotEmpty)
+              InProtocols(
+                rows: [
+                  for (final use in uses)
+                    (
+                      protocol: use.protocol,
+                      subtitle: use.anyPotency ? 'Any potency' : null,
                     ),
-                  ),
-                ),
+                ],
               ),
-            ],
           if (product.notes != null) ...[
             const SectionLabel('Notes'),
             _padded(

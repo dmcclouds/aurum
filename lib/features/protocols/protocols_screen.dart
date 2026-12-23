@@ -522,6 +522,30 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                       ],
                     ),
                   ),
+                // How many, as Inventory shows it: under search and Filter.
+                // While searching or filtering, how many are found.
+                if (shown.isNotEmpty ||
+                    close.isNotEmpty ||
+                    shownGuides.isNotEmpty)
+                  CountLine(
+                    [
+                      if (protocols.isNotEmpty)
+                        // Everything listed, the close ones too.
+                        countOf(
+                          shown.length + close.length,
+                          protocols.length,
+                          'protocol',
+                          'protocols',
+                        ),
+                      if (guides.isNotEmpty)
+                        countOf(
+                          shownGuides.length,
+                          guides.length,
+                          'guide',
+                          'guides',
+                        ),
+                    ].join(' · '),
+                  ),
                 // A tag products share too: one quiet line to them, as
                 // Inventory offers a tag's protocols.
                 if (_productTag(products) case final tag?)

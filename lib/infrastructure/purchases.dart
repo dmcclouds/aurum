@@ -30,6 +30,15 @@ abstract interface class PurchaseService {
   bool get isPro;
   Stream<bool> get proChanges;
 
+  /// Whether [isPro] is known: the store has answered since launch, or Pro
+  /// was seen before. Until then this device tells no one the user has no
+  /// Pro.
+  bool get settled;
+
+  /// Looks, silently, for a purchase made on another device: a new install
+  /// is unknown to the store until it does. Asks nothing of the user.
+  Future<void> findPurchase();
+
   /// The unlock's price as the App Store shows it in the user's currency,
   /// or null if the store cannot be reached. Never hard-coded: the launch
   /// price and the later price are both set in App Store Connect.
@@ -56,13 +65,18 @@ class RevenueCatPurchaseService implements PurchaseService {
     required this._configured,
     required bool cachedPro,
     required this._saveCache,
-  }) : _isPro = cachedPro;
+  }) : _isPro = cachedPro,
+       _settled = cachedPro;
 
   /// Configures RevenueCat and reads the current state. [cachedPro] is the
-  /// last state seen, so Pro still works offline.
+  /// last state seen, so Pro still works offline. Until [searchedBefore],
+  /// a purchase from another device is looked for once, then
+  /// [markSearched].
   static Future<RevenueCatPurchaseService> start({
     required bool cachedPro,
     required Future<void> Function(bool) saveCache,
+    bool searchedBefore = true,
+    Future<void> Function()? markSearched,
   }) async {
     var configured = false;
     if (revenueCatIosKey.isNotEmpty) {
@@ -80,7 +94,12 @@ class RevenueCatPurchaseService implements PurchaseService {
     );
     if (configured) {
       Purchases.addCustomerInfoUpdateListener(service._onInfo);
-      unawaited(service._refresh());
+      unawaited(
+        service._refresh(
+          searchFirst: !searchedBefore,
+          markSearched: markSearched,
+        ),
+      );
     }
     return service;
   }
@@ -89,23 +108,56 @@ class RevenueCatPurchaseService implements PurchaseService {
   final Future<void> Function(bool) _saveCache;
   final _changes = StreamController<bool>.broadcast();
   bool _isPro;
+  bool _settled;
+  Future<void>? _finding;
 
   @override
   bool get isPro => _isPro;
 
   @override
+  bool get settled => _settled;
+
+  @override
   Stream<bool> get proChanges => _changes.stream;
 
-  Future<void> _refresh() async {
+  /// Reads the state. On a new install ([searchFirst]) that is not yet
+  /// Pro, first looks for a purchase made on another device; only then is
+  /// the answer settled.
+  Future<void> _refresh({
+    bool searchFirst = false,
+    Future<void> Function()? markSearched,
+  }) async {
     try {
-      _onInfo(await Purchases.getCustomerInfo());
+      var info = await Purchases.getCustomerInfo();
+      if (searchFirst && !_active(info)) {
+        info = (await Purchases.syncPurchasesForResult()).customerInfo;
+        await markSearched?.call();
+      }
+      _settled = true;
+      _onInfo(info);
     } on Object {
-      // Offline: keep the cached state.
+      // Offline: keep the cached state; look again next launch.
     }
   }
 
+  static bool _active(CustomerInfo info) =>
+      info.entitlements.active.containsKey(proEntitlementId);
+
+  @override
+  Future<void> findPurchase() {
+    if (!_configured || _isPro) return Future.value();
+    return _finding ??= () async {
+      try {
+        _onInfo((await Purchases.syncPurchasesForResult()).customerInfo);
+        _settled = true;
+      } on Object {
+        // Not found or offline: Restore purchase still works.
+      }
+    }();
+  }
+
   void _onInfo(CustomerInfo info) {
-    final pro = info.entitlements.active.containsKey(proEntitlementId);
+    final pro = _active(info);
     if (pro == _isPro) return;
     _isPro = pro;
     unawaited(_saveCache(pro));
@@ -157,6 +209,7 @@ class RevenueCatPurchaseService implements PurchaseService {
     try {
       final result = await Purchases.purchase(PurchaseParams.package(package));
       _onInfo(result.customerInfo);
+      _settled = true;
     } on PlatformException catch (error) {
       if (PurchasesErrorHelper.getErrorCode(error) ==
           PurchasesErrorCode.purchaseCancelledError) {
@@ -189,6 +242,7 @@ class RevenueCatPurchaseService implements PurchaseService {
     if (!_configured) return _isPro;
     try {
       _onInfo(await Purchases.restorePurchases());
+      _settled = true;
     } on PlatformException catch (error) {
       throw _unavailable(error);
     } on Object {

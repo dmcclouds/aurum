@@ -1193,6 +1193,94 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
+  testWidgets('the Protocols list counts its protocols under search, and '
+      'how many are found while searching', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('a', 'Cough', [
+          ['Bryonia 200C'],
+        ]),
+        protocol('b', 'Sunburn', [
+          ['Cantharis 30C'],
+        ]),
+        protocol('c', 'Bruising', [
+          ['Arnica 30C'],
+        ]),
+      ],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    String count() =>
+        tester.widget<Text>(find.byKey(const ValueKey('count-line'))).data!;
+    expect(count(), '3 protocols');
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('count-line'))).dy,
+      greaterThan(
+        tester.getBottomLeft(find.byKey(const ValueKey('protocol-search'))).dy,
+      ),
+    );
+    await enter(tester, fieldIn(const ValueKey('protocol-search')), 'Sunburn');
+    expect(count(), '1 of 3 protocols');
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('a remedy lists every protocol with it, at any potency, '
+      'each showing its potency', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [
+        protocol('a', 'Cough', [
+          ['Bryonia 200C'],
+        ]),
+        protocol('b', 'Flu', [
+          ['Bryonia'],
+        ]),
+        protocol('c', 'Fever', [
+          ['Bryonia 30C'],
+        ]),
+        protocol('d', 'Bruising', [
+          ['Arnica 30C'],
+        ]),
+      ],
+    );
+    await app.repo.saveProduct(
+      testProduct('p', 'Bryonia alba', potency: '200C'),
+    );
+    await settle(tester);
+    await tapAndSettle(
+      tester,
+      find.byKey(const ValueKey('remedy-Bryonia alba')),
+    );
+    await reveal(tester, find.byKey(const ValueKey('remedy-in-protocols')));
+    expect(sectionHeading('In protocols'), findsOneWidget);
+    for (final id in ['a', 'b', 'c']) {
+      expect(find.byKey(ValueKey('in-protocol-$id')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('in-protocol-d')), findsNothing);
+    String subtitle(String id) => tester
+        .widget<Text>(
+          find
+              .descendant(
+                of: find.byKey(ValueKey('in-protocol-$id')),
+                matching: find.byType(Text),
+              )
+              .last,
+        )
+        .data!;
+    expect(subtitle('a'), '200C');
+    expect(subtitle('b'), 'Any potency');
+    expect(subtitle('c'), '30C');
+    // By condition: Cough, Fever, Flu.
+    double y(String id) =>
+        tester.getTopLeft(find.byKey(ValueKey('in-protocol-$id'))).dy;
+    expect(y('a'), lessThan(y('c')));
+    expect(y('c'), lessThan(y('b')));
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('in-protocol-c')));
+    expect(find.byKey(const ValueKey('protocol-title')), findsOneWidget);
+    await app.close(tester);
+  }, variant: ios);
+
   testWidgets('protocol tags: suggested from products, and a tag filter on '
       'the Protocols list', (tester) async {
     final app = await launchWithProtocols(

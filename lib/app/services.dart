@@ -42,7 +42,7 @@ class AppServices {
          transport,
          repository,
          sharing: sharing,
-         ownPro: () => purchases.isPro,
+         ownPro: () => purchases.settled ? purchases.isPro : null,
        ) {
     inventory = InventoryService(repository, isPro: () => pro.unlocked);
     protocols = ProtocolService(repository, unlocked: () => pro.unlocked);
@@ -76,6 +76,7 @@ class AppServices {
 
   StreamSubscription<void>? _summarySubscription;
   StreamSubscription<bool>? _proSubscription;
+  StreamSubscription<bool?>? _planSubscription;
   Timer? _summaryDebounce;
 
   /// Starts background work: iCloud sync and the VeraLume summary. None is awaited by launch; each fails quietly and retries
@@ -86,6 +87,15 @@ class AppServices {
     _proSubscription = purchases.proChanges.listen(
       (_) => unawaited(this.sync.syncNow()),
     );
+    // Another of the user's devices says they have Pro and this one does
+    // not know it yet: look for the purchase, silently.
+    _planSubscription = repository.watchOwnerPro().listen((pro) async {
+      if (pro != true || purchases.isPro) return;
+      if (Membership.decode(await repository.setting(membershipKey)) != null) {
+        return;
+      }
+      await purchases.findPurchase();
+    });
     _summarySubscription = repository.changes.listen((_) {
       _summaryDebounce?.cancel();
       _summaryDebounce = Timer(
@@ -116,6 +126,7 @@ class AppServices {
     _summaryDebounce?.cancel();
     await _summarySubscription?.cancel();
     await _proSubscription?.cancel();
+    await _planSubscription?.cancel();
     await pro.dispose();
     await sync.dispose();
     await purchases.dispose();

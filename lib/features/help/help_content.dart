@@ -430,7 +430,8 @@ const helpSections = <HelpSection>[
         'types, as many as fit. Aurum remembers which are open; with more than 10 '
         'conditions, they start closed, and a search shows everything open. '
         'Collapse All, at the right of the Filter row, closes them all, and '
-        'Expand All opens them.',
+        'Expand All opens them. Under them, how many protocols and guides '
+        'there are, or how many a search finds.',
     'Press and hold a heading for Rename, which changes the condition on '
         'all its protocols, or Move Under, which makes it a type of another: '
         'Colds under Colds and Flu becomes Colds and Flu › Colds. A '
@@ -468,7 +469,9 @@ const helpSections = <HelpSection>[
         'one page. Search either tab for a tag: Inventory offers its '
         'protocols, and Protocols its products, in one line that opens it.',
     'With Protocols on, a product’s page lists the protocols that use its '
-        'remedy, at its potency or any. Tap one to open it.',
+        'remedy, at its potency or any. A remedy’s page lists every protocol '
+        'with it, at any potency, each with the potency it gives. Tap one to '
+        'open it.',
     'A protocol page shows a line’s remedies first, then each If (amber) '
         'and Later (blue) in a card of its own, with the line’s note at the '
         'top. How often is at the top right of a card when it is for all, '
@@ -660,8 +663,8 @@ const helpSections = <HelpSection>[
         'are still in your inventory; deleted ones do not.',
     'Without Pro, you can still view, edit and move everything you have, '
         'and put any of it on To Buy, however many that is.',
-    'Bought Pro on another device, or reinstalled? Settings › Restore '
-        'purchase.',
+    'Bought Pro on another device, or reinstalled? Aurum finds it on its '
+        'own; if it does not, Settings › Restore purchase.',
     'On the free version, an import says first how many will come in.',
     'Need help with a purchase? Settings › Copy ID copies the ID that '
         'identifies it, to send with your question.',

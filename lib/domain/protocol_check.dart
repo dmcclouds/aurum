@@ -186,3 +186,37 @@ List<ProtocolUse> protocolsUsing(
     ),
   );
 }
+
+/// A protocol that lists a remedy, at any potency: [potencies] as the
+/// protocol gives them ("200C", "30C or 200C", "Any potency"), each once.
+typedef RemedyUse = ({Protocol protocol, String potencies});
+
+/// Every protocol that lists the single remedy [name], whatever the
+/// potency, sorted by condition. A name still to confirm does not count.
+List<RemedyUse> protocolsWithRemedy(String name, Iterable<Protocol> protocols) {
+  final key = name.toLowerCase();
+  final result = <RemedyUse>[];
+  for (final protocol in protocols) {
+    final shown = <String>[];
+    for (final remedy in protocol.remedies) {
+      if (remedy.name?.toLowerCase() != key) continue;
+      final String label;
+      if (remedy.eitherPotency) {
+        label = remedy.potencyChoices.map((p) => p.label).join(' or ');
+      } else if (remedy.potencyToConfirm) {
+        label = remedy.potencyChoices.map((p) => p.label).join(' / ');
+      } else {
+        label = remedy.potency?.label ?? 'Any potency';
+      }
+      if (!shown.contains(label)) shown.add(label);
+    }
+    if (shown.isNotEmpty) {
+      result.add((protocol: protocol, potencies: shown.join(', ')));
+    }
+  }
+  return result..sort(
+    (a, b) => a.protocol.condition.toLowerCase().compareTo(
+      b.protocol.condition.toLowerCase(),
+    ),
+  );
+}

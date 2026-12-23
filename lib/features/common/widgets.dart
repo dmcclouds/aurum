@@ -1599,3 +1599,34 @@ class TypesPreview extends StatelessWidget {
     );
   }
 }
+
+/// "48 protocols", or "12 of 48 protocols" while some are hidden.
+String countOf(int shown, int total, String one, String many) {
+  final label = '$total ${total == 1 ? one : many}';
+  return shown == total ? label : '$shown of $label';
+}
+
+/// How many a list holds, in one quiet line under its search and Filter:
+/// the same on Inventory and Protocols.
+class CountLine extends StatelessWidget {
+  const CountLine(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      PasSpacing.page,
+      PasSpacing.tight,
+      PasSpacing.page,
+      PasSpacing.tight,
+    ),
+    child: Text(
+      key: const ValueKey('count-line'),
+      text,
+      style: PasTypography.caption.copyWith(
+        color: context.pasColors.conclusionText,
+      ),
+    ),
+  );
+}

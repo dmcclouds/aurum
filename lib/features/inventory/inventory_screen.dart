@@ -390,29 +390,13 @@ class _CountLine extends StatelessWidget {
           ),
       ].join(' · ');
 
-  static String _of(int shown, int total, String one, String many) {
-    final label = '$total ${total == 1 ? one : many}';
-    return shown == total ? label : '$shown of $label';
-  }
+  static String _of(int shown, int total, String one, String many) =>
+      countOf(shown, total, one, many);
 
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      PasSpacing.page,
-      PasSpacing.tight,
-      PasSpacing.page,
-      PasSpacing.tight,
-    ),
-    child: Text(
-      key: const ValueKey('count-line'),
-      text,
-      style: PasTypography.caption.copyWith(
-        color: context.pasColors.conclusionText,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => CountLine(text);
 }
 
 /// Says once what the two views are, until closed.

@@ -77,8 +77,10 @@ class SyncEngine {
   final SharingPlatform? _sharing;
 
   /// Whether the user's own purchase unlocks Pro. Written into their own
-  /// inventory, so the people they share it with follow it.
-  final bool Function()? _ownPro;
+  /// inventory, so the people they share it with follow it. Null while not
+  /// yet known (a new install before the store answers): nothing is
+  /// written, so another device's Pro is never overwritten with a guess.
+  final bool? Function()? _ownPro;
 
   final _states = StreamController<SyncState>.broadcast();
   SyncState _state = const SyncIdle(null);
@@ -184,9 +186,9 @@ class SyncEngine {
       await _pull();
       // The user's own inventory says whether its owner has Pro. Only the
       // owner's devices write it; a member's never do.
-      final ownPro = _ownPro;
+      final ownPro = _ownPro?.call();
       if (member == null && ownPro != null) {
-        await _repo.setOwnerPro(ownPro());
+        await _repo.setOwnerPro(ownPro);
       }
       // A view-only member has nothing to upload: the repository refuses
       // their writes, and iCloud would too.

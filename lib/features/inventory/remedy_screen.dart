@@ -9,10 +9,12 @@ import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
+import '../../domain/protocol_check.dart';
 import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../product/product_form_screen.dart';
 import '../product/quick_actions.dart';
+import '../protocols/in_protocols.dart';
 import 'remedy_list.dart';
 
 /// Everything held of one remedy: its products grouped by potency, each
@@ -213,6 +215,21 @@ class RemedyScreen extends ConsumerWidget {
                     ],
                   ),
                 ],
+                // Every protocol with this remedy, at any potency, each
+                // showing the potencies it gives. Single remedies only.
+                if (isRemedy && (ref.watch(protocolsOnProvider).value ?? false))
+                  if (protocolsWithRemedy(
+                        name,
+                        ref.watch(protocolsProvider).value ?? const [],
+                      )
+                      case final uses when uses.isNotEmpty)
+                    InProtocols(
+                      key: const ValueKey('remedy-in-protocols'),
+                      rows: [
+                        for (final use in uses)
+                          (protocol: use.protocol, subtitle: use.potencies),
+                      ],
+                    ),
                 // Gone from the inventory for good: every product of it.
                 // Combinations that hold it stay.
                 if (!ref.watch(viewOnlyProvider) && products.isNotEmpty) ...[

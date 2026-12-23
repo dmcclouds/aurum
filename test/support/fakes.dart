@@ -57,10 +57,28 @@ Product testProduct(
 }
 
 class FakePurchases implements PurchaseService {
-  FakePurchases({this.isPro = false});
+  FakePurchases({this.isPro = false, this.settled = true});
 
   @override
   bool isPro;
+
+  @override
+  bool settled;
+
+  /// A purchase from another device that [findPurchase] finds.
+  bool purchasedElsewhere = false;
+  int findCalls = 0;
+
+  @override
+  Future<void> findPurchase() async {
+    findCalls++;
+    settled = true;
+    if (purchasedElsewhere && !isPro) {
+      isPro = true;
+      _changes.add(true);
+    }
+  }
+
   final _changes = StreamController<bool>.broadcast();
   bool failNext = false;
 
