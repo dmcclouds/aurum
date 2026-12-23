@@ -240,7 +240,7 @@ void main() {
     final app = await launchWithProtocols(tester, protocols: [_written()]);
     await _edit(tester, 'w');
 
-    // Change remedy…: search every remedy; the potency stays.
+    // Change remedy: search every remedy; the potency stays.
     await tapAndSettle(tester, remedyRow('Bryonia alba 30C'));
     await tapAndSettle(tester, find.byKey(const ValueKey('change-remedy')));
     await enter(
@@ -369,7 +369,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Group with…: two of three remedies mixed, alternating with '
+  testWidgets('Group with: two of three remedies mixed, alternating with '
       'the third; the group set in with its own join; a group is never '
       'taken as its step is; Separate takes it apart', (tester) async {
     final app = await launchWithProtocols(
@@ -510,7 +510,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Mix with…: inside a group, two of its remedies mixed as one '
+  testWidgets('Mix with: inside a group, two of its remedies mixed as one '
       'side of it, in a box of their own, kept and shown on the page; one '
       'stays beside the mix; Separate puts them back in the group', (
     tester,
@@ -546,13 +546,13 @@ void main() {
     );
     await _edit(tester, 'x');
 
-    // A remedy beside the group has no Mix with…: that is Group with….
+    // A remedy beside the group has no Mix with: that is Group with.
     await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
     expect(find.byKey(const ValueKey('mix-in')), findsNothing);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    // Rhus tox, in the group: Mix with… asks which, Mixed already chosen.
+    // Rhus tox, in the group: Mix with asks which, Mixed already chosen.
     await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-1-1')));
     await tapAndSettle(tester, find.byKey(const ValueKey('mix-in')));
     expect(find.text('Mix Rhus toxicodendron 30C with'), findsOneWidget);
@@ -607,7 +607,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Or another potency… makes "30C or 200C"; One potency only… '
+  testWidgets('Or another potency makes "30C or 200C"; One potency only '
       'brings it back; the How often hint shows only while typing', (
     tester,
   ) async {
@@ -640,7 +640,7 @@ void main() {
     expect(find.text('Any of them will do: 30C or …'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('or-potency')));
     await enter(tester, find.byType(TextField).last, '200C');
-    await tapAndSettle(tester, find.text('Add'));
+    await tapAndSettle(tester, find.text('Add').last);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('remedy-0-0-0')),
@@ -664,7 +664,7 @@ void main() {
 
     await tapAndSettle(tester, find.byKey(const ValueKey('edit-protocol')));
     await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
-    expect(find.text('One potency only…'), findsOneWidget);
+    expect(find.text('One potency only'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 
@@ -680,7 +680,7 @@ void main() {
     );
     await _edit(tester, 'f');
     await tapAndSettle(tester, find.byKey(const ValueKey('remedy-0-0-0')));
-    expect(find.text('Form…'), findsOneWidget);
+    expect(find.text('Form'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('change-form')));
     await tapAndSettle(tester, find.byKey(const ValueKey('form-Liquid')));
     final shown = find.textContaining(
@@ -977,7 +977,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Group… is in view with three remedies or more: two or more '
+  testWidgets('Group is in view with three remedies or more: two or more '
       'ticked, at least one left out; ⓘ by Taken says what each way means', (
     tester,
   ) async {
@@ -1031,7 +1031,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('taken-meanings')), findsNothing);
 
-    // Group…, in view: pick any of the step's remedies.
+    // Group, in view: pick any of the step's remedies.
     final open = find.byKey(const ValueKey('group-open-0-0'));
     await reveal(tester, open);
     await tapAndSettle(tester, open);
@@ -1049,7 +1049,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('group-choice-0')));
     await tapAndSettle(tester, go);
     expect(find.byKey(const ValueKey('group-0-0-1')), findsOneWidget);
-    // Nothing left to group: Group… goes.
+    // Nothing left to group: Group goes.
     expect(open, findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('save')));
 

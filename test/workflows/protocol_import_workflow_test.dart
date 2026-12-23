@@ -79,7 +79,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('a protocol to import says no on-hand count: an If… may '
+  testWidgets('a protocol to import says no on-hand count: an If may '
       'never be needed', (tester) async {
     final app = await launchWithProtocols(tester);
     await app.repo.saveProducts([

@@ -509,7 +509,7 @@ mixin SheetNotes<T extends StatefulWidget> on State<T> {
       : SheetNote(note: note!, onDone: (next) => setState(() => note = next));
 }
 
-/// A row's press and hold: the product's places with − and +, Move…, the
+/// A row's press and hold: the product's places with − and +, Move, the
 /// Reorder list and Open product. No Delete: that is on the product page.
 Future<void> showProductMenu(
   BuildContext context,
@@ -585,7 +585,7 @@ class _ProductSheetState extends ConsumerState<_ProductSheet> with SheetNotes {
 
 enum _SlotAction { remove, move, putBack, release, add, list, open }
 
-/// A filled slot's press and hold: Remove (frees the slot), Move…, Add to
+/// A filled slot's press and hold: Remove (frees the slot), Move, Add to
 /// slot (another product shares it), Add to To Buy, Open product. A slot kept for an out product offers Put
 /// one back and Remove from slot (it is not coming back) instead.
 Future<void> showSlotMenu(
@@ -652,7 +652,7 @@ Future<void> showSlotMenu(
               ListTile(
                 key: const ValueKey('slot-move'),
                 leading: const Icon(Icons.drive_file_move_outline),
-                title: const Text('Move…'),
+                title: const Text('Move'),
                 onTap: () => pick(_SlotAction.move),
               ),
             ],

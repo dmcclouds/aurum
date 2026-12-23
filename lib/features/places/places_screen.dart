@@ -751,8 +751,8 @@ class LocationScreen extends ConsumerWidget {
 List<(String, String)> _locationActions(Location location) => [
   if (!location.isCase) ('add-inside', 'Add a location inside'),
   ('edit', 'Edit'),
-  ('move-to', 'Move to…'),
-  ('move-contents', 'Move contents…'),
+  ('move-to', 'Move to'),
+  ('move-contents', 'Move contents'),
   ('delete', 'Delete location'),
 ];
 
@@ -826,7 +826,7 @@ Future<bool> locationAction(
   return false;
 }
 
-/// Move to…: [location], with everything inside it, goes inside another
+/// Move to: [location], with everything inside it, goes inside another
 /// location or to the top level. Not into itself, anything inside it, or a
 /// case (a case holds slots, not locations).
 Future<void> _moveLocation(

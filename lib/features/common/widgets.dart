@@ -1239,10 +1239,9 @@ class PageHeaderCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Long-press to copy it, as in Notes.
-                        SelectableText(
+                        PageTitleText(
                           title,
-                          key: const ValueKey('page-title'),
-                          contextMenuBuilder: titleCopyMenu,
+                          textKey: const ValueKey('page-title'),
                           style: PasTypography.title.copyWith(
                             color: colors.evidenceText,
                             fontSize: 26,
@@ -1484,6 +1483,62 @@ class _FlatCardState extends State<FlatCard> {
         curve: Curves.easeOut,
         child: card,
       ),
+    );
+  }
+}
+
+/// A page's title, large: copyable with a press and hold ([titleCopyMenu]),
+/// and never broken inside a word. With large text, when its longest word
+/// would not fit the width, the whole title shrinks until it does
+/// ("Anaphylaxis" at 200%), as iOS shrinks a title that will not fit.
+class PageTitleText extends StatelessWidget {
+  const PageTitleText(
+    this.text, {
+    required this.style,
+    this.textKey,
+    super.key,
+  });
+
+  final String text;
+  final TextStyle style;
+
+  /// The key of the text itself, for finding it.
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var fitted = style;
+        if (constraints.hasBoundedWidth) {
+          var widest = 0.0;
+          for (final word in text.split(RegExp(r'\s+'))) {
+            if (word.isEmpty) continue;
+            final painter = TextPainter(
+              text: TextSpan(text: word, style: style),
+              textScaler: scaler,
+              textDirection: direction,
+              maxLines: 1,
+            )..layout();
+            if (painter.width > widest) widest = painter.width;
+            painter.dispose();
+          }
+          // A little room, so rounding never pushes a letter over.
+          final room = constraints.maxWidth - 2;
+          if (widest > room && widest > 0) {
+            final size = style.fontSize ?? 14;
+            fitted = style.copyWith(fontSize: size * room / widest);
+          }
+        }
+        return SelectableText(
+          text,
+          key: textKey,
+          contextMenuBuilder: titleCopyMenu,
+          style: fitted,
+        );
+      },
     );
   }
 }

@@ -353,7 +353,7 @@ class _EraseDialogState extends State<_EraseDialog> {
           children: [
             Text(
               [
-                'Every product, location and template, on all your devices.',
+                'Every product, location, protocol, guide and To Buy item, on all your devices.',
                 if (widget.sharedWith == 1)
                   'Also for the person you share it with.',
                 if (widget.sharedWith > 1)

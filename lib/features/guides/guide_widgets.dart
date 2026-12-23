@@ -313,7 +313,7 @@ Future<void> tapGuideRemedy(
             ListTile(
               key: const ValueKey('guide-remedy-add'),
               leading: const Icon(Icons.add),
-              title: const Text('Add to inventory…'),
+              title: const Text('Add to inventory'),
               onTap: () => Navigator.pop(context, 'add'),
             ),
           if (check.holding == Holding.otherPotency)

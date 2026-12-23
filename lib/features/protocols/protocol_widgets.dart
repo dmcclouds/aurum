@@ -611,7 +611,7 @@ Future<String?> _chooseName(
               ListTile(
                 key: const ValueKey('choose-other'),
                 title: Text(
-                  'Choose another remedy…',
+                  'Choose another remedy',
                   style: TextStyle(color: context.pasColors.primaryAction),
                 ),
                 onTap: () => Navigator.pop(context, other),
@@ -848,7 +848,7 @@ Future<StepRemedy?> _choosePotency(
               ),
             ListTile(
               key: const ValueKey('potency-other'),
-              title: const Text('Other…'),
+              title: const Text('Other'),
               onTap: () => Navigator.pop(context, other),
             ),
           ],
@@ -942,10 +942,10 @@ Future<StepRemedy?> editRemedy(
   }
 }
 
-/// What [editRemedy] returns for Mix with…: the caller asks which remedy.
+/// What [editRemedy] returns for Mix with: the caller asks which remedy.
 const groupRequested = StepRemedy(written: 'mix');
 
-/// What [editRemedy] returns for Mix with…, inside a group: the caller
+/// What [editRemedy] returns for Mix with, inside a group: the caller
 /// asks which of the group's remedies.
 const mixRequested = StepRemedy(written: 'mix in');
 
@@ -1062,7 +1062,7 @@ class _RemedySheetState extends State<_RemedySheet> {
                 ListTile(
                   key: const ValueKey('change-remedy'),
                   leading: const Icon(Icons.search),
-                  title: const Text('Change remedy…'),
+                  title: const Text('Change remedy'),
                   onTap: () => Navigator.pop(context, 'remedy'),
                 ),
                 ListTile(
@@ -1070,8 +1070,8 @@ class _RemedySheetState extends State<_RemedySheet> {
                   leading: const Icon(Icons.tune),
                   title: Text(
                     widget.remedy.eitherPotency
-                        ? 'One potency only…'
-                        : 'Change potency…',
+                        ? 'One potency only'
+                        : 'Change potency',
                   ),
                   onTap: () => Navigator.pop(context, 'potency'),
                 ),
@@ -1081,7 +1081,7 @@ class _RemedySheetState extends State<_RemedySheet> {
                   ListTile(
                     key: const ValueKey('change-form'),
                     leading: const Icon(Icons.water_drop_outlined),
-                    title: const Text('Form…'),
+                    title: const Text('Form'),
                     subtitle: Text(widget.remedy.form ?? 'Any form'),
                     onTap: () => Navigator.pop(context, 'form'),
                   ),
@@ -1089,7 +1089,7 @@ class _RemedySheetState extends State<_RemedySheet> {
                 ListTile(
                   key: const ValueKey('change-dose'),
                   leading: const Icon(Icons.medication_outlined),
-                  title: const Text('Dose…'),
+                  title: const Text('Dose'),
                   subtitle: Text(widget.remedy.dose ?? 'Not said'),
                   onTap: () => Navigator.pop(context, 'dose'),
                 ),
@@ -1100,7 +1100,7 @@ class _RemedySheetState extends State<_RemedySheet> {
                   ListTile(
                     key: const ValueKey('or-potency'),
                     leading: const Icon(Icons.add),
-                    title: const Text('Or another potency…'),
+                    title: const Text('Or another potency'),
                     subtitle: Text(
                       'Any of them will do: '
                       '${widget.remedy.potencyText} or …',
@@ -1119,7 +1119,7 @@ class _RemedySheetState extends State<_RemedySheet> {
                   ListTile(
                     key: const ValueKey('mix-in'),
                     leading: const Icon(Icons.merge),
-                    title: const Text('Mix with…'),
+                    title: const Text('Mix with'),
                     subtitle: const Text(
                       'One dose of both, as one side of the group',
                     ),
@@ -1129,7 +1129,7 @@ class _RemedySheetState extends State<_RemedySheet> {
                   ListTile(
                     key: const ValueKey('group-with'),
                     leading: const Icon(Icons.merge),
-                    title: const Text('Group with…'),
+                    title: const Text('Group with'),
                     subtitle: const Text(
                       'Taken their own way, inside this step',
                     ),

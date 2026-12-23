@@ -358,8 +358,8 @@ void main() {
     await showProducts(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('product-a')));
 
-    // No Move… button: the name has the room, so it does not wrap.
-    expect(find.text('Move…'), findsNothing);
+    // No Move button: the name has the room, so it does not wrap.
+    expect(find.text('Move'), findsNothing);
     expect(
       tester.getSize(find.text('Basement')).height,
       tester.getSize(find.text('Kitchen')).height,

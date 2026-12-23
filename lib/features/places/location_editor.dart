@@ -12,7 +12,7 @@ import 'location_icon.dart';
 /// Creates a location inside [parentId] (at the top level when null), or
 /// edits [existing]: its name and type (a place, a container, or a case
 /// with slots). Where a
-/// location sits is changed with Move to…, not here. Returns the saved
+/// location sits is changed with Move to, not here. Returns the saved
 /// location.
 Future<Location?> showLocationEditor(
   BuildContext context, {

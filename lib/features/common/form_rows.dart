@@ -581,7 +581,7 @@ class AddRow extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  /// Its symbol: + to add, or another for another action ("Group…").
+  /// Its symbol: + to add, or another for another action ("Group").
   final IconData icon;
 
   /// Its left and right padding: none inside a card that pads its own.

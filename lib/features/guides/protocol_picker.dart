@@ -252,7 +252,7 @@ class _ProtocolPickerScreenState extends State<ProtocolPickerScreen> {
                 key: const ValueKey('condition-other'),
                 onPressed: _addCondition,
                 icon: const Icon(Icons.add),
-                label: const Text('Another condition…'),
+                label: const Text('Another condition'),
               ),
             ),
           ],

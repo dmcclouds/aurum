@@ -375,7 +375,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             ListTile(
               key: const ValueKey('guide-share'),
               leading: const Icon(Icons.ios_share),
-              title: const Text('Share…'),
+              title: const Text('Share'),
               onTap: () => Navigator.pop(context, 'share'),
             ),
             if (!viewOnly)

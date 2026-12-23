@@ -753,7 +753,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               ListTile(
                 key: const ValueKey('answer-change-follows'),
                 leading: const Icon(Icons.swap_horiz),
-                title: const Text('Change what follows…'),
+                title: const Text('Change what follows'),
                 onTap: () => Navigator.pop(context, 'change'),
               ),
             if (shared)
@@ -868,9 +868,9 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 tile('follow-note', 'End with a note', 'Text only'),
                 if (endings.isNotEmpty) ...[
                   Divider(height: 8, color: colors.divider),
-                  tile('follow-same', 'Same ending as…', 'Reuse existing'),
+                  tile('follow-same', 'Same ending as', 'Reuse existing'),
                 ],
-                tile('follow-copy', 'Copy from…', 'Start from a copy'),
+                tile('follow-copy', 'Copy from', 'Start from a copy'),
               ],
             ),
           ),
@@ -1165,7 +1165,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                   _draftsFor(e).add(LineDraft());
                   _syncGroups(e.id);
                 },
-                child: Text(hasRemedies ? '+ Or…' : '+ Add remedies'),
+                child: Text(hasRemedies ? '+ Or' : '+ Add remedies'),
               ),
             ),
           ),

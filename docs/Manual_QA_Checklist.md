@@ -116,7 +116,7 @@ before each release.
       full names for combinations and others; VoiceOver reads the full name.
 - [ ] Tap an empty slot: Your products comes first with search, then New product. A product kept
       elsewhere asks "Also in Kitchen": Moved from Kitchen, or Add new.
-- [ ] Press and hold a filled slot: Remove, Move…, Add to To Buy, Open product. Removing the
+- [ ] Press and hold a filled slot: Remove, Move, Add to To Buy, Open product. Removing the
       last one keeps the slot as Out; its press and hold offers Restock and Remove from slot.
       No Delete.
 - [ ] Add from the + shows Choose a location, never the last one used. Saving without choosing asks
@@ -198,11 +198,11 @@ of its own.
 ## Layout and Help
 
 - [ ] Add screen: Potency shows six chips under the field. Tap Form: your most-used forms come
-      first, then a line, then every other form, Other… and (once one is set) None.
+      first, then a line, then every other form, Other and (once one is set) None.
 - [ ] Places and a place's contents use rounded cards like the rest of the app. Kits and Find are
       labelled in words.
 - [ ] The tab and every label say Location, not Place.
-- [ ] A location's ⋯ menu has Add a location inside, Edit, Move to…, Move contents… and Delete
+- [ ] A location's ⋯ menu has Add a location inside, Edit, Move to, Move contents and Delete
       location; a case's has no Add a location inside.
 - [ ] With a filter on, Filter reads "Filter · 1" in bold and Clear beside it clears it, leaving the
       search text. Filter and Clear look like iOS text buttons, not chips.
@@ -346,12 +346,12 @@ of its own.
 - [ ] A five-level outline (Kitchen › Desk › Container A › …) still fits; names wrap, not cut off.
 - [ ] The location pickers (Add's Where is it?, Move to) have no New location button, and say
       locations are set up on the Locations tab.
-- [ ] Move to…: the picker leaves out the location itself, what is inside it, and cases; Top level
+- [ ] Move to: the picker leaves out the location itself, what is inside it, and cases; Top level
       is a choice. The location moves with everything in it; Undo puts it back.
 
 ## Move contents
 
-- [ ] ⋯ › Move contents… moves every product and inner location to the chosen place, then asks
+- [ ] ⋯ › Move contents moves every product and inner location to the chosen place, then asks
       whether to delete the emptied one. Into a case too small (Container B with 15 into Container
       A with 5 free), "Not enough room in Container A" shows, nothing moves, and Choose another
       reopens the picker. Into a case, a location holding other locations is refused.
@@ -472,7 +472,7 @@ of its own.
       Then "How often, for all" is gone, every remedy row shows its own, and One How often for
       all brings it back at once, keeping the first remedy's. Alternate stays on one line, also at
       large text sizes.
-- [ ] + Add… under a line opens a menu: If… ("Only when something happens"), Later… ("After a
+- [ ] + Add under a line opens a menu: If ("Only when something happens"), Later ("After a
       time, or once something changes") and, in a Multi-line protocol, "Note for the 2nd line".
       It looks like an iOS pull-down menu (rounded, shadowed, light and dark), opens near the
       button and closes on a tap outside. A one-line protocol offers no line note, only the
@@ -489,8 +489,8 @@ of its own.
       Bellis perennis 30C as suggestions; typing a remedy and tapping ⊕ without choosing leaves an
       unclear name as a ? chip.
 - [ ] Editor with the keyboard up: type "bella", tap Belladonna; the potency chips show the ones
-      you have first (✓), then common ones, Other… and Any, all above the keyboard. Tap the How
-      often field: its suggestions list is not hidden by the keyboard. Add If…, Next… and
+      you have first (✓), then common ones, Other and Any, all above the keyboard. Tap the How
+      often field: its suggestions list is not hidden by the keyboard. Add If, Next… and
       Instructions; an If left without a when or a remedy shows what it lacks on Save. Check in
       Dark mode and at the largest Dynamic Type size.
 - [ ] Remedy chips read clearly in light and dark: ✓ gold on hand, ≈ another potency with "You have
@@ -506,28 +506,28 @@ of its own.
 - [ ] Protocol page: 2–4 lines show as tabs; 5+ lines show a menu button with ‹ ›, "2 of 5"
       under it; the menu ticks the line shown. A line's ⋯ in Edit moves or removes it; there is
       no Rename.
-- [ ] Group with…: in a step of Thuja, Cantharis and Arsenicum (Alternate), tap Cantharis › Group
+- [ ] Group with: in a step of Thuja, Cantharis and Arsenicum (Alternate), tap Cantharis › Group
       with…, tick Arsenicum, choose Mixed, Group. In Edit and on the page the two sit set in with a
       rail and MIXED between, ALTERNATE above them; Taken no longer offers Mixed. Try And and Or
       groups too, and a group of three in a step of four. Check the sheet and the group in light,
       dark, the largest Dynamic Type and VoiceOver. The group's ⋯ › Separate: three remedies again.
-- [ ] Mix with…: in a step of Arnica AND (Bryonia ALTERNATE Rhus tox ALTERNATE Ruta), tap Rhus tox
-      in the group › Mix with…, tick Ruta, Mix. In Edit and on the page, Rhus tox and Ruta sit in
+- [ ] Mix with: in a step of Arnica AND (Bryonia ALTERNATE Rhus tox ALTERNATE Ruta), tap Rhus tox
+      in the group › Mix with, tick Ruta, Mix. In Edit and on the page, Rhus tox and Ruta sit in
       a lighter "Mixed together" box inside the Alternating box, which still reads as the whole.
       Check light, dark, the largest Dynamic Type and VoiceOver (each box's heading is read). The
       mix's ⋯ › Separate: three in the group again. Import Coronary Artery Disease from the Banerji
       file and compare its page with the book (p. 17).
-- [ ] Tap a remedy in Edit › Or another potency… › 200C: the row reads "30C or 200C"; the sheet
-      then offers One potency only…. The prompt's button says Add.
+- [ ] Tap a remedy in Edit › Or another potency › 200C: the row reads "30C or 200C"; the sheet
+      then offers One potency only. The prompt's button says Add.
 - [ ] On a protocol's page, tap a missing "30C or 200C" remedy › Add to To Buy: "Which potency
       to buy?" lists both; the one picked goes on To Buy with its potency and the row reads
-      "Missing · On To Buy". Add to inventory… asks the same way. Same from a guide's ending.
+      "Missing · On To Buy". Add to inventory asks the same way. Same from a guide's ending.
       (All covered by workflow tests; on device, check the sheet's look and swipe-to-cancel.)
 - [ ] Tap into a step's How often with two or more remedies: "To give one remedy its own, tap
       it." shows under it, and goes when you leave the field. Never with one remedy.
 - [ ] Type "Cuprum met 6C", "Aurum met 200C", "Argentum nit 200C": each reads at once, no ?.
       "Arsenicum 200C" alone still asks which.
-- [ ] Tap one remedy inside a group: its own sheet (Change remedy…, Change potency…, Take out of
+- [ ] Tap one remedy inside a group: its own sheet (Change remedy, Change potency, Take out of
       the group, Remove), with no Separate. Take out: it follows the group on its own. Remove one of
       two: the other stays, no longer boxed. The ⋯ beside the group's heading is easy to hit and
       reads "Group" in VoiceOver.
@@ -557,7 +557,7 @@ of its own.
       Hangover, Sore muscles and Fever, search "too much wine", "achy legs after a run" and
       "high temperature". Close matches should be sensible and few. If too many or too few appear,
       tune `within` in `nearestInMeaning` (now 0.85). Works in Airplane Mode.
-- [ ] Choose another remedy… opens a search with the keyboard up; your remedies are listed first.
+- [ ] Choose another remedy opens a search with the keyboard up; your remedies are listed first.
 - [ ] Add to To Buy… on a protocol lists remedies you don't keep on the To Buy tab ("Not in
       your inventory yet"), and the tab badge counts them. Received opens Add filled in; saving takes
       the entry off. It syncs to the other device.
@@ -580,10 +580,10 @@ of its own.
 - [ ] Share a guide by Messages to another iPhone: opening it asks to add the guide, then the
       import lists the protocols it opens. On a free install that already has a guide, the
       paywall shows first.
-- [ ] Editor: remedies endings add remedies as in a protocol (potency chips, If…, Next…,
-      + Or…); an If left unfinished on another ending opens that ending on Save.
-- [ ] Editor: rename answers, add Not sure, nest three questions deep, Same ending as…, Unlink,
-      Copy from…, Try it from a middle question, Map (tap a step to edit it). Cancel after a
+- [ ] Editor: remedies endings add remedies as in a protocol (potency chips, If, Next…,
+      + Or); an If left unfinished on another ending opens that ending on Save.
+- [ ] Editor: rename answers, add Not sure, nest three questions deep, Same ending as, Unlink,
+      Copy from, Try it from a middle question, Map (tap a step to edit it). Cancel after a
       change asks before discarding.
 
 ## Product badges and Delete remedy
@@ -611,10 +611,10 @@ of its own.
 - [ ] A protocol page: the line's remedies first in a card with a plum edge and no heading; each If (amber
       band and edge, "↳ If blisters") and each Later (blue band and edge, "→ Later · after 3
       days") in its own card. Light and dark mode, at large text sizes; no "X of Y on hand" line.
-- [ ] A remedy with a form (import a remedy with FORM: liquid under it, or tap the remedy in the editor › Form…):
+- [ ] A remedy with a form (import a remedy with FORM: liquid under it, or tap the remedy in the editor › Form):
       "Arnica montana · liquid", the form in lighter grey, on the page and in the editor, light and dark, at
       large text sizes. Held as 200C pellets it is still on hand. Add to To Buy: the entry reads Arnica montana 200C (liquid). Long names with a form wrap cleanly.
-- [ ] A remedy with a dose (DOSE: two drops under it, or the remedy in the editor › Dose…): "two drops"
+- [ ] A remedy with a dose (DOSE: two drops under it, or the remedy in the editor › Dose): "two drops"
       under the name, with the medication icon, above its own How often, on the page and in the editor;
       light and dark, large text. Saved empty, it is gone. On hand and To Buy are as without it.
 - [ ] Under the title, once: Source · Reference (a web address is a link that opens Safari); no
@@ -627,20 +627,20 @@ of its own.
       plum border (no bar) headed MIXED TOGETHER (or BOTH, EITHER ONE, ALTERNATING), with + between mixed
       remedies. VoiceOver reads the join as a word.
 - [ ] The editor matches: the first card's plum edge, If and Later cards with the same bands and edges, "then take" under an
-      If, ✕ in the band; "Note for the 1st line" in its own card with ✕; + Add… under the cards.
+      If, ✕ in the band; "Note for the 1st line" in its own card with ✕; + Add under the cards.
 - [ ] Notes name their level: PROTOCOL NOTE has its own section; a line's says which line; a
       guide ending has NOTE FOR THIS ENDING, and "Note for these remedies" only with two or more
       sets of remedies. Tapping into the protocol note shows iOS's grey ⓧ, which clears it.
 - [ ] Multi-line on, the 1st line with a note: turning it off says the note moves; afterwards
       it is at the end of the protocol note and "Note moved to the protocol note" shows.
 - [ ] In a step with a Mixed group, Taken shows Mixed greyed, with "Used by the group: Mixed.";
-      ticking every remedy in Group with… says "Leave at least one remedy out of the group."
+      ticking every remedy in Group with says "Leave at least one remedy out of the group."
 - [ ] ⓘ beside Taken (and beside "Taken in the group") is easy to tap and opens a sheet: And, Alternate,
       Mixed, Or, each in a few words; Done closes it. VoiceOver reads it as "What these mean".
 - [ ] Type "Cold" in a step: ColdCalm is offered; choosing it (or typing "Boiron AllergyCalm" and +)
       adds it at once, badge COMBO, no potency picker. On the page it is Missing, then ✓ once a
       ColdCalm combination is in the inventory. A text file with "OR AllergyCalm" imports the same.
-- [ ] With three or more ungrouped remedies in a step, "Group…" shows under + Add a remedy; it opens
+- [ ] With three or more ungrouped remedies in a step, "Group" shows under + Add a remedy; it opens
       "Group remedies", needs two ticked and one left out, and goes once nothing more can be grouped.
 - [ ] Rows: potency badge, name, then 📍 where it is; Have 200C · 📍 where; Missing, or
       Missing · On To Buy; ? to choose. Tapping a missing remedy offers Add to To Buy.
@@ -665,7 +665,7 @@ of its own.
 - [ ] Editor: Protocols | Remedies is the iOS segmented control. Protocols opens the picker:
       every condition as a card (plum header). Tick a condition: "All · new ones too". Open
       another (tap its name) and tick one protocol: "1 of 3" with –. Unused conditions stay
-      folded. Search narrows to matching conditions and protocols. Another condition… adds one
+      folded. Search narrows to matching conditions and protocols. Another condition adds one
       with no protocols yet. Done is off until something is chosen.
 - [ ] Back in the editor and when running: the chosen protocols as cards, under a heading for
       each condition when there is more than one; the ending is named "Croup, Chest cold"
@@ -736,7 +736,7 @@ of its own.
 
 ## Protocol editor and Settings (grouped rows)
 - [ ] Protocol editor: Condition, Source and Multi-line in one card; each line is a card under its
-      heading with ⋯; If…, Later… and Notes add below; Add a remedy is a row.
+      heading with ⋯; If, Later and Notes add below; Add a remedy is a row.
 - [ ] More: Notes, Tags and Also called rows. Tags and Also called open a sheet; Done shows them on
       the row. Also called says it is shared by every protocol for the condition.
 - [ ] Settings: large title; icon tiles (Help grey, Pro and data gold, Protocols plum, iCloud
@@ -779,7 +779,7 @@ of its own.
       words renames it, › opens what follows; Add an answer and Add a hint are rows; Tags opens the
       tag sheet; Try it and Map are outlined buttons.
 - [ ] Guide "Leads to": Protocols/Remedies and Title in one card; the protocols under their name
-      with Change beside it; Remedies keeps its lines and "+ Or…"; a shared ending still offers
+      with Change beside it; Remedies keeps its lines and "+ Or"; a shared ending still offers
       Unlink; Note is a row.
 
 ## Sharing

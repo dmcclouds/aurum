@@ -130,7 +130,7 @@ const helpSections = <HelpSection>[
         'field before saving.',
     'The potency chips are the common ones: 6X, 6C, 12C, 30C, 200C and 1M. '
         'Type any other. Tap Form for the list: the forms you use most come '
-        'first, Other… adds your own, and None clears it.',
+        'first, Other lets you add your own, and None clears it.',
     'Notes and Tags are under More. Tap Tags to add one, or choose one you '
         'have used before.',
     'If you already have it, Aurum says You have this, and saving adds to '
@@ -166,7 +166,8 @@ const helpSections = <HelpSection>[
         '30C.',
     'Remedies lists single remedies. A potency you have only in a '
         'combination shows outlined with a diamond (6C ◆), and the '
-        'combinations themselves are at the end, under Combinations.',
+        'combinations themselves are at the end, under Combinations, then '
+        'anything else under Other products.',
     'A remedy page lists each combination under the potency it holds the '
         'remedy at; one that gives no potency is under Also in. A potency '
         'whose bottles are all used up says Out, with a red dot.',
@@ -175,17 +176,15 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('Potencies', [
     'Remedies, at the top of the Inventory tab, shows each remedy once with '
-        'a chip for each potency you have, under its letter. ×3 means three '
-        'bottles in all.',
+        'a chip for each potency you have, under its letter. 30C ×3 means '
+        'three of 30C.',
     'Ø is a mother tincture. A red dot marks a potency that is out.',
     'CK is Korsakovian, as Boiron prints it: 200CK. Typing 200K works too.',
   ]),
   HelpSection('How many, and where', [
     'Each product is one entry, however many you have and wherever they '
-        'are. Location (Locations, for more than one) lists each with how many '
-        'are there: where '
-        'it sits first (Container A · Slot 14), then what that is in '
-        '(Kitchen › Desk).',
+        'are. Location lists each place and how many are there: Container A '
+        '· Slot 14, in Kitchen › Desk.',
     'Use − and + beside a location as you use one up or add one. Add to '
         'another location keeps some somewhere else. Tap a location to move '
         'what is there; it asks how many if there is more than one.',
@@ -194,8 +193,8 @@ const helpSections = <HelpSection>[
     'Its place is kept too, marked Out, so you can see where it goes: in a '
         'case its slot stays taken. On the product page, + on that place '
         'restocks it. If you are not replacing it, tap Remove from there.',
-    'The count at the top of the Inventory tab includes every one: a product '
-        'with five in the kitchen and three in the car counts 8.',
+    'In Products, the count at the top includes every one: a product with '
+        'five in the kitchen and three in the car counts 8.',
   ]),
   HelpSection('To Buy', [
     'Tap Add to To Buy at the bottom of a product, or To Buy when the '
@@ -203,9 +202,8 @@ const helpSections = <HelpSection>[
         'The To Buy tab lists everything to buy, A to Z.',
     'To add any remedy, kept or not, tap + on To Buy: type its name, '
         'then tap a potency, or Any.',
-    'Remedies you do not keep yet, put there from a protocol or with +, '
-        'are listed too. Received opens Add filled in; saving it takes them off the '
-        'list.',
+    'Remedies you do not keep yet, from a protocol or +, are listed after '
+        'them. Received opens Add filled in; saving takes them off.',
     'When it arrives, tap Received: choose how many and where they go. It '
         'starts where the last one was, and the product comes off the list.',
     'Swipe left for Note or Remove. A note (for eczema, 2nd line) shows '
@@ -233,16 +231,16 @@ const helpSections = <HelpSection>[
         'When the case is full, choose a slot to share.',
     'A slot can hold more than one product: press and hold it and tap Add '
         'to slot.',
-    'Press and hold a filled slot for Remove, Move…, Add to slot, Add to To '
+    'Press and hold a filled slot for Remove, Move, Add to slot, Add to To '
         'Buy and Open product. Removing the last one keeps the slot, marked Out; press and '
         'hold it again for Restock, or Remove from slot to free it.',
     'List shows a case one slot per row, with full names; Grid shows it as '
         'the box looks. Aurum remembers your choice.',
     "A location's ⋯ menu (on its page, or tap Edit on the Locations tab, "
         'or press and hold its row): Add a location inside; Edit renames it '
-        'or changes its type; Move to… puts it, with everything in it, inside '
-        'another location or at the top level; Move contents… empties it '
-        'into another location.',
+        'or changes its type; Move to puts it, with everything in it, inside '
+        'another location or at the top level; Move contents empties it '
+        'into another location; Delete location.',
     'To change the order, tap Edit on the Locations tab and drag a '
         "location by its handle, among those beside it. Open a location's "
         'level to change the order inside it.',
@@ -250,7 +248,8 @@ const helpSections = <HelpSection>[
         'If they do not all fit, nothing moves and Aurum says how many slots '
         'are free. The same goes for Select › Move.',
     'Deleting a location that holds anything asks first. Delete all deletes '
-        'what is in it too; Keep products moves them up one level.',
+        'what is in it too; Keep products (Keep contents, when it holds '
+        'locations) moves them up one level.',
   ]),
   HelpSection('Kits', [
     "Have a manufacturer's kit from Boiron, Helios or Washington "
@@ -265,7 +264,7 @@ const helpSections = <HelpSection>[
     'Search by any mix of words: "arnica 1m", "kitchen boiron" or "out". '
         'A potency in the search matches that potency exactly. A misspelled '
         'name (Brionia) shows what it is close to under Close matches.',
-    'To copy a name, to paste it elsewhere, press and hold the title of '
+    'To copy a name, press and hold the title of '
         'a remedy, product or protocol page, then tap Copy.',
     'With many remedies, the letters down the right of Remedies jump to '
         'that letter: tap one, or drag along them. With combinations, a + at the '
@@ -305,7 +304,8 @@ const helpSections = <HelpSection>[
     'Delete product is at the bottom of its page. It asks first, and Undo '
         'puts it back.',
     'To start over, Settings › Delete all data deletes every product, '
-        'location and protocol on all your devices. Type ERASE to confirm. Barcodes Aurum '
+        'location, protocol, guide and To Buy item, on all your devices and '
+        'for everyone you share with. Type ERASE to confirm. Barcodes Aurum '
         'has learned are kept.',
   ]),
   HelpSection('Light and dark', [
@@ -326,7 +326,7 @@ const helpSections = <HelpSection>[
     'Your inventory is kept on your iPhone or iPad and copied through your '
         'own iCloud account to your other devices signed in to the same '
         'account. There is no Aurum account and no Aurum server.',
-    'Settings shows when your devices last synced, under iCloud sync; tap '
+    'Settings shows when this device last synced, under iCloud sync; tap '
         'it to sync now. iCloud sync is on '
         'unless you turn it off there. Off, this device stops syncing; your '
         'iCloud copy and other devices keep everything, and turning it on '
@@ -338,11 +338,11 @@ const helpSections = <HelpSection>[
   HelpSection('Sharing with family', [
     'Settings › Share with family invites people through Messages or Mail. '
         'For each person, choose Can make changes or View only. They need '
-        'Aurum and their own iCloud account.',
+        'Aurum and their own iCloud account, and you need iCloud sync on.',
     'When they open the invitation, their iPhone shows your inventory '
         'instead of theirs. Theirs stays in their iCloud and comes back if '
-        'they leave. With Can make changes, they can add the products they '
-        'already have to yours when they join.',
+        'they leave. With Can make changes, Join and add my products '
+        'brings the ones they already have into yours.',
     'View only shows everything but changes nothing: there is no Add, Edit '
         'or Delete. Under Inventory it says Shared with you · View only; '
         'tap that to open Settings.',
@@ -353,188 +353,153 @@ const helpSections = <HelpSection>[
   ]),
   HelpSection('Protocols', [
     'Protocols and guides have their own tab. Not using them? Turn them '
-        'off in Settings › Protocols: the tab goes, and anything in it is '
+        'off in Settings › Protocols: the tab goes, and everything in it is '
         'kept. Importing or opening a shared protocol turns them back on.',
     'A protocol is your own record of remedies for a condition. Aurum keeps '
         'what you enter and checks it against your inventory. It never '
         'suggests one.',
-    'Tap + on the Protocols tab and choose New protocol. Add its condition, then add remedies as in '
-        'Add: "bry 30" is Bryonia alba 30C, or pick the name and tap a '
-        'potency (the ones you have come first, in green). With two remedies '
-        'or more, Taken says how: And (each, separately), Alternate (one, '
-        'then the other at the next dose), Mixed (together: mixed in one dose, '
-        'or at the same time) or Or (choose one); ⓘ beside it says the '
-        'same. How often takes any words, an amount too ("2D, 10 drops"); '
-        'with several remedies it is for them all. Under it, Reads as shows '
-        'its shorthand in plain words (2D: twice a day). Shorthand Aurum '
-        'does not know is shown as typed; write it in full if someone new '
-        'will read it.',
-    'A combination product Aurum knows (ColdCalm, Traumeel) can be one of '
-        'the remedies: type its name, with its brand or not. It shows COMBO '
-        'in place of a potency, and counts as on hand when you have a '
-        'combination of that name.',
-    'When a protocol says the form to take a remedy in (Arnica 200C, '
-        'in liquid), tap the remedy and choose Form…. It shows after the name: Arnica montana · liquid. It is '
-        'there to read: having the remedy at that potency is what counts '
-        'as on hand, as pellets can be dissolved in water. Added to To Buy, '
-        'it goes with the form as its note.',
-    'When it says how much to take each time (two drops, five tablets), '
-        'tap the remedy and choose Dose…. It shows under the name, above '
-        'how often.',
+    'Tap + on the Protocols tab and choose New protocol. Add its condition, '
+        'then its remedies as in Add: "bry 30" is Bryonia alba 30C, or pick '
+        'the name and tap a potency (ones you have come first, in green). '
+        'With two remedies or more, Taken says how: And (each separately), '
+        'Alternate (one, then the other at the next dose), Mixed (together, '
+        'in one dose, or at the same time) or Or (choose one); ⓘ explains. '
+        'How often takes any words ("2D, 10 drops"), and Reads as spells out '
+        'its shorthand (2D: twice a day). Shorthand Aurum does not know is '
+        'shown as typed.',
+    'A combination Aurum knows (ColdCalm, Traumeel) can be a remedy: type '
+        'its name. It shows COMBO in place of a potency, and counts as on '
+        'hand when you have a combination of that name.',
+    'If a protocol says the form to take (Arnica 200C, in liquid), tap the '
+        'remedy and choose Form: Arnica montana · liquid. It is there to '
+        'read: the remedy at that potency counts as on hand, as pellets can '
+        'be dissolved in water. On To Buy, the form becomes its note.',
+    'For how much to take each time (two drops, five tablets), tap the '
+        'remedy and choose Dose. It shows under the name.',
     'Some remedies in a step can be taken their own way: Arnica, '
-        'alternating with Rhus tox and Ruta mixed. Add all three, tap '
-        'Group…, tick Rhus tox and Ruta, choose Mixed and tap Group '
-        '(or tap Rhus tox and choose Group with…). A '
-        'group can be And, Mixed, Or or Alternate, but never the same as '
-        'its step, and at least one remedy stays outside it. Tap a remedy in '
-        'a group to change it, take it out of the group, or remove it; a '
-        'group left with one remedy is '
-        "that remedy again. The group's ⋯ is for the whole group: its How "
-        'often, Separate to take it apart, or Remove.',
-    'Inside a group, some remedies can be mixed as one side of it: '
-        'Bryonia, alternating with Rhus tox and Ruta mixed. In the group, '
-        'tap Rhus tox, choose Mix with…, tick Ruta and tap Mix. The mix '
-        "shows in a box of its own inside the group, with its own ⋯. A mix "
-        'holds remedies only.',
-    'How often is one for all the remedies, or each its own. Tap a remedy '
-        'and type one to give each its own: the others keep the one for all '
-        'as theirs. One How often for all goes back, keeping the first '
-        "remedy's; Undo puts each one's own back.",
-    "A group's How often shows at the top of the group. In an And or Or "
-        'group, each remedy can have its own instead: tap it and type one. '
-        "To share one again, clear each remedy's, then set it in the "
-        "group's ⋯. A Mixed group is one dose, and an Alternate group takes "
-        'turns, so each has one How often for the whole group.',
-    'Under the remedies, + Add… opens a menu. If… adds what to take if '
-        'something applies (If worse from any movement, then take Bryonia '
-        'alba 30C); it needs both. Later… adds what comes after, with when '
-        'it starts if you like (after 3 days). In a Multi-line protocol, '
-        'Note for the 1st line says when to move on (Next line if no change '
-        'in 2 days), or anything else about that line.',
-    'Each note says what it is for: Protocol note is for the whole '
-        'protocol, Note for the 2nd line for that line only. ✕ removes a '
-        "line's note, and an If or Later; the ⓧ in a note you are typing in "
-        'clears it.',
-    'A potency written as a number alone reads as C: 200 is 200C. 3, 6 and '
-        '12 alone are asked, as they are as often X as C. If a number meant '
-        'another scale, tap the remedy (or tap it in Edit) and choose '
-        'Change potency.',
+        'alternating with Rhus tox and Ruta mixed. Add all three, tap Group, '
+        'tick Rhus tox and Ruta, choose Mixed and tap Group (or tap Rhus tox '
+        'and choose Group with). A group is And, Mixed, Or or Alternate, '
+        'never the same as its step, and at least one remedy stays outside '
+        'it. Tap a remedy in a group to change it, take it out or remove it; '
+        "a group left with one remedy is that remedy again. The group's ⋯ "
+        'sets its How often, or chooses Separate or Remove.',
+    'Inside a group, remedies can be mixed as one side of it: tap Rhus tox, '
+        'choose Mix with, tick Ruta and tap Mix. The mix has a box and a ⋯ '
+        'of its own, and holds remedies only.',
+    'How often is one for all the remedies, or each its own: tap a remedy '
+        'and type one, and the others keep the one for all. One How often '
+        "for all goes back, keeping the first remedy's; Undo puts each one's "
+        'own back.',
+    "A group's How often is at its top. In an And or Or group, each remedy "
+        'can have its own instead. A Mixed group is one dose, and an '
+        'Alternate group takes turns, so each has one How often.',
+    'Under the remedies, + Add offers If, for what to take if something '
+        'applies (If worse from any movement, then take Bryonia alba 30C), '
+        'and Later, for what comes after (after 3 days).',
+    'Each note says what it is for: Protocol note for the whole protocol, '
+        'Note for the 2nd line for that line. In a Multi-line protocol, a '
+        "line's note says when to move on (Next line if no change in 2 "
+        "days). ✕ removes a line's note, an If or a Later.",
+    'A number alone reads as C: 200 is 200C. 3, 6 and 12 alone are asked, '
+        'as they are as often X. To change the scale, tap the remedy and '
+        'choose Change potency.',
     'When more than one potency will do, tap the remedy in Edit and choose '
-        'Or another potency…: Hypericum perforatum 30C or 200C. One potency '
-        'only… goes back to one. Adding one like that to To Buy asks Which '
-        'potency to buy?, and to the inventory which to add.',
+        'Or another potency: Hypericum perforatum 30C or 200C. One potency '
+        'only goes back to one. Adding it to To Buy asks Which potency to '
+        'buy?, and to the inventory which to add.',
     'Source says who or what a protocol came from (Banerji, a book, My '
-        'notes) and tells protocols for one condition apart; it suggests the '
-        'ones you have used. Reference says exactly where: a page, a lesson '
-        'or a web address, which opens in Safari when tapped. In the list, '
-        'each protocol is titled by what it is for, its type or its '
-        'condition, with its source and reference under it on one line.',
-    'A protocol is one set of steps. For lines tried in order, e.g. Banerji, '
-        'turn on Multi-line protocol: the 1st line is headed, and Add 2nd '
-        'line adds the next, each with a note of its own if you like. On the protocol, the '
-        'lines show one at a time: tap 2nd line to see it. With five lines '
-        'or more, a menu lists them and ‹ › step through. Lines are '
-        'numbered by their order; a line’s ⋯ moves it or removes it. '
-        'Turning Multi-line off keeps only the 1st line, after asking; its '
-        'note moves to the protocol note.',
-    'Several to choose from for one condition? Make each its own protocol: ⋯ › '
-        'Add another starts one for the same condition, and the list groups '
-        'them. Each protocol lists the others for its condition under Also '
-        'for.',
+        'notes); the ones you have used are suggested. Reference says '
+        'exactly where: a page, a lesson or a web address, which opens in '
+        'Safari. In the list, each protocol is titled by its type or '
+        'condition, with its source and reference under it.',
+    'For lines tried in order, as Banerji gives them, turn on Multi-line '
+        'protocol and tap Add 2nd line. On the protocol, tap 2nd line to '
+        'see it; with five lines or more, a menu lists them and ‹ › step '
+        "through. Lines are numbered by their order; a line's ⋯ moves or "
+        'removes it. Turning Multi-line off keeps only the 1st line, after '
+        'asking, and moves its note to the protocol note.',
+    'Several protocols for one condition? Make each its own: ⋯ › Add '
+        'another for Fever starts one, and the list groups them. Each lists '
+        'the others under Also for.',
     'A condition can have types, as a repertory does: Cough › Gagging, '
         'Cough › Phlegm. In Edit, type the condition, then its Type; the '
-        'types you already use for it are offered, so they stay the same. '
-        'On the list, its protocols sit under Cough, each named by its type. '
-        'A type is optional, and goes one level only.',
-    'Tap a condition’s heading to close or open it: closed, it shows its '
-        'types on one line. Aurum remembers which are open; with more than '
-        '10 conditions, they start closed. A search shows everything open.',
-    'Collapse All, at the right of the Filter row, closes every condition, '
-        'and Expand All opens them. Press and hold a heading for Rename, '
-        'which changes the condition on all its protocols, and Move Under, '
-        'which makes it a type of another condition: Colds under Colds and '
-        'Flu becomes Colds and Flu › Colds. A condition with types of its own '
-        'cannot move, as nothing goes deeper than a type.',
-    'Everything is editable in Edit. Tap a remedy there to change the '
-        'remedy (search every remedy), change its potency, or remove it.',
-    'Tap the star on a protocol to keep it under Favorites, at the top '
-        'of the Protocols tab.',
+        'types you already use are offered. In the list, they sit under '
+        'Cough. A type is optional, and goes one level only.',
+    'Tap a condition’s heading to open or close it; closed, it lists its '
+        'types. Aurum remembers which are open; with more than 10 '
+        'conditions, they start closed, and a search shows everything open. '
+        'Collapse All, at the right of the Filter row, closes them all, and '
+        'Expand All opens them.',
+    'Press and hold a heading for Rename, which changes the condition on '
+        'all its protocols, or Move Under, which makes it a type of another: '
+        'Colds under Colds and Flu becomes Colds and Flu › Colds. A '
+        'condition with types of its own cannot move.',
+    'In Edit, tap a remedy to change it (search every remedy), change its '
+        'potency, or remove it.',
+    'Tap the star on a protocol to add it to Favorites, at the top of the '
+        'Protocols tab. With family sharing, everyone sees the same '
+        'Favorites.',
     'Other names for a condition (Common cold, Coryza) go in Edit › Also '
-        'called, at the bottom: type each and tap +, as with tags. They '
-        'belong to the condition, so every protocol for it is found by them; '
-        'they never become headings of their own.',
-    'To start a protocol or guide from one you have, open it and choose '
-        '⋯ › Duplicate. The editor opens on a copy, headed Copy of '
-        'protocol (a guide is titled as a copy); nothing is added until you '
-        'tap Save. Handy for a second '
-        'protocol that differs by one remedy.',
+        'called: type each and tap +. Every protocol for the condition is '
+        'found by them.',
+    'To start from a protocol or guide you have, open it and choose ⋯ › '
+        'Duplicate. Nothing is added until you tap Save.',
     'To send a protocol to someone with Aurum, open it and choose ⋯ › '
-        'Share. It goes as a file (Fever.aurum) by Messages, Mail or '
-        'AirDrop, with its notes but not your tags. Opening the file on '
-        'their iPhone opens Aurum’s import, where they see each protocol '
-        'and choose.',
-    'To send several at once, tap Select at the top of the Protocols tab, '
-        'tick protocols and guides (or Select all), then Share: one file '
-        'holds them all. A guide brings the protocols it opens, lightly '
-        'ticked as Shared with the guide, not deleted.',
+        'Share. It goes as a file (Fever.aurum), with its notes but not your '
+        'tags. Opening it on their iPhone opens Aurum’s import.',
+    'To send several, tap Select at the top of the Protocols tab, tick '
+        'protocols and guides (or Select all), then Share. A guide brings '
+        'the protocols it opens, lightly ticked as Shared with the guide, '
+        'not deleted.',
     'To delete several, tap Select, tick them, then Delete. Only what you '
-        'tick is deleted: a guide’s protocols stay. Undo brings them all '
-        'back.',
-    'Opening a guide someone sent adds it with all its protocols, as a '
-        'guide needs them. Ones you already have word for word are not '
-        'added twice.',
+        'tick is deleted: a guide’s protocols stay. Undo brings them back.',
+    'Opening a guide someone sent adds it with all its protocols. Ones you '
+        'already have word for word are not added twice.',
     'Protocols take tags like products, from the same list. Filter on the '
         'Protocols tab shows the ones with a tag.',
     'Search on the Protocols tab looks through everything in your '
-        'protocols. It forgives typos and other forms of a word, and shows '
+        'protocols. It forgives typos and other forms of a word, and lists '
         'protocols worded differently under Close matches: muscle aches '
         'finds Sore muscles. When no words match, your iPhone’s own '
         'language model suggests protocols close in meaning; nothing leaves '
-        'the phone. It only searches your own protocols.',
-    'Tap a tag that protocols share to see everything with it: its '
-        'protocols and products on one page. Search either tab for a tag: '
-        'Inventory offers its protocols, and Protocols its products, in one '
-        'line that opens that page.',
-    'With Protocols on, a product’s page lists the protocols that use '
-        'its remedy at its potency, or at any potency. Tap one to open it.',
+        'the phone.',
+    'Tap a tag that protocols share to see its protocols and products on '
+        'one page. Search either tab for a tag: Inventory offers its '
+        'protocols, and Protocols its products, in one line that opens it.',
+    'With Protocols on, a product’s page lists the protocols that use its '
+        'remedy, at its potency or any. Tap one to open it.',
     'A protocol page shows a line’s remedies first, then each If (amber) '
-        'and each Later (blue) in a card of its own. The line note, if any, '
-        'is at the top. How often is at the top right of a card when it is '
-        'for all (on a line of its own under the heading when it is long), '
-        'and under each remedy when each has its own. Between '
-        'remedies, how they are taken: AND, ALTERNATE WITH, MIXED WITH or '
-        'OR; tap one for what it means. A group is a box of its own, headed '
-        'by how it is taken, e.g. MIXED TOGETHER.',
-    'For anyone new to protocols, Shorthand, at the end, spells out each one the protocol uses: 1D to 12D, eH, '
-        'e3H, e15min, eoD, e3D, e2W, VMB (very much better), SOS (as needed, '
-        'in an acute situation) and prn, and the Latin BID (or BD), TID, QID and '
-        'q4h. '
-        'Anything else is shown as written, never guessed.',
-    'Each remedy shows whether you have it: a green tick and where it is, '
-        'an amber ≈ for another potency (Have 200C, which you may use '
-        'until you get the right one), Missing with + when you have none, '
-        'and ? for something to confirm. Tap a missing one for Add to To '
-        'Buy. '
-        'Aurum never guesses: a name it would have to correct, one that could '
+        'and Later (blue) in a card of its own, with the line’s note at the '
+        'top. How often is at the top right of a card when it is for all, '
+        'and under each remedy when each has its own. Between remedies: '
+        'AND, ALTERNATE WITH, MIXED WITH or OR; tap one for what it means. A '
+        'group is a box headed by how it is taken, e.g. MIXED TOGETHER.',
+    'Shorthand, at the end, spells out each one the protocol uses: 1D to '
+        '12D, eH, e3H, e15min, eoD, e3D, e2W, VMB (very much better), SOS '
+        '(as needed, in an acute situation) and prn, and the Latin BID (or '
+        'BD), TID, QID and q4h. Anything else is shown as written, never '
+        'guessed.',
+    'Each remedy shows whether you have it: a green tick and where it is '
+        '(Case B · Slot 14, +1 when in more than one place), an amber ≈ for '
+        'another potency (Have 200C, to use until you get the right one), '
+        'Missing with + when you have none, and ? for something to confirm. '
+        'Tap one you have to open it, or one you do not have to add it to '
+        'To Buy or your inventory.',
+    'Aurum never guesses: a name it would have to correct, one that could '
         'be several remedies, or a list of potencies ("30C, 200C") shows ? '
         'until you tap it and choose. "30C or 200C" means either will do: '
         'having one counts as on hand.',
-    'Where it is shows under its name (Case B · Slot 14), and +1 when it '
-        'is in more than one place.',
-    'Tap a remedy you have to open it. Tap one you do not have to put it on '
-        'To Buy or add it to your inventory.',
-    'Nothing is ever called missing: a protocol may list a remedy only '
-        'in case.',
-    'To bring in protocols you have written down, write them as text '
-        'and choose the file in Settings › Import: see Protocols as text.',
-    'Importing only ever adds. A protocol for a condition you already '
-        'have shows Adds to your Fever and goes beside yours, never in '
-        'place of one; untick it if you did not mean to. One that is word '
-        'for word the same as one of yours shows Already in your Fever and '
-        'is left unticked, so importing a file again makes no copies.',
-    'A file of many protocols can be searched, as on Protocols: find '
-        'the ones you want and tick them, search again, then import them '
-        'together. Select all and Select none are for those found.',
+    'To bring in protocols you have written down, write them as text and '
+        'choose the file in Settings › Import: see Protocols as text.',
+    'Importing only ever adds. A protocol for a condition you already have '
+        'shows Adds to your Fever and goes beside yours; untick it if you '
+        'did not mean to. One word for word the same as yours shows Already '
+        'in your Fever and is left unticked, so importing a file again '
+        'makes no copies.',
+    'A file of many protocols can be searched, as on Protocols: tick the '
+        'ones you want, search again, then import them together. Select all '
+        'and Select none are for those found.',
     'Tap the eye on a protocol to see it in full before importing, beside '
         'your own for the same condition. Edit there changes it first, in '
         'the usual editor: Done takes you back to the list, where it shows '
@@ -564,15 +529,15 @@ const helpSections = <HelpSection>[
     'Get the template in Settings › Import › Protocols as text. It is a '
         'filled-in example: change it in Notes or any app that saves plain '
         'text (.txt), then choose it in Settings › Import.',
-    'Each protocol starts with CONDITION:; the next CONDITION: starts the '
-        'next one (a line of --- between them is optional). Keywords are in capitals, one word each. Only CONDITION: is '
-        'needed; the others are AKA: (other names), SOURCE: (who or what it '
-        'came from), REFERENCE: (a page or a web address), TAGS:, NOTE: '
-        'and FAVORITE: yes. Separate several with ";". More lines of notes '
-        'go indented under NOTE:. NOTE: is the one word for notes: at the '
-        'top it is the protocol note, and last in a LINE, that line’s note. '
-        'A protocol of one line has one NOTE:, at the top or after its '
-        'remedies; both is an error.',
+    'Each protocol starts with CONDITION:, and the next CONDITION: starts '
+        'the next (a line of --- between them is optional). Keywords are in '
+        'capitals. Only CONDITION: is needed; the others are AKA: (other '
+        'names), SOURCE: (who or what it came from), REFERENCE: (a page or a '
+        'web address), TAGS:, NOTE: and FAVORITE: yes. Separate several with '
+        '";". More lines of a note go indented under NOTE:. At the top, '
+        'NOTE: is the protocol note; last in a LINE, that line’s note. A '
+        'protocol of one line has one NOTE:, at the top or after its '
+        'remedies, not both.',
     '```\nCONDITION: Cold; Chills\nAKA: Coryza\nSOURCE: Dr. Lee\nREFERENCE: p. 12\nTAGS: winter\nNOTE: Rest.\n  Keep warm.\n```',
     'A condition’s type follows it after ›, as in the editor; > reads the '
         'same. One › at most:',
@@ -585,21 +550,20 @@ const helpSections = <HelpSection>[
     '```\nBryonia 30C ALTERNATE Rhus tox 30C\n  FREQUENCY: e2H\n```',
     'A combination product goes by its name alone, as one remedy: '
         'Arsenicum album 6C OR AllergyCalm.',
-    'When a protocol says what form to take a remedy in, write FORM: on '
-        'the line under it, like FREQUENCY:. Leave it out for any form, as '
-        'most protocols do. A remedy with a form goes on a line of its own; '
-        'the forms are those of Add: pellets, tablets, liquid, cream and '
-        'the rest. A topical keeps its name as written, with no FORM: '
-        'Calendula cream is a remedy of its own, for you to confirm, and '
-        'pellets of Calendula are not it.',
+    'When a protocol says what form to take a remedy in, write FORM: under '
+        'it, like FREQUENCY:; leave it out for any form. A remedy with a '
+        'form goes on a line of its own; the forms are those of Add '
+        '(pellets, tablets, liquid, cream and the rest). A topical keeps its '
+        'name as written, with no FORM: Calendula cream is a remedy of its '
+        'own, for you to confirm.',
     'How much to take each time goes on DOSE:, under the remedy, in the '
         'words of the protocol. Like FORM:, a remedy with DOSE: goes on a '
         'line of its own.',
     '```\nHelleborus niger 30C\n  FORM: liquid\n  DOSE: two drops\n  FREQUENCY: two doses daily\n```',
     '```\nArnica montana 200C\n  FORM: liquid\n  FREQUENCY: e2H\nALTERNATE Bellis perennis 30C\n  FREQUENCY: e2H\n```',
-    'A small "or" between potencies means either will do: Arnica 30C or '
-        '200C. A number alone, like 200, is read as 200C only if you turn '
-        'that on when importing.',
+    'A small "or" between potencies means any of them will do: Arnica 30C '
+        'or 200C or 1M. A number alone, like 200, is read as 200C only if '
+        'you turn that on when importing.',
     'To give each remedy its own frequency, put each on a line of its own, '
         'starting with the join:',
     '```\nPulsatilla nigricans 30C\n  FREQUENCY: 3 times a day\nOR Kali bichromicum 30C\n  FREQUENCY: e4H\n```',
@@ -619,6 +583,8 @@ const helpSections = <HelpSection>[
         'if you like, is what comes after. Their remedies go indented under '
         'them.',
     '```\nRhus tox 30C\n  FREQUENCY: 3 times a day\nIF worse from any movement\n  Bryonia alba 30C\n    FREQUENCY: as needed\nLATER after 2 weeks\n  Calcarea fluorica 6X\n    FREQUENCY: twice a day\n```',
+    'A protocol can be IFs alone, with nothing before them: each IF is '
+        'then a case of its own.',
     'For lines tried in order, write LINE 1, LINE 2 and so on, with what '
         'is in each line indented under it and NOTE: last for its note. '
         'Leave LINE out for a protocol of one line.',
@@ -654,16 +620,16 @@ const helpSections = <HelpSection>[
         'protocols, or a note. Questions can go as deep as you '
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '
         'any part to go back to it.',
-    'Remedies can be in groups, as alternatives (+ Or…). Taken, '
-        'How often and + Add… (If…, Later…) work as in a protocol. With '
+    'Remedies can be in groups, as alternatives (+ Or). Taken, '
+        'How often and + Add (If, Later) work as in a protocol. With '
         'more than one group, each can have a Note for these remedies; '
         'Note for this ending is for the whole ending.',
     'Ending with protocols lists every protocol under its condition. Tick '
         'a condition to open all of its protocols, new ones too, or tick '
         'single protocols, from any condition. Changing a protocol changes '
         'what the guide leads to. Use the note to say which to start with.',
-    'Two answers can share an ending: ⋯ › Same ending as… Changing it '
-        'changes it for both. Unlink gives one its own copy. Copy from… '
+    'Two answers can share an ending: ⋯ › Same ending as. Changing it '
+        'changes it for both. Unlink gives one its own copy. Copy from '
         'starts from a copy of a question (with all that follows it) or an '
         'ending.',
     'Try it runs the guide from the question you are on, without saving. '
@@ -689,22 +655,20 @@ const helpSections = <HelpSection>[
         'everyone in it: when they have Pro, you add freely; when they '
         "don't, its free limits apply, whatever you bought. Your own "
         'inventory goes by your own.',
-    'A product counts once, however many you have. Deleted products do not '
-        'count. Ones that are out do, because they are still in your '
-        'inventory and on your list.',
+    'A product counts once, however many you have. Out ones count, as they '
+        'are still in your inventory; deleted ones do not.',
     'Without Pro, you can still view, edit and move everything you have, '
         'and put any of it on To Buy, however many that is.',
     'Bought Pro on another device, or reinstalled? Settings › Restore '
         'purchase.',
-    'Importing protocols on the free version? The import says how many '
-        'will come in before you import.',
+    'On the free version, an import says first how many will come in.',
     'Need help with a purchase? Settings › Copy ID copies the ID that '
         'identifies it, to send with your question.',
   ]),
   HelpSection('Import and export', [
     'Settings › Backup & Export › Back up saves everything in Aurum in one '
-        'file: products, places, protocols, guides, To Buy and your choices '
-        'in Settings. Save it in Files, or send it anywhere.',
+        'file: products, locations, learned barcodes, protocols, guides, To '
+        'Buy and your choices in Settings. Save it in Files, or send it anywhere.',
     'To restore a backup, open the file, or choose it in Settings › Import. '
         'Aurum asks first: everything in Aurum now is replaced, on every '
         'device. A backup restores only in your own inventory, not one '
@@ -712,8 +676,7 @@ const helpSections = <HelpSection>[
     'Export › Inventory saves your inventory as a CSV file: a row for each '
         'place a product is in, then one for each location, empty ones too. '
         'Importing it brings everything back as it was.',
-    'Settings › Import has one button, Choose a file, and tells what '
-        'kind it is: a backup, an Aurum file someone sent, protocols as text '
+    'In Settings › Import, Choose a file tells what kind it is: a backup, an Aurum file someone sent, protocols as text '
         '(see Protocols as text), or products from a CSV file. Paste '
         'protocols reads protocols you have copied, with no file.',
     'Export › Protocols saves your protocols as text, which Import reads '

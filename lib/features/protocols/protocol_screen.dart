@@ -109,10 +109,9 @@ class ProtocolScreen extends ConsumerWidget {
                 Semantics(
                   header: true,
                   // Long-press to copy it, as in Notes.
-                  child: SelectableText(
+                  child: PageTitleText(
                     protocol.conditions.join(', '),
-                    key: const ValueKey('protocol-title'),
-                    contextMenuBuilder: titleCopyMenu,
+                    textKey: const ValueKey('protocol-title'),
                     style: PasTypography.display.copyWith(
                       color: colors.evidenceText,
                     ),
@@ -460,21 +459,21 @@ class ProtocolScreen extends ConsumerWidget {
                 ListTile(
                   key: const ValueKey('remedy-add-to-inventory'),
                   leading: const Icon(Icons.add),
-                  title: const Text('Add to inventory…'),
+                  title: const Text('Add to inventory'),
                   onTap: () => Navigator.pop(context, 'add'),
                 ),
               if (!viewOnly)
                 ListTile(
                   key: const ValueKey('remedy-change'),
                   leading: const Icon(Icons.search),
-                  title: const Text('Change remedy…'),
+                  title: const Text('Change remedy'),
                   onTap: () => Navigator.pop(context, 'remedy'),
                 ),
               if (!viewOnly)
                 ListTile(
                   key: const ValueKey('remedy-potency'),
                   leading: const Icon(Icons.tune),
-                  title: const Text('Change potency…'),
+                  title: const Text('Change potency'),
                   onTap: () => Navigator.pop(context, 'potency'),
                 ),
               if (check.holding == Holding.otherPotency)

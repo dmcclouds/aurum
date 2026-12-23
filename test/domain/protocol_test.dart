@@ -238,7 +238,7 @@ void main() {
 
   group('the form a remedy is to be taken in', () {
     test('never read from the words of a remedy: those are its name and '
-        'potency; a form is set apart (FORM:, Form…)', () {
+        'potency; a form is set apart (FORM:, Form)', () {
       final r = StepRemedy.read('Arnica montana 200C, liquid');
       expect(r.form, isNull);
       expect(r.isSettled, isFalse);

@@ -127,7 +127,7 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('Move to…: a location moves with what is in it, never into '
+  testWidgets('Move to: a location moves with what is in it, never into '
       'itself, what is inside it, or a case; Undo puts it back', (
     tester,
   ) async {

@@ -1142,7 +1142,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
   }
 
-  /// Sentinel for the "Other…" entry; never saved.
+  /// Sentinel for the "Other" entry; never saved.
   static const _otherUnit = '_other_';
 
   Future<void> _chooseUnit() async {
@@ -1157,7 +1157,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       context,
       options: options,
       selected: current,
-      label: (u) => u == _otherUnit ? 'Other…' : unitLabel(u),
+      label: (u) => u == _otherUnit ? 'Other' : unitLabel(u),
     );
     if (unit == null || !mounted) return;
     if (unit != _otherUnit) {
@@ -1456,7 +1456,7 @@ class _MatchBanner extends StatelessWidget {
 /// The most used forms as chips, the selected one among them, and More…
 /// for every other form or a new one.
 /// Asks for a product's form from [choices], the [quick] ones (the most
-/// used) first, or one typed in ("Other…"). Returns [_noForm] to clear it,
+/// used) first, or one typed in ("Other"). Returns [_noForm] to clear it,
 /// or null if dismissed.
 Future<String?> _pickForm(
   BuildContext context, {
@@ -1504,7 +1504,7 @@ Future<String?> _pickForm(
                   ListTile(
                     key: const ValueKey('form-other'),
                     leading: Icon(Icons.add, color: colors.primaryAction),
-                    title: const Text('Other…'),
+                    title: const Text('Other'),
                     onTap: () => Navigator.pop(context, _otherForm),
                   ),
                   if (value != null)

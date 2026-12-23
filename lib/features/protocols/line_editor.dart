@@ -167,8 +167,8 @@ class LineDraft {
 
 /// Edits one line: its remedies as rows (tap one for its own How often,
 /// or to change it), how they are taken when there are several, How often
-/// for them all, and below, what can be added to it: If… (remedies for when
-/// something applies), Later… (what comes after) and, with [allowNote],
+/// for them all, and below, what can be added to it: If (remedies for when
+/// something applies), Later (what comes after) and, with [allowNote],
 /// Notes for the line. [heading] names the line where there are several;
 /// [onMenu] opens its ⋯.
 class LineEditor extends ConsumerStatefulWidget {
@@ -344,13 +344,13 @@ class _LineEditorState extends ConsumerState<LineEditor> {
             choices: [
               (
                 'add-if-$id',
-                'If…',
+                'If',
                 'Only when something happens',
                 () => _change(() => line.steps.add(StepDraft(null, true))),
               ),
               (
                 'add-next-$id',
-                'Later…',
+                'Later',
                 'After a time, or once something changes',
                 () => _change(() => line.steps.add(StepDraft())),
               ),
@@ -408,7 +408,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
     return used.isEmpty ? null : used.join(', ');
   }
 
-  /// Something to add to the line: "+ If…".
+  /// Something to add to the line: "+ If".
 
   /// An If or a Later: a card of its own under a band of its colour, as
   /// on the protocol's page, saying when, with its own remedies.
@@ -537,7 +537,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       groupFrequency: orNull(step.frequency.text),
       // A group needs one remedy left outside it: grouping them all is
       // Taken. A group joins no other here: a mix goes inside one from
-      // its remedy's Mix with….
+      // its remedy's Mix with.
       canGroup:
           step.remedies.where((o) => !o.isGroup).length > 2 && !remedy.isGroup,
     );
@@ -607,7 +607,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
       !group.parts[p].isGroup &&
       group.parts.where((o) => !o.isGroup).length > 2;
 
-  /// Mix with…: remedy [p] of the group [r] mixed with those ticked, the
+  /// Mix with: remedy [p] of the group [r] mixed with those ticked, the
   /// mix one side of the group, where [p] was.
   Future<void> _mixIn(StepDraft step, int r, int p) async {
     final group = step.remedies[r];
@@ -708,11 +708,11 @@ class _LineEditorState extends ConsumerState<LineEditor> {
 
   /// Whether some of [step]'s remedies can be grouped: two or more, with
   /// one left outside (grouping them all is Taken), none a group already
-  /// (a mix goes inside one from its remedy's Mix with…).
+  /// (a mix goes inside one from its remedy's Mix with).
   static bool _canGroup(StepDraft step) =>
       step.remedies.where((o) => !o.isGroup).length > 2;
 
-  /// Group with…: from remedy [from] (tapped), or, from "Group…", any of
+  /// Group with: from remedy [from] (tapped), or, from "Group", any of
   /// the step's remedies; then how the group is taken.
   Future<void> _group(StepDraft step, {int? from}) async {
     final others = [
@@ -841,7 +841,7 @@ class _LineEditorState extends ConsumerState<LineEditor> {
         if (_canGroup(step))
           AddRow(
             key: ValueKey('group-open-$id'),
-            label: 'Group…',
+            label: 'Group',
             icon: Icons.group_work_outlined,
             inset: 0,
             onTap: () => _group(step),
@@ -961,7 +961,7 @@ class TakenLabel extends StatelessWidget {
   }
 }
 
-/// Group with…: tick the remedies to group with [remedy] and say how they
+/// Group with: tick the remedies to group with [remedy] and say how they
 /// are taken. Returns the ticked indexes and the way, or null.
 class _GroupSheet extends StatefulWidget {
   const _GroupSheet({
@@ -971,7 +971,7 @@ class _GroupSheet extends StatefulWidget {
     required this.most,
   });
 
-  /// The remedy tapped, grouped with those ticked; null from "Group…",
+  /// The remedy tapped, grouped with those ticked; null from "Group",
   /// where two or more are ticked.
   final StepRemedy? remedy;
   final List<(int, StepRemedy)> others;
@@ -984,7 +984,7 @@ class _GroupSheet extends StatefulWidget {
 
 class _GroupSheetState extends State<_GroupSheet> {
   final _picked = <int>{};
-  // One way only (Mix with…): already chosen.
+  // One way only (Mix with): already chosen.
   late Taken? _taken = widget.choices.length == 1
       ? widget.choices.single
       : null;
@@ -1305,7 +1305,7 @@ class _RemedyAdderState extends ConsumerState<RemedyAdder> {
                   ),
               ActionChip(
                 key: ValueKey('potency-${widget.id}-other'),
-                label: const Text('Other…'),
+                label: const Text('Other'),
                 onPressed: () async {
                   final typed = await askText(
                     context,
@@ -1537,7 +1537,7 @@ class _Field extends StatelessWidget {
   }
 }
 
-/// "+ Add…" under a line: a menu of what can be added to it, each with a
+/// "+ Add" under a line: a menu of what can be added to it, each with a
 /// line saying what it does, as an iOS pull-down menu has.
 class _AddMenu extends StatelessWidget {
   const _AddMenu({required this.id, required this.choices});
@@ -1594,7 +1594,7 @@ class _AddMenu extends StatelessWidget {
       ],
       builder: (context, controller, _) => AddRow(
         key: ValueKey('add-more-$id'),
-        label: 'Add…',
+        label: 'Add',
         inset: 0,
         onTap: () => controller.isOpen ? controller.close() : controller.open(),
       ),

@@ -650,7 +650,7 @@ class _ProtocolImportScreenState extends ConsumerState<ProtocolImportScreen> {
                       child: ListTile(
                         key: ValueKey('name-${name.written}-other'),
                         title: Text(
-                          'Choose another remedy…',
+                          'Choose another remedy',
                           style: TextStyle(color: colors.primaryAction),
                         ),
                         onTap: () async {

@@ -104,18 +104,18 @@ void main() {
       'lib/features/protocols/protocol_widgets.dart',
     ].map((f) => File(f).readAsStringSync()).join();
     for (final label in [
-      'Same ending as…',
-      'Copy from…',
-      '+ Or…',
-      'Add…',
-      'If…',
-      'Later…',
+      'Same ending as',
+      'Copy from',
+      '+ Or',
+      'Add',
+      'If',
+      'Later',
       'Note for these remedies',
-      'Or another potency…',
+      'Or another potency',
       'Which potency to buy?',
-      'One potency only…',
+      'One potency only',
       'Note for this ending',
-      'Group…',
+      'Group',
       'Try it',
       'Unlink',
     ]) {
@@ -194,7 +194,9 @@ void main() {
     expect(text, contains('only in your own inventory'));
     for (final kept in [
       'products',
-      'places',
+      // Locations, as the app names them.
+      'locations',
+      'learned barcodes',
       'protocols',
       'guides',
       'To Buy',
@@ -206,7 +208,7 @@ void main() {
   test('Help describes mixes, numbered lines and Reference as the editor '
       'has them', () {
     final text = helpSection('Protocols')!.paragraphs.join(' ');
-    expect(text, contains('Group with…'));
+    expect(text, contains('Group with'));
     expect(text, contains('never the same as its step'));
     expect(text, contains('Separate'));
     expect(text, contains('Reference says exactly where'));

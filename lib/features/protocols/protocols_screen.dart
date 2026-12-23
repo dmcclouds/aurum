@@ -798,7 +798,7 @@ String protocolShape(Protocol p) {
 /// conditions in full: "Cough › Gagging".
 ///
 /// What is on hand shows on the protocol itself, per line or option:
-/// across a whole protocol, or several, a count would mislead (an If… or
+/// across a whole protocol, or several, a count would mislead (an If or
 /// an Or needs only some of its remedies).
 class ProtocolRow extends StatelessWidget {
   const ProtocolRow({

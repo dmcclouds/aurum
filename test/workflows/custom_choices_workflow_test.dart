@@ -50,7 +50,7 @@ void main() {
 
     await enter(tester, fieldIn(const ValueKey('size')), '6');
     await tapAndSettle(tester, find.byKey(const ValueKey('size-unit')));
-    await tapAndSettle(tester, find.text('Other…').last);
+    await tapAndSettle(tester, find.text('Other').last);
     await enter(tester, find.byType(EditableText).last, 'vials');
     await tapAndSettle(tester, find.text('Use'));
 
