@@ -41,7 +41,7 @@ PROTOCOLS THAT KNOW YOUR INVENTORY
 • Every remedy a protocol calls for, and where to find it
 • Missing the exact potency? See the ones you have
 • Guides: your own questions, leading to your remedies or protocols
-• Convert your notes with any AI chat, then import
+• Turn your notes into protocols with any AI chat, then import
 • Send protocols and guides to anyone with Aurum
 • Only need the inventory? Turn protocols and guides off
 
