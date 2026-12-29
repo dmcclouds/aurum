@@ -187,13 +187,13 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     Navigator.of(context).pop();
   }
 
-  /// The answer that leads to [nodeId] from the node before it on the way
-  /// in: (question, answer index).
-  (GuideQuestion, int)? _cameFrom(int depth) {
+  /// The answer or follow-up that leads to the node at [depth] from the
+  /// one before it on the way in: (node, exit index).
+  (GuideNode, int)? _cameFrom(int depth) {
     if (depth == 0) return null;
     final parent = _draft!.node(_stack[depth - 1]);
-    if (parent is! GuideQuestion) return null;
-    for (final (i, a) in parent.answers.indexed) {
+    if (parent == null) return null;
+    for (final (i, a) in parent.exits.indexed) {
       if (a.next == _stack[depth]) return (parent, i);
     }
     return null;
@@ -245,7 +245,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
           title: Text(
             came == null
                 ? (_existing ? 'Edit guide' : 'New guide')
-                : came.$1.answers[came.$2].label,
+                : came.$1.exits[came.$2].label,
           ),
           actions: [
             TextButton(
@@ -268,6 +268,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               switch (node) {
                 final GuideQuestion q => _questionView(draft, q),
                 final GuideEnding e => _endingView(draft, e, came),
+                final GuideLink l => _linkView(l),
                 null => const SizedBox.shrink(),
               },
             ],
@@ -327,7 +328,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     final parts = <(String, int)>[(draft.title, 0)];
     for (var d = 1; d < _stack.length; d++) {
       final came = _cameFrom(d);
-      if (came != null) parts.add((came.$1.answers[came.$2].label, d));
+      if (came != null) parts.add((came.$1.exits[came.$2].label, d));
     }
     return Padding(
       key: const ValueKey('guide-crumbs'),
@@ -583,41 +584,61 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       _stack
         ..clear()
         ..add(_draft!.rootId);
-      for (final (q, i) in path) {
-        _stack.add(q.answers[i].next!);
+      for (final (n, i) in path) {
+        _stack.add(n.exits[i].next!);
       }
     });
   }
 
-  /// What follows an answer, in a few words.
-  String _follows(Guide draft, GuideQuestion q, int index) {
-    final next = q.answers[index].next;
-    if (next == null) return 'Not filled in yet';
-    return switch (draft.node(next)) {
-      final GuideQuestion n =>
-        'Then: ${n.text.isEmpty ? 'a question' : n.text}',
-      final GuideEnding e => () {
-        final uses = draft.usesOf(e.id);
-        final first = uses.first;
-        if (uses.length > 1 && !(first.$1.id == q.id && first.$2 == index)) {
-          return 'Same ending as ${first.$1.answers[first.$2].label}';
-        }
-        return 'Ends: ${endingName(e)}';
-      }(),
-      null => 'Not filled in yet',
+  /// What a node is called in a list: a question's words, a step's name,
+  /// the guide a link goes to.
+  String _nodeName(GuideNode node) => switch (node) {
+    final GuideQuestion q => q.text.isEmpty ? 'A question' : q.text,
+    final GuideEnding e => endingName(e, _protocols),
+    final GuideLink l => _guideTitle(l.guideId) ?? 'A deleted guide',
+  };
+
+  /// The title of the guide [id], or null when it is gone.
+  String? _guideTitle(String id) {
+    for (final g in ref.watch(guidesProvider).value ?? const <Guide>[]) {
+      if (g.id == id) return g.title;
+    }
+    return null;
+  }
+
+  /// What follows an answer or follow-up, in a few words.
+  String _follows(Guide draft, GuideNode owner, int index) {
+    final next = owner.exits[index].next;
+    final node = next == null ? null : draft.node(next);
+    if (node == null) return 'Not filled in yet';
+    if (node is GuideLink) return 'Go to guide: ${_nodeName(node)}';
+    // A Go to: the step lives elsewhere, under its first way in.
+    if (!draft.isHome(owner.id, index)) return 'Go to: ${_nodeName(node)}';
+    return switch (node) {
+      GuideQuestion() => 'Then: ${_nodeName(node)}',
+      _ => 'Step: ${_nodeName(node)}',
     };
   }
 
-  Widget _answerRow(Guide draft, GuideQuestion q, int i, GuideAnswer a) {
+  /// Whether exit [i] of [owner] can go: a question keeps two answers at
+  /// least; a step's follow-ups can all go.
+  bool _canRemove(GuideNode owner) => switch (owner) {
+    final GuideQuestion q => q.canRemoveAnswer,
+    _ => true,
+  };
+
+  /// An answer of a question, or a follow-up of a step: its words, and
+  /// what follows it.
+  Widget _answerRow(Guide draft, GuideNode q, int i, GuideAnswer a) {
     final colors = context.pasColors;
     final follows = _follows(draft, q, i);
     final empty = a.next == null;
-    final shared =
-        a.next != null &&
-        draft.node(a.next!) is GuideEnding &&
-        draft.usesOf(a.next!).length > 1;
     final next = a.next == null ? null : draft.node(a.next!);
+    // A Go to, or a link to another guide: it continues elsewhere.
+    final shared =
+        next is GuideLink || (next != null && !draft.isHome(q.id, i));
     final (kindIcon, kindFill) = switch (next) {
+      GuideLink() => (Icons.north_east, MapKind.guide.fill),
       GuideQuestion() => (Icons.help_outline, MapKind.question.fill),
       final GuideEnding e when e.leadsToProtocols => (
         Icons.menu_book_outlined,
@@ -657,15 +678,12 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 // The answer's words, renamed in place by tapping them, as
                 // a row's value is in a form.
                 _RowField(
-                  key: ValueKey('answer-label-${q.id}-$i-${q.answers.length}'),
+                  key: ValueKey('answer-label-${q.id}-$i-${q.exits.length}'),
                   initial: a.label,
-                  placeholder: 'Answer',
+                  placeholder: q is GuideQuestion ? 'Answer' : 'Follow-up',
                   onChanged: (v) => _update(
                     (g) => g.withNode(
-                      (g.node(q.id)! as GuideQuestion).withAnswer(
-                        i,
-                        a.copyWith(label: v.trim()),
-                      ),
+                      g.node(q.id)!.withExit(i, a.copyWith(label: v.trim())),
                     ),
                   ),
                 ),
@@ -706,7 +724,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
           ),
           // Only when it has something to offer: what follows to change,
           // or an answer that can go.
-          if (a.next != null || q.canRemoveAnswer)
+          if (a.next != null || _canRemove(q))
             IconButton(
               key: ValueKey('answer-menu-$i'),
               tooltip: 'More for ${a.label}',
@@ -727,22 +745,28 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     );
   }
 
-  Future<void> _openAnswer(GuideQuestion q, int i) async {
-    final current = (_draft!.node(q.id)! as GuideQuestion).answers[i].next;
+  Future<void> _openAnswer(GuideNode q, int i) async {
+    final current = _draft!.node(q.id)!.exits[i].next;
     if (current != null) {
-      _goInto(current);
+      // A Go to opens the step where it lives, with its own path above.
+      if (_draft!.isHome(q.id, i) || _draft!.node(current) is GuideLink) {
+        _goInto(current);
+      } else {
+        _showNode(current);
+      }
       return;
     }
     await _chooseFollows(q, i);
   }
 
-  Future<void> _answerMenu(GuideQuestion q, int i) async {
+  Future<void> _answerMenu(GuideNode q, int i) async {
     final draft = _draft!;
-    final current = (draft.node(q.id)! as GuideQuestion).answers[i].next;
+    final current = draft.node(q.id)!.exits[i].next;
     final shared =
         current != null &&
-        draft.node(current) is GuideEnding &&
+        draft.node(current) is! GuideLink &&
         draft.usesOf(current).length > 1;
+    final follow = q is GuideEnding;
     final choice = await showSheet<String>(
       context: context,
       builder: (context) => SafeArea(
@@ -763,11 +787,13 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 title: const Text('Unlink: its own copy'),
                 onTap: () => Navigator.pop(context, 'unlink'),
               ),
-            if (q.canRemoveAnswer)
+            if (_canRemove(q))
               ListTile(
                 key: const ValueKey('answer-remove'),
                 leading: const Icon(Icons.delete_outline),
-                title: const Text('Remove this answer'),
+                title: Text(
+                  follow ? 'Remove this follow-up' : 'Remove this answer',
+                ),
                 onTap: () => Navigator.pop(context, 'remove'),
               ),
           ],
@@ -783,7 +809,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
       case 'unlink':
         _update((g) => g.unlink(q.id, i, _newId));
       case 'remove':
-        final label = q.answers[i].label;
+        final label = q.exits[i].label;
         if (current != null && _draft!.usesOf(current).length == 1) {
           final ok = await confirm(
             context,
@@ -795,9 +821,9 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
           if (!ok || !mounted) return;
         }
         _update((g) {
-          final now = g.node(q.id)! as GuideQuestion;
+          final now = g.node(q.id)!;
           return g
-              .withNode(now.copyWith(answers: [...now.answers]..removeAt(i)))
+              .withNode(now.withExits([...now.exits]..removeAt(i)))
               .tidied();
         });
     }
@@ -816,16 +842,17 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     );
   }
 
-  /// What follows answer [i] of [q]: another question, an ending, the same
-  /// ending as another answer, or a copy.
+  /// What follows answer or follow-up [i] of [q]: a question, a step, a Go
+  /// to a step already in the guide or to another guide, or a copy.
   Future<void> _chooseFollows(
-    GuideQuestion q,
+    GuideNode q,
     int i, {
     bool replacing = false,
   }) async {
     final draft = _draft!;
-    final label = q.answers[i].label;
-    final endings = draft.endings;
+    final label = q.exits[i].label;
+    final targets = _goToTargets(draft, q, i);
+    final guides = _otherGuides(draft);
     final choice = await showSheet<String>(
       context: context,
       builder: (context) {
@@ -857,19 +884,30 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 ),
                 tile(
                   'follow-remedies',
-                  'End with remedies',
+                  'Remedies',
                   'Checked against your inventory',
                 ),
                 tile(
                   'follow-protocols',
-                  'End with protocols',
+                  'Protocols',
                   'Opens a condition’s protocols',
                 ),
-                tile('follow-note', 'End with a note', 'Text only'),
-                if (endings.isNotEmpty) ...[
+                tile('follow-note', 'A note', 'Text only'),
+                if (targets.isNotEmpty || guides.isNotEmpty)
                   Divider(height: 8, color: colors.divider),
-                  tile('follow-same', 'Same ending as', 'Reuse existing'),
-                ],
+                if (targets.isNotEmpty)
+                  tile(
+                    'follow-goto-step',
+                    'Go to a step in this guide',
+                    'Join another path, or go back to one',
+                  ),
+                if (guides.isNotEmpty)
+                  tile(
+                    'follow-goto-guide',
+                    'Go to another guide',
+                    'Carries on from its first question',
+                  ),
+                Divider(height: 8, color: colors.divider),
                 tile('follow-copy', 'Copy from', 'Start from a copy'),
               ],
             ),
@@ -902,10 +940,24 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         final node = GuideEnding(id: _newId());
         _update((g) => g.addAfter(q.id, i, node));
         _goInto(node.id);
-      case 'follow-same':
-        final picked = await _pickEnding(draft, q, i);
+      case 'follow-goto-step':
+        final picked = await _pickNode(
+          title: 'Go to a step',
+          footer:
+              'It goes to that step itself, not a copy: change it and it '
+              'changes for every way to it. To change only one, use Copy '
+              'from instead.',
+          nodes: targets,
+          draft: draft,
+        );
         if (picked == null || !mounted) return;
         _update((g) => g.setNext(q.id, i, picked));
+      case 'follow-goto-guide':
+        final picked = await _pickGuide(guides);
+        if (picked == null || !mounted) return;
+        _update(
+          (g) => g.addAfter(q.id, i, GuideLink(id: _newId(), guideId: picked)),
+        );
       case 'follow-copy':
         final picked = await _pickToCopy(draft);
         if (picked == null || !mounted) return;
@@ -921,19 +973,65 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     final path = draft.pathTo(nodeId) ?? const [];
     return path.isEmpty
         ? 'The start'
-        : [for (final (q, i) in path) q.answers[i].label].join(' › ');
+        : [for (final (n, i) in path) n.exits[i].label].join(' › ');
   }
 
-  Future<String?> _pickEnding(Guide draft, GuideQuestion q, int i) => _pickNode(
-    title: 'Same ending as',
-    footer:
-        'Linked endings are one ending: change it in either place and '
-        'both change. To change only one, use Copy from instead.',
-    nodes: [
-      for (final e in draft.endings)
-        if (q.answers[i].next != e.id) e,
-    ],
-    draft: draft,
+  /// The steps and questions exit [i] of [q] can go to: any in the guide
+  /// but [q] itself, what it already leads to, and links to other guides
+  /// (Go to another guide says those).
+  List<GuideNode> _goToTargets(Guide draft, GuideNode q, int i) => [
+    for (final n in draft.reachable)
+      if (n.id != q.id && n.id != q.exits[i].next && n is! GuideLink) n,
+  ];
+
+  /// The user's other guides, A to Z: where a Go to another guide can go.
+  List<Guide> _otherGuides(Guide draft) => [
+    for (final g in ref.read(guidesProvider).value ?? const <Guide>[])
+      if (g.id != draft.id) g,
+  ]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+
+  Future<String?> _pickGuide(List<Guide> guides) => showSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    builder: (context) {
+      final colors = context.pasColors;
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(PasSpacing.comfortable),
+                child: Text(
+                  'Go to another guide',
+                  style: PasTypography.title.copyWith(
+                    color: colors.evidenceText,
+                  ),
+                ),
+              ),
+              for (final g in guides)
+                ListTile(
+                  key: ValueKey('pick-guide-${g.id}'),
+                  leading: const Icon(guideIcon),
+                  title: Text(g.title),
+                  onTap: () => Navigator.pop(context, g.id),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(PasSpacing.comfortable),
+                child: Text(
+                  'It carries on from that guide’s first question. Back '
+                  'returns here.',
+                  style: PasTypography.bodySmall.copyWith(
+                    color: colors.conclusionText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 
   Future<String?> _pickToCopy(Guide draft) => _pickNode(
@@ -978,11 +1076,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                         ? Icons.help_outline
                         : Icons.flag_outlined,
                   ),
-                  title: Text(switch (n) {
-                    final GuideQuestion q =>
-                      q.text.isEmpty ? 'A question' : q.text,
-                    final GuideEnding e => endingName(e),
-                  }),
+                  title: Text(_nodeName(n)),
                   subtitle: Text(_pathLabel(draft, n.id)),
                   onTap: () => Navigator.pop(context, n.id),
                 ),
@@ -1008,13 +1102,13 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     _update((g) => g.withNode(change(g.node(_stack.last)! as GuideEnding)));
   }
 
-  Widget _endingView(Guide draft, GuideEnding e, (GuideQuestion, int)? came) {
+  Widget _endingView(Guide draft, GuideEnding e, (GuideNode, int)? came) {
     final colors = context.pasColors;
     final uses = draft.usesOf(e.id);
     final others = [
       for (final (q, i) in uses)
         if (came == null || !(q.id == came.$1.id && i == came.$2))
-          q.answers[i].label,
+          q.exits[i].label,
     ];
     final hasRemedies = e.groups.isNotEmpty;
     return Column(
@@ -1040,8 +1134,8 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 const SizedBox(width: PasSpacing.compact),
                 Expanded(
                   child: Text(
-                    'Also the ending for ${others.join(', ')}. Changes here '
-                    'change ${others.length == 1 ? 'both' : 'all'}.',
+                    'Also reached from ${others.join(', ')}. Changes here '
+                    'change it there too.',
                     style: PasTypography.bodySmall.copyWith(
                       color: colors.evidenceText,
                     ),
@@ -1051,9 +1145,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                   key: const ValueKey('ending-unlink'),
                   onPressed: () {
                     _update((g) => g.unlink(came.$1.id, came.$2, _newId));
-                    final copy = (_draft!.node(came.$1.id)! as GuideQuestion)
-                        .answers[came.$2]
-                        .next!;
+                    final copy = _draft!.node(came.$1.id)!.exits[came.$2].next!;
                     setState(() => _stack[_stack.length - 1] = copy);
                   },
                   child: const Text('Unlink'),
@@ -1172,7 +1264,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         ],
         FormSection(
           // Named for its level: remedies can have a note of their own.
-          title: 'Note for this ending',
+          title: 'Note for this step',
           rows: [
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -1182,7 +1274,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 key: ValueKey('ending-note-${e.id}'),
                 initial: e.note ?? '',
                 placeholder: hasRemedies
-                    ? 'Optional, for the whole ending'
+                    ? 'Optional, for the whole step'
                     : e.leadsToProtocols
                     ? 'Optional, e.g. which to start with'
                     : 'What to do',
@@ -1192,6 +1284,61 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               ),
             ),
           ],
+        ),
+        FormSection(
+          title: 'Follow-ups',
+          footer: Text(
+            'Shown under the step, by name. None: the guide ends here.',
+            style: PasTypography.bodySmall.copyWith(
+              color: colors.conclusionText,
+            ),
+          ),
+          rows: [
+            for (final (i, a) in e.followUps.indexed)
+              _answerRow(draft, e, i, a),
+            if (e.canAddFollowUp)
+              AddRow(
+                key: const ValueKey('add-follow-up'),
+                label: 'Add a follow-up',
+                onTap: () => _setEnding(
+                  (n) => n.copyWith(
+                    followUps: [
+                      ...n.followUps,
+                      GuideAnswer(
+                        label: n.followUps.isEmpty
+                            ? 'No better'
+                            : 'Follow-up ${n.followUps.length + 1}',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// A link to another guide: which, and a way to choose another.
+  Widget _linkView(GuideLink l) {
+    final colors = context.pasColors;
+    final title = _guideTitle(l.guideId);
+    return FormSection(
+      title: 'Goes to',
+      footer: Text(
+        'It carries on from that guide’s first question. Back returns here.',
+        style: PasTypography.bodySmall.copyWith(color: colors.conclusionText),
+      ),
+      rows: [
+        FormRow(
+          key: const ValueKey('link-guide'),
+          label: 'Guide',
+          onTap: () async {
+            final picked = await _pickGuide(_otherGuides(_draft!));
+            if (picked == null || !mounted) return;
+            _update((g) => g.withNode(GuideLink(id: l.id, guideId: picked)));
+          },
+          child: RowValue(title ?? 'A deleted guide'),
         ),
       ],
     );

@@ -625,28 +625,39 @@ const helpSections = <HelpSection>[
         'them (Not sure is just another answer), and add up to $maxAnswers. '
         'Source, Reference and Tags go at the bottom: where the guide came '
         'from, shown under its first question.',
-    'Tap › on an answer to say what follows: another question, remedies, '
-        'protocols, or a note. Questions can go as deep as you '
+    'Tap › on an answer to say what follows: another question, or a step '
+        '(remedies, protocols, or a note). Questions can go as deep as you '
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '
         'any part to go back to it.',
     'Remedies can be in groups, as alternatives (+ Or). Taken, '
         'How often and + Add (If, Later) work as in a protocol. With '
         'more than one group, each can have a Note for these remedies; '
-        'Note for this ending is for the whole ending.',
-    'Ending with protocols lists every protocol under its condition, its '
+        'Note for this step is for the whole step.',
+    'A step can lead on: Add a follow-up puts a button under it, named '
+        'No better to start (rename it: Next, Still feverish), up to '
+        '$maxAnswers. Tap › on it to say what follows, as for an answer. '
+        'With no follow-ups, the guide ends at that step.',
+    'A step with protocols lists every protocol under its condition, its '
         'types inside it. Tick a condition to open all of its protocols, its '
         'types and new ones too; tick a type for that type only, or single '
         'protocols, from any condition. Changing a protocol changes '
         'what the guide leads to. Use the note to say which to start with.',
-    'Two answers can share an ending: ⋯ › Same ending as. Changing it '
-        'changes it for both. Unlink gives one its own copy. Copy from '
-        'starts from a copy of a question (with all that follows it) or an '
-        'ending.',
+    'Go to a step in this guide sends an answer to a question or step '
+        'already there, to join another path or go back to an earlier one. '
+        'It is the same step: changing it changes it for every way to it. '
+        'Unlink gives one its own copy. Copy from starts from a copy of a '
+        'question (with all that follows it) or a step.',
+    'Go to another guide carries on from that guide’s first question; '
+        'the path above says which guide it came from, and Back returns. '
+        'Sharing a guide sends the guides it goes to. Deleting one that '
+        'others go to asks first; they then show it as deleted.',
     'Try it runs the guide from the question you are on, without saving. '
         'The bar at the top shows how deep you are; each answer’s icon '
         'and colour say where it leads. Map shows the whole guide at once: '
-        'questions are square, endings round and ringed (nothing follows '
-        'them), coloured by kind. Tap a step to edit it. The first '
+        'questions are square, steps round and coloured by kind, ringed '
+        'where the guide ends. A Go to is a dashed chip saying where it '
+        'goes: tap it to go there. Also from shows every way to a step. '
+        'Tap a box to edit it. The first '
         'question says how many answers are still to fill in.',
     'Tap a guide to run it: tap the answers, and it shows where your guide '
         'leads: each protocol as a card. Open it to see its remedies and '

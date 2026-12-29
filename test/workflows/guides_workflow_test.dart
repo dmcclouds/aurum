@@ -360,7 +360,7 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('trail-0')));
     expect(find.text('What is the cough like?'), findsOneWidget);
     await tapAndSettle(tester, find.text('Not sure'));
-    // Same ending as Loose: Ant tart.
+    // Goes to the same step as Loose: Ant tart.
     expect(find.text('YOUR GUIDE RECOMMENDS'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-start-over')));
     expect(find.text('What is the cough like?'), findsOneWidget);
@@ -822,8 +822,8 @@ void main() {
     final note = _startsWith('ending-note-');
     await enter(tester, note, 'Rest and fluids.');
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit-up')));
-    expect(find.text('Ends: Belladonna 30C'), findsOneWidget);
-    expect(find.text('Ends: A note'), findsOneWidget);
+    expect(find.text('Step: Belladonna 30C'), findsOneWidget);
+    expect(find.text('Step: A note'), findsOneWidget);
     expect(find.byKey(const ValueKey('guide-unfinished')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
 
@@ -837,38 +837,43 @@ void main() {
     await app.close(tester);
   }, variant: ios);
 
-  testWidgets('a second guide offers Pro; an answer can reuse an ending', (
-    tester,
-  ) async {
-    final app = await launchWithProtocols(tester);
-    await app.repo.saveGuide(coughGuide());
-    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('protocols-add-menu')),
-    );
-    await tapAndSettle(tester, find.byKey(const ValueKey('add-guide')));
-    expect(
-      find.text('Unlimited products, protocols and guides.'),
-      findsOneWidget,
-    );
-    await tapAndSettle(tester, find.text('Not now'));
-    expect(await app.repo.guides(), hasLength(1));
+  testWidgets(
+    'a second guide offers Pro; an answer can go to a step already there',
+    (tester) async {
+      final app = await launchWithProtocols(tester);
+      await app.repo.saveGuide(coughGuide());
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+      await tapAndSettle(
+        tester,
+        find.byKey(const ValueKey('protocols-add-menu')),
+      );
+      await tapAndSettle(tester, find.byKey(const ValueKey('add-guide')));
+      expect(
+        find.text('Unlimited products, protocols and guides.'),
+        findsOneWidget,
+      );
+      await tapAndSettle(tester, find.text('Not now'));
+      expect(await app.repo.guides(), hasLength(1));
 
-    // Edit: After midnight No reuses the croup ending.
-    await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-1')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('follow-same')));
-    await tapAndSettle(tester, find.byKey(const ValueKey('pick-croup')));
-    expect(find.text('Same ending as Yes'), findsOneWidget);
-    await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
-    final saved = (await app.repo.guides()).single;
-    expect(saved.usesOf('croup'), hasLength(2));
-    expect(saved.unfinished, 0);
-    await app.close(tester);
-  }, variant: ios);
+      // Edit: After midnight No reuses the croup ending.
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide-g')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide-edit')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-0')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('answer-open-1')));
+      await tapAndSettle(
+        tester,
+        find.byKey(const ValueKey('follow-goto-step')),
+      );
+      await tapAndSettle(tester, find.byKey(const ValueKey('pick-croup')));
+      expect(find.textContaining('Go to: '), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide-save')));
+      final saved = (await app.repo.guides()).single;
+      expect(saved.usesOf('croup'), hasLength(2));
+      expect(saved.unfinished, 0);
+      await app.close(tester);
+    },
+    variant: ios,
+  );
 
   testWidgets("an ending's remedies get a note of their own only when it "
       'has more than one set; each note says what it is for', (tester) async {
@@ -899,8 +904,8 @@ void main() {
     expect(find.byKey(const ValueKey('add-if-g0')), findsOneWidget);
     expect(find.byKey(const ValueKey('add-instructions-g0')), findsNothing);
     await tapAndSettle(tester, find.byKey(const ValueKey('add-more-g0')));
-    await reveal(tester, find.text('NOTE FOR THIS ENDING'));
-    expect(find.text('NOTE FOR THIS ENDING'), findsOneWidget);
+    await reveal(tester, find.text('NOTE FOR THIS STEP'));
+    expect(find.text('NOTE FOR THIS STEP'), findsOneWidget);
     await app.close(tester);
   }, variant: ios);
 

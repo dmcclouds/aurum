@@ -587,7 +587,11 @@ of its own.
       …; with more than four, All N shows the rest. White text reads clearly in light and dark.
 - [ ] Guide editor: the depth bar fills to the question shown; each answer's icon and colour say
       where it leads (question, remedies, protocols, note, or + when not filled in).
-- [ ] Map: legend at the top; questions square indigo, endings round, coloured and ringed.
+- [ ] Map: legend at the top; questions square indigo, steps round and coloured, ringed only
+      where the guide ends. A Go to is a dashed chip with where it goes on one line under it
+      ("… › After midnight: Yes"), never wrapping, even five questions deep with long words;
+      tapping it scrolls to the step and outlines it. "Also from N places" lists every way in.
+      A Go to another guide opens that guide's map. VoiceOver reads a chip's whole path.
 - [ ] Guide (record type) is deployed to CloudKit Production. Make a guide on one device: it
       appears on the other, and on a Family sharing member's phone (view only: it runs, no Edit).
       A fresh install shows the Protocols tab; turning it off in Settings keeps it off after
@@ -602,9 +606,17 @@ of its own.
       paywall shows first.
 - [ ] Editor: remedies endings add remedies as in a protocol (potency chips, If, Next…,
       + Or); an If left unfinished on another ending opens that ending on Save.
-- [ ] Editor: rename answers, add Not sure, nest three questions deep, Same ending as, Unlink,
-      Copy from, Try it from a middle question, Map (tap a step to edit it). Cancel after a
-      change asks before discarding.
+- [ ] Editor: rename answers, add Not sure, nest three questions deep, Go to a step in this
+      guide, Unlink, Copy from, Try it from a middle question, Map (tap a step to edit it).
+      Cancel after a change asks before discarding.
+- [ ] Follow-ups: on a step, Add a follow-up adds "No better"; rename it, add a second, tap › to
+      give each what follows. Run it: the follow-ups are buttons under the step, no heading; a
+      step with none ends the guide. One that goes back to an earlier question loops, and Back
+      retraces each step.
+- [ ] Go to another guide: the run carries on at that guide's first question with "From
+      <guide>" in the trail; Back and the chip return. Share the guide by Messages: the other
+      phone adds both guides, and the link opens its copy. Delete the linked-to guide: it asks
+      first, naming the guides that go to it; running into the link then says it was deleted.
 
 ## Product badges and Delete remedy
 

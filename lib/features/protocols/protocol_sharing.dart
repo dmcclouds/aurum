@@ -40,7 +40,17 @@ Future<void> shareItems(SharedItems items) async {
 Future<void> shareProtocols(List<Protocol> protocols) =>
     shareItems((protocols: protocols, guides: const []));
 
-/// Sends [guide], with the protocols of each condition it opens.
-Future<void> shareGuide(Guide guide, List<Protocol> allProtocols) => shareItems(
-  sharedSelection(protocols: const [], guides: [guide], all: allProtocols),
+/// Sends [guide], with the protocols of each condition it opens and the
+/// guides it goes to (from [allGuides]).
+Future<void> shareGuide(
+  Guide guide,
+  List<Protocol> allProtocols, {
+  List<Guide> allGuides = const [],
+}) => shareItems(
+  sharedSelection(
+    protocols: const [],
+    guides: [guide],
+    all: allProtocols,
+    allGuides: allGuides,
+  ),
 );

@@ -104,7 +104,10 @@ void main() {
       'lib/features/protocols/protocol_widgets.dart',
     ].map((f) => File(f).readAsStringSync()).join();
     for (final label in [
-      'Same ending as',
+      'Go to a step in this guide',
+      'Go to another guide',
+      'Add a follow-up',
+      'No better',
       'Copy from',
       '+ Or',
       'Add',
@@ -114,7 +117,7 @@ void main() {
       'Or another potency',
       'Which potency to buy?',
       'One potency only',
-      'Note for this ending',
+      'Note for this step',
       'Group',
       'Try it',
       'Unlink',

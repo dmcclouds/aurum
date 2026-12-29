@@ -9,10 +9,12 @@ import 'protocol.dart';
 /// stores what the user wrote, runs it, and checks its remedies against
 /// their inventory.
 ///
-/// A tree of [nodes] from [rootId]. Each question is reached from one place
-/// only; an ending may be reached from several ("Same ending as"), which is
-/// why nodes are kept by id rather than nested. Only endings are shared, so
-/// a guide can never loop.
+/// [nodes] from [rootId], kept by id rather than nested: any node may be
+/// reached from several places (Go to a step), and a path may loop back
+/// ("No better" back to an earlier step). Each node's exits ([GuideNode.exits]:
+/// a question's answers, a step's follow-ups) lead on. A node's home is
+/// the first way to it from the root ([pathTo]); the editor and the map show
+/// it there, and a link to it everywhere else.
 @immutable
 class Guide {
   const Guide({
@@ -80,10 +82,8 @@ class Guide {
       final node = nodes[id];
       if (node == null) return;
       out.add(node);
-      if (node is GuideQuestion) {
-        for (final answer in node.answers) {
-          visit(answer.next);
-        }
+      for (final exit in node.exits) {
+        visit(exit.next);
       }
     }
 
@@ -101,10 +101,20 @@ class Guide {
       if (n is GuideEnding) n,
   ];
 
-  /// Answers with nothing after them yet: what is left to fill in.
+  /// Its links to other guides.
+  List<GuideLink> get links => [
+    for (final n in reachable)
+      if (n is GuideLink) n,
+  ];
+
+  /// The other guides it goes to, each once.
+  Set<String> get linkedGuideIds => {for (final l in links) l.guideId};
+
+  /// Answers and follow-ups with nothing after them yet: what is left to
+  /// fill in.
   int get unfinished => [
-    for (final q in questions)
-      for (final a in q.answers)
+    for (final n in reachable)
+      for (final a in n.exits)
         if (a.next == null) a,
   ].length;
 
@@ -123,15 +133,27 @@ class Guide {
   /// The conditions whose protocols its endings open ("Chest cold").
   /// How many questions deep the guide goes from [id], counting it: 0 at
   /// an ending or nothing.
-  int depthFrom(String? id, [int guard = 0]) {
-    final node = id == null ? null : this.node(id);
-    if (node is! GuideQuestion || guard > 64) return 0;
-    var most = 0;
-    for (final a in node.answers) {
-      final d = depthFrom(a.next, guard + 1);
-      if (d > most) most = d;
+  /// Through steps' follow-ups too; a way back to a node already on the
+  /// path counts nothing more, so a loop is never followed round.
+  int depthFrom(String? id) {
+    final memo = <String, int>{};
+    final onPath = <String>{};
+    int depth(String? id) {
+      if (id == null || onPath.contains(id)) return 0;
+      final node = nodes[id];
+      if (node == null) return 0;
+      if (memo[id] case final known?) return known;
+      onPath.add(id);
+      var most = 0;
+      for (final a in node.exits) {
+        final d = depth(a.next);
+        if (d > most) most = d;
+      }
+      onPath.remove(id);
+      return memo[id] = (node is GuideQuestion ? 1 : 0) + most;
     }
-    return 1 + most;
+
+    return depth(id);
   }
 
   /// The conditions its endings open whole, each once.
@@ -149,94 +171,129 @@ class Guide {
     for (final ending in endings) ...ending.protocolIds,
   };
 
-  /// Where [nodeId] is reached from: each (question, answer index) whose
-  /// answer leads to it. One for a question; one or more for an ending.
-  List<(GuideQuestion, int)> usesOf(String nodeId) => [
-    for (final q in questions)
-      for (final (i, a) in q.answers.indexed)
-        if (a.next == nodeId) (q, i),
-  ];
+  /// Where [nodeId] is reached from: each (node, exit index) whose answer
+  /// or follow-up leads to it, its home first.
+  List<(GuideNode, int)> usesOf(String nodeId) {
+    final home = homeOf(nodeId);
+    final uses = [
+      for (final n in reachable)
+        for (final (i, a) in n.exits.indexed)
+          if (a.next == nodeId) (n, i),
+    ];
+    if (home == null) return uses;
+    return [
+      home,
+      for (final u in uses)
+        if (!(u.$1.id == home.$1.id && u.$2 == home.$2)) u,
+    ];
+  }
 
-  /// The answers that lead from the root to [nodeId], in order: the trail
-  /// shown above it ("Dry and barking › Yes"). The first way there, for an
-  /// ending reached several ways. Empty for the root, null when [nodeId]
-  /// is not in the guide.
-  List<(GuideQuestion, int)>? pathTo(String nodeId) {
+  /// The exit that is [nodeId]'s home: the last of [pathTo]. Null for the
+  /// root, or a node not in the guide.
+  (GuideNode, int)? homeOf(String nodeId) => pathTo(nodeId)?.lastOrNull;
+
+  /// Whether exit [index] of [ownerId] is where its node lives, rather
+  /// than a Go to it.
+  bool isHome(String ownerId, int index) {
+    final owner = nodes[ownerId];
+    if (owner == null || index >= owner.exits.length) return false;
+    final next = owner.exits[index].next;
+    if (next == null) return false;
+    final home = homeOf(next);
+    return home != null && home.$1.id == ownerId && home.$2 == index;
+  }
+
+  /// The exits that lead from the root to [nodeId], in order: the trail
+  /// shown above it ("Dry and barking › Yes"). For a node reached several
+  /// ways, its home: the shortest way, then the first answer's, so a Go to
+  /// added further down never moves a step from where it was. Empty for
+  /// the root, null when [nodeId] is not in the guide.
+  List<(GuideNode, int)>? pathTo(String nodeId) {
     if (nodeId == rootId) return const [];
-    List<(GuideQuestion, int)>? search(String id, Set<String> seen) {
-      if (!seen.add(id)) return null;
-      final node = nodes[id];
-      if (node is! GuideQuestion) return null;
-      for (final (i, a) in node.answers.indexed) {
+    // Breadth first: each node's way in is fixed the first time it is met.
+    final cameBy = <String, (GuideNode, int)>{};
+    final queue = [rootId];
+    final seen = {rootId};
+    for (var at = 0; at < queue.length && !cameBy.containsKey(nodeId); at++) {
+      final node = nodes[queue[at]];
+      if (node == null) continue;
+      for (final (i, a) in node.exits.indexed) {
         final next = a.next;
-        if (next == null) continue;
-        if (next == nodeId) return [(node, i)];
-        final rest = search(next, seen);
-        if (rest != null) return [(node, i), ...rest];
+        if (next == null || !nodes.containsKey(next) || !seen.add(next)) {
+          continue;
+        }
+        cameBy[next] = (node, i);
+        queue.add(next);
       }
-      return null;
     }
-
-    return search(rootId, {});
+    if (!cameBy.containsKey(nodeId)) return null;
+    final path = <(GuideNode, int)>[];
+    for (var id = nodeId; id != rootId; id = cameBy[id]!.$1.id) {
+      path.add(cameBy[id]!);
+    }
+    return path.reversed.toList();
   }
 
   /// This guide with [node] in place of the node of the same id, or added.
   Guide withNode(GuideNode node) => copyWith(nodes: {...nodes, node.id: node});
 
-  /// Answer [index] of [questionId] leading to [next] (null: nothing yet).
-  /// What it led to before, if nothing else reaches it, is removed.
-  Guide setNext(String questionId, int index, String? next) {
-    final q = nodes[questionId];
-    if (q is! GuideQuestion) return this;
+  /// Exit [index] of [ownerId] (an answer, or a follow-up) leading to
+  /// [next] (null: nothing yet). What it led to before, if nothing else
+  /// reaches it, is removed.
+  Guide setNext(String ownerId, int index, String? next) {
+    final owner = nodes[ownerId];
+    if (owner == null || index >= owner.exits.length) return this;
     return withNode(
-      q.withAnswer(index, q.answers[index].copyWith(next: next)),
+      owner.withExit(index, owner.exits[index].copyWith(next: next)),
     ).tidied();
   }
 
-  /// Answer [index] of [questionId] leading to a new [node] of its own.
-  Guide addAfter(String questionId, int index, GuideNode node) =>
-      withNode(node).setNext(questionId, index, node.id);
+  /// Exit [index] of [ownerId] leading to a new [node] of its own.
+  Guide addAfter(String ownerId, int index, GuideNode node) =>
+      withNode(node).setNext(ownerId, index, node.id);
 
-  /// A copy of [nodeId] and everything after it, with new ids, and the id
-  /// of the copy. Endings it reaches are copied too, so the copy is its
-  /// own: changing it changes nothing else.
-  (Guide, String) copyOf(String nodeId, String Function() newId) {
-    final ids = <String, String>{};
-    final added = <String, GuideNode>{};
-    String copy(String id) {
-      final done = ids[id];
-      if (done != null) return done;
-      final node = nodes[id]!;
-      final fresh = newId();
-      ids[id] = fresh;
-      added[fresh] = switch (node) {
-        final GuideQuestion q => q.copyWith(
-          id: fresh,
-          answers: [
-            for (final a in q.answers)
-              a.next == null || nodes[a.next] == null
-                  ? a
-                  : a.copyWith(next: copy(a.next!)),
-          ],
-        ),
-        final GuideEnding e => e.copyWith(id: fresh),
-      };
-      return fresh;
+  /// The nodes that live under [nodeId]: it, and each node whose home path
+  /// passes through it. What a copy of it copies.
+  Set<String> ownedBy(String nodeId) {
+    final owned = {nodeId};
+    for (final n in reachable) {
+      final path = pathTo(n.id);
+      if (path == null) continue;
+      if (path.any((step) => step.$1.id == nodeId)) owned.add(n.id);
     }
-
-    final top = copy(nodeId);
-    return (copyWith(nodes: {...nodes, ...added}), top);
+    return owned;
   }
 
-  /// Answer [index] of [questionId] given its own copy of the ending it
-  /// shares with other answers ("Unlink").
-  Guide unlink(String questionId, int index, String Function() newId) {
-    final q = nodes[questionId];
-    if (q is! GuideQuestion) return this;
-    final next = q.answers[index].next;
-    if (next == null || nodes[next] is! GuideEnding) return this;
+  /// A copy of [nodeId] and what lives under it ([ownedBy]), with new ids,
+  /// and the id of the copy: changing it changes nothing else. A Go to
+  /// from inside it to a step elsewhere still goes there.
+  (Guide, String) copyOf(String nodeId, String Function() newId) {
+    final owned = ownedBy(nodeId);
+    final ids = {for (final id in owned) id: newId()};
+    final added = <String, GuideNode>{
+      for (final id in owned)
+        if (nodes[id] case final node?)
+          ids[id]!: node
+              .withExits([
+                for (final a in node.exits)
+                  a.next != null && ids.containsKey(a.next)
+                      ? a.copyWith(next: ids[a.next])
+                      : a,
+              ])
+              .withId(ids[id]!),
+    };
+    return (copyWith(nodes: {...nodes, ...added}), ids[nodeId]!);
+  }
+
+  /// Exit [index] of [ownerId] given its own copy of the step it shares
+  /// with other answers ("Unlink").
+  Guide unlink(String ownerId, int index, String Function() newId) {
+    final owner = nodes[ownerId];
+    if (owner == null || index >= owner.exits.length) return this;
+    final next = owner.exits[index].next;
+    if (next == null || nodes[next] == null) return this;
     final (copied, id) = copyOf(next, newId);
-    return copied.setNext(questionId, index, id);
+    return copied.setNext(ownerId, index, id);
   }
 
   /// Without nodes nothing reaches any more.
@@ -292,6 +349,21 @@ class Guide {
         },
       );
 
+  /// The same guide with its links to other guides renamed by [ids] (a
+  /// guide's id in a file → the one it was saved as). Others are kept.
+  Guide withGuideIds(Map<String, String> ids) => copyWith(
+    nodes: {
+      for (final e in nodes.entries)
+        e.key: switch (e.value) {
+          final GuideLink link when ids.containsKey(link.guideId) => GuideLink(
+            id: link.id,
+            guideId: ids[link.guideId]!,
+          ),
+          final node => node,
+        },
+    },
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'title': title,
@@ -327,17 +399,12 @@ class Guide {
       rootId: rootId,
       nodes: {
         for (final e in nodes.entries)
-          e.key: switch (e.value) {
-            final GuideQuestion q => q.copyWith(
-              answers: [
-                for (final a in q.answers)
-                  a.next != null && !nodes.containsKey(a.next)
-                      ? a.copyWith(next: null)
-                      : a,
-              ],
-            ),
-            final GuideEnding end => end,
-          },
+          e.key: e.value.withExits([
+            for (final a in e.value.exits)
+              a.next != null && !nodes.containsKey(a.next)
+                  ? a.copyWith(next: null)
+                  : a,
+          ]),
       },
       source: _text(json['source']),
       reference: _text(json['reference']),
@@ -349,12 +416,27 @@ class Guide {
   }
 }
 
-/// A question or an ending.
+/// A question, a step (remedies, protocols or a note) or a link to another
+/// guide.
 @immutable
 sealed class GuideNode {
   const GuideNode(this.id);
 
   final String id;
+
+  /// Where it can lead: a question's answers, a step's follow-ups; none
+  /// for a link, which carries on in its guide.
+  List<GuideAnswer> get exits;
+
+  /// The same node with [exits] in place of its own.
+  GuideNode withExits(List<GuideAnswer> exits);
+
+  /// The same node under another id.
+  GuideNode withId(String id);
+
+  /// Exit [index] replaced by [exit].
+  GuideNode withExit(int index, GuideAnswer exit) =>
+      withExits([for (final (i, a) in exits.indexed) i == index ? exit : a]);
 
   Map<String, Object?> toJson();
 
@@ -364,8 +446,38 @@ sealed class GuideNode {
     return switch (json['type']) {
       'question' => GuideQuestion.fromJson(id, json),
       'ending' => GuideEnding.fromJson(id, json),
+      'guide' => GuideLink.fromJson(id, json),
       _ => null,
     };
+  }
+}
+
+/// Goes to another guide, which carries on from its first question.
+@immutable
+class GuideLink extends GuideNode {
+  const GuideLink({required String id, required this.guideId}) : super(id);
+
+  final String guideId;
+
+  @override
+  List<GuideAnswer> get exits => const [];
+
+  @override
+  GuideLink withExits(List<GuideAnswer> exits) => this;
+
+  @override
+  GuideLink withId(String id) => GuideLink(id: id, guideId: guideId);
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': 'guide',
+    'id': id,
+    'guide': guideId,
+  };
+
+  static GuideLink? fromJson(String id, Map<String, Object?> json) {
+    final guide = _text(json['guide']);
+    return guide == null ? null : GuideLink(id: id, guideId: guide);
   }
 }
 
@@ -404,6 +516,15 @@ class GuideQuestion extends GuideNode {
 
   bool get canAddAnswer => answers.length < maxAnswers;
   bool get canRemoveAnswer => answers.length > minAnswers;
+
+  @override
+  List<GuideAnswer> get exits => answers;
+
+  @override
+  GuideQuestion withExits(List<GuideAnswer> exits) => copyWith(answers: exits);
+
+  @override
+  GuideQuestion withId(String id) => copyWith(id: id);
 
   GuideQuestion withAnswer(int index, GuideAnswer answer) => copyWith(
     answers: [for (final (i, a) in answers.indexed) i == index ? answer : a],
@@ -470,8 +591,10 @@ class GuideAnswer {
 
 const _keep = Object();
 
-/// Where a guide leads: a condition's protocols, or remedies, never both;
-/// with a note either way. Neither is a note alone ("Call the doctor").
+/// A step a guide leads to: a condition's protocols, or remedies, never
+/// both; with a note either way. Neither is a note alone ("Call the
+/// doctor"). Its [followUps] lead on from it ("No better"); with none, the
+/// guide ends there. (Stored as an "ending", its name before follow-ups.)
 ///
 /// Remedies come in [groups], each an alternative ("or instead"): one
 /// protocol line each, its first step the remedies taken (and, mixed or
@@ -486,6 +609,7 @@ class GuideEnding extends GuideNode {
     this.protocolIds = const [],
     this.groups = const [],
     this.note,
+    this.followUps = const [],
   }) : super(id);
 
   /// "Croupy cough".
@@ -500,8 +624,23 @@ class GuideEnding extends GuideNode {
 
   final List<ProtocolLine> groups;
 
-  /// For the whole ending: "Steam in the bathroom helps either way."
+  /// For the whole step: "Steam in the bathroom helps either way."
   final String? note;
+
+  /// What may come after it, each named as the author wants ("No better",
+  /// "Next"): none to [maxAnswers].
+  final List<GuideAnswer> followUps;
+
+  bool get canAddFollowUp => followUps.length < maxAnswers;
+
+  @override
+  List<GuideAnswer> get exits => followUps;
+
+  @override
+  GuideEnding withExits(List<GuideAnswer> exits) => copyWith(followUps: exits);
+
+  @override
+  GuideEnding withId(String id) => copyWith(id: id);
 
   bool get leadsToProtocols => conditions.isNotEmpty || protocolIds.isNotEmpty;
 
@@ -523,6 +662,7 @@ class GuideEnding extends GuideNode {
     List<String>? protocolIds,
     List<ProtocolLine>? groups,
     String? Function()? note,
+    List<GuideAnswer>? followUps,
   }) => GuideEnding(
     id: id ?? this.id,
     title: title == null ? this.title : title(),
@@ -530,6 +670,7 @@ class GuideEnding extends GuideNode {
     protocolIds: protocolIds ?? this.protocolIds,
     groups: groups ?? this.groups,
     note: note == null ? this.note : note(),
+    followUps: followUps ?? this.followUps,
   );
 
   @override
@@ -543,6 +684,8 @@ class GuideEnding extends GuideNode {
     },
     'groups': [for (final g in groups) g.toJson()],
     'note': note,
+    if (followUps.isNotEmpty)
+      'followUps': [for (final a in followUps) a.toJson()],
   };
 
   static GuideEnding fromJson(String id, Map<String, Object?> json) {
@@ -558,6 +701,10 @@ class GuideEnding extends GuideNode {
           ? const []
           : [for (final g in _maps(json['groups'])) ProtocolLine.fromJson(g)],
       note: _text(json['note']),
+      followUps: [
+        for (final a in _maps(json['followUps']).take(maxAnswers))
+          GuideAnswer.fromJson(a),
+      ],
     );
   }
 }

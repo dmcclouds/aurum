@@ -448,6 +448,55 @@ String endingName(GuideEnding e, [List<Protocol> protocols = const []]) {
   return 'A note';
 }
 
+/// What an answer or follow-up says in a trail: "Dry and barking", "After
+/// midnight: Yes" for a Yes or No answer (which says nothing on its own),
+/// "Belladonna 30C: No better" for a step's follow-up.
+String exitLabel(
+  GuideNode owner,
+  int index, [
+  List<Protocol> protocols = const [],
+]) {
+  final label = owner.exits[index].label;
+  return switch (owner) {
+    final GuideEnding e => '${endingName(e, protocols)}: $label',
+    final GuideQuestion q
+        when q.text.isNotEmpty && {'yes', 'no'}.contains(label.toLowerCase()) =>
+      '${q.text.replaceAll(RegExp(r'[?.:]+$'), '')}: $label',
+    _ => label,
+  };
+}
+
+/// Where [nodeId] is in [guide], on one line: its way in, the last parts
+/// kept ("… › Within 24 hours: Yes › Aconite 30C: Next"), each part at
+/// most [part] characters, as the start is the same for every step.
+String placeLabel(
+  Guide guide,
+  String nodeId, {
+  List<Protocol> protocols = const [],
+  int keep = 2,
+  int part = 24,
+}) {
+  final path = guide.pathTo(nodeId) ?? const [];
+  if (path.isEmpty) return 'The start';
+  String cap(String text) =>
+      text.length <= part ? text : '${text.substring(0, part - 1).trim()}…';
+  final parts = [for (final (n, i) in path) cap(exitLabel(n, i, protocols))];
+  return parts.length <= keep
+      ? parts.join(' › ')
+      : '… › ${parts.sublist(parts.length - keep).join(' › ')}';
+}
+
+/// The whole way to [nodeId], uncut: for VoiceOver.
+String fullPlace(
+  Guide guide,
+  String nodeId, [
+  List<Protocol> protocols = const [],
+]) {
+  final path = guide.pathTo(nodeId) ?? const [];
+  if (path.isEmpty) return 'The start';
+  return [for (final (n, i) in path) exitLabel(n, i, protocols)].join(', ');
+}
+
 /// Guides someone sent, with the [protocols] they open: asks, then adds
 /// them all (Pro first, past a free limit), as a guide without its
 /// protocols leads nowhere. Protocols the user has word for word are not

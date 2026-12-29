@@ -32,6 +32,7 @@ String encodeShared({
     ..remove('createdAt')
     ..remove('updatedAt');
   final refs = {for (final (i, p) in protocols.indexed) p.id: '$i'};
+  final guideRefs = {for (final (i, g) in guides.indexed) g.id: 'g$i'};
   return const JsonEncoder.withIndent(' ').convert({
     'kind': _kind,
     'version': _version,
@@ -41,10 +42,19 @@ String encodeShared({
       for (final (i, p) in protocols.indexed)
         {...bare(p.toJson()), 'ref': '$i'},
     ],
+    // Guides too, so one can say which of the others it goes to.
     if (guides.isNotEmpty)
       'guides': [
-        for (final g in guides)
-          bare(g.withProtocolIds(refs, keepOthers: false).toJson()),
+        for (final (i, g) in guides.indexed)
+          {
+            ...bare(
+              g
+                  .withProtocolIds(refs, keepOthers: false)
+                  .withGuideIds(guideRefs)
+                  .toJson(),
+            ),
+            'ref': 'g$i',
+          },
       ],
   });
 }
@@ -70,14 +80,18 @@ SharedItems? decodeShared(
   final json = jsonDecode(text) as Map<String, Object?>;
   final stamp = now.toUtc().toIso8601String();
   final guides = <Guide>[];
+  // Each guide's id in the file → its new one, for the links between them.
+  final guideIds = <String, String>{};
   final list = json['guides'];
   if (list is List) {
     for (final item in list) {
       if (item is! Map<String, Object?>) continue;
       try {
+        final fresh = newId();
+        if (item['ref'] case final String ref) guideIds[ref] = fresh;
         final g = Guide.fromJson({
           ...item,
-          'id': newId(),
+          'id': fresh,
           'tags': const <String>[],
           'favorite': false,
           'createdAt': stamp,
@@ -90,7 +104,10 @@ SharedItems? decodeShared(
       }
     }
   }
-  return (protocols: protocols, guides: guides);
+  return (
+    protocols: protocols,
+    guides: [for (final g in guides) g.withGuideIds(guideIds)],
+  );
 }
 
 /// The protocols in a file someone sent, each with a new id from [newId]
@@ -165,7 +182,19 @@ SharedItems sharedSelection({
   required List<Protocol> protocols,
   required List<Guide> guides,
   required List<Protocol> all,
+  List<Guide> allGuides = const [],
 }) {
+  // The guides they go to, and the ones those go to: a guide arrives with
+  // every guide it can lead to.
+  final byId = {for (final g in allGuides) g.id: g};
+  final ids = {for (final g in guides) g.id};
+  guides = [...guides];
+  for (var i = 0; i < guides.length; i++) {
+    for (final id in guides[i].linkedGuideIds) {
+      final linked = byId[id];
+      if (linked != null && ids.add(id)) guides.add(linked);
+    }
+  }
   final linked = {
     for (final g in guides)
       for (final c in g.linkedConditions) c.toLowerCase(),

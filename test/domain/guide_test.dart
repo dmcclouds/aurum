@@ -108,7 +108,7 @@ void main() {
       expect(g.unfinished, 1, reason: 'After midnight: No');
       final trail = g.pathTo('croup')!;
       expect(
-        [for (final (q, i) in trail) q.answers[i].label],
+        [for (final (q, i) in trail) q.exits[i].label],
         ['Dry and barking', 'Yes'],
       );
       expect(g.pathTo(g.rootId), isEmpty);

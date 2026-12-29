@@ -38,55 +38,79 @@ class GuideRunScreen extends ConsumerStatefulWidget {
 }
 
 class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
-  /// The answers given so far: (question id, answer index).
-  final _trail = <(String, int)>[];
+  /// The answers and follow-ups taken so far: in which guide, from which
+  /// node, which of its exits. A Go to another guide carries on there.
+  final _trail = <({String guide, String node, int exit})>[];
+
+  /// Where it is now: a guide (null: the one opened) and a node in it.
+  String? _atGuide;
   String? _at;
 
-  Guide? _guide() {
-    if (widget.draft case final draft?) return draft;
+  Guide? _guideById(String id) {
+    if (widget.draft case final draft? when id == widget.guideId) return draft;
     final guides = ref.watch(guidesProvider).value;
     if (guides == null) return null;
     for (final g in guides) {
-      if (g.id == widget.guideId) return g;
+      if (g.id == id) return g;
     }
     return null;
   }
 
-  void _answer(GuideQuestion q, int index) {
-    final next = q.answers[index].next;
-    if (next == null) {
+  /// Takes exit [index] of [owner] in [guide]: to what follows it, or, for
+  /// a link, to the start of that guide.
+  void _take(Guide guide, GuideNode owner, int index) {
+    final next = owner.exits[index].next;
+    final node = next == null ? null : guide.node(next);
+    if (node == null) {
       showMessage(context, 'Nothing follows this answer yet.');
       return;
     }
+    final taken = (guide: guide.id, node: owner.id, exit: index);
+    if (node is GuideLink) {
+      final target = _guideById(node.guideId);
+      if (target == null) {
+        showMessage(context, 'That guide was deleted.');
+        return;
+      }
+      setState(() {
+        _trail.add(taken);
+        _atGuide = target.id;
+        _at = target.rootId;
+      });
+      return;
+    }
     setState(() {
-      _trail.add((q.id, index));
+      _trail.add(taken);
       _at = next;
     });
   }
 
-  void _back() => setState(() {
-    final (q, _) = _trail.removeLast();
-    _at = q;
-  });
+  void _back() => _backTo(_trail.length - 1);
 
   /// Back to [index] of the trail, to answer it again.
   void _backTo(int index) => setState(() {
-    final (q, _) = _trail[index];
+    final taken = _trail[index];
     _trail.removeRange(index, _trail.length);
-    _at = q;
+    _atGuide = taken.guide;
+    _at = taken.node;
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.pasColors;
-    final guide = _guide();
+    final guide = _guideById(_atGuide ?? widget.guideId);
+    final protocols = ref.watch(protocolsProvider).value ?? const <Protocol>[];
     if (guide == null) {
       return Scaffold(
         appBar: AppBar(automaticallyImplyLeading: showsBack(context)),
         body: const Center(child: Text('This guide was deleted.')),
       );
     }
-    final at = guide.node(_at ?? widget.startAt ?? guide.rootId) ?? guide.root;
+    final at =
+        guide.node(
+          _at ?? (_atGuide == null ? widget.startAt : null) ?? guide.rootId,
+        ) ??
+        guide.root;
     final trying = widget.draft != null;
     final viewOnly = ref.watch(viewOnlyProvider);
 
@@ -155,30 +179,52 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final (i, (qid, a)) in _trail.indexed)
-                      if (guide.node(qid) case final GuideQuestion q)
-                        ActionChip(
-                          key: ValueKey('trail-$i'),
-                          // A pencil: tap to change this answer.
-                          avatar: Icon(
-                            Icons.edit_outlined,
-                            size: 15,
-                            color: context.aurum.guides,
+                    for (final (i, taken) in _trail.indexed)
+                      if (_guideById(taken.guide) case final from?)
+                        if (from.node(taken.node) case final owner?) ...[
+                          ActionChip(
+                            key: ValueKey('trail-$i'),
+                            // A pencil: tap to change this answer.
+                            avatar: Icon(
+                              Icons.edit_outlined,
+                              size: 15,
+                              color: context.aurum.guides,
+                            ),
+                            label: Text(
+                              exitLabel(owner, taken.exit, protocols),
+                            ),
+                            tooltip: 'Change this answer',
+                            onPressed: () => _backTo(i),
                           ),
-                          label: Text(_trailLabel(q, a)),
-                          tooltip: 'Change this answer',
-                          onPressed: () => _backTo(i),
-                        ),
+                          // Carried on in another guide: where it came from.
+                          if ((i + 1 < _trail.length
+                                  ? _trail[i + 1].guide
+                                  : guide.id) !=
+                              taken.guide)
+                            ActionChip(
+                              key: ValueKey('trail-from-$i'),
+                              avatar: Icon(
+                                Icons.undo,
+                                size: 15,
+                                color: context.aurum.guides,
+                              ),
+                              label: Text('From ${from.title}'),
+                              tooltip: 'Back to ${from.title}',
+                              onPressed: () => _backTo(i),
+                            ),
+                        ],
                   ],
                 ),
               ),
             switch (at) {
-              final GuideQuestion q => _question(q),
+              final GuideQuestion q => _question(guide, q),
               final GuideEnding e => _ending(guide, e),
-              null => const SizedBox.shrink(),
+              GuideLink() || null => const SizedBox.shrink(),
             },
             // Where it came from, on its first question.
-            if (_trail.isEmpty && at is GuideQuestion)
+            if (at is GuideQuestion &&
+                at.id == guide.rootId &&
+                (_trail.isEmpty || _trail.last.guide != guide.id))
               SourceSection(source: guide.source, reference: guide.reference),
           ],
         ),
@@ -189,8 +235,14 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
   /// How far along: a segment for each question of the longest path from
   /// here, those answered and this one filled.
   Widget _progress(Guide guide, GuideQuestion at) {
-    final done = _trail.length + 1;
-    final total = _trail.length + guide.depthFrom(at.id);
+    // Questions answered, in any guide on the way; a step's follow-up is
+    // not one.
+    final answered = [
+      for (final t in _trail)
+        if (_guideById(t.guide)?.node(t.node) is GuideQuestion) t,
+    ].length;
+    final done = answered + 1;
+    final total = answered + guide.depthFrom(at.id);
     final colors = context.pasColors;
     final ink = context.aurum.guides;
     return Semantics(
@@ -223,17 +275,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
     );
   }
 
-  /// "Dry and barking", or "After midnight: Yes" for a Yes or No answer,
-  /// which says nothing on its own.
-  static String _trailLabel(GuideQuestion q, int index) {
-    final label = q.answers[index].label;
-    final yesNo = {'yes', 'no'}.contains(label.toLowerCase());
-    if (!yesNo || q.text.isEmpty) return label;
-    final short = q.text.replaceAll(RegExp(r'[?.:]+$'), '');
-    return '$short: $label';
-  }
-
-  Widget _question(GuideQuestion q) {
+  Widget _question(Guide guide, GuideQuestion q) {
     final colors = context.pasColors;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PasSpacing.page),
@@ -267,7 +309,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
                 key: ValueKey('answer-$i'),
                 label: a.label,
                 empty: a.next == null,
-                onTap: () => _answer(q, i),
+                onTap: () => _take(guide, q, i),
               ),
             ),
         ],
@@ -345,6 +387,32 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             keyPrefix: 'guide-protocol',
             onOpen: (p) => context.push('/protocol/${p.id}'),
           ),
+        // What may come next, each named by the author ("No better",
+        // "Next"): no heading, as the names say when to tap them.
+        if (e.followUps.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.page,
+              PasSpacing.generous,
+              PasSpacing.page,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, a) in e.followUps.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: PasSpacing.standard),
+                    child: _AnswerButton(
+                      key: ValueKey('follow-up-$i'),
+                      label: a.label,
+                      empty: a.next == null,
+                      onTap: () => _take(guide, e, i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             PasSpacing.page,
@@ -356,6 +424,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             key: const ValueKey('guide-start-over'),
             onPressed: () => setState(() {
               _trail.clear();
+              _atGuide = null;
               _at = null;
             }),
             child: const Text('Start over'),
@@ -409,15 +478,28 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
     switch (choice) {
       case 'share':
         final all = ref.read(protocolsProvider).value ?? const <Protocol>[];
-        await shareGuide(guide, all);
+        await shareGuide(
+          guide,
+          all,
+          allGuides: ref.read(guidesProvider).value ?? const <Guide>[],
+        );
       case 'map':
         await context.push('/guide/${guide.id}/map');
       case 'duplicate':
         await startGuideCopy(context, ref, guide);
       case 'delete':
+        final goingTo = [
+          for (final g in ref.read(guidesProvider).value ?? const <Guide>[])
+            if (g.id != guide.id && g.linkedGuideIds.contains(guide.id))
+              g.title,
+        ];
         final sure = await confirm(
           context,
           title: 'Delete this guide?',
+          message: goingTo.isEmpty
+              ? null
+              : '${goingTo.join(', ')} ${goingTo.length == 1 ? 'goes' : 'go'} '
+                    'to it, and will show it as deleted.',
           action: 'Delete',
           destructive: true,
         );

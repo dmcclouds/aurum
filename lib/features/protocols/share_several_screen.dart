@@ -53,6 +53,7 @@ class _ShareSeveralState extends ConsumerState<ShareSeveralScreen> {
           if (_guides.contains(g.id)) g,
       ],
       all: protocols,
+      allGuides: guides,
     );
     final sent = {for (final p in chosen.protocols) p.id};
     final count = _protocols.length + _guides.length;
