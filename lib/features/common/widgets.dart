@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -367,38 +368,57 @@ PreferredSizeWidget largeTitle(
   BuildContext context,
   String text, {
   Widget? below,
-}) => PreferredSize(
-  preferredSize: Size.fromHeight(below == null ? 46 : 74),
-  child: Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(
-        PasSpacing.page,
-        0,
-        PasSpacing.page,
-        PasSpacing.tight,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: PasTypography.display.copyWith(
-                color: context.pasColors.evidenceText,
-              ),
-            ),
+}) {
+  // Grows with Dynamic Type, up to twice the size, as iOS large titles
+  // do, so the largest sizes never clip it.
+  final scaler = MediaQuery.textScalerOf(
+    context,
+  ).clamp(maxScaleFactor: largeTitleMaxScale);
+  double line(TextStyle style) =>
+      scaler.scale(style.fontSize ?? 14) * (style.height ?? 1.3);
+  final title = line(PasTypography.display) + PasSpacing.tight + 1;
+  final under = below == null ? 0.0 : line(PasTypography.bodyStandard) + 10;
+  return PreferredSize(
+    preferredSize: Size.fromHeight(
+      math.max(below == null ? 46 : 74, title + under),
+    ),
+    child: MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: scaler),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PasSpacing.page,
+            0,
+            PasSpacing.page,
+            PasSpacing.tight,
           ),
-          ?below,
-        ],
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: PasTypography.display.copyWith(
+                    color: context.pasColors.evidenceText,
+                  ),
+                ),
+              ),
+              ?below,
+            ],
+          ),
+        ),
       ),
     ),
-  ),
-);
+  );
+}
+
+/// How far a large title grows with Dynamic Type.
+const largeTitleMaxScale = 2.0;
 
 /// The menu a long-press on a title opens: Copy, always the whole title,
 /// however much of it the long-press selected; Look Up and the like stay.

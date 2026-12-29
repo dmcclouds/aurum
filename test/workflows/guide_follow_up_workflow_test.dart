@@ -217,6 +217,8 @@ void main() {
 
   testWidgets('a deep guide with long questions and a Go to fits the map at '
       'the largest text size', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     var g = _cough();
     var owner = 'spongia';
     // Spongia's follow-up goes to a long chain instead, ending back at the
@@ -237,10 +239,6 @@ void main() {
     await _openCough(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-menu')));
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-map')));
-    // The largest accessibility size, on the map.
-    tester.platformDispatcher.textScaleFactorTestValue = 3;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpAndSettle();
     await reveal(tester, find.byKey(ValueKey('map-goto-${g.rootId}')));
     expect(tester.takeException(), isNull);
     await app.close(tester);

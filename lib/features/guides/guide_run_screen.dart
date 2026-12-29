@@ -437,40 +437,45 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
   Future<void> _menu(Guide guide, {required bool viewOnly}) async {
     final choice = await showSheet<String>(
       context: context,
+      // Scrolls at the largest text sizes, where it is taller than the
+      // screen.
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              key: const ValueKey('guide-share'),
-              leading: const Icon(Icons.ios_share),
-              title: const Text('Share'),
-              onTap: () => Navigator.pop(context, 'share'),
-            ),
-            if (!viewOnly)
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               ListTile(
-                key: const ValueKey('guide-duplicate'),
-                leading: const Icon(Icons.copy_outlined),
-                title: const Text('Duplicate'),
-                subtitle: const Text(
-                  'A copy to change, saved when you tap Save',
+                key: const ValueKey('guide-share'),
+                leading: const Icon(Icons.ios_share),
+                title: const Text('Share'),
+                onTap: () => Navigator.pop(context, 'share'),
+              ),
+              if (!viewOnly)
+                ListTile(
+                  key: const ValueKey('guide-duplicate'),
+                  leading: const Icon(Icons.copy_outlined),
+                  title: const Text('Duplicate'),
+                  subtitle: const Text(
+                    'A copy to change, saved when you tap Save',
+                  ),
+                  onTap: () => Navigator.pop(context, 'duplicate'),
                 ),
-                onTap: () => Navigator.pop(context, 'duplicate'),
-              ),
-            ListTile(
-              key: const ValueKey('guide-map'),
-              leading: const Icon(Icons.account_tree_outlined),
-              title: const Text('Map'),
-              onTap: () => Navigator.pop(context, 'map'),
-            ),
-            if (!viewOnly)
               ListTile(
-                key: const ValueKey('guide-delete'),
-                leading: const Icon(Icons.delete_outline),
-                title: const Text('Delete'),
-                onTap: () => Navigator.pop(context, 'delete'),
+                key: const ValueKey('guide-map'),
+                leading: const Icon(Icons.account_tree_outlined),
+                title: const Text('Map'),
+                onTap: () => Navigator.pop(context, 'map'),
               ),
-          ],
+              if (!viewOnly)
+                ListTile(
+                  key: const ValueKey('guide-delete'),
+                  leading: const Icon(Icons.delete_outline),
+                  title: const Text('Delete'),
+                  onTap: () => Navigator.pop(context, 'delete'),
+                ),
+            ],
+          ),
         ),
       ),
     );

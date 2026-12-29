@@ -160,11 +160,15 @@ class GuideTile extends StatelessWidget {
   }
 }
 
-/// Guides as a grid of two columns.
+/// Guides as a grid of two columns; one, at the accessibility text sizes,
+/// where two would break words.
 class GuideGrid extends StatelessWidget {
   const GuideGrid({required this.guides, super.key});
 
   final List<Guide> guides;
+
+  /// Past this text size a tile has a row to itself.
+  static const oneColumnFrom = 1.6;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -172,28 +176,28 @@ class GuideGrid extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, constraints) {
         const gap = 10.0;
-        final width = (constraints.maxWidth - gap) / 2;
+        final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+        final perRow = scale >= oneColumnFrom ? 1 : 2;
+        final width = (constraints.maxWidth - gap * (perRow - 1)) / perRow;
         // Two to a row, both as tall as the taller: a long title never
         // leaves a ragged row.
         return Column(
           children: [
-            for (var i = 0; i < guides.length; i += 2) ...[
+            for (var i = 0; i < guides.length; i += perRow) ...[
               if (i > 0) const SizedBox(height: gap),
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      width: width,
-                      child: GuideTile(guide: guides[i]),
-                    ),
-                    const SizedBox(width: gap),
-                    SizedBox(
-                      width: width,
-                      child: i + 1 < guides.length
-                          ? GuideTile(guide: guides[i + 1])
-                          : null,
-                    ),
+                    for (var j = i; j < i + perRow; j++) ...[
+                      if (j > i) const SizedBox(width: gap),
+                      SizedBox(
+                        width: width,
+                        child: j < guides.length
+                            ? GuideTile(guide: guides[j])
+                            : null,
+                      ),
+                    ],
                   ],
                 ),
               ),

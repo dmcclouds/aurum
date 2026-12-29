@@ -598,6 +598,8 @@ of its own.
       relaunch and after sync.
 - [ ] Run a guide one-handed: the answer buttons are easy to hit, the question is large, and the
       trail at the top takes you back. Check in Dark mode and at the largest Dynamic Type size.
+- [ ] At the largest accessibility text size: each tab's large title shows whole (it stops
+      growing at twice its size), guide tiles take a row each, and a guide's ⋯ menu scrolls.
 - [ ] A remedies ending shows where each remedy you have is kept; tapping one you lack offers To
       Buy and Add to inventory.
 - [ ] A protocols ending lists the condition's protocols; each opens.
