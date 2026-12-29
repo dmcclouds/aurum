@@ -249,31 +249,94 @@ bool _wordMatches(
   Product product,
   LocationTree locations, {
   bool typos = false,
+}) => _wordIn(
+  word,
+  remedyNames: product.remedyNames,
+  potencies: product.potencies,
+  haystack: [
+    product.name,
+    ...product.ingredients.map((i) => i.name),
+    ?product.strength,
+    ..._bottleDetails(product, locations),
+  ],
+  typos: typos,
+);
+
+/// What a search finds on a bottle besides its names: its maker, form,
+/// notes, tags, where it is kept and whether it is out.
+List<String> _bottleDetails(Product product, LocationTree locations) => [
+  ?product.maker,
+  ?product.form,
+  ?product.notes,
+  ...product.tags,
+  for (final id in product.shownLocationIds.nonNulls)
+    ...locations.pathTo(id).map((l) => l.name),
+  if (product.isOut) 'out',
+];
+
+/// Whether [ingredient] of [combination] matches [filter] as a remedy of
+/// its own in that bottle, for the Remedies view: the search and the
+/// potency filters are checked against the remedy's own name and potency
+/// and the bottle's details, never the other remedies' names or the
+/// product's name. So a search for Arnica shows Arnica, and not each
+/// remedy that shares a combination with it; a search for a maker or a
+/// location still shows every remedy in a bottle it finds. The rest of
+/// [filter] is about the bottle, which [applyInventoryFilter] has checked.
+bool combinationRemedyMatches(
+  Product combination,
+  Ingredient ingredient, {
+  required InventoryFilter filter,
+  required LocationTree locations,
+}) {
+  final potency = ingredient.potency;
+  if (filter.potencyScales.isNotEmpty &&
+      (potency == null || !filter.potencyScales.contains(potency.scale))) {
+    return false;
+  }
+  if (filter.minPotency != null || filter.maxPotency != null) {
+    final min = filter.minPotency?.dilutionExponent;
+    final max = filter.maxPotency?.dilutionExponent;
+    final exponent = potency?.dilutionExponent;
+    if (exponent == null ||
+        (min != null && exponent < min) ||
+        (max != null && exponent > max)) {
+      return false;
+    }
+  }
+  final query = filter.query.trim();
+  if (query.isEmpty) return true;
+  final details = _bottleDetails(combination, locations);
+  return query
+      .split(RegExp(r'\s+'))
+      .every(
+        (word) => _wordIn(
+          word,
+          remedyNames: [ingredient.name],
+          potencies: [?potency],
+          haystack: [ingredient.name, ...details],
+        ),
+      );
+}
+
+bool _wordIn(
+  String word, {
+  required List<String> remedyNames,
+  required List<Potency> potencies,
+  required List<String> haystack,
+  bool typos = false,
 }) {
   final potency = Potency.tryParse(word);
   if (potency != null) {
-    return product.potencies.contains(potency);
+    return potencies.contains(potency);
   }
   final key = compactKey(word);
   if (key.isEmpty) return true;
 
   final abbreviated = remedyAbbreviations[key] ?? remedyOtherNames[key];
-  if (abbreviated != null && product.remedyNames.contains(abbreviated)) {
+  if (abbreviated != null && remedyNames.contains(abbreviated)) {
     return true;
   }
 
-  final haystack = <String>[
-    product.name,
-    ...product.ingredients.map((i) => i.name),
-    ?product.strength,
-    ?product.maker,
-    ?product.form,
-    ?product.notes,
-    ...product.tags,
-    for (final id in product.shownLocationIds.nonNulls)
-      ...locations.pathTo(id).map((l) => l.name),
-    if (product.isOut) 'out',
-  ];
   return haystack.any(
     (text) => wordsOf(text).any(
       (w) =>
@@ -388,7 +451,15 @@ typedef RemedyIndex = ({
   List<Product> others,
 });
 
-RemedyIndex remedyIndex(List<Product> products) {
+///
+/// [keeps] says which remedies of a combination it brings in as remedies
+/// of their own: all of them by default; in a search, those that match it
+/// themselves ([combinationRemedyMatches]). The combination is listed in
+/// [RemedyIndex.combinations] either way.
+RemedyIndex remedyIndex(
+  List<Product> products, {
+  bool Function(Product combination, Ingredient ingredient)? keeps,
+}) {
   int byName(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
   final singles = <String, List<Product>>{};
   final names = <String, String>{};
@@ -411,6 +482,7 @@ RemedyIndex remedyIndex(List<Product> products) {
     for (final ingredient in combination.ingredients) {
       final key = ingredient.name.trim().toLowerCase();
       if (key.isEmpty) continue;
+      if (keeps != null && !keeps(combination, ingredient)) continue;
       names.putIfAbsent(key, () => ingredient.name);
       final list = inCombinations.putIfAbsent(key, () => []);
       if (!list.contains(combination)) list.add(combination);
@@ -432,6 +504,22 @@ RemedyIndex remedyIndex(List<Product> products) {
     others: others..sort((a, b) => byName(a.name, b.name)),
   );
 }
+
+/// The Remedies view of [products], the ones [filter] found: each remedy
+/// of a combination only where it matches [filter] itself.
+RemedyIndex filteredRemedyIndex(
+  List<Product> products, {
+  required InventoryFilter filter,
+  required LocationTree locations,
+}) => remedyIndex(
+  products,
+  keeps: (combination, ingredient) => combinationRemedyMatches(
+    combination,
+    ingredient,
+    filter: filter,
+    locations: locations,
+  ),
+);
 
 /// The single remedies of [products], for the grouped view: see
 /// [remedyIndex].

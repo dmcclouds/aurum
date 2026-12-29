@@ -11,10 +11,12 @@ import 'package:veralume_ui/design_system/design_system.dart';
 import '../../app/providers.dart';
 import '../../domain/condition_type.dart';
 import '../../domain/guide.dart';
+import '../../domain/inventory_filter.dart';
 import '../../domain/product.dart';
 import '../../domain/protocol.dart';
 import '../../domain/protocol_check.dart';
 import '../../domain/protocol_search.dart';
+import '../common/az_index.dart';
 import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../guides/guide_widgets.dart';
@@ -35,6 +37,11 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
   bool _allGuides = false;
 
   final _search = TextEditingController();
+
+  /// The list, for the A–Z index: a letter jumps to its first condition.
+  final _scroll = ScrollController();
+  late final _jumper = AzJumper(_scroll);
+  final _letterKeys = <String, GlobalKey>{};
 
   /// Protocols near in meaning to the search, from the device's language
   /// model, for when words find nothing; and the search they were for.
@@ -221,6 +228,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     _meaningWait?.cancel();
     super.dispose();
   }
@@ -409,6 +417,8 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
         ..._byMeaning,
     ].where(tagged).toList();
     final groups = groupConditions(shown, protocolTitle);
+    // From [azIndexFrom] conditions, an A–Z index, as on Inventory.
+    final letters = azLetters(groups.map((g) => g.name), count: groups.length);
     // Searching or filtering shows everything found.
     final finding = _search.text.trim().isNotEmpty || _tags.isNotEmpty;
     bool isOpen(ConditionGroup g) =>
@@ -448,9 +458,7 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
       ),
       body: protocols.isEmpty && guides.isEmpty
           ? _Empty(viewOnly: viewOnly)
-          : ListView(
-              key: const ValueKey('protocol-list'),
-              padding: const EdgeInsets.only(bottom: PasSpacing.section),
+          : Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -522,150 +530,231 @@ class _ProtocolsScreenState extends ConsumerState<ProtocolsScreen> {
                       ],
                     ),
                   ),
-                // How many, as Inventory shows it: under search and Filter.
-                // While searching or filtering, how many are found.
-                if (shown.isNotEmpty ||
-                    close.isNotEmpty ||
-                    shownGuides.isNotEmpty)
-                  CountLine(
-                    [
-                      if (protocols.isNotEmpty)
-                        // Everything listed, the close ones too.
-                        countOf(
-                          shown.length + close.length,
-                          protocols.length,
-                          'protocol',
-                          'protocols',
-                        ),
-                      if (guides.isNotEmpty)
-                        countOf(
-                          shownGuides.length,
-                          guides.length,
-                          'guide',
-                          'guides',
-                        ),
-                    ].join(' · '),
-                  ),
-                // A tag products share too: one quiet line to them, as
-                // Inventory offers a tag's protocols.
-                if (_productTag(products) case final tag?)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: PasSpacing.compact,
-                      ),
-                      child: TextButton.icon(
-                        key: const ValueKey('products-tagged'),
-                        onPressed: () => openPage(
-                          context,
-                          '/tag/${Uri.encodeComponent(tag.$1)}',
-                        ),
-                        icon: const Icon(Icons.chevron_right, size: 18),
-                        iconAlignment: IconAlignment.end,
-                        label: Text(
-                          tag.$2 == 1
-                              ? '1 product tagged ${tag.$1}'
-                              : '${tag.$2} products tagged ${tag.$1}',
-                        ),
-                      ),
-                    ),
-                  ),
-                if (shown.isEmpty && close.isEmpty && shownGuides.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(PasSpacing.section),
-                    child: Text(
-                      'Nothing matches.',
-                      textAlign: TextAlign.center,
-                      style: PasTypography.bodyStandard.copyWith(
-                        color: colors.conclusionText,
-                      ),
-                    ),
-                  ),
-                if (shownGuides.isNotEmpty) ...[
-                  // Four at most until All, unless searching or filtering.
-                  if (shownGuides.length > 4 &&
-                      _search.text.trim().isEmpty &&
-                      _tags.isEmpty)
-                    SectionLabel(
-                      'Guides',
-                      key: const ValueKey('guides'),
-                      trailing: TextButton(
-                        key: const ValueKey('all-guides'),
-                        onPressed: () =>
-                            setState(() => _allGuides = !_allGuides),
-                        child: Text(
-                          _allGuides ? 'Fewer' : 'All ${shownGuides.length}',
-                        ),
-                      ),
-                    )
-                  else
-                    const SectionLabel('Guides', key: ValueKey('guides')),
-                  GuideGrid(
-                    guides:
-                        _allGuides ||
-                            _search.text.trim().isNotEmpty ||
-                            _tags.isNotEmpty
-                        ? shownGuides
-                        : shownGuides.take(4).toList(),
-                  ),
-                ],
-                if (favorites.isNotEmpty) ...[
-                  const SectionLabel('Favorites', key: ValueKey('favorites')),
-                  CardList(
+                Expanded(
+                  child: _list(
+                    letters: letters,
+                    groups: groups,
                     children: [
-                      for (final protocol in favorites)
-                        ProtocolRow(
-                          key: ValueKey('favorite-${protocol.id}'),
-                          protocol: protocol,
-                          check: checkProtocol(protocol, products),
-                          withCondition: true,
+                      // How many, as Inventory shows it: under search and Filter.
+                      // While searching or filtering, how many are found.
+                      if (shown.isNotEmpty ||
+                          close.isNotEmpty ||
+                          shownGuides.isNotEmpty)
+                        CountLine(
+                          [
+                            if (protocols.isNotEmpty)
+                              // Everything listed, the close ones too.
+                              countOf(
+                                shown.length + close.length,
+                                protocols.length,
+                                'protocol',
+                                'protocols',
+                              ),
+                            if (guides.isNotEmpty)
+                              countOf(
+                                shownGuides.length,
+                                guides.length,
+                                'guide',
+                                'guides',
+                              ),
+                          ].join(' · '),
                         ),
-                    ],
-                  ),
-                ],
-                for (final group in groups) ...[
-                  ConditionHeading(
-                    key: ValueKey('condition-${group.name.toLowerCase()}'),
-                    group: group,
-                    open: isOpen(group),
-                    onToggle: finding
-                        ? null
-                        : () => _setOpen(group.name, !isOpen(group)),
-                    onMenu: viewOnly ? null : () => _conditionMenu(group),
-                  ),
-                  if (isOpen(group))
-                    CardList(
-                      children: [
-                        for (final entry in group.entries)
-                          ProtocolRow(
-                            protocol: entry.protocol,
-                            type: entry.type,
-                            heading: group.name,
-                            check: checkProtocol(entry.protocol, products),
+                      // A tag products share too: one quiet line to them, as
+                      // Inventory offers a tag's protocols.
+                      if (_productTag(products) case final tag?)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: PasSpacing.compact,
+                            ),
+                            child: TextButton.icon(
+                              key: const ValueKey('products-tagged'),
+                              onPressed: () => openPage(
+                                context,
+                                '/tag/${Uri.encodeComponent(tag.$1)}',
+                              ),
+                              icon: const Icon(Icons.chevron_right, size: 18),
+                              iconAlignment: IconAlignment.end,
+                              label: Text(
+                                tag.$2 == 1
+                                    ? '1 product tagged ${tag.$1}'
+                                    : '${tag.$2} products tagged ${tag.$1}',
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (shown.isEmpty && close.isEmpty && shownGuides.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(PasSpacing.section),
+                          child: Text(
+                            'Nothing matches.',
+                            textAlign: TextAlign.center,
+                            style: PasTypography.bodyStandard.copyWith(
+                              color: colors.conclusionText,
+                            ),
+                          ),
+                        ),
+                      if (shownGuides.isNotEmpty) ...[
+                        // Four at most until All, unless searching or filtering.
+                        if (shownGuides.length > 4 &&
+                            _search.text.trim().isEmpty &&
+                            _tags.isEmpty)
+                          SectionLabel(
+                            'Guides',
+                            key: const ValueKey('guides'),
+                            trailing: TextButton(
+                              key: const ValueKey('all-guides'),
+                              onPressed: () =>
+                                  setState(() => _allGuides = !_allGuides),
+                              child: Text(
+                                _allGuides
+                                    ? 'Fewer'
+                                    : 'All ${shownGuides.length}',
+                              ),
+                            ),
+                          )
+                        else
+                          const SectionLabel('Guides', key: ValueKey('guides')),
+                        GuideGrid(
+                          guides:
+                              _allGuides ||
+                                  _search.text.trim().isNotEmpty ||
+                                  _tags.isNotEmpty
+                              ? shownGuides
+                              : shownGuides.take(4).toList(),
+                        ),
+                      ],
+                      if (favorites.isNotEmpty) ...[
+                        const SectionLabel(
+                          'Favorites',
+                          key: ValueKey('favorites'),
+                        ),
+                        CardList(
+                          children: [
+                            for (final protocol in favorites)
+                              ProtocolRow(
+                                key: ValueKey('favorite-${protocol.id}'),
+                                protocol: protocol,
+                                check: checkProtocol(protocol, products),
+                                withCondition: true,
+                              ),
+                          ],
+                        ),
+                      ],
+                      for (final (i, group) in groups.indexed) ...[
+                        // The first of its letter is where the index lands.
+                        _lettered(
+                          first:
+                              letters.isNotEmpty &&
+                              (i == 0 ||
+                                  indexLetter(groups[i - 1].name) !=
+                                      indexLetter(group.name)),
+                          letter: indexLetter(group.name),
+                          child: ConditionHeading(
+                            key: ValueKey(
+                              'condition-${group.name.toLowerCase()}',
+                            ),
+                            group: group,
+                            open: isOpen(group),
+                            onToggle: finding
+                                ? null
+                                : () => _setOpen(group.name, !isOpen(group)),
+                            onMenu: viewOnly
+                                ? null
+                                : () => _conditionMenu(group),
+                          ),
+                        ),
+                        if (isOpen(group))
+                          CardList(
+                            children: [
+                              for (final entry in group.entries)
+                                ProtocolRow(
+                                  protocol: entry.protocol,
+                                  type: entry.type,
+                                  heading: group.name,
+                                  check: checkProtocol(
+                                    entry.protocol,
+                                    products,
+                                  ),
+                                ),
+                            ],
                           ),
                       ],
-                    ),
-                ],
-                // Close matches: a typo, another form of a word, or a word
-                // that means much the same ("muscle aches", "sore muscles").
-                if (close.isNotEmpty) ...[
-                  SectionLabel(
-                    shown.isEmpty ? 'Close matches' : 'Also close',
-                    key: const ValueKey('close-matches'),
-                  ),
-                  CardList(
-                    children: [
-                      for (final protocol in close)
-                        ProtocolRow(
-                          protocol: protocol,
-                          check: checkProtocol(protocol, products),
+                      // Close matches: a typo, another form of a word, or a word
+                      // that means much the same ("muscle aches", "sore muscles").
+                      if (close.isNotEmpty) ...[
+                        SectionLabel(
+                          shown.isEmpty ? 'Close matches' : 'Also close',
+                          key: const ValueKey('close-matches'),
                         ),
+                        CardList(
+                          children: [
+                            for (final protocol in close)
+                              ProtocolRow(
+                                protocol: protocol,
+                                check: checkProtocol(protocol, products),
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
-                ],
+                ),
               ],
             ),
+    );
+  }
+
+  Widget _lettered({
+    required bool first,
+    required String letter,
+    required Widget child,
+  }) => first
+      ? KeyedSubtree(
+          key: _letterKeys.putIfAbsent(letter, GlobalKey.new),
+          child: child,
+        )
+      : child;
+
+  /// The list under search and Filter, with the A–Z index over its right
+  /// edge when there are [letters].
+  Widget _list({
+    required List<String> letters,
+    required List<ConditionGroup> groups,
+    required List<Widget> children,
+  }) {
+    final list = ListView(
+      key: const ValueKey('protocol-list'),
+      controller: _scroll,
+      padding: EdgeInsets.only(
+        bottom: PasSpacing.section,
+        right: letters.isEmpty ? 0 : azIndexRoom,
+      ),
+      children: children,
+    );
+    if (letters.isEmpty) return list;
+    void jumpTo(String letter) {
+      final at = groups.indexWhere((g) => indexLetter(g.name) == letter);
+      if (at < 0) return;
+      unawaited(
+        _jumper.jump(
+          letter,
+          key: _letterKeys.putIfAbsent(letter, GlobalKey.new),
+          fraction: at / groups.length,
+          mounted: () => mounted,
+        ),
+      );
+    }
+
+    return AzIndexed(
+      list: list,
+      letters: letters,
+      onLetter: (letter) {
+        _jumper.tapped();
+        jumpTo(letter);
+      },
+      onDrag: jumpTo,
     );
   }
 }

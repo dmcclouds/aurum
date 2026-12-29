@@ -1,12 +1,14 @@
 import 'package:aurum/domain/inventory_filter.dart';
 import 'package:aurum/domain/potency.dart';
 import 'package:aurum/domain/product.dart';
+import 'package:aurum/domain/protocol.dart';
 import 'package:aurum/features/inventory/remedy_list.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fakes.dart';
 import '../support/harness.dart';
+import 'protocols_workflow_test.dart' show launchWithProtocols;
 
 /// Remedy names from A to Z, two per letter (B to Y), so the list is long.
 List<String> _names() => [
@@ -198,6 +200,117 @@ void main() {
     await tapAndSettle(tester, find.byKey(const ValueKey('sort-name')));
     expect(y('Arnica montana'), lessThan(y('Zincum metallicum')));
     expect(await app.repo.setting('ui.newestFirst'), isNull);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Products view, A to Z: the index too, from '
+      '${RemedyList.indexFrom} products; Recently added has none', (
+    tester,
+  ) async {
+    final app = TestApp.create(pro: true);
+    await app.repo.saveProducts([
+      for (final (i, name) in _names().indexed) testProduct('$i', name),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
+    expect(find.byKey(const ValueKey('az-index')), findsOneWidget);
+    expect(find.text('Sremedy one'), findsNothing, reason: 'far down');
+
+    await tester.tap(find.byKey(const ValueKey('az-S')));
+    await settle(tester);
+    expect(find.text('Sremedy one'), findsOneWidget);
+    expect(find.byKey(const ValueKey('letter-S')), findsOneWidget);
+
+    await tapAndSettle(tester, find.byKey(const ValueKey('sort')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('sort-newest')));
+    expect(find.byKey(const ValueKey('az-index')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Products view: fewer than ${RemedyList.indexFrom} products, '
+      'no index', (tester) async {
+    final app = TestApp.create();
+    await app.repo.saveProducts([
+      for (var i = 0; i < 5; i++) testProduct('$i', 'Remedy $i'),
+    ]);
+    await app.launch(tester);
+    await tapAndSettle(tester, find.byKey(const ValueKey('view-products')));
+    expect(find.byKey(const ValueKey('az-index')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  Protocol condition(int i, String name) => Protocol(
+    id: 'p$i',
+    conditions: [name],
+    lines: [
+      ProtocolLine(
+        steps: [
+          ProtocolStep(remedies: [StepRemedy.read('Arnica 30C')]),
+        ],
+      ),
+    ],
+    createdAt: DateTime.utc(2026),
+    updatedAt: DateTime.utc(2026),
+  );
+
+  testWidgets('Protocols: from ${RemedyList.indexFrom} conditions an index, '
+      'and a letter jumps to the first condition under it; search stays '
+      'above the list', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      pro: true,
+      protocols: [for (final (i, name) in _names().indexed) condition(i, name)],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.byKey(const ValueKey('az-index')), findsOneWidget);
+    final search = find.byKey(const ValueKey('protocol-search'));
+    final searchTop = tester.getTopLeft(search).dy;
+    expect(find.text('Sremedy one'), findsNothing, reason: 'far down');
+
+    await tester.tap(find.byKey(const ValueKey('az-S')));
+    await settle(tester);
+    expect(find.text('Sremedy one'), findsOneWidget);
+    // The list moved; search did not.
+    expect(tester.getTopLeft(search).dy, searchTop);
+
+    // Searching narrows the list below the index's threshold: no index.
+    await tester.enterText(search, 'Aremedy');
+    await settle(tester);
+    expect(find.byKey(const ValueKey('az-index')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Protocols: fewer than ${RemedyList.indexFrom} conditions, no '
+      'index', (tester) async {
+    final app = await launchWithProtocols(
+      tester,
+      protocols: [for (var i = 0; i < 2; i++) condition(i, 'Remedy $i')],
+    );
+    await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    expect(find.byKey(const ValueKey('az-index')), findsNothing);
+    await app.close(tester);
+  }, variant: ios);
+
+  testWidgets('Remedies, searching a remedy: it and the combinations it is '
+      'in, not the other remedies in them', (tester) async {
+    final app = TestApp.create(pro: true);
+    await app.repo.saveProducts([
+      testProduct('a', 'Arnica montana', potency: '30C'),
+      testProduct('b', 'Bellis perennis', potency: '6C'),
+      testProduct('c', 'Bump Mix').copyWith(
+        kind: ProductKind.combination,
+        ingredients: [
+          Ingredient(name: 'Arnica montana', potency: Potency.tryParse('6X')),
+          Ingredient(name: 'Bellis perennis', potency: Potency.tryParse('6X')),
+        ],
+      ),
+    ]);
+    await app.launch(tester);
+    await tester.enterText(find.byType(CupertinoSearchTextField), 'arnica');
+    await settle(tester);
+    expect(find.byKey(const ValueKey('remedy-Arnica montana')), findsOneWidget);
+    expect(find.byKey(const ValueKey('remedy-Bellis perennis')), findsNothing);
+    expect(find.text('Bump Mix'), findsOneWidget, reason: 'Combinations');
     await app.close(tester);
   }, variant: ios);
 }

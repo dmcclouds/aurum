@@ -83,7 +83,11 @@ void main() {
     final tab = find.byKey(const ValueKey('tab-protocols'));
     await tapAndSettle(tester, tab);
     expect(find.text('Aremedy one'), findsOneWidget);
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    // The protocol list, under search (a field scrolls too, sideways).
+    await tester.drag(
+      find.byKey(const ValueKey('protocol-list')),
+      const Offset(0, -3000),
+    );
     await settle(tester);
     expect(find.text('Aremedy one'), findsNothing);
     await tapAndSettle(tester, tab);

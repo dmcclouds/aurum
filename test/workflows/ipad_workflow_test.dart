@@ -228,9 +228,13 @@ void main() {
     );
     await _ipad(tester);
     await tapAndSettle(tester, find.byKey(const ValueKey('tab-protocols')));
+    // The protocol list, under search (a field scrolls too, sideways).
     final list = find
         .descendant(
-          of: find.byKey(const ValueKey('split-list')),
+          of: find.descendant(
+            of: find.byKey(const ValueKey('split-list')),
+            matching: find.byKey(const ValueKey('protocol-list')),
+          ),
           matching: find.byType(Scrollable),
         )
         .first;

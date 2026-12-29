@@ -289,6 +289,106 @@ void main() {
     expect(item('Sepia').isMetBy(of(ProductKind.other, 'Fish oil')), isFalse);
   });
 
+  group('Remedies view in a search', () {
+    // Arnica and Bellis share a Boiron combination kept in the Kitchen; its
+    // name holds Arnica too. Bellis has a bottle of its own at the office.
+    final mix = _p(
+      'mix',
+      'Arnica Complex',
+      kind: ProductKind.combination,
+      maker: 'Boiron',
+      locationId: 'kitchen',
+      ingredients: [
+        Ingredient(name: 'Arnica montana', potency: Potency.tryParse('6X')),
+        Ingredient(name: 'Bellis perennis', potency: Potency.tryParse('30C')),
+      ],
+    );
+    final arnica = _p('a', 'Arnica montana', potency: '30C');
+    final bellis = _p(
+      'b',
+      'Bellis perennis',
+      potency: '6C',
+      locationId: 'office',
+    );
+    final all = [mix, arnica, bellis];
+    RemedyIndex search(String query, [InventoryFilter? base]) {
+      final filter = (base ?? const InventoryFilter()).copyWith(query: query);
+      return filteredRemedyIndex(
+        applyInventoryFilter(all, filter: filter, locations: tree),
+        filter: filter,
+        locations: tree,
+      );
+    }
+
+    List<String> remedies(RemedyIndex index) =>
+        index.remedies.map((g) => g.name).toList();
+
+    test('a remedy: only it, with the combinations it is in; not the other '
+        'remedies of those combinations', () {
+      final index = search('arnica');
+      expect(remedies(index), ['Arnica montana']);
+      expect(index.remedies.single.combinations, [mix]);
+      expect(index.combinations, [mix]);
+      expect(remedies(search('bellis')), ['Bellis perennis']);
+    });
+
+    test("the product's name does not bring in its other remedies", () {
+      // "Arnica Complex" names Arnica, but Bellis is not Arnica.
+      expect(remedies(search('complex')), isEmpty);
+      expect(search('complex').combinations, [mix]);
+    });
+
+    test('a maker or a location: every remedy in the bottles it finds', () {
+      expect(remedies(search('boiron')), ['Arnica montana', 'Bellis perennis']);
+      expect(remedies(search('kitchen')), [
+        'Arnica montana',
+        'Bellis perennis',
+      ]);
+      // Bellis is in the kitchen only in the combination.
+      expect(search('kitchen').remedies.last.products, isEmpty);
+    });
+
+    test('a remedy and a place together: that remedy there', () {
+      expect(remedies(search('arnica kitchen')), ['Arnica montana']);
+      expect(remedies(search('bellis office')), ['Bellis perennis']);
+    });
+
+    test("a potency is the remedy's own in the combination", () {
+      // 30C is Bellis's in the combination, and the Arnica bottle's own.
+      expect(remedies(search('30C')), ['Arnica montana', 'Bellis perennis']);
+      expect(search('30C').remedies.first.combinations, isEmpty);
+      expect(remedies(search('arnica 6X')), ['Arnica montana']);
+      expect(remedies(search('bellis 6X')), isEmpty);
+    });
+
+    test('abbreviations and other names find only that remedy', () {
+      expect(remedies(search('arn')), ['Arnica montana']);
+    });
+
+    test('potency filters apply to each remedy of a combination', () {
+      final x = search(
+        '',
+        const InventoryFilter(potencyScales: {PotencyScale.decimal}),
+      );
+      expect(remedies(x), ['Arnica montana']);
+      expect(x.remedies.single.products, isEmpty);
+      final high = search(
+        '',
+        InventoryFilter(minPotency: Potency.tryParse('30C')),
+      );
+      expect(remedies(high), ['Arnica montana', 'Bellis perennis']);
+      expect(high.remedies.first.combinations, isEmpty);
+      expect(high.remedies.last.combinations, [mix]);
+    });
+
+    test('with no search or filter, every remedy shows as before', () {
+      final index = search('');
+      expect(remedies(index), ['Arnica montana', 'Bellis perennis']);
+      expect(index.remedies.first.combinations, [mix]);
+      expect(index.remedies.last.combinations, [mix]);
+    });
+  });
+
   group('free limit', () {
     test('allows up to 20, then nothing, and everything with Pro', () {
       expect(

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:veralume_ui/design_system/design_system.dart';
 
@@ -10,6 +9,7 @@ import '../../app/theme.dart';
 import '../../domain/inventory_filter.dart';
 import '../../domain/potency.dart';
 import '../../domain/product.dart';
+import '../common/az_index.dart';
 import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../product/quick_actions.dart';
@@ -20,15 +20,17 @@ import '../product/quick_actions.dart';
 /// a letter, as in Contacts, and its last mark, [endMark], to the
 /// Combinations below the remedies, when there are any.
 class RemedyList extends ConsumerStatefulWidget {
-  const RemedyList({required this.products, this.header, super.key});
+  const RemedyList({required this.index, this.header, super.key});
 
-  final List<Product> products;
+  /// The remedies, combinations and other products to show
+  /// ([remedyIndex], or [filteredRemedyIndex] in a search).
+  final RemedyIndex index;
 
   /// Shown above the first card: the count line.
   final Widget? header;
 
   /// Fewer remedies than this scroll easily, so show no index.
-  static const indexFrom = 30;
+  static const indexFrom = azIndexFrom;
 
   /// The index's last mark, only when a combination is held: to
   /// Combinations (a mix, as protocols write it).
@@ -40,11 +42,11 @@ class RemedyList extends ConsumerStatefulWidget {
 
 class _RemedyListState extends ConsumerState<RemedyList> {
   final _scroll = ScrollController();
+  late final _jumper = AzJumper(_scroll);
   final _keys = <String, GlobalKey>{};
 
   /// On Combinations, where [RemedyList.endMark] lands.
   final _endKey = GlobalKey();
-  String? _current;
 
   @override
   void dispose() {
@@ -54,39 +56,26 @@ class _RemedyListState extends ConsumerState<RemedyList> {
 
   GlobalKey _keyFor(String name) => _keys.putIfAbsent(name, GlobalKey.new);
 
-  /// Scrolls to the first remedy filed under [letter]. The list builds only
-  /// what is near the screen, so this jumps to an estimate first, then
-  /// settles on the card once it is built.
-  Future<void> _jumpTo(String letter, List<RemedyGroup> groups) async {
-    if (letter == _current) return;
-    _current = letter;
-    unawaited(HapticFeedback.selectionClick());
+  /// Scrolls to the first remedy filed under [letter], or to Combinations.
+  void _jumpTo(String letter, List<RemedyGroup> groups) {
     final end = letter == RemedyList.endMark;
     final index = end
         ? groups.length
         : groups.indexWhere((g) => indexLetter(g.name) == letter);
     if (index < 0) return;
-    final key = end ? _endKey : _keyFor(groups[index].name);
-    for (var attempt = 0; attempt < 4; attempt++) {
-      final target = key.currentContext;
-      if (target != null && target.mounted) {
-        await Scrollable.ensureVisible(target);
-        return;
-      }
-      if (!_scroll.hasClients) return;
-      final position = _scroll.position;
-      final whole = position.maxScrollExtent + position.viewportDimension;
-      _scroll.jumpTo(
-        (whole * index / groups.length).clamp(0.0, position.maxScrollExtent),
-      );
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-    }
+    unawaited(
+      _jumper.jump(
+        letter,
+        key: end ? _endKey : _keyFor(groups[index].name),
+        fraction: index / groups.length,
+        mounted: () => mounted,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final index = remedyIndex(widget.products);
+    final index = widget.index;
     final groups = index.remedies;
     // Combinations and other products after the remedies, each on its own.
     final sections = [
@@ -96,11 +85,7 @@ class _RemedyListState extends ConsumerState<RemedyList> {
     ];
     final header = widget.header;
     final extra = header == null ? 0 : 1;
-    final letters = groups.length < RemedyList.indexFrom
-        ? <String>[]
-        : {for (final g in groups) indexLetter(g.name)}.toList();
-    // # (numbers and symbols) sorts last, as in Contacts.
-    if (letters.remove('#')) letters.add('#');
+    final letters = azLetters(groups.map((g) => g.name), count: groups.length);
     if (letters.isNotEmpty && index.combinations.isNotEmpty) {
       letters.add(RemedyList.endMark);
     }
@@ -135,7 +120,7 @@ class _RemedyListState extends ConsumerState<RemedyList> {
             PasSpacing.page,
             0,
             // Room for the index beside the cards.
-            letters.isEmpty ? PasSpacing.page : PasSpacing.page + 14,
+            letters.isEmpty ? PasSpacing.page : PasSpacing.page + azIndexRoom,
             PasSpacing.compact,
           ),
           child: SplitSelected(
@@ -159,95 +144,16 @@ class _RemedyListState extends ConsumerState<RemedyList> {
       },
     );
     if (letters.isEmpty) return list;
-    return Stack(
-      children: [
-        list,
-        Positioned(
-          top: 0,
-          bottom: PasSpacing.section,
-          right: 0,
-          child: _AzIndex(
-            letters: letters,
-            onLetter: (letter) {
-              _current = null;
-              _jumpTo(letter, groups);
-            },
-            onDrag: (letter) => _jumpTo(letter, groups),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The letters down the right edge: tap one, or drag along them.
-class _AzIndex extends StatelessWidget {
-  const _AzIndex({
-    required this.letters,
-    required this.onLetter,
-    required this.onDrag,
-  });
-
-  final List<String> letters;
-  final ValueChanged<String> onLetter;
-  final ValueChanged<String> onDrag;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.pasColors;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        String at(double dy) {
-          final i = (dy / constraints.maxHeight * letters.length).floor();
-          return letters[i.clamp(0, letters.length - 1)];
-        }
-
-        return Semantics(
-          label: 'Index, A to Z',
-          child: GestureDetector(
-            key: const ValueKey('az-index'),
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragStart: (d) => onDrag(at(d.localPosition.dy)),
-            onVerticalDragUpdate: (d) => onDrag(at(d.localPosition.dy)),
-            child: SizedBox(
-              width: 28,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (final letter in letters)
-                    Flexible(
-                      child: Semantics(
-                        button: true,
-                        label: letter == RemedyList.endMark
-                            ? 'Jump to Combinations'
-                            : 'Jump to $letter',
-                        excludeSemantics: true,
-                        child: InkWell(
-                          key: ValueKey('az-$letter'),
-                          onTap: () => onLetter(letter),
-                          child: SizedBox(
-                            width: 28,
-                            height: 18,
-                            child: Center(
-                              child: Text(
-                                letter,
-                                style: PasTypography.caption.copyWith(
-                                  color: colors.primaryAction,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
+    return AzIndexed(
+      list: list,
+      letters: letters,
+      endMark: RemedyList.endMark,
+      endLabel: 'Jump to Combinations',
+      onLetter: (letter) {
+        _jumper.tapped();
+        _jumpTo(letter, groups);
       },
+      onDrag: (letter) => _jumpTo(letter, groups),
     );
   }
 }

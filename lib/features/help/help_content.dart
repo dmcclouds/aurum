@@ -264,11 +264,14 @@ const helpSections = <HelpSection>[
     'Search by any mix of words: "arnica 1m", "kitchen boiron" or "out". '
         'A potency in the search matches that potency exactly. A misspelled '
         'name (Brionia) shows what it is close to under Close matches.',
+    'In Remedies, a search for a remedy shows it and the combinations it '
+        'is in, but not the other remedies in them. A search for a place or '
+        'a brand shows every remedy in what it finds.',
     'To copy a name, press and hold the title of '
         'a remedy, product or protocol page, then tap Copy.',
     'With many remedies, the letters down the right of Remedies jump to '
         'that letter: tap one, or drag along them. With combinations, a + at the '
-        'bottom jumps to them.',
+        'bottom jumps to them. Products sorted A to Z has them too.',
     'In Products, each row starts with its potency (30C, Ø for a mother '
         'tincture), COMBO for a combination, or a bottle for anything else, '
         'and ends with how many (×2), or Out, and To Buy. Sorted A to Z, '
@@ -433,7 +436,8 @@ const helpSections = <HelpSection>[
         'conditions, they start closed, and a search shows everything open. '
         'Collapse All, at the right of the Filter row, closes them all, and '
         'Expand All opens them. Under them, how many protocols and guides '
-        'there are, or how many a search finds.',
+        'there are, or how many a search finds. With many conditions, the '
+        'letters down the right jump to them, as on Inventory.',
     'Press and hold a heading for Rename, which changes the condition on '
         'all its protocols, or Move Under, which makes it a type of another: '
         'Colds under Colds and Flu becomes Colds and Flu › Colds. A '

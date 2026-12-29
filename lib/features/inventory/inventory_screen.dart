@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +13,7 @@ import '../../domain/location.dart';
 import '../../domain/product.dart';
 import '../../domain/product_draft.dart';
 import '../capture/capture.dart';
+import '../common/az_index.dart';
 import '../common/split_layout.dart';
 import '../common/widgets.dart';
 import '../places/location_picker.dart';
@@ -269,12 +272,21 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       },
                     )
                   : view.grouped
-                  ? RemedyList(
-                      products: visible,
-                      header: _CountLine.remedies(
-                        shown: remedyIndex(visible),
-                        total: remedyIndex(all.value),
-                      ),
+                  ? Builder(
+                      builder: (context) {
+                        final shown = filteredRemedyIndex(
+                          visible,
+                          filter: view.filter,
+                          locations: tree,
+                        );
+                        return RemedyList(
+                          index: shown,
+                          header: _CountLine.remedies(
+                            shown: shown,
+                            total: remedyIndex(all.value),
+                          ),
+                        );
+                      },
                     )
                   : _ProductCards(
                       products: visible,
@@ -314,8 +326,10 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
 }
 
 /// The Products view: rows in cards, a card per first letter when sorted
-/// A to Z (each under its letter), else one card in the order given.
-class _ProductCards extends StatelessWidget {
+/// A to Z (each under its letter), else one card in the order given. A to
+/// Z, from [azIndexFrom] products, an A–Z index down the right edge jumps
+/// to a letter, as on Remedies.
+class _ProductCards extends StatefulWidget {
   const _ProductCards({
     required this.products,
     required this.byLetter,
@@ -329,34 +343,82 @@ class _ProductCards extends StatelessWidget {
   final Widget Function(Product) row;
 
   @override
+  State<_ProductCards> createState() => _ProductCardsState();
+}
+
+class _ProductCardsState extends State<_ProductCards> {
+  final _scroll = ScrollController();
+  late final _jumper = AzJumper(_scroll);
+  final _keys = <String, GlobalKey>{};
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final products = widget.products;
     final sections = <(String?, List<Product>)>[];
     for (final p in products) {
-      final letter = byLetter ? indexLetter(p.name) : null;
+      final letter = widget.byLetter ? indexLetter(p.name) : null;
       if (sections.isEmpty || sections.last.$1 != letter) {
         sections.add((letter, [p]));
       } else {
         sections.last.$2.add(p);
       }
     }
-    return ListView.builder(
+    final letters = widget.byLetter
+        ? azLetters(products.map((p) => p.name), count: products.length)
+        : const <String>[];
+    final list = ListView.builder(
       key: const ValueKey('inventory-list'),
-      padding: const EdgeInsets.only(bottom: PasSpacing.section),
+      controller: _scroll,
+      padding: EdgeInsets.only(
+        bottom: PasSpacing.section,
+        right: letters.isEmpty ? 0 : azIndexRoom,
+      ),
       itemCount: sections.length + 1,
       itemBuilder: (context, index) {
-        if (index == 0) return header;
+        if (index == 0) return widget.header;
         final (letter, list) = sections[index - 1];
         return Padding(
+          key: letter == null ? null : _keys.putIfAbsent(letter, GlobalKey.new),
           padding: const EdgeInsets.only(bottom: PasSpacing.standard),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (letter != null) LetterHeading(letter),
-              CardList(children: [for (final p in list) row(p)]),
+              CardList(children: [for (final p in list) widget.row(p)]),
             ],
           ),
         );
       },
+    );
+    if (letters.isEmpty) return list;
+    void jumpTo(String letter) {
+      // How far down: the products before the letter's first.
+      final before = products.indexWhere((p) => indexLetter(p.name) == letter);
+      if (before < 0) return;
+      unawaited(
+        _jumper.jump(
+          letter,
+          key: _keys.putIfAbsent(letter, GlobalKey.new),
+          fraction: before / products.length,
+          mounted: () => mounted,
+        ),
+      );
+    }
+
+    return AzIndexed(
+      list: list,
+      letters: letters,
+      onLetter: (letter) {
+        _jumper.tapped();
+        jumpTo(letter);
+      },
+      onDrag: jumpTo,
     );
   }
 }

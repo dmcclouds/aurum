@@ -232,6 +232,12 @@ of its own.
       light tick per letter. Fewer than 30: no index. With at least one combination, a gold + ends
       the index and lands on Combinations; VoiceOver reads "Jump to Combinations". With none
       (even with Other products): no +.
+- [ ] The same index on Products (sorted A to Z, 30 or more products; none when sorted Recently
+      added) and on Protocols (30 or more conditions). On Protocols, search and Filter stay put
+      above the list as it scrolls, and a letter lands on its first condition, open or closed.
+- [ ] Remedies, search a remedy held alone and in a combination with others: only that remedy
+      shows, with the combination under it and in Combinations; the combination's other remedies
+      do not. Search the combination's brand or location: every remedy in it shows.
 - [ ] Products › Sort › Recently added: an import or kit you just added is at the top. The choice
       stays after relaunch. At the largest text size, Filter and Sort shorten, never overlap.
 - [ ] Settings › Import on the free version says it holds 20 products before a file is chosen.
