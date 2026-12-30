@@ -356,7 +356,13 @@ void main() {
     expect(find.text('Every 15 minutes, up to 3 doses each.'), findsOneWidget);
     expect(find.text('Steam helps either way.'), findsOneWidget);
 
-    // Back to the first answer, to answer it again.
+    // One line holds the answers; it lists them all, under their
+    // questions, and goes back to one to answer it again.
+    expect(find.text('2 answers'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-answers')));
+    expect(find.text('Your answers'), findsOneWidget);
+    expect(find.text('Dry and barking'), findsOneWidget);
+    expect(find.text('Worse after midnight?'), findsOneWidget);
     await tapAndSettle(tester, find.byKey(const ValueKey('trail-0')));
     expect(find.text('What is the cough like?'), findsOneWidget);
     await tapAndSettle(tester, find.text('Not sure'));

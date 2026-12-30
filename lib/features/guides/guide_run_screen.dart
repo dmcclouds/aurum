@@ -46,6 +46,21 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
   String? _atGuide;
   String? _at;
 
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Moves to another question or step: [change], then the top of it, as
+  /// it is a new page (the last was scrolled to reach its answers).
+  void _go(VoidCallback change) {
+    setState(change);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
   Guide? _guideById(String id) {
     if (widget.draft case final draft? when id == widget.guideId) return draft;
     final guides = ref.watch(guidesProvider).value;
@@ -72,14 +87,14 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
         showMessage(context, 'That guide was deleted.');
         return;
       }
-      setState(() {
+      _go(() {
         _trail.add(taken);
         _atGuide = target.id;
         _at = target.rootId;
       });
       return;
     }
-    setState(() {
+    _go(() {
       _trail.add(taken);
       _at = next;
     });
@@ -88,7 +103,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
   void _back() => _backTo(_trail.length - 1);
 
   /// Back to [index] of the trail, to answer it again.
-  void _backTo(int index) => setState(() {
+  void _backTo(int index) => _go(() {
     final taken = _trail[index];
     _trail.removeRange(index, _trail.length);
     _atGuide = taken.guide;
@@ -164,58 +179,11 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
       body: SafeArea(
         child: ListView(
           key: const ValueKey('guide-run'),
+          controller: _scroll,
           padding: const EdgeInsets.only(bottom: PasSpacing.section),
           children: [
             if (at is GuideQuestion) _progress(guide, at),
-            if (_trail.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  PasSpacing.page,
-                  PasSpacing.compact,
-                  PasSpacing.page,
-                  PasSpacing.compact,
-                ),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final (i, taken) in _trail.indexed)
-                      if (_guideById(taken.guide) case final from?)
-                        if (from.node(taken.node) case final owner?) ...[
-                          ActionChip(
-                            key: ValueKey('trail-$i'),
-                            // A pencil: tap to change this answer.
-                            avatar: Icon(
-                              Icons.edit_outlined,
-                              size: 15,
-                              color: context.aurum.guides,
-                            ),
-                            label: Text(
-                              exitLabel(owner, taken.exit, protocols),
-                            ),
-                            tooltip: 'Change this answer',
-                            onPressed: () => _backTo(i),
-                          ),
-                          // Carried on in another guide: where it came from.
-                          if ((i + 1 < _trail.length
-                                  ? _trail[i + 1].guide
-                                  : guide.id) !=
-                              taken.guide)
-                            ActionChip(
-                              key: ValueKey('trail-from-$i'),
-                              avatar: Icon(
-                                Icons.undo,
-                                size: 15,
-                                color: context.aurum.guides,
-                              ),
-                              label: Text('From ${from.title}'),
-                              tooltip: 'Back to ${from.title}',
-                              onPressed: () => _backTo(i),
-                            ),
-                        ],
-                  ],
-                ),
-              ),
+            if (_trail.isNotEmpty) _answersLine(guide, protocols),
             switch (at) {
               final GuideQuestion q => _question(guide, q),
               final GuideEnding e => _ending(guide, e),
@@ -229,6 +197,237 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
         ),
       ),
     );
+  }
+
+  /// The answers so far, on one line: the last one, and how many. Tapping
+  /// it lists them all, to go back to one; Back undoes the last.
+  Widget _answersLine(Guide guide, List<Protocol> protocols) {
+    final colors = context.pasColors;
+    final ink = context.aurum.guides;
+    final last = _trail.last;
+    final from = _guideById(last.guide);
+    final owner = from?.node(last.node);
+    final answer = owner == null ? '' : exitLabel(owner, last.exit, protocols);
+    // Carried on in another guide: where it came from.
+    final line = from != null && from.id != guide.id
+        ? 'From ${from.title} · $answer'
+        : answer;
+    final count = _trail.length;
+    final large =
+        MediaQuery.textScalerOf(context).scale(1) >= GuideGrid.oneColumnFrom;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        PasSpacing.page,
+        PasSpacing.standard,
+        PasSpacing.page,
+        0,
+      ),
+      child: Semantics(
+        button: true,
+        label: 'Your answers, $count. Last: $line',
+        hint: 'Shows them all, to change one',
+        excludeSemantics: true,
+        child: Material(
+          color: colors.elevatedSurface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PasRadius.medium),
+            side: BorderSide(color: colors.divider),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey('guide-answers'),
+            onTap: () => _showAnswers(guide, protocols),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PasSpacing.standard,
+                  vertical: PasSpacing.compact,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.history, size: 18, color: ink),
+                    const SizedBox(width: PasSpacing.compact),
+                    Expanded(
+                      child: Text(
+                        line,
+                        key: const ValueKey('guide-answers-last'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: PasTypography.bodyStandard.copyWith(
+                          color: colors.evidenceText,
+                        ),
+                      ),
+                    ),
+                    // At the largest text sizes the answer keeps the
+                    // room; the list still says how many.
+                    if (!large) ...[
+                      const SizedBox(width: PasSpacing.compact),
+                      Text(
+                        count == 1 ? '1 answer' : '$count answers',
+                        maxLines: 1,
+                        style: PasTypography.bodySmall.copyWith(
+                          color: colors.conclusionText,
+                        ),
+                      ),
+                    ],
+                    Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: colors.conclusionText,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Every answer so far, each under its question, in order; under the
+  /// name of each guide when they went on to another. Tapping one goes
+  /// back to answer it again.
+  Future<void> _showAnswers(Guide guide, List<Protocol> protocols) async {
+    final guides = {for (final t in _trail) t.guide, guide.id};
+    final chosen = await showSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        final colors = context.pasColors;
+        final ink = context.aurum.guides;
+        final rows = <Widget>[];
+        String? inGuide;
+        for (final (i, taken) in _trail.indexed) {
+          final from = _guideById(taken.guide);
+          final owner = from?.node(taken.node);
+          if (from == null || owner == null) continue;
+          if (guides.length > 1 && taken.guide != inGuide) {
+            inGuide = taken.guide;
+            rows.add(
+              Padding(
+                key: ValueKey('trail-guide-$i'),
+                padding: const EdgeInsets.fromLTRB(
+                  PasSpacing.page,
+                  PasSpacing.comfortable,
+                  PasSpacing.page,
+                  PasSpacing.tight,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    from.title.toUpperCase(),
+                    style: PasTypography.caption.copyWith(
+                      color: colors.conclusionText,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          final asked = switch (owner) {
+            final GuideEnding e => endingName(e, protocols),
+            final GuideQuestion q => q.text.isEmpty ? 'Question' : q.text,
+            GuideLink() => '',
+          };
+          rows.add(
+            InkWell(
+              key: ValueKey('trail-$i'),
+              onTap: () => Navigator.pop(context, i),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: PasSpacing.page,
+                  vertical: PasSpacing.compact,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            asked,
+                            style: PasTypography.bodySmall.copyWith(
+                              color: colors.conclusionText,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            owner.exits[taken.exit].label,
+                            style: PasTypography.bodyLarge.copyWith(
+                              color: colors.evidenceText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: PasSpacing.compact),
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: ink,
+                      semanticLabel: 'Change',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Its words stop growing, as a bar's do on iOS, so Done
+                // stays whole at the largest text sizes.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
+                  child: PasSheetHeader(
+                    title: 'Your answers',
+                    trailingLabel: 'Done',
+                    onTrailing: () => Navigator.pop(context),
+                  ),
+                ),
+                Flexible(
+                  child: ListView(
+                    key: const ValueKey('trail-list'),
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.only(bottom: PasSpacing.standard),
+                    children: [
+                      ...rows,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          PasSpacing.page,
+                          PasSpacing.standard,
+                          PasSpacing.page,
+                          0,
+                        ),
+                        child: Text(
+                          'Tap one to answer it again.',
+                          style: PasTypography.bodySmall.copyWith(
+                            color: colors.conclusionText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (chosen != null && mounted) _backTo(chosen);
   }
 
   /// How far along: a segment for each question of the longest path from
@@ -444,7 +643,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
             ),
             child: OutlinedButton(
               key: const ValueKey('guide-start-over'),
-              onPressed: () => setState(() {
+              onPressed: () => _go(() {
                 _trail.clear();
                 _atGuide = null;
                 _at = null;

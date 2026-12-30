@@ -668,7 +668,9 @@ const helpSections = <HelpSection>[
     'Tap a guide to run it: tap the answers, and it shows where your guide '
         'leads: each protocol as a card. Open it to see its remedies and '
         'which you have. The bar at the top shows how far along you are. '
-        'Tap an earlier answer (with the pencil) to change it.',
+        'Under it, one line shows your last answer and how many: tap it '
+        'to see them all, and tap one to answer it again. Back undoes '
+        'the last.',
     'Guides take tags and Favorites like protocols, and search finds '
         'them by any word in them. ⋯ › Share sends a guide as a file with '
         'the protocols it opens. Family sharing includes your guides.',

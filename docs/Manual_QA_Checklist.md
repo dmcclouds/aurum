@@ -597,7 +597,7 @@ of its own.
       A fresh install shows the Protocols tab; turning it off in Settings keeps it off after
       relaunch and after sync.
 - [ ] Run a guide one-handed: the answer buttons are easy to hit, the question is large, and the
-      trail at the top takes you back. Check in Dark mode and at the largest Dynamic Type size.
+      answers line at the top takes you back. Check in Dark mode and at the largest Dynamic Type size.
 - [ ] At the largest accessibility text size: each tab's large title shows whole (it stops
       growing at twice its size), guide tiles take a row each, and a guide's ⋯ menu scrolls.
 - [ ] A remedies ending shows where each remedy you have is kept; tapping one you lack offers To
@@ -621,7 +621,8 @@ of its own.
       start?", Yes leads to the step, and starring it there loses nothing on either device.
 - [ ] A step with two or more protocols: turn on Choose one; the run says it above the cards.
 - [ ] Go to another guide: the run carries on at that guide's start with "From
-      <guide>" in the trail; Back and the chip return. Share the guide by Messages: the other
+      <guide> · …" on the answers line, and the list shows each guide's name over its answers;
+      Back and the list return. Share the guide by Messages: the other
       phone adds both guides, and the link opens its copy. Delete the linked-to guide: it asks
       first, naming the guides that go to it; running into the link then says it was deleted.
 
@@ -696,8 +697,11 @@ of its own.
 
 ## Guides: running and endings
 
-- [ ] Running: a thin progress bar under the title on each question; answers so far as chips with
-      a pencil; tapping one goes back to that question.
+- [ ] Running: a thin progress bar under the title on each question; under it one line with the
+      last answer and "N answers ›", the same height after 10 answers as after 1, so the question
+      never moves down. Tapping it opens "Your answers": each question small, its answer under it,
+      a pencil at the side; tapping one goes back to that question. Long lists scroll; Done
+      closes. VoiceOver reads the line as "Your answers, N. Last: …".
 - [ ] An ending with protocols shows each as a card (plum header with its source and shape, its
       first remedies with ✓ ⇄ +, "+ If … · Later …", Open protocol ›); tapping opens it. A
       multi-line one says "1st line shown".

@@ -592,64 +592,76 @@ class JoinRule extends StatelessWidget {
     final word = takenWord(taken);
     final ink = inGroup ? context.aurum.protocols : colors.conclusionText;
     Widget rule() => Expanded(child: Divider(height: 1, color: colors.divider));
+    // At the largest text sizes the words take the row, centred, and wrap.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.6;
+    Widget fit(Widget words) =>
+        large ? Expanded(child: Center(child: words)) : words;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: PasSpacing.standard),
       child: Row(
         children: [
-          rule(),
-          if (explain && taken != Taken.unstated)
-            Semantics(
-              button: true,
-              label: '$word: what it means',
-              excludeSemantics: true,
-              child: InkWell(
-                key: ValueKey('join-info-$word'),
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => showTakenMeanings(context, current: taken),
-                child: ConstrainedBox(
-                  // 44 points to tap, as every control.
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          words(taken, inGroup: inGroup),
-                          key: ValueKey('join-$word'),
-                          style: PasTypography.caption.copyWith(
-                            color: ink,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
+          if (!large) rule(),
+          fit(
+            explain && taken != Taken.unstated
+                ? Semantics(
+                    button: true,
+                    label: '$word: what it means',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      key: ValueKey('join-info-$word'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => showTakenMeanings(context, current: taken),
+                      child: ConstrainedBox(
+                        // 44 points to tap, as every control.
+                        constraints: const BoxConstraints(minHeight: 44),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  words(taken, inGroup: inGroup),
+                                  textAlign: TextAlign.center,
+                                  key: ValueKey('join-$word'),
+                                  style: PasTypography.caption.copyWith(
+                                    color: ink,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.info_outline,
+                                size: 14,
+                                color: colors.primaryAction,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.info_outline,
-                          size: 14,
-                          color: colors.primaryAction,
-                        ),
-                      ],
+                      ),
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      words(taken, inGroup: inGroup),
+                      textAlign: TextAlign.center,
+                      key: ValueKey('join-$word'),
+                      semanticsLabel: word,
+                      style: PasTypography.caption.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
                     ),
                   ),
-                ),
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-              child: Text(
-                words(taken, inGroup: inGroup),
-                key: ValueKey('join-$word'),
-                semanticsLabel: word,
-                style: PasTypography.caption.copyWith(
-                  color: ink,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-          rule(),
+          ),
+          if (!large) rule(),
         ],
       ),
     );

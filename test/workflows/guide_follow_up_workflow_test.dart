@@ -79,8 +79,24 @@ void main() {
     expect(find.text('Worse after midnight?'), findsOneWidget);
     // Two questions answered before; the follow-ups are not counted.
     expect(find.bySemanticsLabel('Question 3 of up to 3'), findsOneWidget);
-    // The trail says each step taken, a follow-up by its step.
-    expect(find.text('Croupy cough: No better'), findsOneWidget);
+    // The answers say each step taken, a follow-up under its step.
+    expect(find.text('4 answers'), findsOneWidget);
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-answers')));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('trail-2')),
+        matching: find.text('Croupy cough'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('trail-2')),
+        matching: find.text('No better'),
+      ),
+      findsOneWidget,
+    );
+    await tapAndSettle(tester, find.text('Done'));
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-back')));
     expect(find.text('Still the same'), findsOneWidget);
     await app.close(tester);
@@ -95,11 +111,16 @@ void main() {
     await tapAndSettle(tester, find.text('Dry and barking'));
     await tapAndSettle(tester, find.text('No'));
     expect(find.text('Aching all over?'), findsOneWidget);
-    expect(find.text('From Cough'), findsOneWidget);
+    expect(find.text('From Cough · Worse after midnight: No'), findsOneWidget);
     expect(find.text('Flu'), findsWidgets);
+    // The list names each guide over its answers.
+    await tapAndSettle(tester, find.byKey(const ValueKey('guide-answers')));
+    expect(find.byKey(const ValueKey('trail-guide-0')), findsOneWidget);
+    expect(find.text('COUGH'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Done'));
     await tapAndSettle(tester, find.byKey(const ValueKey('guide-back')));
     expect(find.text('Worse after midnight?'), findsOneWidget);
-    expect(find.text('From Cough'), findsNothing);
+    expect(find.textContaining('From Cough'), findsNothing);
     await app.close(tester);
   }, variant: ios);
 
