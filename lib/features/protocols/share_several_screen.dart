@@ -99,7 +99,7 @@ class _ShareSeveralState extends ConsumerState<ShareSeveralScreen> {
                   _Pick(
                     key: ValueKey('pick-guide-${g.id}'),
                     title: g.title.isEmpty ? 'Untitled' : g.title,
-                    detail: _questions(g),
+                    detail: guideSize(g),
                     icon: guideIcon,
                     fill: MapKind.question,
                     state: _guides.contains(g.id)
@@ -303,11 +303,6 @@ class _ShareSeveralState extends ConsumerState<ShareSeveralScreen> {
       },
     );
     Navigator.pop(context);
-  }
-
-  static String _questions(Guide g) {
-    final n = g.questions.length;
-    return n == 1 ? '1 question' : '$n questions';
   }
 
   /// "Share sends 1 guide, 3 protocols": what the file will hold; with

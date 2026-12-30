@@ -9,6 +9,9 @@ import 'protocol.dart';
 /// stores what the user wrote, runs it, and checks its remedies against
 /// their inventory.
 ///
+/// It starts at [rootId]: a question, or a step (remedies, protocols or a
+/// note) whose follow-ups lead on.
+///
 /// [nodes] from [rootId], kept by id rather than nested: any node may be
 /// reached from several places (Go to a step), and a path may loop back
 /// ("No better" back to an earlier step). Each node's exits ([GuideNode.exits]:
@@ -72,6 +75,47 @@ class Guide {
     final GuideQuestion q => q,
     _ => null,
   };
+
+  /// What it opens with: a question or a step.
+  GuideNode? get start => nodes[rootId];
+
+  /// This guide opening with [node] (a question or a step). What it opened
+  /// with follows [node]'s first exit, so nothing is lost; one with nothing
+  /// in it yet is replaced.
+  Guide startingWith(GuideNode node) {
+    final old = start;
+    if (old == null || old.isBlank) {
+      return copyWith(
+        rootId: node.id,
+        nodes: {...nodes, node.id: node},
+      ).tidied();
+    }
+    final exits = node.exits.isEmpty
+        ? [GuideAnswer(label: 'Next', next: old.id)]
+        : [node.exits.first.copyWith(next: old.id), ...node.exits.skip(1)];
+    return copyWith(
+      rootId: node.id,
+      nodes: {...nodes, node.id: node.withExits(exits)},
+    );
+  }
+
+  /// What it could open with instead, were its start removed: the one
+  /// question or step that follows it. Null when more than one does, or
+  /// none, as removing it would then lose a path.
+  GuideNode? get afterStart {
+    final next = {
+      for (final a in start?.exits ?? const <GuideAnswer>[]) ?a.next,
+    };
+    if (next.length != 1) return null;
+    final node = nodes[next.single];
+    return node == null || node is GuideLink || node.id == rootId ? null : node;
+  }
+
+  /// Without its start: it opens with [afterStart].
+  Guide withoutStart() {
+    final next = afterStart;
+    return next == null ? this : copyWith(rootId: next.id).tidied();
+  }
 
   /// Every node reachable from the root, root first, each once.
   List<GuideNode> get reachable {
@@ -364,11 +408,47 @@ class Guide {
     },
   );
 
+  /// Versions before a guide could start with a step need a question first:
+  /// they put an empty one in place of anything else, and lose the step.
+  /// So a starting step is stored behind one, which they show and
+  /// [fromJson] takes away again.
+  static const _leadInText = 'Ready to start?';
+  static String _leadInId(String stepId) => 'start-$stepId';
+
+  GuideQuestion? get _leadIn => start is GuideEnding
+      ? GuideQuestion.yesNo(
+          _leadInId(rootId),
+          _leadInText,
+        ).withAnswer(0, GuideAnswer(label: 'Yes', next: rootId))
+      : null;
+
+  /// The step behind [root], when it is a stored lead-in that nobody has
+  /// changed and nothing goes back to; else null.
+  static String? _stepBehind(GuideNode? root, Map<String, GuideNode> nodes) {
+    if (root is! GuideQuestion || root.answers.length != 2) return null;
+    final [yes, no] = root.answers;
+    final step = yes.next;
+    if (step == null ||
+        nodes[step] is! GuideEnding ||
+        root.id != _leadInId(step) ||
+        root.text != _leadInText ||
+        root.hint != null ||
+        yes.label != 'Yes' ||
+        no.label != 'No' ||
+        no.next != null) {
+      return null;
+    }
+    final goneBackTo = nodes.values.any(
+      (n) => n.exits.any((a) => a.next == root.id),
+    );
+    return goneBackTo ? null : step;
+  }
+
   Map<String, Object?> toJson() => {
     'id': id,
     'title': title,
-    'rootId': rootId,
-    'nodes': [for (final n in reachable) n.toJson()],
+    'rootId': _leadIn?.id ?? rootId,
+    'nodes': [?_leadIn?.toJson(), for (final n in reachable) n.toJson()],
     if (source != null) 'source': source,
     if (reference != null) 'reference': reference,
     'tags': tags,
@@ -388,7 +468,11 @@ class Guide {
       if (node != null) nodes[node.id] = node;
     }
     var rootId = _text(json['rootId']) ?? '';
-    if (nodes[rootId] is! GuideQuestion) {
+    if (_stepBehind(nodes[rootId], nodes) case final step?) {
+      nodes.remove(rootId);
+      rootId = step;
+    }
+    if (nodes[rootId] is! GuideQuestion && nodes[rootId] is! GuideEnding) {
       final root = GuideQuestion.yesNo(rootId.isEmpty ? 'root' : rootId, '');
       rootId = root.id;
       nodes[rootId] = root;
@@ -428,6 +512,9 @@ sealed class GuideNode {
   /// for a link, which carries on in its guide.
   List<GuideAnswer> get exits;
 
+  /// Whether nothing has been written in it yet.
+  bool get isBlank;
+
   /// The same node with [exits] in place of its own.
   GuideNode withExits(List<GuideAnswer> exits);
 
@@ -452,7 +539,7 @@ sealed class GuideNode {
   }
 }
 
-/// Goes to another guide, which carries on from its first question.
+/// Goes to another guide, which carries on from its start.
 @immutable
 class GuideLink extends GuideNode {
   const GuideLink({required String id, required this.guideId}) : super(id);
@@ -461,6 +548,9 @@ class GuideLink extends GuideNode {
 
   @override
   List<GuideAnswer> get exits => const [];
+
+  @override
+  bool get isBlank => false;
 
   @override
   GuideLink withExits(List<GuideAnswer> exits) => this;
@@ -519,6 +609,15 @@ class GuideQuestion extends GuideNode {
 
   @override
   List<GuideAnswer> get exits => answers;
+
+  @override
+  bool get isBlank =>
+      text.trim().isEmpty &&
+      hint == null &&
+      answers.length == 2 &&
+      answers[0].label == 'Yes' &&
+      answers[1].label == 'No' &&
+      answers.every((a) => a.next == null);
 
   @override
   GuideQuestion withExits(List<GuideAnswer> exits) => copyWith(answers: exits);
@@ -607,6 +706,7 @@ class GuideEnding extends GuideNode {
     this.title,
     this.conditions = const [],
     this.protocolIds = const [],
+    this.chooseOne = false,
     this.groups = const [],
     this.note,
     this.followUps = const [],
@@ -621,6 +721,9 @@ class GuideEnding extends GuideNode {
 
   /// Protocols it opens by id, chosen one by one, from any condition.
   final List<String> protocolIds;
+
+  /// Whether its protocols are alternatives: "Choose one" shows above them.
+  final bool chooseOne;
 
   final List<ProtocolLine> groups;
 
@@ -642,6 +745,19 @@ class GuideEnding extends GuideNode {
   @override
   GuideEnding withId(String id) => copyWith(id: id);
 
+  @override
+  bool get isBlank =>
+      title == null &&
+      note == null &&
+      !leadsToProtocols &&
+      followUps.isEmpty &&
+      groups.every(
+        (g) => g.note == null && g.steps.every((s) => s.allRemedies.isEmpty),
+      );
+
+  /// Text only: no remedies, no protocols.
+  bool get isNote => !leadsToProtocols && remedies.isEmpty;
+
   bool get leadsToProtocols => conditions.isNotEmpty || protocolIds.isNotEmpty;
 
   /// Every remedy, each once.
@@ -660,6 +776,7 @@ class GuideEnding extends GuideNode {
     String? Function()? title,
     List<String>? conditions,
     List<String>? protocolIds,
+    bool? chooseOne,
     List<ProtocolLine>? groups,
     String? Function()? note,
     List<GuideAnswer>? followUps,
@@ -668,6 +785,7 @@ class GuideEnding extends GuideNode {
     title: title == null ? this.title : title(),
     conditions: conditions ?? this.conditions,
     protocolIds: protocolIds ?? this.protocolIds,
+    chooseOne: chooseOne ?? this.chooseOne,
     groups: groups ?? this.groups,
     note: note == null ? this.note : note(),
     followUps: followUps ?? this.followUps,
@@ -681,6 +799,7 @@ class GuideEnding extends GuideNode {
     if (leadsToProtocols) ...{
       'conditions': conditions,
       'protocols': protocolIds,
+      if (chooseOne) 'chooseOne': true,
     },
     'groups': [for (final g in groups) g.toJson()],
     'note': note,
@@ -697,6 +816,7 @@ class GuideEnding extends GuideNode {
       title: _text(json['title']),
       conditions: conditions,
       protocolIds: protocolIds,
+      chooseOne: protocols && json['chooseOne'] == true,
       groups: protocols
           ? const []
           : [for (final g in _maps(json['groups'])) ProtocolLine.fromJson(g)],

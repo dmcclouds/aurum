@@ -23,11 +23,16 @@ import '../protocols/step_cards.dart';
 /// The mark a guide carries in lists: a route between two points.
 const guideIcon = Icons.alt_route;
 
-/// "5 questions · winter".
-String guideShape(Guide g) {
-  final n = g.questions.length;
-  return ['$n ${n == 1 ? 'question' : 'questions'}', ...g.tags].join(' · ');
+/// "5 questions"; for a guide of steps alone, "2 steps".
+String guideSize(Guide g) {
+  final q = g.questions.length;
+  if (q > 0) return q == 1 ? '1 question' : '$q questions';
+  final s = g.endings.length;
+  return s == 1 ? '1 step' : '$s steps';
 }
+
+/// "5 questions · winter".
+String guideShape(Guide g) => [guideSize(g), ...g.tags].join(' · ');
 
 /// A guide in a list: its title, size and tags. Tapping runs it.
 class GuideRow extends StatelessWidget {
@@ -106,10 +111,10 @@ class GuideTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final n = guide.questions.length;
+    final size = guideSize(guide);
     return Semantics(
       button: true,
-      label: '${guide.title}, guide, $n ${n == 1 ? 'question' : 'questions'}',
+      label: '${guide.title}, guide, $size',
       excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
@@ -144,7 +149,7 @@ class GuideTile extends StatelessWidget {
                     // The count sits at the foot, level across a row.
                     const Spacer(),
                     Text(
-                      '$n ${n == 1 ? 'question' : 'questions'}',
+                      size,
                       style: PasTypography.caption.copyWith(
                         color: Colors.white,
                       ),

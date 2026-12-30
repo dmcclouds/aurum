@@ -216,6 +216,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     }
     final node = _node;
     final came = _cameFrom(_stack.length - 1);
+    final isStart = node != null && node.id == draft.rootId;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -263,14 +264,17 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               bottom: PasSpacing.section,
             ),
             children: [
-              _depthBar(draft),
+              if (draft.questions.isNotEmpty) _depthBar(draft),
               if (_stack.length > 1) _crumbs(draft),
+              if (isStart) _startSection(draft, node),
               switch (node) {
                 final GuideQuestion q => _questionView(draft, q),
                 final GuideEnding e => _endingView(draft, e, came),
                 final GuideLink l => _linkView(l),
                 null => const SizedBox.shrink(),
               },
+              if (isStart) _aboutSection(draft),
+              if (node is GuideQuestion || isStart) _tryAndMap(draft, node!),
             ],
           ),
         ),
@@ -374,46 +378,251 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     );
   }
 
+  // ------------------------------------------------------------------ start
+
+  /// The guide's title, and what it starts with: on its first screen.
+  Widget _startSection(Guide draft, GuideNode start) => FormSection(
+    // On a question, its answers say this.
+    footer: start is GuideEnding ? _unfinished(draft) : null,
+    rows: [
+      FormRow(
+        label: 'Title',
+        child: _RowField(
+          key: const ValueKey('guide-title'),
+          initial: draft.title,
+          placeholder: 'e.g. Cough',
+          onChanged: (v) => _update((g) => g.copyWith(title: v)),
+        ),
+      ),
+      FormRow(
+        key: const ValueKey('guide-starts-with'),
+        label: 'Starts with',
+        onTap: _changeStart,
+        child: RowValue(switch (start) {
+          final GuideEnding e when e.leadsToProtocols => 'Protocols',
+          final GuideEnding e when e.groups.isNotEmpty => 'Remedies',
+          GuideEnding() => 'A note',
+          _ => 'A question',
+        }),
+      ),
+    ],
+  );
+
+  /// "2 answers still to fill in", or nothing.
+  Widget? _unfinished(Guide draft) => draft.unfinished == 0
+      ? null
+      : Text(
+          draft.unfinished == 1
+              ? '1 answer still to fill in'
+              : '${draft.unfinished} answers still to fill in',
+          key: const ValueKey('guide-unfinished'),
+          style: PasTypography.bodySmall.copyWith(
+            color: context.pasColors.primaryAction,
+            fontWeight: FontWeight.w600,
+          ),
+        );
+
+  /// Puts a question or a step first. What the guide starts with now
+  /// follows it, unless it is still empty; or, when only one thing follows
+  /// the start, takes the start away.
+  Future<void> _changeStart() async {
+    final draft = _draft!;
+    final start = draft.start!;
+    final after = draft.afterStart;
+    final choice = await showSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        final colors = context.pasColors;
+        ListTile tile(String key, String title, [String? sub]) => ListTile(
+          key: ValueKey(key),
+          title: Text(title),
+          subtitle: sub == null ? null : Text(sub),
+          onTap: () => Navigator.pop(context, key),
+        );
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                  child: Text(
+                    start.isBlank
+                        ? 'Start with'
+                        : 'Add at the start. What is there now follows it.',
+                    style: PasTypography.bodySmall.copyWith(
+                      color: colors.conclusionText,
+                    ),
+                  ),
+                ),
+                tile('start-question', 'A question'),
+                tile(
+                  'start-remedies',
+                  'Remedies',
+                  'Checked against your inventory',
+                ),
+                tile(
+                  'start-protocols',
+                  'Protocols',
+                  'Opens a condition’s protocols',
+                ),
+                tile('start-note', 'A note', 'Text only'),
+                if (after != null) ...[
+                  Divider(height: 8, color: colors.divider),
+                  tile(
+                    'start-remove',
+                    start is GuideQuestion
+                        ? 'Remove the first question'
+                        : 'Remove the first step',
+                    'Starts with “${_nodeName(after)}”',
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || choice == null) return;
+    final GuideNode node;
+    switch (choice) {
+      case 'start-question':
+        // Already an empty question: nothing to change.
+        if (start is GuideQuestion && start.isBlank) return;
+        node = GuideQuestion.yesNo(_newId(), '');
+      case 'start-remedies':
+        node = _emptyRemedies();
+      case 'start-protocols':
+        final picked = await pickProtocols(context, protocols: _protocols);
+        if (picked == null || !mounted) return;
+        node = withProtocols(GuideEnding(id: _newId()), picked);
+      case 'start-note':
+        node = GuideEnding(id: _newId());
+      default:
+        final ok = await confirm(
+          context,
+          title: start is GuideQuestion
+              ? 'Remove the first question?'
+              : 'Remove the first step?',
+          message: 'What follows it stays.',
+          action: 'Remove',
+          destructive: true,
+        );
+        if (!ok || !mounted) return;
+        _restart((g) => g.withoutStart());
+        return;
+    }
+    _restart((g) => g.startingWith(node));
+  }
+
+  /// Changes what the guide starts with, and shows it.
+  void _restart(Guide Function(Guide) change) {
+    _update(change);
+    setState(
+      () => _stack
+        ..clear()
+        ..add(_draft!.rootId),
+    );
+  }
+
+  /// A new step for remedies, one set to fill in.
+  GuideEnding _emptyRemedies() => GuideEnding(
+    id: _newId(),
+    groups: const [
+      ProtocolLine(steps: [ProtocolStep(remedies: [])]),
+    ],
+  );
+
+  /// Where it came from, and tags last, in a sheet as on protocols: the
+  /// questions are what this screen is for.
+  Widget _aboutSection(Guide draft) {
+    final allTags = ref.watch(allTagsProvider);
+    return FormSection(
+      rows: [
+        FormRow(
+          label: 'Source',
+          child: _RowField(
+            key: const ValueKey('guide-source'),
+            initial: draft.source ?? '',
+            placeholder: 'Optional, e.g. a book or course',
+            onChanged: (v) =>
+                _update((g) => g.copyWith(source: () => _orNull(v))),
+          ),
+        ),
+        FormRow(
+          label: 'Reference',
+          child: _RowField(
+            key: const ValueKey('guide-reference'),
+            initial: draft.reference ?? '',
+            placeholder: 'Optional, e.g. p. 60 or a link',
+            onChanged: (v) =>
+                _update((g) => g.copyWith(reference: () => _orNull(v))),
+          ),
+        ),
+        FormRow(
+          key: const ValueKey('guide-tags'),
+          label: 'Tags',
+          onTap: () => _editTags(allTags),
+          child: RowValue(draft.tags.isEmpty ? null : draft.tags.join(', ')),
+        ),
+      ],
+    );
+  }
+
+  /// Runs it from [node], or shows the whole of it.
+  Widget _tryAndMap(Guide draft, GuideNode node) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      PasSpacing.page,
+      PasSpacing.generous,
+      PasSpacing.page,
+      0,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: PasOutlinedButton.icon(
+            key: const ValueKey('guide-try'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder: (_) => GuideRunScreen(
+                  guideId: draft.id,
+                  draft: draft,
+                  startAt: node.id,
+                ),
+              ),
+            ),
+            icon: Icons.play_arrow_rounded,
+            label: 'Try it',
+          ),
+        ),
+        const SizedBox(width: PasSpacing.standard),
+        Expanded(
+          child: PasOutlinedButton.icon(
+            key: const ValueKey('guide-map-button'),
+            onPressed: _openMap,
+            icon: Icons.account_tree_outlined,
+            label: 'Map',
+          ),
+        ),
+      ],
+    ),
+  );
+
   // --------------------------------------------------------------- question
 
   Widget _questionView(Guide draft, GuideQuestion q) {
-    final colors = context.pasColors;
     final isRoot = q.id == draft.rootId;
-    final allTags = ref.watch(allTagsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // As the protocol editor: rows in cards under small headings.
-        if (isRoot)
-          FormSection(
-            rows: [
-              FormRow(
-                label: 'Title',
-                child: _RowField(
-                  key: const ValueKey('guide-title'),
-                  initial: draft.title,
-                  placeholder: 'e.g. Cough',
-                  onChanged: (v) => _update((g) => g.copyWith(title: v)),
-                ),
-              ),
-            ],
-          ),
         FormSection(
           title: isRoot
               ? 'Starts by asking'
               : 'Question ${_stack.where((id) => draft.node(id) is GuideQuestion).length}',
-          footer: isRoot && draft.unfinished > 0
-              ? Text(
-                  draft.unfinished == 1
-                      ? '1 answer still to fill in'
-                      : '${draft.unfinished} answers still to fill in',
-                  key: const ValueKey('guide-unfinished'),
-                  style: PasTypography.bodySmall.copyWith(
-                    color: colors.primaryAction,
-                    fontWeight: FontWeight.w600,
-                  ),
-                )
-              : null,
+          footer: isRoot ? _unfinished(draft) : null,
           rows: [
             FormRow(
               label: 'Question',
@@ -468,79 +677,6 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                 onTap: () => setState(() => _opened.add('hint-${q.id}')),
               ),
           ],
-        ),
-        // Where it came from, and tags last, in a sheet as on protocols:
-        // the questions are what this screen is for.
-        if (isRoot)
-          FormSection(
-            rows: [
-              FormRow(
-                label: 'Source',
-                child: _RowField(
-                  key: const ValueKey('guide-source'),
-                  initial: draft.source ?? '',
-                  placeholder: 'Optional, e.g. a book or course',
-                  onChanged: (v) =>
-                      _update((g) => g.copyWith(source: () => _orNull(v))),
-                ),
-              ),
-              FormRow(
-                label: 'Reference',
-                child: _RowField(
-                  key: const ValueKey('guide-reference'),
-                  initial: draft.reference ?? '',
-                  placeholder: 'Optional, e.g. p. 60 or a link',
-                  onChanged: (v) =>
-                      _update((g) => g.copyWith(reference: () => _orNull(v))),
-                ),
-              ),
-              FormRow(
-                key: const ValueKey('guide-tags'),
-                label: 'Tags',
-                onTap: () => _editTags(allTags),
-                child: RowValue(
-                  draft.tags.isEmpty ? null : draft.tags.join(', '),
-                ),
-              ),
-            ],
-          ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.page,
-            PasSpacing.generous,
-            PasSpacing.page,
-            0,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: PasOutlinedButton.icon(
-                  key: const ValueKey('guide-try'),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      fullscreenDialog: true,
-                      builder: (_) => GuideRunScreen(
-                        guideId: draft.id,
-                        draft: draft,
-                        startAt: q.id,
-                      ),
-                    ),
-                  ),
-                  icon: Icons.play_arrow_rounded,
-                  label: 'Try it',
-                ),
-              ),
-              const SizedBox(width: PasSpacing.standard),
-              Expanded(
-                child: PasOutlinedButton.icon(
-                  key: const ValueKey('guide-map-button'),
-                  onPressed: _openMap,
-                  icon: Icons.account_tree_outlined,
-                  label: 'Map',
-                ),
-              ),
-            ],
-          ),
         ),
       ],
     );
@@ -905,7 +1041,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                   tile(
                     'follow-goto-guide',
                     'Go to another guide',
-                    'Carries on from its first question',
+                    'Carries on from its start',
                   ),
                 Divider(height: 8, color: colors.divider),
                 tile('follow-copy', 'Copy from', 'Start from a copy'),
@@ -922,12 +1058,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
         _update((g) => g.addAfter(q.id, i, node));
         _goInto(node.id);
       case 'follow-remedies':
-        final node = GuideEnding(
-          id: _newId(),
-          groups: const [
-            ProtocolLine(steps: [ProtocolStep(remedies: [])]),
-          ],
-        );
+        final node = _emptyRemedies();
         _update((g) => g.addAfter(q.id, i, node));
         _goInto(node.id);
       case 'follow-protocols':
@@ -1020,8 +1151,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
               Padding(
                 padding: const EdgeInsets.all(PasSpacing.comfortable),
                 child: Text(
-                  'It carries on from that guide’s first question. Back '
-                  'returns here.',
+                  'It carries on from that guide’s start. Back returns here.',
                   style: PasTypography.bodySmall.copyWith(
                     color: colors.conclusionText,
                   ),
@@ -1154,7 +1284,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
             ),
           ),
         FormSection(
-          title: 'Leads to',
+          title: e.id == draft.rootId ? 'Starts with' : 'Leads to',
           rows: [
             Padding(
               padding: const EdgeInsets.all(PasSpacing.compact),
@@ -1183,6 +1313,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
                         (n) => n.copyWith(
                           conditions: const [],
                           protocolIds: const [],
+                          chooseOne: false,
                         ),
                       );
                       _syncGroups(e.id);
@@ -1227,6 +1358,24 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
             protocols: _protocols,
             keyPrefix: 'ending-protocol',
           ),
+          // Only with a choice to make; kept on if a protocol goes later.
+          if (e.chooseOne || endingProtocols(e, _protocols).length > 1)
+            FormSection(
+              rows: [
+                // Its own surface, so a tap shows on the card.
+                Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile.adaptive(
+                    key: const ValueKey('ending-choose-one'),
+                    title: const Text('Choose one'),
+                    subtitle: const Text('Says so above the protocols'),
+                    value: e.chooseOne,
+                    onChanged: (v) =>
+                        _setEnding((n) => n.copyWith(chooseOne: v)),
+                  ),
+                ),
+              ],
+            ),
         ] else ...[
           for (final (g, draft) in _draftsFor(e).indexed) ...[
             if (g > 0) const OrDivider(),
@@ -1326,7 +1475,7 @@ class _GuideEditorScreenState extends ConsumerState<GuideEditorScreen> {
     return FormSection(
       title: 'Goes to',
       footer: Text(
-        'It carries on from that guide’s first question. Back returns here.',
+        'It carries on from that guide’s start. Back returns here.',
         style: PasTypography.bodySmall.copyWith(color: colors.conclusionText),
       ),
       rows: [

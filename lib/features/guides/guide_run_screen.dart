@@ -14,7 +14,7 @@ import '../protocols/protocol_sharing.dart';
 import 'guide_widgets.dart';
 import 'protocol_picker.dart';
 
-/// Runs a guide: one question at a time, the author's answers as big
+/// Runs a guide: from its first question or step, the author's answers as big
 /// buttons, the answers so far above (tap one to go back to it), and where
 /// it leads at the end. Also the guide's own page: its star, Edit and
 /// Share are here.
@@ -110,7 +110,7 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
         guide.node(
           _at ?? (_atGuide == null ? widget.startAt : null) ?? guide.rootId,
         ) ??
-        guide.root;
+        guide.start;
     final trying = widget.draft != null;
     final viewOnly = ref.watch(viewOnlyProvider);
 
@@ -221,9 +221,8 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
               final GuideEnding e => _ending(guide, e),
               GuideLink() || null => const SizedBox.shrink(),
             },
-            // Where it came from, on its first question.
-            if (at is GuideQuestion &&
-                at.id == guide.rootId &&
+            // Where it came from, on its first screen.
+            if (at?.id == guide.rootId &&
                 (_trail.isEmpty || _trail.last.guide != guide.id))
               SourceSection(source: guide.source, reference: guide.reference),
           ],
@@ -323,22 +322,26 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.page,
-            PasSpacing.comfortable,
-            PasSpacing.page,
-            0,
-          ),
-          child: Text(
-            'YOUR GUIDE RECOMMENDS',
-            style: PasTypography.caption.copyWith(
-              color: colors.primaryAction,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
+        // A note recommends nothing: it only says what the author wrote.
+        if (e.isNote)
+          const SizedBox(height: PasSpacing.comfortable)
+        else
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.page,
+              PasSpacing.comfortable,
+              PasSpacing.page,
+              0,
+            ),
+            child: Text(
+              'YOUR GUIDE RECOMMENDS',
+              style: PasTypography.caption.copyWith(
+                color: colors.primaryAction,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.8,
+              ),
             ),
           ),
-        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             PasSpacing.page,
@@ -379,6 +382,23 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
         // Each protocol as a card of its own, under its condition:
         // its title and shape. Its remedies, and which are on hand, show
         // on the protocol.
+        if (e.chooseOne && endingProtocols(e, all).length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.page,
+              PasSpacing.standard,
+              PasSpacing.page,
+              0,
+            ),
+            child: Text(
+              'Choose one',
+              key: const ValueKey('guide-choose-one'),
+              style: PasTypography.bodyLarge.copyWith(
+                color: colors.evidenceText,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         if (e.leadsToProtocols)
           EndingProtocolCards(
             key: const ValueKey('guide-protocols'),
@@ -413,23 +433,25 @@ class _GuideRunScreenState extends ConsumerState<GuideRunScreen> {
               ],
             ),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            PasSpacing.page,
-            PasSpacing.standard,
-            PasSpacing.page,
-            0,
+        // Not on a first step: it is already the start.
+        if (_trail.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              PasSpacing.page,
+              PasSpacing.standard,
+              PasSpacing.page,
+              0,
+            ),
+            child: OutlinedButton(
+              key: const ValueKey('guide-start-over'),
+              onPressed: () => setState(() {
+                _trail.clear();
+                _atGuide = null;
+                _at = null;
+              }),
+              child: const Text('Start over'),
+            ),
           ),
-          child: OutlinedButton(
-            key: const ValueKey('guide-start-over'),
-            onPressed: () => setState(() {
-              _trail.clear();
-              _atGuide = null;
-              _at = null;
-            }),
-            child: const Text('Start over'),
-          ),
-        ),
       ],
     );
   }

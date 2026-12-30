@@ -624,7 +624,11 @@ const helpSections = <HelpSection>[
         'write the first question. Answers start as Yes and No: rename '
         'them (Not sure is just another answer), and add up to $maxAnswers. '
         'Source, Reference and Tags go at the bottom: where the guide came '
-        'from, shown under its first question.',
+        'from, shown on its first screen.',
+    'A guide can start with a step instead: tap Starts with and choose '
+        'Remedies, Protocols or A note. What was first follows it, under '
+        'Next. To take the first step away again, tap Starts with and '
+        'choose Remove the first step.',
     'Tap › on an answer to say what follows: another question, or a step '
         '(remedies, protocols, or a note). Questions can go as deep as you '
         'like. The path above (Cough › Dry › Yes) shows where you are; tap '
@@ -641,13 +645,15 @@ const helpSections = <HelpSection>[
         'types inside it. Tick a condition to open all of its protocols, its '
         'types and new ones too; tick a type for that type only, or single '
         'protocols, from any condition. Changing a protocol changes '
-        'what the guide leads to. Use the note to say which to start with.',
+        'what the guide leads to. With more than one, turn on Choose one to '
+        'say they are alternatives; or use the note to say which to start '
+        'with.',
     'Go to a step in this guide sends an answer to a question or step '
         'already there, to join another path or go back to an earlier one. '
         'It is the same step: changing it changes it for every way to it. '
         'Unlink gives one its own copy. Copy from starts from a copy of a '
         'question (with all that follows it) or a step.',
-    'Go to another guide carries on from that guide’s first question; '
+    'Go to another guide carries on from that guide’s start; '
         'the path above says which guide it came from, and Back returns. '
         'Sharing a guide sends the guides it goes to. Deleting one that '
         'others go to asks first; they then show it as deleted.',

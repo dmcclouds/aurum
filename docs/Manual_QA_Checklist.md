@@ -615,7 +615,12 @@ of its own.
       give each what follows. Run it: the follow-ups are buttons under the step, no heading; a
       step with none ends the guide. One that goes back to an earlier question loops, and Back
       retraces each step.
-- [ ] Go to another guide: the run carries on at that guide's first question with "From
+- [ ] Editor › Starts with: choose A note on a guide with questions; they follow it under Next.
+      Run it: the note comes first. Starts with › Remove the first step puts it back as it was.
+- [ ] A guide starting with a step syncs to a device on 1.1.0 or earlier: it shows "Ready to
+      start?", Yes leads to the step, and starring it there loses nothing on either device.
+- [ ] A step with two or more protocols: turn on Choose one; the run says it above the cards.
+- [ ] Go to another guide: the run carries on at that guide's start with "From
       <guide>" in the trail; Back and the chip return. Share the guide by Messages: the other
       phone adds both guides, and the link opens its copy. Delete the linked-to guide: it asks
       first, naming the guides that go to it; running into the link then says it was deleted.
